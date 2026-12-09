@@ -273,14 +273,15 @@ main { transition: padding-right 0.28s var(--ease); }
   margin-top: 6px; font-size: var(--fs-xl); line-height: 1.25; font-weight: 600; letter-spacing: -0.022em;
   text-wrap: balance; animation: rise 0.3s var(--ease);
 }
-.tele-cue { margin-top: 16px; font-size: var(--fs-base); font-weight: 500; color: var(--text-2); text-wrap: pretty; }
+.tele-cue { position: relative; margin-top: 16px; font-size: var(--fs-base); font-weight: 500; color: var(--text-2); text-wrap: pretty; }
+.tele[data-state="positive"] .tele-cue, .tele[data-state="negative"] .tele-cue { padding-left: 20px; }
 .tele-cue:empty { display: none; }
 .tele-cue b { font-weight: 650; }
-.tele-cue::before { content: none; display: inline-block; vertical-align: 0.12em; width: 8px; height: 8px; margin-right: 10px; border-radius: 50%; background: currentColor; }
+.tele-cue::before { content: none; position: absolute; left: 0; top: calc(0.75em - 4px); width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .tele[data-state="positive"] .tele-cue { color: var(--green); }
 .tele[data-state="negative"] .tele-cue { color: var(--amber); }
 .tele[data-state="positive"] .tele-cue::before, .tele[data-state="negative"] .tele-cue::before { content: ""; }
-.tele[data-state="negative"] .tele-cue::before { border-radius: 1px; height: 2px; width: 10px; }
+.tele[data-state="negative"] .tele-cue::before { top: calc(0.75em - 1px); border-radius: 1px; height: 2px; width: 10px; }
 
 /* intro / done states read as a heading, not a quote */
 .tele[data-state="ready"] .tele-text, .tele[data-state="done"] .tele-text { font-size: var(--fs-lg); letter-spacing: -0.015em; }
@@ -550,7 +551,9 @@ html.guided .summary-icon { width: 60px; height: 60px; }
 html.guided .summary-icon svg { width: 28px; height: 28px; }
 html.guided .summary-icon .spinner { width: 24px; height: 24px; border-width: 3px; }
 html.guided .summary-body { flex: none; }
-html.guided .summary-body h2 { font-size: 26px; letter-spacing: -0.02em; }
+html.guided .summary-body h2 { font-size: 26px; letter-spacing: -0.02em; text-wrap: balance; }
+html.guided .summary-body p { text-wrap: balance; }
+html.guided .summary-actions #uploadCloudBtn { margin: 4px 0 0; min-width: 180px; height: var(--tap); font-size: 15px; }
 html.guided .summary-body p { margin-top: 8px; font-size: var(--fs-base); color: var(--text-2); }
 html.guided .summary-actions { width: auto; }
 html.guided.is-finished .dock #listenBtn {

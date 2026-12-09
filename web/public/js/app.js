@@ -600,6 +600,8 @@ function renderDock() {
     ? "Stop"
     : guided ? (last ? "Record again" : "Start") : scriptCompleted ? "Start again" : "Start listening";
   root.classList.toggle("is-finished", guided && !sessionActive && Boolean(last));
+  // A tester should not start over while their recording is still only in this tab.
+  $("dock").hidden = guided && !sessionActive && Boolean(last) && !last.saved;
   $("dockNote").textContent = guided
     ? "Uses your microphone. Saves automatically."
     : "Uses your microphone. Recordings save automatically as training data.";
@@ -615,7 +617,10 @@ function showSummary(state, rec) {
   const el = $("summary");
   el.hidden = false;
   el.dataset.state = state;
-  $("uploadCloudBtn").hidden = state !== "failed";
+  const retry = $("uploadCloudBtn");
+  retry.hidden = state !== "failed";
+  retry.textContent = guided ? "Try again" : "Retry upload";
+  retry.classList.toggle("primary", guided);
   let title, meta;
   if (guided) {
     const finished = scriptCompleted;
@@ -623,7 +628,7 @@ function showSummary(state, rec) {
       saving: ["Saving your recording…", "This takes a moment. Please keep this page open."],
       retrying: ["Still saving…", "The connection dropped. Retrying automatically, so keep this page open."],
       saved: [finished ? "All done. Thank you!" : "Saved. Thank you!", "Your recording is saved. You can close this page."],
-      failed: ["Your recording is not saved yet", "Check your connection, then tap Retry. Keep this page open."],
+      failed: ["Your recording is not saved yet", "Check your connection, then tap Try again. Keep this page open."],
     }[state];
     $("summaryTitle").textContent = title;
     $("summaryMeta").textContent = meta;
@@ -741,7 +746,8 @@ async function startSession() {
  *   - 1.5 s after each answered detection, reported miss or finished prompt,
  *   - straight away when the page is hidden (phone locked, app switched, tab changed).
  * Uploads run one at a time on saveChain, so Stop's final save always lands after any checkpoint
- * that was already in flight. On pagehide the two small files also go out with keepalive.
+ * that was already in flight. On pagehide the two small files also go out with keepalive; the
+ * summary then says inProgress: true and the WAV header gives how much audio made it.
  */
 let autosaveTimer = null;
 let saveChain = Promise.resolve();
@@ -757,7 +763,6 @@ function buildLiveSummary(sessionId) {
   return {
     sessionId,
     durationMs: audioProc.durationMs(),
-    audioSavedMs: autosave.audioMs,
     participant: $("participantInput").value.trim() || null,
     scriptId: promptProc.scriptId || null,
     models: wwProc.models.map((m) => m.name),
@@ -1254,9 +1259,8 @@ async function hydrateSession(el) {
     el.querySelector(".session-meta").innerHTML = meta.join("");
     if (s.inProgress) {
       // The page closed mid-recording: the files hold everything up to the last auto-save.
-      const saved = Number.isFinite(s.audioSavedMs) ? ` Audio saved up to ${fmtDuration(s.audioSavedMs)}.` : "";
       el.querySelector(".session-title").insertAdjacentHTML("beforeend",
-        `<span class="badge partial" title="Closed before it was stopped.${esc(saved)}">Incomplete</span>`);
+        `<span class="badge partial" title="Closed before it was stopped. The files hold everything up to the last auto-save.">Incomplete</span>`);
     }
   } catch (e) {
     // Summary is optional decoration; the row already links to the raw files.
