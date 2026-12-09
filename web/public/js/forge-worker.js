@@ -1,4 +1,7 @@
-/* Web Worker running C99 WASM SIMD Backprop + AdamW Trainer (wakeword_train.wasm) */
+/* Web Worker running C99 WASM SIMD Backprop + AdamW Trainer v2 (wakeword_train.wasm)
+ * Features: exact word_end_ms alignment, active hard-negative mining across 240 train clips,
+ * and strict held-out threshold calibration on 80 unseen calibration clips.
+ */
 importScripts("/wakeword_train.js");
 
 let TR = null;
@@ -9,7 +12,6 @@ async function ensureReady() {
   TR = await createWakeWordTrainer({ locateFile: (p) => "/" + p });
   TR._tr_init((Date.now() & 0xFFFFFFFF) >>> 0);
 
-  // Load 586 KB real YouTube negative mel bank + warm-start trunk from iterate.ikww
   const [nbRes, baseRes] = await Promise.all([
     fetch("/packs/neg_bank.bin"),
     fetch("/packs/iterate.ikww"),
@@ -31,10 +33,16 @@ async function ensureReady() {
   self.postMessage({ type: "ready", negCount });
 }
 
-function addSample(int16Arr, isPositive, weight) {
+function addAlignedSample(int16Arr, isPositive, wordEndMs, weight) {
   const ptr = TR._malloc(int16Arr.length * 2);
   TR.HEAP16.set(int16Arr, ptr >> 1);
-  const count = TR._tr_add_pcm16_sample(ptr, int16Arr.length, isPositive ? 1 : 0, weight);
+  const count = TR._tr_add_pcm16_sample_aligned(
+    ptr,
+    int16Arr.length,
+    isPositive ? 1 : 0,
+    wordEndMs > 0 ? Math.round(wordEndMs) : -1,
+    weight
+  );
   TR._free(ptr);
   return count;
 }
@@ -80,38 +88,86 @@ self.onmessage = async (e) => {
       await ensureReady();
       TR._tr_clear_samples();
       for (const s of msg.samples) {
-        addSample(new Int16Array(s.pcm), s.isPositive, s.weight || 1.0);
+        addAlignedSample(new Int16Array(s.pcm), s.isPositive, s.wordEndMs || -1, s.weight || 1.5);
       }
-      const rounds = msg.rounds || 6;
-      const stepsPerRound = msg.stepsPerRound || 12;
-      const lr = msg.lr || 0.0025;
-      const th = msg.threshold || 0.65;
+      const rounds = msg.rounds || 8;
+      const stepsPerRound = msg.stepsPerRound || 20;
       const win = msg.windowFrames || 4;
       for (let r = 1; r <= rounds; r++) {
-        const loss = TR._tr_train_steps(stepsPerRound, lr * (r > 4 ? 0.5 : 1.0));
+        if (r >= 3) TR._tr_mine_hard_negatives();
+        const lr = r <= 3 ? 0.003 : (r <= 6 ? 0.0015 : 0.0007);
+        const loss = TR._tr_train_steps(stepsPerRound, lr);
+        const th = TR._tr_calibrate_threshold(0.0, win);
         const posRec = TR._tr_eval_pos_recall(th, win);
-        const negFpr = TR._tr_eval_neg_fpr(th, win);
-        self.postMessage({ type: "progress", round: r, rounds, loss, posRec, negFpr });
+        const calFpr = TR._tr_eval_neg_fpr(th, win);
+        self.postMessage({ type: "progress", round: r, rounds, loss, posRec, calFpr, threshold: th });
       }
-      const ikww = exportBundle(msg.name, msg.route || "/agents/custom", th, win);
-      self.postMessage({ type: "forged", ikww: ikww.buffer, bytes: ikww.length }, [ikww.buffer]);
+      const finalTh = TR._tr_calibrate_threshold(0.0, win);
+      const posRec = TR._tr_eval_pos_recall(finalTh, win);
+      const calFpr = TR._tr_eval_neg_fpr(finalTh, win);
+      const ikww = exportBundle(msg.name, msg.route || "/agents/custom", finalTh, win);
+      self.postMessage({
+        type: "forged",
+        ikww: ikww.buffer,
+        bytes: ikww.length,
+        threshold: finalTh,
+        posRec,
+        calFpr,
+      }, [ikww.buffer]);
+      return;
+    }
+    if (msg.type === "selfplay_boost") {
+      await ensureReady();
+      for (const s of msg.samples) {
+        addAlignedSample(new Int16Array(s.pcm), s.isPositive, s.wordEndMs || -1, s.weight || 1.0);
+      }
+      const win = msg.windowFrames || 4;
+      const rounds = 6;
+      for (let r = 1; r <= rounds; r++) {
+        if (r >= 2) TR._tr_mine_hard_negatives();
+        const lr = r <= 2 ? 0.0022 : (r <= 4 ? 0.0012 : 0.0006);
+        const loss = TR._tr_train_steps(22, lr);
+        const th = TR._tr_calibrate_threshold(0.0, win);
+        const posRec = TR._tr_eval_pos_recall(th, win);
+        const calFpr = TR._tr_eval_neg_fpr(th, win);
+        self.postMessage({ type: "boost_progress", round: r, rounds, loss, posRec, calFpr, threshold: th });
+      }
+      const finalTh = TR._tr_calibrate_threshold(0.0, win);
+      const posRec = TR._tr_eval_pos_recall(finalTh, win);
+      const calFpr = TR._tr_eval_neg_fpr(finalTh, win);
+      const ikww = exportBundle(msg.name, msg.route || "/agents/custom", finalTh, win);
+      self.postMessage({
+        type: "boost_done",
+        ikww: ikww.buffer,
+        bytes: ikww.length,
+        threshold: finalTh,
+        posRec,
+        calFpr,
+      }, [ikww.buffer]);
       return;
     }
     if (msg.type === "micro_train") {
       await ensureReady();
-      addSample(new Int16Array(msg.pcm), msg.isPositive, msg.weight || (msg.isPositive ? 3.0 : 4.0));
-      const loss = TR._tr_train_steps(msg.steps || 20, msg.lr || 0.0018);
-      const th = msg.threshold || 0.65;
+      addAlignedSample(
+        new Int16Array(msg.pcm),
+        msg.isPositive,
+        msg.wordEndMs || -1,
+        msg.weight || (msg.isPositive ? 3.0 : 4.0)
+      );
+      TR._tr_mine_hard_negatives();
+      const loss = TR._tr_train_steps(msg.steps || 24, msg.lr || 0.0016);
       const win = msg.windowFrames || 4;
-      const posRec = TR._tr_eval_pos_recall(th, win);
-      const negFpr = TR._tr_eval_neg_fpr(th, win);
-      const ikww = exportBundle(msg.name, msg.route || "/agents/custom", th, win);
+      const finalTh = TR._tr_calibrate_threshold(0.0, win);
+      const posRec = TR._tr_eval_pos_recall(finalTh, win);
+      const calFpr = TR._tr_eval_neg_fpr(finalTh, win);
+      const ikww = exportBundle(msg.name, msg.route || "/agents/custom", finalTh, win);
       self.postMessage({
         type: "micro_done",
         isPositive: msg.isPositive,
         loss,
         posRec,
-        negFpr,
+        calFpr,
+        threshold: finalTh,
         ikww: ikww.buffer,
         bytes: ikww.length,
       }, [ikww.buffer]);
