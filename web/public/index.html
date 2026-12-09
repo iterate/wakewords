@@ -45,7 +45,7 @@
       </a>
     </div>
 
-    <div class="guided-tag" id="guidedTag">Guided session</div>
+    <div class="guided-tag" id="guidedTag"></div>
   </div>
 </header>
 
@@ -55,10 +55,10 @@
   <section class="view" id="view-listen" data-view="listen">
     <div class="listen">
 
-      <div class="listen-head">
+      <div class="listen-head full-only">
         <div>
           <h1>Say a wake word</h1>
-          <p class="lede">Speak naturally. Only tap a card when the model gets it wrong.</p>
+          <p class="lede">Press Start and speak. When a card lights up, mark it right or wrong.</p>
         </div>
         <label class="select">
           <span class="sr-only">Script</span>
@@ -68,50 +68,18 @@
         </label>
       </div>
 
-      <!-- Clear 3-step guide shown before recording starts (collapses during active session) -->
-      <ol class="howto" id="howto" aria-label="How this works">
-        <li><b>1</b><span><strong>Start &amp; allow mic</strong> — audio auto-saves as you go</span></li>
-        <li><b>2</b><span><strong>Say each phrase</strong> — cards turn green when heard</span></li>
-        <li><b>3</b><span><strong>Tap only if wrong</strong> — green = false alarm, unlit = missed</span></li>
-      </ol>
-
-      <!-- Teleprompter: only rendered when a script / custom prompts are active -->
+      <!-- Teleprompter: intro, current phrase, progress. Only shown when a script is active. -->
       <section class="tele" id="tele" data-state="ready" aria-label="Prompt" hidden>
         <div class="tele-top">
-          <div class="tele-progress">
-            <span class="tele-step" id="teleStep"></span>
-            <div class="tele-segs" id="teleSegs" aria-hidden="true"></div>
-          </div>
-          <span class="cue" id="teleCue" hidden></span>
+          <span class="tele-step" id="teleStep"></span>
+          <div class="tele-segs" id="teleSegs" aria-hidden="true"></div>
         </div>
         <p class="tele-instr" id="teleInstr"></p>
         <p class="tele-text" id="teleText" aria-live="polite"></p>
-        <div class="tele-bottom">
-          <p class="tele-hint" id="teleHint"></p>
-          <button class="btn" id="nextPromptBtn" type="button" hidden>
-            <span id="nextPromptLabel">Next</span><kbd>Space</kbd>
-          </button>
-        </div>
+        <p class="tele-cue" id="teleCue"></p>
       </section>
 
-      <!-- Wake-word cards (only the loaded models) -->
-      <div class="cards" id="cards" data-cols="3">
-        <div class="ww-card is-skeleton"></div>
-        <div class="ww-card is-skeleton"></div>
-        <div class="ww-card is-skeleton"></div>
-      </div>
-
-      <!-- Live transcript line -->
-      <div class="transcript" id="transcript">
-        <p class="transcript-line is-placeholder" id="transcriptLine">What you say appears here once you start.</p>
-        <label class="switch" title="Live transcript via gpt-4o-mini-transcribe">
-          <input type="checkbox" id="transcribeChk" checked />
-          <span class="switch-track" aria-hidden="true"></span>
-          <span class="switch-label">Transcript</span>
-        </label>
-      </div>
-
-      <!-- Post-session summary -->
+      <!-- End-of-session panel: saving / saved / retrying / failed -->
       <section class="summary" id="summary" data-state="saving" aria-live="polite" hidden>
         <div class="summary-icon" aria-hidden="true">
           <span class="spinner"></span>
@@ -124,42 +92,63 @@
         </div>
         <div class="summary-actions">
           <button class="btn sm" id="uploadCloudBtn" type="button" hidden>Retry upload</button>
-          <button class="btn sm ghost" id="dlWavBtn" type="button">
+          <button class="btn sm ghost full-only" id="dlWavBtn" type="button">
             <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8m0 0l-3-3m3 3l3-3M3 13.5h10" /></svg>audio.wav
           </button>
-          <button class="btn sm ghost" id="dlJsonlBtn" type="button">
+          <button class="btn sm ghost full-only" id="dlJsonlBtn" type="button">
             <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8m0 0l-3-3m3 3l3-3M3 13.5h10" /></svg>events.jsonl
           </button>
           <a class="btn sm ghost full-only" href="#sessions">View in Sessions</a>
-          <button class="icon-btn" id="summaryClose" type="button" aria-label="Dismiss summary">
+          <button class="icon-btn full-only" id="summaryClose" type="button" aria-label="Dismiss summary">
             <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
           </button>
         </div>
       </section>
 
-      <!-- Single primary action -->
-      <div class="dock" id="dock" data-state="idle">
+      <!-- Wake-word cards (only the loaded models) -->
+      <p class="cards-caption" id="cardsCaption">These light up when they hear you</p>
+      <div class="cards" id="cards" data-cols="3">
+        <div class="ww-card is-skeleton"></div>
+        <div class="ww-card is-skeleton"></div>
+        <div class="ww-card is-skeleton"></div>
+      </div>
+
+      <!-- Live transcript (only while recording, and only when the server can transcribe) -->
+      <div class="transcript" id="transcript" hidden>
+        <span class="transcript-label">Heard</span>
+        <p class="transcript-line is-placeholder" id="transcriptLine">Listening…</p>
+      </div>
+
+      <!-- The session controls: Start, then (while recording) status + Next / Stop -->
+      <div class="dock" id="dock" data-state="idle" data-mode="free">
         <div class="dock-meta">
           <span class="rec"><i class="rec-dot" aria-hidden="true"></i><span class="sr-only">Recording </span><span id="recTime">00:00</span></span>
           <span class="level" id="level" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-          <span class="counters">
-            <span class="counter tp" title="True positives: triggers confirmed correct"><b id="tpCount">0</b> TP</span>
-            <span class="counter fp" title="False positives: triggers you marked wrong"><b id="fpCount">0</b> FP</span>
+          <span class="counters full-only">
+            <span class="counter tp" title="True positives: detections that were right"><b id="tpCount">0</b> TP</span>
+            <span class="counter fp" title="False positives: detections you marked wrong"><b id="fpCount">0</b> FP</span>
             <span class="counter fn" title="False negatives: misses you reported"><b id="fnCount">0</b> FN</span>
           </span>
-          <span class="autosave" id="autosaveState" aria-live="polite"></span>
+          <span class="autosave" id="autosaveState" data-state="off" aria-live="polite"></span>
         </div>
-        <button class="btn primary lg" id="listenBtn" type="button" disabled>
-          <span class="btn-glyph" aria-hidden="true"></span><span id="listenBtnLabel">Start session</span>
-        </button>
+        <div class="dock-actions">
+          <button class="btn primary lg" id="listenBtn" type="button" disabled>
+            <span class="btn-glyph" aria-hidden="true"></span><span id="listenBtnLabel">Start</span>
+          </button>
+          <button class="btn primary lg" id="nextPromptBtn" type="button" hidden>
+            <span id="nextPromptLabel">Next</span>
+            <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10m0 0L9 4m4 4l-4 4" /></svg>
+            <kbd>Space</kbd>
+          </button>
+        </div>
       </div>
-      <p class="dock-note" id="dockNote">Uses your microphone. The recording and your taps are saved as training data.</p>
+      <p class="dock-note" id="dockNote">Uses your microphone. Your recording saves automatically as you go.</p>
       <p class="dock-error" id="micError" role="alert" hidden></p>
 
       <div class="listen-foot full-only">
         <button class="link-btn" id="tuningBtn" type="button" aria-expanded="false" aria-controls="drawer">
           <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h6m3 0h2M2.5 11.5h2m3 0h6" /><circle cx="10" cy="4.5" r="1.5" /><circle cx="6" cy="11.5" r="1.5" /></svg>
-          Tuning &amp; events
+          Tuning, transcript &amp; events
         </button>
         <a class="link-btn" href="#library">Change wake words</a>
       </div>
@@ -299,9 +288,9 @@ python -m esptool --chip esp32s3 -p &lt;PORT&gt; -b 460800 write-flash 0xA20000 
 
 <!-- Tuning & Events drawer (closed by default) -->
 <div class="scrim" id="scrim"></div>
-<aside class="drawer" id="drawer" aria-label="Tuning and events" inert>
+<aside class="drawer" id="drawer" aria-label="Tuning, transcript and events" inert>
   <header class="drawer-head">
-    <h2>Tuning &amp; events</h2>
+    <h2>Tuning, transcript &amp; events</h2>
     <button class="icon-btn" id="drawerClose" type="button" aria-label="Close">
       <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
     </button>
@@ -319,6 +308,18 @@ python -m esptool --chip esp32s3 -p &lt;PORT&gt; -b 460800 write-flash 0xA20000 
     <section class="drawer-sec">
       <div class="drawer-sec-head"><h3>Microphone level</h3></div>
       <div class="vu"><div class="vu-fill" id="vuFill"></div></div>
+    </section>
+
+    <section class="drawer-sec">
+      <div class="drawer-sec-head">
+        <h3>Live transcript</h3>
+        <label class="switch" title="Live transcript via gpt-4o-mini-transcribe">
+          <input type="checkbox" id="transcribeChk" checked />
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="sr-only">Live transcript</span>
+        </label>
+      </div>
+      <p class="drawer-help" id="transcribeHelp">Shows what you said under the cards, via gpt-4o-mini-transcribe.</p>
     </section>
 
     <section class="drawer-sec">
