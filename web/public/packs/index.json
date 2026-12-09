@@ -1,0 +1,180 @@
+{
+  "version": 1,
+  "base_url": "https://wakewords.iterate.com",
+  "packs": [
+    {
+      "id": "iterate-pack",
+      "filename": "iterate-pack.ikww",
+      "title": "iterate All-In-One Pack (5 Wake Words)",
+      "description": "All 5 INT8 wake words running simultaneously on ESP32-S3 (~26% of 1 core, 148.7 KB flash).",
+      "url": "https://wakewords.iterate.com/packs/iterate-pack.ikww",
+      "bytes": 152292,
+      "crc32": "0xfb75f357",
+      "sha256": "8162ca44fc82c448621539483fee5e2c4142797075e0ed7c4a1dd6f7c7564449",
+      "models": [
+        "iterate",
+        "ok_iterate",
+        "jeeves",
+        "ok_jeeves",
+        "ok_tldraw"
+      ]
+    },
+    {
+      "id": "iterate",
+      "filename": "iterate.ikww",
+      "title": "Iterate (command-start, US + British /t/)",
+      "description": "Say \"Iterate, turn on the lights\" \u2014 ignores \"iterate\" used mid-sentence.",
+      "url": "https://wakewords.iterate.com/packs/iterate.ikww",
+      "bytes": 30484,
+      "crc32": "0x2297bed1",
+      "sha256": "44c8f31c1f974a1f3ec245b620f15f5f39acfb60a9048abec85fc225ab22306c",
+      "models": [
+        "iterate"
+      ]
+    },
+    {
+      "id": "ok_iterate",
+      "filename": "ok_iterate.ikww",
+      "title": "OK, Iterate",
+      "description": "Say \"Okay, iterate, ...\" \u2014 high-precision two-word fallback.",
+      "url": "https://wakewords.iterate.com/packs/ok_iterate.ikww",
+      "bytes": 30484,
+      "crc32": "0x444b0592",
+      "sha256": "608844313372acf9ad0cb23d8cacc59b621e4f64ec65fbdcaafb39de14b11573",
+      "models": [
+        "ok_iterate"
+      ]
+    },
+    {
+      "id": "jeeves",
+      "filename": "jeeves.ikww",
+      "title": "Jeeves",
+      "description": "Say \"Jeeves, ...\" \u2014 butler persona wake word.",
+      "url": "https://wakewords.iterate.com/packs/jeeves.ikww",
+      "bytes": 30484,
+      "crc32": "0xf0e090ea",
+      "sha256": "0420f11dd494b702109f581c3e0c7edf628697a409ee40a384e74a70edb94760",
+      "models": [
+        "jeeves"
+      ]
+    },
+    {
+      "id": "ok_jeeves",
+      "filename": "ok_jeeves.ikww",
+      "title": "OK, Jeeves",
+      "description": "Say \"Okay, Jeeves, ...\" \u2014 two-word butler fallback.",
+      "url": "https://wakewords.iterate.com/packs/ok_jeeves.ikww",
+      "bytes": 30484,
+      "crc32": "0xe559dc42",
+      "sha256": "91d6534d3ae76a91e45d929fdb197c61c150cf232b95f648eaf01b7ccee878ad",
+      "models": [
+        "ok_jeeves"
+      ]
+    },
+    {
+      "id": "ok_tldraw",
+      "filename": "ok_tldraw.ikww",
+      "title": "OK, tldraw (tee-el-draw)",
+      "description": "Say \"Okay, T-L-draw, ...\" \u2014 routes straight to tldraw whiteboard.",
+      "url": "https://wakewords.iterate.com/packs/ok_tldraw.ikww",
+      "bytes": 30484,
+      "crc32": "0xb77cc279",
+      "sha256": "659b6539fa0597da83dd05d90966208d93cf8949db871a0f92fd248917e4fa81",
+      "models": [
+        "ok_tldraw"
+      ]
+    }
+  ],
+  "models": [
+    {
+      "name": "iterate",
+      "title": "Iterate (command-start, US + British /t/)",
+      "description": "Say \"Iterate, turn on the lights\" \u2014 ignores \"iterate\" used mid-sentence.",
+      "route_context": "/agents/main",
+      "threshold": 0.9,
+      "window_frames": 4,
+      "pack_url": "https://wakewords.iterate.com/packs/iterate.ikww",
+      "pack_sha256": "44c8f31c1f974a1f3ec245b620f15f5f39acfb60a9048abec85fc225ab22306c",
+      "pack_bytes": 30484,
+      "metrics": {
+        "recall_clean": null,
+        "recall_noisy": null,
+        "fpr_clean": null,
+        "mid_sentence_rejection_clean": 0.9875,
+        "youtube_fa_per_hr": null
+      }
+    },
+    {
+      "name": "ok_iterate",
+      "title": "OK, Iterate",
+      "description": "Say \"Okay, iterate, ...\" \u2014 high-precision two-word fallback.",
+      "route_context": "/agents/main",
+      "threshold": 0.575,
+      "window_frames": 6,
+      "pack_url": "https://wakewords.iterate.com/packs/ok_iterate.ikww",
+      "pack_sha256": "608844313372acf9ad0cb23d8cacc59b621e4f64ec65fbdcaafb39de14b11573",
+      "pack_bytes": 30484,
+      "metrics": {
+        "recall_clean": null,
+        "recall_noisy": null,
+        "fpr_clean": null,
+        "mid_sentence_rejection_clean": 0.9688,
+        "youtube_fa_per_hr": null
+      }
+    },
+    {
+      "name": "jeeves",
+      "title": "Jeeves",
+      "description": "Say \"Jeeves, ...\" \u2014 butler persona wake word.",
+      "route_context": "/agents/butler",
+      "threshold": 0.625,
+      "window_frames": 6,
+      "pack_url": "https://wakewords.iterate.com/packs/jeeves.ikww",
+      "pack_sha256": "0420f11dd494b702109f581c3e0c7edf628697a409ee40a384e74a70edb94760",
+      "pack_bytes": 30484,
+      "metrics": {
+        "recall_clean": null,
+        "recall_noisy": null,
+        "fpr_clean": null,
+        "mid_sentence_rejection_clean": 0.9756,
+        "youtube_fa_per_hr": null
+      }
+    },
+    {
+      "name": "ok_jeeves",
+      "title": "OK, Jeeves",
+      "description": "Say \"Okay, Jeeves, ...\" \u2014 two-word butler fallback.",
+      "route_context": "/agents/butler",
+      "threshold": 0.5,
+      "window_frames": 4,
+      "pack_url": "https://wakewords.iterate.com/packs/ok_jeeves.ikww",
+      "pack_sha256": "91d6534d3ae76a91e45d929fdb197c61c150cf232b95f648eaf01b7ccee878ad",
+      "pack_bytes": 30484,
+      "metrics": {
+        "recall_clean": null,
+        "recall_noisy": null,
+        "fpr_clean": null,
+        "mid_sentence_rejection_clean": 0.8293,
+        "youtube_fa_per_hr": null
+      }
+    },
+    {
+      "name": "ok_tldraw",
+      "title": "OK, tldraw (tee-el-draw)",
+      "description": "Say \"Okay, T-L-draw, ...\" \u2014 routes straight to tldraw whiteboard.",
+      "route_context": "/apps/tldraw",
+      "threshold": 0.55,
+      "window_frames": 5,
+      "pack_url": "https://wakewords.iterate.com/packs/ok_tldraw.ikww",
+      "pack_sha256": "659b6539fa0597da83dd05d90966208d93cf8949db871a0f92fd248917e4fa81",
+      "pack_bytes": 30484,
+      "metrics": {
+        "recall_clean": null,
+        "recall_noisy": null,
+        "fpr_clean": null,
+        "mid_sentence_rejection_clean": 1.0,
+        "youtube_fa_per_hr": null
+      }
+    }
+  ]
+}

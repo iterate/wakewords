@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>iterate Wake Words — Live WASM Tester &amp; ESP32-S3 Pack Library</title>
+<style>
+  :root {
+    --bg: #090d14;
+    --panel: #111827;
+    --panel2: #182235;
+    --border: #25324a;
+    --text: #e6edf7;
+    --muted: #8b9bb4;
+    --accent: #58a6ff;
+    --ok: #3fb950;
+    --warn: #d29922;
+    --bad: #f85149;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    line-height: 1.45;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 20px 64px; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 22px;
+  }
+  h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pill { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: #16243d; color: var(--accent); border: 1px solid #264270; }
+  .pill.green { background: #102a1c; color: var(--ok); border-color: #1f5c35; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 18px; margin-bottom: 18px;
+  }
+  .panel h2 {
+    margin: 0 0 12px 0; font-size: 14px; font-weight: 700; display: flex;
+    justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  button {
+    background: #1f6feb; color: #fff; border: none; border-radius: 8px;
+    padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  button:hover { background: #388bfd; }
+  button.green { background: #238636; }
+  button.green:hover { background: #2ea043; }
+  button.danger { background: #da3633; }
+  button.secondary { background: var(--panel2); border: 1px solid var(--border); color: var(--text); }
+  button.secondary:hover { background: #22304a; }
+  button.sm { padding: 5px 10px; font-size: 12px; }
+  select {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 10px; font-size: 13px;
+  }
+  .live-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .live-card {
+    background: var(--panel2); border: 2px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; transition: border-color .15s, box-shadow .15s, background .15s;
+  }
+  .live-card.fired {
+    border-color: var(--ok); background: #102a1c;
+    box-shadow: 0 0 22px rgba(63, 185, 80, 0.45);
+  }
+  .live-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .live-name { font-weight: 700; font-size: 15px; }
+  .live-status { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #111827; color: var(--muted); }
+  .live-card.fired .live-status { background: var(--ok); color: #05140a; }
+  .meter-track { position: relative; height: 10px; background: #080c13; border-radius: 999px; overflow: hidden; margin: 8px 0; }
+  .meter-fill { height: 100%; width: 0%; background: var(--accent); transition: width .05s linear; }
+  .live-card.fired .meter-fill { background: var(--ok); }
+  .meter-th { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--warn); }
+  .live-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .slider-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 11px; color: var(--muted); }
+  .slider-row input[type=range] { flex: 1; accent-color: var(--accent); }
+  .vu-track { width: 110px; height: 8px; background: #080c13; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+  .vu-fill { height: 100%; width: 0%; background: var(--ok); transition: width .05s linear; }
+  .log {
+    margin-top: 12px; background: #070a10; border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px;
+    color: #9ecbff; max-height: 110px; overflow-y: auto; white-space: pre-wrap;
+  }
+  .pack-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 12px; }
+  .pack-card {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  }
+  .pack-title { font-weight: 700; font-size: 14px; }
+  .pack-desc { font-size: 12px; color: var(--muted); }
+  .mono { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11px; color: #b5c6df; word-break: break-all; }
+  .stats { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; }
+  .stat { background: #0e1624; border: 1px solid var(--border); border-radius: 6px; padding: 2px 7px; color: #c7d5ea; }
+  pre.cmd {
+    background: #070a10; border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; overflow-x: auto; font-size: 12px; color: #c9d8ef; margin: 6px 0 0;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>
+        <span>iterate Wake Words</span>
+        <span class="pill green">100% Client-Side WASM (30 KB)</span>
+        <span class="pill">ESP32-S3 INT8 · 26 KB / Model</span>
+      </h1>
+      <div style="font-size:13px;color:var(--muted);margin-top:4px">
+        Open-source streaming wake-word library running the exact C99 ESP32-S3 neural net in your browser. No audio leaves your device.
+      </div>
+    </div>
+    <div class="row">
+      <a href="https://github.com/iterate/wakewords" target="_blank" rel="noreferrer">
+        <button class="secondary">GitHub: iterate/wakewords</button>
+      </a>
+      <a href="/packs/index.json" target="_blank">
+        <button class="secondary">index.json</button>
+      </a>
+    </div>
+  </header>
+
+  <div class="panel">
+    <h2>
+      <span>🎙️ Live Mic Wake-Word Tester</span>
+      <div class="row">
+        <select id="packSelect" onchange="loadSelectedPack()"></select>
+        <input type="file" id="ikwwFile" accept=".ikww" style="display:none" />
+        <button class="secondary sm" onclick="document.getElementById('ikwwFile').click()">Load Local .ikww</button>
+        <div class="vu-track" title="Mic input level"><div class="vu-fill" id="vuFill"></div></div>
+        <button id="listenBtn" class="green" onclick="toggleListen()">🎙️ Start Live Listening</button>
+      </div>
+    </h2>
+    <div class="live-grid" id="liveGrid">
+      <div style="color:var(--muted);font-size:13px">Loading WebAssembly runtime &amp; wake-word pack...</div>
+    </div>
+    <div class="log" id="liveLog">Ready. Click "Start Live Listening" and say "Iterate, turn on the lights", "Okay, T-L-draw, draw a box", or "Jeeves, ...".</div>
+  </div>
+
+  <div class="panel">
+    <h2>
+      <span>📦 Portable .ikww Wake-Word Packs (OTA &amp; Flash Ready)</span>
+      <span style="font-size:12px;color:var(--muted);font-weight:400">Zero-copy memory-mapped from ESP32-S3 <code>model</code> partition (0xA20000)</span>
+    </h2>
+    <div class="pack-grid" id="packGrid"></div>
+  </div>
+
+  <div class="panel">
+    <h2>⚡ Flash or OTA onto Satellite1 / Home Assistant Voice PE</h2>
+    <div style="font-size:12px;color:var(--muted)">Swap wake words over USB without reflashing firmware:</div>
+    <pre class="cmd">curl -LO https://wakewords.iterate.com/packs/iterate-pack.ikww
+python -m esptool --chip esp32s3 -p &lt;PORT&gt; -b 460800 write-flash 0xA20000 iterate-pack.ikww</pre>
+    <div style="font-size:12px;color:var(--muted);margin-top:10px">Or hot-reload live over HTTPS OTA (zero reboot) from firmware:</div>
+    <pre class="cmd">iterate_kit_wake_word_update_from_url("https://wakewords.iterate.com/packs/iterate-pack.ikww", expected_sha256);</pre>
+  </div>
+</div>
+
+<script src="/wakeword.js"></script>
+<script>
+let WW = null;
+let CATALOG = null;
+let LOADED_MODELS = [];
+let AUDIO_CTX = null;
+let MEDIA_STREAM = null;
+let SCRIPT_NODE = null;
+let LISTENING = false;
+let FIRE_TIMERS = {};
+
+function playChime() {
+  try {
+    const ctx = AUDIO_CTX || new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(660, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(990, ctx.currentTime + 0.12);
+    gain.gain.setValueAtTime(0.11, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.22);
+  } catch (e) {}
+}
+
+function logLine(msg) {
+  const el = document.getElementById("liveLog");
+  const ts = new Date().toLocaleTimeString();
+  const prev = el.textContent.startsWith("Ready.") ? "" : el.textContent;
+  el.textContent = `[${ts}] ${msg}\n` + prev;
+}
+
+function loadBundleBytes(u8, label) {
+  const ptr = WW._malloc(u8.length);
+  WW.HEAPU8.set(u8, ptr);
+  const count = WW._ww_load_bundle(ptr, u8.length);
+  WW._free(ptr);
+  if (!count) {
+    alert("Invalid IKWW1 (.ikww) bundle!");
+    return;
+  }
+  LOADED_MODELS = [];
+  for (let i = 0; i < count; i++) {
+    LOADED_MODELS.push({
+      idx: i,
+      name: WW.UTF8ToString(WW._ww_model_name(i)),
+      route: WW.UTF8ToString(WW._ww_model_route(i)) || "(default)",
+      threshold: WW._ww_model_threshold(i),
+      window: WW._ww_model_window(i),
+    });
+  }
+  renderLiveGrid();
+  logLine(`Loaded "${label}" (${count} model${count === 1 ? "" : "s"}, ${(u8.length / 1024).toFixed(1)} KB) into C99 WASM runtime.`);
+}
+
+function renderLiveGrid() {
+  const grid = document.getElementById("liveGrid");
+  grid.innerHTML = LOADED_MODELS.map(m => `
+    <div class="live-card" id="card-${m.idx}">
+      <div class="live-head">
+        <span class="live-name">"${m.name.replaceAll("_", ", ")}"</span>
+        <span class="live-status" id="st-${m.idx}">${LISTENING ? "LISTENING" : "IDLE"}</span>
+      </div>
+      <div class="meter-track">
+        <div class="meter-fill" id="bar-${m.idx}"></div>
+        <div class="meter-th" id="thline-${m.idx}" style="left:${Math.round(m.threshold * 100)}%"></div>
+      </div>
+      <div class="live-meta">
+        <span id="val-${m.idx}">0.00 / ${m.threshold.toFixed(2)}</span>
+        <span class="mono">${m.route}</span>
+      </div>
+      <div class="slider-row">
+        <span>th</span>
+        <input type="range" min="0.20" max="0.98" step="0.01" value="${m.threshold.toFixed(2)}"
+               oninput="updateThreshold(${m.idx}, parseFloat(this.value))" />
+        <span id="thlbl-${m.idx}">${m.threshold.toFixed(2)}</span>
+      </div>
+    </div>
+  `).join("");
+}
+
+function updateThreshold(idx, val) {
+  LOADED_MODELS[idx].threshold = val;
+  WW._ww_set_params(idx, val, LOADED_MODELS[idx].window);
+  document.getElementById("thlbl-" + idx).textContent = val.toFixed(2);
+  document.getElementById("thline-" + idx).style.left = Math.round(val * 100) + "%";
+}
+
+async function loadSelectedPack() {
+  const sel = document.getElementById("packSelect");
+  const pack = CATALOG.packs.find(p => p.filename === sel.value);
+  if (!pack) return;
+  const res = await fetch("/packs/" + pack.filename);
+  const u8 = new Uint8Array(await res.arrayBuffer());
+  loadBundleBytes(u8, pack.title);
+}
+
+function renderPacks() {
+  const grid = document.getElementById("packGrid");
+  const byName = Object.fromEntries((CATALOG.models || []).map(m => [m.name, m]));
+  grid.innerHTML = (CATALOG.packs || []).map(p => {
+    const single = p.models.length === 1 ? byName[p.models[0]] : null;
+    const m = single?.metrics || {};
+    const stats = single ? `
+      <div class="stats">
+        ${m.recall_clean != null ? `<span class="stat">Recall ${(m.recall_clean*100).toFixed(1)}%</span>` : ""}
+        ${m.mid_sentence_rejection_clean != null ? `<span class="stat">Mid-sent rej ${(m.mid_sentence_rejection_clean*100).toFixed(1)}%</span>` : ""}
+        ${m.fpr_clean != null ? `<span class="stat">FPR ${(m.fpr_clean*100).toFixed(1)}%</span>` : ""}
+        ${m.youtube_fa_per_hr != null ? `<span class="stat">${m.youtube_fa_per_hr.toFixed(2)} FA/hr</span>` : ""}
+      </div>` : `
+      <div class="stats">
+        <span class="stat">${p.models.length} simultaneous models</span>
+        <span class="stat">${(p.bytes/1024).toFixed(1)} KB flash</span>
+        <span class="stat">~26% of 1 ESP32-S3 core</span>
+      </div>`;
+    return `
+      <div class="pack-card">
+        <div>
+          <div class="pack-title">${p.title}</div>
+          <div class="pack-desc" style="margin:4px 0 8px">${p.description}</div>
+          ${stats}
+          <div class="mono" style="margin-top:8px">sha256: ${p.sha256.slice(0, 24)}… · ${(p.bytes/1024).toFixed(1)} KB</div>
+        </div>
+        <div class="row">
+          <button class="sm" onclick="selectAndLoad('${p.filename}')">Test Live</button>
+          <a href="/packs/${p.filename}" download="${p.filename}"><button class="secondary sm" type="button">Download .ikww</button></a>
+          <button class="secondary sm" onclick="copyText('${p.url}')">Copy OTA URL</button>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function selectAndLoad(filename) {
+  document.getElementById("packSelect").value = filename;
+  loadSelectedPack();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function copyText(text) {
+  navigator.clipboard.writeText(text);
+  logLine("Copied OTA URL: " + text);
+}
+
+function stopListen() {
+  LISTENING = false;
+  if (SCRIPT_NODE) { try { SCRIPT_NODE.disconnect(); } catch (e) {} SCRIPT_NODE = null; }
+  if (MEDIA_STREAM) { MEDIA_STREAM.getTracks().forEach(t => t.stop()); MEDIA_STREAM = null; }
+  if (AUDIO_CTX) { try { AUDIO_CTX.close(); } catch (e) {} AUDIO_CTX = null; }
+  const btn = document.getElementById("listenBtn");
+  btn.textContent = "🎙️ Start Live Listening";
+  btn.className = "green";
+  document.getElementById("vuFill").style.width = "0%";
+  LOADED_MODELS.forEach(m => {
+    const st = document.getElementById("st-" + m.idx);
+    if (st) st.textContent = "IDLE";
+  });
+}
+
+async function toggleListen() {
+  if (LISTENING) { stopListen(); return; }
+  if (!WW || !LOADED_MODELS.length) return;
+  try {
+    MEDIA_STREAM = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true }
+    });
+    AUDIO_CTX = new (window.AudioContext || window.webkitAudioContext)();
+    WW._ww_reset();
+    LISTENING = true;
+    const btn = document.getElementById("listenBtn");
+    btn.textContent = "⏹ Stop Listening";
+    btn.className = "danger";
+    LOADED_MODELS.forEach(m => {
+      const st = document.getElementById("st-" + m.idx);
+      if (st) st.textContent = "LISTENING";
+    });
+
+    const src = AUDIO_CTX.createMediaStreamSource(MEDIA_STREAM);
+    SCRIPT_NODE = AUDIO_CTX.createScriptProcessor(2048, 1, 1);
+    const ratio = AUDIO_CTX.sampleRate / 16000.0;
+    const pcmPtr = WW._malloc(1600 * 2);
+    let resampleBuf = [];
+
+    SCRIPT_NODE.onaudioprocess = (e) => {
+      if (!LISTENING) return;
+      const input = e.inputBuffer.getChannelData(0);
+      let sq = 0;
+      for (let i = 0; i < input.length; i++) sq += input[i] * input[i];
+      const rms = Math.sqrt(sq / input.length);
+      document.getElementById("vuFill").style.width = Math.min(100, Math.round(rms * 450)) + "%";
+
+      const outLen = Math.floor(input.length / ratio);
+      for (let i = 0; i < outLen; i++) {
+        const pos = i * ratio;
+        const idx = Math.floor(pos);
+        const frac = pos - idx;
+        const s0 = input[idx] || 0;
+        const s1 = input[idx + 1] || s0;
+        const s = Math.max(-1, Math.min(1, s0 + (s1 - s0) * frac));
+        resampleBuf.push(Math.round(s * 32767));
+      }
+      while (resampleBuf.length >= 960) {
+        const chunk = resampleBuf.splice(0, 960);
+        WW.HEAP16.set(chunk, pcmPtr >> 1);
+        WW._ww_feed_pcm16(pcmPtr, chunk.length);
+        for (const m of LOADED_MODELS) {
+          const smooth = WW._ww_get_smooth(m.idx);
+          const fired = WW._ww_get_triggered(m.idx);
+          const bar = document.getElementById("bar-" + m.idx);
+          const val = document.getElementById("val-" + m.idx);
+          if (bar) bar.style.width = Math.min(100, Math.round(smooth * 100)) + "%";
+          if (val) val.textContent = `${smooth.toFixed(2)} / ${m.threshold.toFixed(2)}`;
+          if (fired) {
+            const card = document.getElementById("card-" + m.idx);
+            const st = document.getElementById("st-" + m.idx);
+            if (card) card.classList.add("fired");
+            if (st) st.textContent = "ACTIVATED!";
+            playChime();
+            logLine(`✅ ACTIVATED "${m.name}" (score=${smooth.toFixed(2)}, th=${m.threshold.toFixed(2)}) → ${m.route}`);
+            clearTimeout(FIRE_TIMERS[m.idx]);
+            FIRE_TIMERS[m.idx] = setTimeout(() => {
+              if (card) card.classList.remove("fired");
+              if (st && LISTENING) st.textContent = "LISTENING";
+            }, 1400);
+          }
+        }
+      }
+    };
+    src.connect(SCRIPT_NODE);
+    SCRIPT_NODE.connect(AUDIO_CTX.destination);
+  } catch (err) {
+    alert("Microphone error: " + err.message);
+    stopListen();
+  }
+}
+
+document.getElementById("ikwwFile").addEventListener("change", async (e) => {
+  const f = e.target.files[0];
+  if (!f || !WW) return;
+  const u8 = new Uint8Array(await f.arrayBuffer());
+  loadBundleBytes(u8, f.name);
+});
+
+async function boot() {
+  WW = await createWakeWordModule();
+  const res = await fetch("/packs/index.json");
+  CATALOG = await res.json();
+  const sel = document.getElementById("packSelect");
+  sel.innerHTML = CATALOG.packs.map(p => `<option value="${p.filename}">${p.title}</option>`).join("");
+  renderPacks();
+  await loadSelectedPack();
+}
+
+boot();
+</script>
+</body>
+</html>

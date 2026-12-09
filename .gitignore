@@ -1,0 +1,8 @@
+node_modules/
+.wrangler/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+lab/data/
+lab/runs/
