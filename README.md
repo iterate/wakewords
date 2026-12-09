@@ -30,7 +30,13 @@ Open-source **INT8 streaming wake-word library**, zero-dependency **C99 runtime*
   ```sh
   ./runtime/build_wasm.sh
   ```
-- **Train new wake words**: see `lab/src/` (multi-provider TTS + `.vtt`-matched YouTube mid-sentence hard-negative mining + Apple Silicon MPS training + INT8 export + `.ikww` packing).
+- **Repo contents (weights + runtime only)**:
+  - `packs/` — portable `.ikww` (`IKWW1`) OTA/flash bundles + `index.json`
+  - `headers/` — C99 INT8 weight headers (`model_*.h`) for compiling directly into firmware
+  - `runtime/` — pure C99 DSP + Streaming INT8 TCN + `IKWW1` parser (shared between ESP32-S3 and WASM)
+  - `web/` — static Cloudflare Worker & 100% client-side WASM tester + custom `.ikww` pack builder (`wakewords.iterate.com`)
+
+Training & active-learning scripts live separately in `wakeword-trainer` (so this repo stays tiny and focused on weights & runtime).
 
 ## License
 MIT

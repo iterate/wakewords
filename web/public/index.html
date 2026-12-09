@@ -144,7 +144,18 @@
 
   <div class="panel">
     <h2>
-      <span>📦 Portable .ikww Wake-Word Packs (OTA &amp; Flash Ready)</span>
+      <span>🧩 Custom .ikww Pack Builder (Pick Any Subset + Custom Routes)</span>
+      <div class="row">
+        <button class="sm" onclick="buildCustomPack(false)">Test Custom Pack Live</button>
+        <button class="green sm" onclick="buildCustomPack(true)">⬇ Download Custom .ikww</button>
+      </div>
+    </h2>
+    <div id="builderList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px"></div>
+  </div>
+
+  <div class="panel">
+    <h2>
+      <span>📦 Downloadable Wake-Word Packs &amp; C99 Weights (OTA &amp; Flash Ready)</span>
       <span style="font-size:12px;color:var(--muted);font-weight:400">Zero-copy memory-mapped from ESP32-S3 <code>model</code> partition (0xA20000)</span>
     </h2>
     <div class="pack-grid" id="packGrid"></div>
@@ -286,8 +297,10 @@ function renderPacks() {
         </div>
         <div class="row">
           <button class="sm" onclick="selectAndLoad('${p.filename}')">Test Live</button>
-          <a href="/packs/${p.filename}" download="${p.filename}"><button class="secondary sm" type="button">Download .ikww</button></a>
-          <button class="secondary sm" onclick="copyText('${p.url}')">Copy OTA URL</button>
+          <a href="/packs/${p.filename}" download="${p.filename}"><button class="secondary sm" type="button">⬇ .ikww</button></a>
+          ${single ? `<a href="/headers/model_${single.name}.h" download="model_${single.name}.h"><button class="secondary sm" type="button">⬇ .h (C99)</button></a>` : ""}
+          <button class="secondary sm" onclick="copyText('${p.url}', 'OTA URL')">Copy URL</button>
+          <button class="secondary sm" onclick="copyText('${p.sha256}', 'SHA-256')">Copy SHA</button>
         </div>
       </div>`;
   }).join("");
@@ -299,9 +312,82 @@ function selectAndLoad(filename) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function copyText(text) {
+function copyText(text, label) {
   navigator.clipboard.writeText(text);
-  logLine("Copied OTA URL: " + text);
+  logLine(`Copied ${label || "value"}: ${text}`);
+}
+
+/* Standard IEEE 802.3 CRC32 (matches C99 wake_word_bundle_crc32 & Python zlib.crc32) */
+const CRC32_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32Bytes(u8) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < u8.length; i++) c = CRC32_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+function renderBuilder() {
+  const el = document.getElementById("builderList");
+  el.innerHTML = (CATALOG.models || []).map(m => `
+    <label style="display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px">
+      <input type="checkbox" class="bld-chk" data-name="${m.name}" checked />
+      <span style="font-weight:700;min-width:82px">"${m.name.replaceAll("_", ", ")}"</span>
+      <input type="text" class="bld-route" data-name="${m.name}" value="${m.route_context}"
+             style="flex:1;background:#080c13;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 7px;font-family:ui-monospace,monospace;font-size:11px" />
+    </label>
+  `).join("");
+}
+
+async function buildCustomPack(download) {
+  const checked = [...document.querySelectorAll(".bld-chk:checked")].map(el => el.dataset.name);
+  if (!checked.length) { alert("Select at least one wake word."); return; }
+  const payloads = [];
+  let totalPayload = 0;
+  for (const name of checked) {
+    const res = await fetch(`/packs/${name}.ikww`);
+    const u8 = new Uint8Array(await res.arrayBuffer());
+    const rec = u8.slice(32); // Single-model IKWW1 record (already 4-byte aligned)
+    // Patch route_context[64] at offset 24 inside the 108-byte model header
+    const routeInput = document.querySelector(`.bld-route[data-name="${name}"]`);
+    const routeStr = (routeInput ? routeInput.value.trim() : "").slice(0, 63);
+    rec.fill(0, 24, 88);
+    for (let i = 0; i < routeStr.length; i++) rec[24 + i] = routeStr.charCodeAt(i) & 0x7F;
+    payloads.push(rec);
+    totalPayload += rec.length;
+  }
+  const totalBytes = 32 + totalPayload;
+  const out = new Uint8Array(totalBytes);
+  const dv = new DataView(out.buffer);
+  // Header: "IKWW1\0\0\0"
+  const magic = [73, 75, 87, 87, 49, 0, 0, 0];
+  for (let i = 0; i < 8; i++) out[i] = magic[i];
+  let off = 32;
+  for (const p of payloads) { out.set(p, off); off += p.length; }
+  const crc = crc32Bytes(out.subarray(32));
+  dv.setUint32(8, 1, true);
+  dv.setUint32(12, checked.length, true);
+  dv.setUint32(16, totalBytes, true);
+  dv.setUint32(20, crc, true);
+  dv.setUint32(24, 0, true);
+  dv.setUint32(28, 0, true);
+
+  loadBundleBytes(out, `Custom Pack (${checked.join(", ")})`);
+  if (download) {
+    const blob = new Blob([out], { type: "application/octet-stream" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `custom-${checked.join("-")}.ikww`;
+    a.click();
+    logLine(`Downloaded custom-${checked.join("-")}.ikww (${(totalBytes/1024).toFixed(1)} KB, crc32=0x${crc.toString(16).padStart(8,"0")})`);
+  }
 }
 
 function stopListen() {
@@ -409,6 +495,7 @@ async function boot() {
   CATALOG = await res.json();
   const sel = document.getElementById("packSelect");
   sel.innerHTML = CATALOG.packs.map(p => `<option value="${p.filename}">${p.title}</option>`).join("");
+  renderBuilder();
   renderPacks();
   await loadSelectedPack();
 }
