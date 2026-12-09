@@ -12,6 +12,10 @@
     {
       "pattern": "wakewords.iterate.com",
       "custom_domain": true
+    },
+    {
+      "pattern": "wakewords.iterate.com/*",
+      "zone_name": "iterate.com"
     }
   ]
 }
