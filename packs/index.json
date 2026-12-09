@@ -88,11 +88,11 @@
       "id": "computer",
       "filename": "computer.ikww",
       "title": "Computer",
-      "description": "Say \"Computer, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "description": "Say \"Computer, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 83% noisy/far-field, 1.84 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/computer.ikww",
       "bytes": 30484,
-      "crc32": "0xf5fa843a",
-      "sha256": "fb2d94ebaeda0ffc12f54b87bddbb9eb1c92f48230fe9ab2854a0fc5daa594d7",
+      "crc32": "0x32448bf1",
+      "sha256": "842a2722dd69b6896142dee6831a142f2e1e82f30aadae4dfcd3845d53dfddf2",
       "models": [
         "computer"
       ]
@@ -101,11 +101,11 @@
       "id": "biscuit",
       "filename": "biscuit.ikww",
       "title": "Biscuit",
-      "description": "Say \"Biscuit, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "description": "Say \"Biscuit, ...\" \u2014 Robust v5 64ch INT8 (94% clean, 56% noisy/far-field, 0.92 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/biscuit.ikww",
       "bytes": 30484,
-      "crc32": "0x3ec2b5be",
-      "sha256": "48fc7f760b60a774fe1c49d39579fcd882bd36b9a1a5e85c1ddadd4332c1003d",
+      "crc32": "0xbc30da75",
+      "sha256": "a80f9b58fd8d6eb06482174fe15a0498df0d384b30d9fb3ecc050399ec9dd8b3",
       "models": [
         "biscuit"
       ]
@@ -114,11 +114,11 @@
       "id": "hey_nova",
       "filename": "hey_nova.ikww",
       "title": "Hey Nova",
-      "description": "Say \"Hey Nova, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "description": "Say \"Hey Nova, ...\" \u2014 Robust v5 64ch INT8 (97% clean, 36% noisy/far-field, 0.92 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/hey_nova.ikww",
       "bytes": 30484,
-      "crc32": "0x7ab995f1",
-      "sha256": "1df1c6a582e71d8c29010d0cf75a1c049fb51d0756be09dc4c2d688fbf43fd09",
+      "crc32": "0xf5ec2c16",
+      "sha256": "5721acfc1440d737e90bf8dd00748b6c85b8ae9a95f1bd80d007bd47ecc72c22",
       "models": [
         "hey_nova"
       ]
@@ -127,11 +127,11 @@
       "id": "jarvis",
       "filename": "jarvis.ikww",
       "title": "Jarvis",
-      "description": "Say \"Jarvis, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 3.14 YT FA/hr).",
+      "description": "Say \"Jarvis, ...\" \u2014 Robust v5 64ch INT8 (94% clean, 75% noisy/far-field, 0.00 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/jarvis.ikww",
       "bytes": 30484,
-      "crc32": "0xada2689f",
-      "sha256": "4ef11bab6aefd69f2db6771731c16cf5028138df7afc12557e0a55d14c76474e",
+      "crc32": "0x5195dd06",
+      "sha256": "f9d045048419a1811f5adeda447b2be15d2e3b79892d9582defe1e99ddde8976",
       "models": [
         "jarvis"
       ]
@@ -140,11 +140,11 @@
       "id": "hey_claude",
       "filename": "hey_claude.ikww",
       "title": "Hey Claude",
-      "description": "Say \"Hey Claude, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "description": "Say \"Hey Claude, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 83% noisy/far-field, 0.00 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/hey_claude.ikww",
       "bytes": 30484,
-      "crc32": "0x8d5dee06",
-      "sha256": "bd6dbfe837e22aa30d038342ad46df86c70c74f79e6a4b395f69dca4aeac216d",
+      "crc32": "0xadf7d4e9",
+      "sha256": "6780d77fbd4d00f5687236aea5b792e187459b65af1d634abaa6c014eafa17e2",
       "models": [
         "hey_claude"
       ]
@@ -153,11 +153,11 @@
       "id": "alfred",
       "filename": "alfred.ikww",
       "title": "Alfred",
-      "description": "Say \"Alfred, ...\" \u2014 Forge v2 64ch INT8 model (94% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "description": "Say \"Alfred, ...\" \u2014 Robust v5 64ch INT8 (92% clean, 31% noisy/far-field, 0.92 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/alfred.ikww",
       "bytes": 30484,
-      "crc32": "0x31fa9207",
-      "sha256": "6730c109c0182af8c267c40b99decc73342afa8ae390c94489f05ad0575137a2",
+      "crc32": "0x8f361d4e",
+      "sha256": "f699619a984c35394438fba5da442efadcea021f980f0984701cf9e450276129",
       "models": [
         "alfred"
       ]
@@ -166,11 +166,11 @@
       "id": "friday",
       "filename": "friday.ikww",
       "title": "Friday",
-      "description": "Say \"Friday, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "description": "Say \"Friday, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 75% noisy/far-field, 4.60 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/friday.ikww",
       "bytes": 30484,
-      "crc32": "0xf7bb784d",
-      "sha256": "02937160deee071fbfaac2e3cde77a281fb320bdd26a017615e14fa8af78a1ef",
+      "crc32": "0xed2afda9",
+      "sha256": "12cf2827bd946c0f5ea2c28c598d1ba6cdf6e200d3619ac71fee38c969cd2fca",
       "models": [
         "friday"
       ]
@@ -179,11 +179,11 @@
       "id": "watson",
       "filename": "watson.ikww",
       "title": "Watson",
-      "description": "Say \"Watson, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "description": "Say \"Watson, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 92% noisy/far-field, 2.76 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/watson.ikww",
       "bytes": 30484,
-      "crc32": "0x17907020",
-      "sha256": "2040206462ef4774924c84d7db42c94085f7ff2c8cee746d51631fe2aa72dfcf",
+      "crc32": "0x6cbc344c",
+      "sha256": "f276dfeec33670763e84ac0b9004aade5f11f9f6cc0327aff1e00ff50ce8fe7a",
       "models": [
         "watson"
       ]
@@ -192,11 +192,11 @@
       "id": "merlin",
       "filename": "merlin.ikww",
       "title": "Merlin",
-      "description": "Say \"Merlin, ...\" \u2014 Forge v2 64ch INT8 model (97% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "description": "Say \"Merlin, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 67% noisy/far-field, 6.44 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/merlin.ikww",
       "bytes": 30484,
-      "crc32": "0x8df1431c",
-      "sha256": "8384bd70b6c4e59fb8e9fa8adf1f0ee53db62a1088653621996ae4a37241d2ff",
+      "crc32": "0x0eb64c3a",
+      "sha256": "80e287b8a25a4a5d63c4f1ae4be8b7b251c9824ef6d9905a9af258e8cff0ab8a",
       "models": [
         "merlin"
       ]
@@ -205,11 +205,11 @@
       "id": "hey_atlas",
       "filename": "hey_atlas.ikww",
       "title": "Hey Atlas",
-      "description": "Say \"Hey Atlas, ...\" \u2014 Forge v2 64ch INT8 model (78% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "description": "Say \"Hey Atlas, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 78% noisy/far-field, 2.76 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/hey_atlas.ikww",
       "bytes": 30484,
-      "crc32": "0xf66ccf11",
-      "sha256": "14cf3f4b9ef1aaddda2d7cf93cbf02e6c594057b24d202170ed4f57ec80ca99a",
+      "crc32": "0x7479169f",
+      "sha256": "c508f713eb67bddc2f74f42b01d75961d7f2c1662ee3531eee9137a6eac32eb9",
       "models": [
         "hey_atlas"
       ]
@@ -218,11 +218,11 @@
       "id": "ok_pixel",
       "filename": "ok_pixel.ikww",
       "title": "Okay Pixel",
-      "description": "Say \"Okay Pixel, ...\" \u2014 Forge v2 64ch INT8 model (97% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "description": "Say \"Okay Pixel, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 94% noisy/far-field, 0.92 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/ok_pixel.ikww",
       "bytes": 30484,
-      "crc32": "0xba1fe2a1",
-      "sha256": "631096f2b9c5faadfad1dbe4d36633a56c03cb4600044d04d5f506cc470f3f41",
+      "crc32": "0x2e2b33dd",
+      "sha256": "4ee32d0e4865b7ec3a15822e32319f4631c4595c623304725a2916a6b3bcdc71",
       "models": [
         "ok_pixel"
       ]
@@ -231,11 +231,11 @@
       "id": "hey_ember",
       "filename": "hey_ember.ikww",
       "title": "Hey Ember",
-      "description": "Say \"Hey Ember, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "description": "Say \"Hey Ember, ...\" \u2014 Robust v5 64ch INT8 (97% clean, 50% noisy/far-field, 2.76 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/hey_ember.ikww",
       "bytes": 30484,
-      "crc32": "0x32812870",
-      "sha256": "a3259a4039c073eba7f7b31858833f29d8b441719ab80e8f04afec89909e4206",
+      "crc32": "0x05b448e9",
+      "sha256": "1eb51b5d3b654d98d26dcd1b2ee26fcc1d80a76d6dc9bf9c1ee1aafd09e3b393",
       "models": [
         "hey_ember"
       ]
@@ -335,217 +335,229 @@
     {
       "name": "computer",
       "title": "Computer",
-      "description": "Say \"Computer, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "description": "Say \"Computer, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 83% noisy/far-field, 1.84 FA/hr).",
       "route_context": "/agents/computer",
-      "threshold": 0.56,
+      "threshold": 0.59,
       "window_frames": 4,
       "pack_url": "https://wakewords.iterate.com/packs/computer.ikww",
-      "pack_sha256": "fb2d94ebaeda0ffc12f54b87bddbb9eb1c92f48230fe9ab2854a0fc5daa594d7",
+      "pack_sha256": "842a2722dd69b6896142dee6831a142f2e1e82f30aadae4dfcd3845d53dfddf2",
       "pack_bytes": 30484,
       "metrics": {
         "recall_clean": 1.0,
+        "recall_noisy_farfield": 0.833,
         "wrong_word_fp": 0.0,
         "mid_sentence_rejection_clean": 1.0,
-        "confusable_rejection": 0.889,
-        "youtube_fa_per_hr": 0.0
+        "confusable_rejection": 0.722,
+        "youtube_fa_per_hr": 1.84
       }
     },
     {
       "name": "biscuit",
       "title": "Biscuit",
-      "description": "Say \"Biscuit, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "description": "Say \"Biscuit, ...\" \u2014 Robust v5 64ch INT8 (94% clean, 56% noisy/far-field, 0.92 FA/hr).",
       "route_context": "/agents/biscuit",
-      "threshold": 0.56,
+      "threshold": 0.79,
       "window_frames": 4,
       "pack_url": "https://wakewords.iterate.com/packs/biscuit.ikww",
-      "pack_sha256": "48fc7f760b60a774fe1c49d39579fcd882bd36b9a1a5e85c1ddadd4332c1003d",
+      "pack_sha256": "a80f9b58fd8d6eb06482174fe15a0498df0d384b30d9fb3ecc050399ec9dd8b3",
       "pack_bytes": 30484,
       "metrics": {
-        "recall_clean": 1.0,
+        "recall_clean": 0.944,
+        "recall_noisy_farfield": 0.556,
         "wrong_word_fp": 0.0,
         "mid_sentence_rejection_clean": 1.0,
-        "confusable_rejection": 0.778,
-        "youtube_fa_per_hr": 0.0
+        "confusable_rejection": 0.889,
+        "youtube_fa_per_hr": 0.92
       }
     },
     {
       "name": "hey_nova",
       "title": "Hey Nova",
-      "description": "Say \"Hey Nova, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "description": "Say \"Hey Nova, ...\" \u2014 Robust v5 64ch INT8 (97% clean, 36% noisy/far-field, 0.92 FA/hr).",
       "route_context": "/agents/nova",
-      "threshold": 0.56,
+      "threshold": 0.59,
       "window_frames": 4,
       "pack_url": "https://wakewords.iterate.com/packs/hey_nova.ikww",
-      "pack_sha256": "1df1c6a582e71d8c29010d0cf75a1c049fb51d0756be09dc4c2d688fbf43fd09",
+      "pack_sha256": "5721acfc1440d737e90bf8dd00748b6c85b8ae9a95f1bd80d007bd47ecc72c22",
       "pack_bytes": 30484,
       "metrics": {
-        "recall_clean": 1.0,
+        "recall_clean": 0.972,
+        "recall_noisy_farfield": 0.361,
         "wrong_word_fp": 0.0,
         "mid_sentence_rejection_clean": 1.0,
         "confusable_rejection": 0.833,
-        "youtube_fa_per_hr": 0.0
+        "youtube_fa_per_hr": 0.92
       }
     },
     {
       "name": "jarvis",
       "title": "Jarvis",
-      "description": "Say \"Jarvis, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 3.14 YT FA/hr).",
+      "description": "Say \"Jarvis, ...\" \u2014 Robust v5 64ch INT8 (94% clean, 75% noisy/far-field, 0.00 FA/hr).",
       "route_context": "/agents/jarvis",
-      "threshold": 0.56,
+      "threshold": 0.63,
       "window_frames": 4,
       "pack_url": "https://wakewords.iterate.com/packs/jarvis.ikww",
-      "pack_sha256": "4ef11bab6aefd69f2db6771731c16cf5028138df7afc12557e0a55d14c76474e",
+      "pack_sha256": "f9d045048419a1811f5adeda447b2be15d2e3b79892d9582defe1e99ddde8976",
       "pack_bytes": 30484,
       "metrics": {
-        "recall_clean": 1.0,
+        "recall_clean": 0.944,
+        "recall_noisy_farfield": 0.75,
         "wrong_word_fp": 0.0,
         "mid_sentence_rejection_clean": 1.0,
-        "confusable_rejection": 0.833,
-        "youtube_fa_per_hr": 3.14
+        "confusable_rejection": 1.0,
+        "youtube_fa_per_hr": 0.0
       }
     },
     {
       "name": "hey_claude",
       "title": "Hey Claude",
-      "description": "Say \"Hey Claude, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "description": "Say \"Hey Claude, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 83% noisy/far-field, 0.00 FA/hr).",
       "route_context": "/agents/claude",
-      "threshold": 0.56,
+      "threshold": 0.59,
       "window_frames": 4,
       "pack_url": "https://wakewords.iterate.com/packs/hey_claude.ikww",
-      "pack_sha256": "bd6dbfe837e22aa30d038342ad46df86c70c74f79e6a4b395f69dca4aeac216d",
+      "pack_sha256": "6780d77fbd4d00f5687236aea5b792e187459b65af1d634abaa6c014eafa17e2",
       "pack_bytes": 30484,
       "metrics": {
         "recall_clean": 1.0,
+        "recall_noisy_farfield": 0.833,
         "wrong_word_fp": 0.0,
         "mid_sentence_rejection_clean": 1.0,
-        "confusable_rejection": 0.833,
+        "confusable_rejection": 0.778,
         "youtube_fa_per_hr": 0.0
       }
     },
     {
       "name": "alfred",
       "title": "Alfred",
-      "description": "Say \"Alfred, ...\" \u2014 Forge v2 64ch INT8 model (94% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "description": "Say \"Alfred, ...\" \u2014 Robust v5 64ch INT8 (92% clean, 31% noisy/far-field, 0.92 FA/hr).",
       "route_context": "/agents/alfred",
-      "threshold": 0.56,
+      "threshold": 0.87,
       "window_frames": 4,
       "pack_url": "https://wakewords.iterate.com/packs/alfred.ikww",
-      "pack_sha256": "6730c109c0182af8c267c40b99decc73342afa8ae390c94489f05ad0575137a2",
+      "pack_sha256": "f699619a984c35394438fba5da442efadcea021f980f0984701cf9e450276129",
       "pack_bytes": 30484,
       "metrics": {
-        "recall_clean": 0.944,
+        "recall_clean": 0.917,
+        "recall_noisy_farfield": 0.306,
         "wrong_word_fp": 0.0,
         "mid_sentence_rejection_clean": 1.0,
         "confusable_rejection": 1.0,
-        "youtube_fa_per_hr": 0.0
+        "youtube_fa_per_hr": 0.92
       }
     },
     {
       "name": "friday",
       "title": "Friday",
-      "description": "Say \"Friday, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "description": "Say \"Friday, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 75% noisy/far-field, 4.60 FA/hr).",
       "route_context": "/agents/friday",
-      "threshold": 0.56,
+      "threshold": 0.59,
       "window_frames": 4,
       "pack_url": "https://wakewords.iterate.com/packs/friday.ikww",
-      "pack_sha256": "02937160deee071fbfaac2e3cde77a281fb320bdd26a017615e14fa8af78a1ef",
+      "pack_sha256": "12cf2827bd946c0f5ea2c28c598d1ba6cdf6e200d3619ac71fee38c969cd2fca",
       "pack_bytes": 30484,
       "metrics": {
         "recall_clean": 1.0,
+        "recall_noisy_farfield": 0.75,
         "wrong_word_fp": 0.0,
         "mid_sentence_rejection_clean": 1.0,
         "confusable_rejection": 1.0,
-        "youtube_fa_per_hr": 0.0
+        "youtube_fa_per_hr": 4.6
       }
     },
     {
       "name": "watson",
       "title": "Watson",
-      "description": "Say \"Watson, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "description": "Say \"Watson, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 92% noisy/far-field, 2.76 FA/hr).",
       "route_context": "/agents/watson",
-      "threshold": 0.56,
+      "threshold": 0.63,
       "window_frames": 4,
       "pack_url": "https://wakewords.iterate.com/packs/watson.ikww",
-      "pack_sha256": "2040206462ef4774924c84d7db42c94085f7ff2c8cee746d51631fe2aa72dfcf",
+      "pack_sha256": "f276dfeec33670763e84ac0b9004aade5f11f9f6cc0327aff1e00ff50ce8fe7a",
       "pack_bytes": 30484,
       "metrics": {
         "recall_clean": 1.0,
+        "recall_noisy_farfield": 0.917,
         "wrong_word_fp": 0.0,
         "mid_sentence_rejection_clean": 1.0,
         "confusable_rejection": 1.0,
-        "youtube_fa_per_hr": 0.0
+        "youtube_fa_per_hr": 2.76
       }
     },
     {
       "name": "merlin",
       "title": "Merlin",
-      "description": "Say \"Merlin, ...\" \u2014 Forge v2 64ch INT8 model (97% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "description": "Say \"Merlin, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 67% noisy/far-field, 6.44 FA/hr).",
       "route_context": "/agents/merlin",
-      "threshold": 0.56,
+      "threshold": 0.75,
       "window_frames": 4,
       "pack_url": "https://wakewords.iterate.com/packs/merlin.ikww",
-      "pack_sha256": "8384bd70b6c4e59fb8e9fa8adf1f0ee53db62a1088653621996ae4a37241d2ff",
+      "pack_sha256": "80e287b8a25a4a5d63c4f1ae4be8b7b251c9824ef6d9905a9af258e8cff0ab8a",
       "pack_bytes": 30484,
       "metrics": {
-        "recall_clean": 0.972,
+        "recall_clean": 1.0,
+        "recall_noisy_farfield": 0.667,
         "wrong_word_fp": 0.0,
         "mid_sentence_rejection_clean": 1.0,
         "confusable_rejection": 0.889,
-        "youtube_fa_per_hr": 0.0
+        "youtube_fa_per_hr": 6.44
       }
     },
     {
       "name": "hey_atlas",
       "title": "Hey Atlas",
-      "description": "Say \"Hey Atlas, ...\" \u2014 Forge v2 64ch INT8 model (78% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "description": "Say \"Hey Atlas, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 78% noisy/far-field, 2.76 FA/hr).",
       "route_context": "/agents/atlas",
-      "threshold": 0.56,
+      "threshold": 0.59,
       "window_frames": 4,
       "pack_url": "https://wakewords.iterate.com/packs/hey_atlas.ikww",
-      "pack_sha256": "14cf3f4b9ef1aaddda2d7cf93cbf02e6c594057b24d202170ed4f57ec80ca99a",
+      "pack_sha256": "c508f713eb67bddc2f74f42b01d75961d7f2c1662ee3531eee9137a6eac32eb9",
       "pack_bytes": 30484,
       "metrics": {
-        "recall_clean": 0.778,
+        "recall_clean": 1.0,
+        "recall_noisy_farfield": 0.778,
         "wrong_word_fp": 0.0,
         "mid_sentence_rejection_clean": 1.0,
-        "confusable_rejection": 0.944,
-        "youtube_fa_per_hr": 0.0
+        "confusable_rejection": 0.833,
+        "youtube_fa_per_hr": 2.76
       }
     },
     {
       "name": "ok_pixel",
       "title": "Okay Pixel",
-      "description": "Say \"Okay Pixel, ...\" \u2014 Forge v2 64ch INT8 model (97% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "description": "Say \"Okay Pixel, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 94% noisy/far-field, 0.92 FA/hr).",
       "route_context": "/agents/pixel",
-      "threshold": 0.7,
+      "threshold": 0.59,
       "window_frames": 4,
       "pack_url": "https://wakewords.iterate.com/packs/ok_pixel.ikww",
-      "pack_sha256": "631096f2b9c5faadfad1dbe4d36633a56c03cb4600044d04d5f506cc470f3f41",
+      "pack_sha256": "4ee32d0e4865b7ec3a15822e32319f4631c4595c623304725a2916a6b3bcdc71",
       "pack_bytes": 30484,
       "metrics": {
-        "recall_clean": 0.972,
+        "recall_clean": 1.0,
+        "recall_noisy_farfield": 0.944,
         "wrong_word_fp": 0.0,
         "mid_sentence_rejection_clean": 1.0,
-        "confusable_rejection": 1.0,
-        "youtube_fa_per_hr": 0.0
+        "confusable_rejection": 0.778,
+        "youtube_fa_per_hr": 0.92
       }
     },
     {
       "name": "hey_ember",
       "title": "Hey Ember",
-      "description": "Say \"Hey Ember, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "description": "Say \"Hey Ember, ...\" \u2014 Robust v5 64ch INT8 (97% clean, 50% noisy/far-field, 2.76 FA/hr).",
       "route_context": "/agents/ember",
-      "threshold": 0.625,
+      "threshold": 0.63,
       "window_frames": 4,
       "pack_url": "https://wakewords.iterate.com/packs/hey_ember.ikww",
-      "pack_sha256": "a3259a4039c073eba7f7b31858833f29d8b441719ab80e8f04afec89909e4206",
+      "pack_sha256": "1eb51b5d3b654d98d26dcd1b2ee26fcc1d80a76d6dc9bf9c1ee1aafd09e3b393",
       "pack_bytes": 30484,
       "metrics": {
-        "recall_clean": 1.0,
+        "recall_clean": 0.972,
+        "recall_noisy_farfield": 0.5,
         "wrong_word_fp": 0.0,
         "mid_sentence_rejection_clean": 1.0,
-        "confusable_rejection": 0.778,
-        "youtube_fa_per_hr": 0.0
+        "confusable_rejection": 0.833,
+        "youtube_fa_per_hr": 2.76
       }
     }
   ]

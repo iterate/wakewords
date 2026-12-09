@@ -14,6 +14,28 @@
       "bucket_name": "iterate-wakewords-sessions"
     }
   ],
+  "containers": [
+    {
+      "class_name": "TrainerContainer",
+      "image": "./Dockerfile",
+      "max_instances": 4,
+      "instance_type": "standard-1"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "TRAINER_CONTAINER",
+        "class_name": "TrainerContainer"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["TrainerContainer"]
+    }
+  ],
   "routes": [
     {
       "pattern": "wakewords.iterate.com",

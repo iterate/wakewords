@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Collaborative Wake-Word Campaigns &amp; Checkpoints · iterate</title>
+  <script src="/wakeword.js"></script>
+  <style>
+    :root {
+      --bg: #0b0d17;
+      --surface: #131626;
+      --surface2: #1a1f36;
+      --border: #262c47;
+      --text: #eef1ff;
+      --muted: #9aa3c7;
+      --accent: #7c5cff;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      background: radial-gradient(circle at 50% 0%, #171a33 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .topbar {
+      max-width: 1160px; margin: 0 auto; padding: 18px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .topbar a { color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; }
+    .topbar a:hover { color: var(--text); }
+    .pills { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .pill {
+      font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 999px;
+      background: rgba(124,92,255,0.16); border: 1px solid rgba(124,92,255,0.35); color: #c9bcff;
+    }
+    .pill.ok { background: rgba(34,197,94,0.14); border-color: rgba(34,197,94,0.38); color: #86efac; }
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 8px 24px 72px; }
+    h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); margin: 0 0 20px; line-height: 1.5; max-width: 780px; }
+    .grid { display: grid; grid-template-columns: 280px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px;
+    }
+    .new-campaign { display: flex; gap: 6px; margin-bottom: 12px; }
+    .new-campaign input {
+      flex: 1; background: #0b0d17; border: 1px solid var(--border); color: var(--text);
+      border-radius: 9px; padding: 8px 10px; font-size: 13px;
+    }
+    .model-list { display: flex; flex-direction: column; gap: 5px; max-height: 66vh; overflow-y: auto; }
+    .model-btn {
+      width: 100%; text-align: left; background: transparent; color: var(--text);
+      border: 1px solid transparent; border-radius: 10px; padding: 9px 12px;
+      cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+      font-size: 14px; font-weight: 600;
+    }
+    .model-btn:hover { background: var(--surface2); }
+    .model-btn.active { background: rgba(124,92,255,0.16); border-color: rgba(124,92,255,0.5); }
+    .model-btn small { color: var(--muted); font-weight: 500; font-size: 12px; }
+    .header-row {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 12px; margin-bottom: 14px;
+    }
+    .btn {
+      border: 1px solid var(--border); background: var(--surface2); color: var(--text);
+      padding: 8px 13px; border-radius: 10px; font-weight: 600; font-size: 13px;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.green { background: rgba(34,197,94,0.18); border-color: rgba(34,197,94,0.45); color: #86efac; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.sm { padding: 5px 9px; font-size: 12px; border-radius: 8px; }
+
+    /* Fable 5.2 Upgrade #2: Segmented Contributor Progress Bar */
+    .contrib-bar-wrap {
+      background: #0d1020; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; margin-bottom: 16px;
+    }
+    .contrib-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12.5px; font-weight: 600; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;
+    }
+    .contrib-segs { display: flex; gap: 5px; }
+    .cseg {
+      flex: 1; height: 10px; border-radius: 4px; background: var(--surface2);
+      border: 1px solid var(--border);
+    }
+    .cseg.train { background: var(--accent); border-color: var(--accent); }
+    .cseg.eval {
+      background: repeating-linear-gradient(
+        45deg, #22c55e, #22c55e 4px, #14532d 4px, #14532d 8px
+      );
+      border-color: var(--green);
+    }
+
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 640px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+    .stat { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 11px; }
+    .stat .k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .stat .v { font-size: 19px; font-weight: 700; margin-top: 3px; }
+
+    /* Fable 5.2 Upgrade #3 & #4: Side-by-side Diff + Live A/B Mic Check */
+    .ab-panel {
+      background: #0d1020; border: 1px solid rgba(124,92,255,0.45);
+      border-radius: 14px; padding: 14px; margin-bottom: 16px; display: none;
+    }
+    .ab-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+    .ab-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; transition: border-color .12s, box-shadow .12s;
+    }
+    .ab-box.hit { border-color: var(--green); box-shadow: 0 0 24px rgba(34,197,94,0.35); }
+    .ab-meter { height: 8px; background: var(--surface2); border-radius: 999px; overflow: hidden; margin: 8px 0; }
+    .ab-fill { height: 100%; width: 0%; background: var(--accent); transition: width 50ms; }
+    .ab-box.hit .ab-fill { background: var(--green); }
+    .delta-pos { color: #86efac; font-weight: 700; }
+    .delta-neg { color: #fca5a5; font-weight: 700; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .badge.live { background: rgba(34,197,94,0.18); color: #86efac; }
+    .badge.arch { background: rgba(154,163,199,0.15); color: var(--muted); }
+    .log {
+      margin-top: 14px; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px;
+      background: #080a12; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; color: #cbd5e1; white-space: pre-wrap; display: none;
+    }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #181d33;
+      border: 1px solid var(--green); color: #eef1ff; padding: 12px 16px;
+      border-radius: 12px; font-size: 13px; font-weight: 600; display: none;
+      align-items: center; gap: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 50;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a href="/">← iterate wake words</a>
+    <div class="pills">
+      <a href="/forge" class="pill" style="text-decoration:none;">Advanced Forge</a>
+      <span id="container-pill" class="pill">Checking Cloud Container…</span>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <h1>Collaborative Wake-Word Campaigns</h1>
+    <p class="sub">
+      Send an invite link (<code>/c/&lt;word&gt;/join</code>) to collect diverse voices, train versioned 64ch INT8
+      <code>.ikww</code> checkpoints inside our Cloudflare Container (with room reverb, noise &amp; distortion augmentation),
+      A/B test any two versions live in your browser, and promote or roll back in one click.
+    </p>
+
+    <div class="grid">
+      <div class="card">
+        <div class="new-campaign">
+          <input id="new-word-input" placeholder="New wake word (e.g. Jarvis)" maxlength="24" />
+          <button id="create-camp-btn" class="btn primary sm">Create</button>
+        </div>
+        <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:8px;text-transform:uppercase;">
+          Models &amp; Campaigns (<span id="model-count">0</span>)
+        </div>
+        <div id="model-list" class="model-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="header-row">
+          <div>
+            <h2 id="sel-title" style="margin:0;font-size:22px;">Select a model</h2>
+            <div id="sel-sub" style="color:var(--muted);font-size:13px;margin-top:4px;"></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="copy-invite-btn" class="btn green">🔗 Copy Invite Link</button>
+            <a id="join-link" href="#" class="btn">🎙️ Record (90s)</a>
+            <button id="train-btn" class="btn primary">🚀 Train in Cloud</button>
+          </div>
+        </div>
+
+        <div class="contrib-bar-wrap">
+          <div class="contrib-meta">
+            <span id="contrib-label">0 / 10 voices · 0 locked for eval</span>
+            <span id="contrib-next" style="color:var(--muted);">Next auto-milestone at 5 voices</span>
+          </div>
+          <div class="contrib-segs" id="contrib-segs"></div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><div class="k">Production</div><div id="st-ver" class="v">—</div></div>
+          <div class="stat"><div class="k">Contributed Clips</div><div id="st-clips" class="v">0</div></div>
+          <div class="stat"><div class="k">Train / Locked Eval</div><div id="st-split" class="v">0 / 0</div></div>
+          <div class="stat"><div class="k">Live Download</div><div class="v" style="font-size:14px;margin-top:7px;"><a id="dl-link" href="#" style="color:#c9bcff;text-decoration:none;">⬇ .ikww (30 KB)</a></div></div>
+        </div>
+
+        <!-- Fable 5.2 Upgrades #3 & #4: Side-by-Side Diff + Live A/B Mic Check -->
+        <div id="ab-panel" class="ab-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <strong id="ab-title">Comparing A vs B</strong>
+            <div style="display:flex;gap:8px;">
+              <button id="ab-mic-btn" class="btn primary sm">🎙️ Start Live A/B Mic Test</button>
+              <button id="ab-close-btn" class="btn sm">Close</button>
+            </div>
+          </div>
+          <div id="ab-delta" style="font-size:12.5px;color:var(--muted);margin-top:6px;"></div>
+          <div class="ab-grid">
+            <div class="ab-box" id="ab-box-a">
+              <div style="display:flex;justify-content:space-between;">
+                <strong id="ab-name-a">A</strong>
+                <span id="ab-hits-a" class="badge arch">0 hits</span>
+              </div>
+              <div class="ab-meter"><div id="ab-fill-a" class="ab-fill"></div></div>
+              <div id="ab-prob-a" style="font-size:12px;color:var(--muted);">p = 0.00</div>
+            </div>
+            <div class="ab-box" id="ab-box-b">
+              <div style="display:flex;justify-content:space-between;">
+                <strong id="ab-name-b">B</strong>
+                <span id="ab-hits-b" class="badge arch">0 hits</span>
+              </div>
+              <div class="ab-meter"><div id="ab-fill-b" class="ab-fill"></div></div>
+              <div id="ab-prob-b" style="font-size:12px;color:var(--muted);">p = 0.00</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span style="font-size:12px;color:var(--muted);">Tick any 2 checkpoints to compare metrics &amp; run a live A/B mic test.</span>
+          <a id="forge-link" href="/forge" style="font-size:12px;color:#c9bcff;text-decoration:none;">Open in Advanced Forge →</a>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:28px;">Diff</th>
+                <th>Version</th>
+                <th>Status</th>
+                <th>Recall</th>
+                <th>Wrong-Word</th>
+                <th>Cal FPR</th>
+                <th>Eval Hash</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ckpt-tbody"></tbody>
+          </table>
+        </div>
+
+        <div id="log-box" class="log"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">
+    <span id="toast-msg"></span>
+    <button id="toast-undo" class="btn sm" style="display:none;">Undo</button>
+  </div>
+
+  <script>
+    let models = [];
+    let selected = null;
+    let currentData = null;
+    let checkedVers = [];
+    let prevPromoted = null;
+    let abStream = null, abCtx = null, abRunning = false;
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg, undoFn = null) {
+      $("toast-msg").textContent = msg;
+      const u = $("toast-undo");
+      if (undoFn) {
+        u.style.display = "inline-flex";
+        u.onclick = async () => { $("toast").style.display = "none"; await undoFn(); };
+      } else {
+        u.style.display = "none";
+      }
+      $("toast").style.display = "flex";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { $("toast").style.display = "none"; }, 6000);
+    }
+
+    function logMsg(msg) {
+      const el = $("log-box");
+      el.style.display = "block";
+      el.textContent = msg;
+    }
+
+    async function checkContainer() {
+      try {
+        const r = await fetch("/api/container/health");
+        const d = await r.json();
+        if (d.ok) {
+          $("container-pill").textContent = `Cloud Container Ready · ${d.version || "C99"}`;
+          $("container-pill").classList.add("ok");
+        } else {
+          $("container-pill").textContent = "Container Standby";
+        }
+      } catch {
+        $("container-pill").textContent = "Container Standby";
+      }
+    }
+
+    async function loadIndex() {
+      const r = await fetch("/packs/index.json");
+      const idx = await r.json();
+      models = idx.models || [];
+      renderModelList();
+      const pathMatch = location.pathname.match(/^\/c\/([a-z0-9_]{2,24})\/?$/);
+      const qWord = pathMatch ? pathMatch[1] : new URLSearchParams(location.search).get("word");
+      const initial = qWord || (models[0]?.name || "computer");
+      if (initial) selectModel(initial);
+    }
+
+    function renderModelList() {
+      $("model-count").textContent = String(models.length);
+      const list = $("model-list");
+      list.innerHTML = "";
+      for (const m of models) {
+        const btn = document.createElement("button");
+        btn.className = "model-btn";
+        btn.dataset.word = m.name;
+        const rec = m.metrics?.recall_clean != null ? Math.round(m.metrics.recall_clean * 100) + "%" : "new";
+        btn.innerHTML = `<span>${m.title || m.name}</span><small>${rec}</small>`;
+        btn.onclick = () => {
+          history.replaceState(null, "", `/c/${encodeURIComponent(m.name)}`);
+          selectModel(m.name);
+        };
+        list.appendChild(btn);
+      }
+    }
+
+    $("create-camp-btn").onclick = async () => {
+      const raw = $("new-word-input").value.trim();
+      if (!raw) return;
+      const slug = raw.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 23);
+      if (slug.length < 2) return;
+      if (!models.some((m) => m.name === slug)) {
+        models.unshift({ name: slug, title: raw, route_context: `/agents/${slug}`, metrics: {} });
+        renderModelList();
+      }
+      history.replaceState(null, "", `/c/${encodeURIComponent(slug)}`);
+      await selectModel(slug);
+      const link = `${location.origin}/c/${encodeURIComponent(slug)}/join`;
+      navigator.clipboard?.writeText(link).catch(() => {});
+      showToast(`Campaign created! Invite link copied: ${link}`);
+      $("new-word-input").value = "";
+    };
+
+    async function selectModel(word) {
+      stopAB();
+      checkedVers = [];
+      $("ab-panel").style.display = "none";
+      selected = models.find((m) => m.name === word) || {
+        name: word,
+        title: word.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+        route_context: `/agents/${word}`,
+      };
+      for (const el of document.querySelectorAll(".model-btn")) {
+        el.classList.toggle("active", el.dataset.word === word);
+      }
+      $("sel-title").textContent = selected.title || word;
+      $("sel-sub").textContent = `/c/${word} · route ${selected.route_context || "/agents/" + word}`;
+      $("forge-link").href = `/forge?base=${encodeURIComponent(word)}`;
+      $("join-link").href = `/c/${encodeURIComponent(word)}/join`;
+      $("dl-link").href = `/packs/${encodeURIComponent(word)}.ikww`;
+      $("log-box").style.display = "none";
+
+      const r = await fetch(`/api/models/${encodeURIComponent(word)}/checkpoints`);
+      currentData = await r.json();
+      renderCheckpoints(word, currentData);
+    }
+
+    $("copy-invite-btn").onclick = async () => {
+      if (!selected) return;
+      const link = `${location.origin}/c/${encodeURIComponent(selected.name)}/join`;
+      await navigator.clipboard.writeText(link);
+      showToast(`Copied 90s invite link: ${link}`);
+    };
+
+    function fmtPct(v) {
+      if (v === null || v === undefined) return "—";
+      return (Number(v) * 100).toFixed(1) + "%";
+    }
+
+    function renderCheckpoints(word, data) {
+      const stats = data.clip_stats || {};
+      const spk = stats.unique_speakers || 0;
+      const evalSpk = Math.min(spk, stats.eval_clips > 0 ? Math.max(1, Math.round(spk * 0.2)) : 0);
+      const trainSpk = Math.max(0, spk - evalSpk);
+      const target = spk >= 10 ? 20 : 10;
+      const nextMilestone = spk < 5 ? 5 : spk < 10 ? 10 : 20;
+
+      $("contrib-label").textContent = `${spk} / ${target} voices · ${evalSpk} locked for eval (🔒 hatched)`;
+      $("contrib-next").textContent = `Next milestone: ${nextMilestone} voices`;
+      const segs = $("contrib-segs");
+      segs.innerHTML = "";
+      for (let i = 0; i < target; i++) {
+        const div = document.createElement("div");
+        if (i < trainSpk) div.className = "cseg train";
+        else if (i < trainSpk + evalSpk) div.className = "cseg eval";
+        else div.className = "cseg";
+        segs.appendChild(div);
+      }
+
+      $("st-ver").textContent = data.promoted_version || "static";
+      $("st-clips").textContent = String(stats.total_clips || 0);
+      $("st-split").textContent = `${stats.train_clips || 0} / ${stats.eval_clips || 0}`;
+
+      const tbody = $("ckpt-tbody");
+      tbody.innerHTML = "";
+      const rows = [
+        ...(data.checkpoints || []).slice().reverse(),
+        {
+          version: "static",
+          eval_set_hash: "base",
+          metrics: {
+            timely_recall: selected?.metrics?.recall_clean ?? null,
+            wrong_word_fp: selected?.metrics?.wrong_word_fp ?? 0,
+            cal_neg_fpr: 0,
+          },
+        },
+      ];
+
+      for (const ck of rows) {
+        const isLive = (data.promoted_version || "static") === ck.version;
+        const m = ck.metrics || {};
+        const tr = document.createElement("tr");
+        const rec = m.timely_recall ?? m.train_pos_recall;
+        const dlUrl = ck.version === "static"
+          ? `/packs/${word}.ikww`
+          : `/api/models/${word}/checkpoints/${ck.version}.ikww`;
+        tr.innerHTML = `
+          <td><input type="checkbox" class="diff-cb" data-ver="${ck.version}" /></td>
+          <td><strong>${ck.version}</strong></td>
+          <td><span class="badge ${isLive ? "live" : "arch"}">${isLive ? "PRODUCTION" : "archived"}</span></td>
+          <td>${fmtPct(rec)}</td>
+          <td>${fmtPct(m.wrong_word_fp)}</td>
+          <td>${fmtPct(m.cal_neg_fpr)}</td>
+          <td><code style="font-size:11px;color:var(--muted);">${ck.eval_set_hash || "—"}</code></td>
+          <td style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${isLive ? "" : `<button class="btn sm" data-promote="${ck.version}">Promote</button>`}
+            <button class="btn sm" data-eval="${ck.version}">Eval</button>
+            <a class="btn sm" href="${dlUrl}" download="${word}_${ck.version}.ikww">.ikww</a>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      }
+
+      tbody.querySelectorAll(".diff-cb").forEach((cb) => {
+        cb.onchange = () => {
+          const ver = cb.dataset.ver;
+          if (cb.checked) {
+            if (checkedVers.length >= 2) {
+              const old = checkedVers.shift();
+              const oldCb = tbody.querySelector(`.diff-cb[data-ver="${old}"]`);
+              if (oldCb) oldCb.checked = false;
+            }
+            checkedVers.push(ver);
+          } else {
+            checkedVers = checkedVers.filter((v) => v !== ver);
+          }
+          if (checkedVers.length === 2) openABPanel(word, rows, checkedVers[0], checkedVers[1]);
+          else { stopAB(); $("ab-panel").style.display = "none"; }
+        };
+      });
+
+      tbody.querySelectorAll("[data-promote]").forEach((btn) => {
+        btn.onclick = async () => {
+          const ver = btn.dataset.promote;
+          const oldVer = data.promoted_version || "static";
+          await fetch(`/api/models/${word}/promote`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ version: ver }),
+          });
+          showToast(`Promoted ${word} -> ${ver}`, async () => {
+            await fetch(`/api/models/${word}/promote`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ version: oldVer }),
+            });
+            await selectModel(word);
+          });
+          await selectModel(word);
+        };
+      });
+
+      tbody.querySelectorAll("[data-eval]").forEach((btn) => {
+        btn.onclick = async () => {
+          const ver = btn.dataset.eval;
+          logMsg(`Evaluating ${word}@${ver} inside Cloudflare Container...`);
+          const res = await fetch(`/api/models/${word}/evaluate`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ version: ver }),
+          });
+          logMsg(JSON.stringify(await res.json(), null, 2));
+        };
+      });
+    }
+
+    function openABPanel(word, rows, verA, verB) {
+      const a = rows.find((r) => r.version === verA);
+      const b = rows.find((r) => r.version === verB);
+      $("ab-panel").style.display = "block";
+      $("ab-title").textContent = `Side-by-Side Diff & Live A/B: ${verA} vs ${verB}`;
+      $("ab-name-a").textContent = `${word}@${verA}`;
+      $("ab-name-b").textContent = `${word}@${verB}`;
+      $("ab-hits-a").textContent = "0 hits";
+      $("ab-hits-b").textContent = "0 hits";
+
+      const recA = Number(a?.metrics?.timely_recall ?? a?.metrics?.train_pos_recall ?? 0);
+      const recB = Number(b?.metrics?.timely_recall ?? b?.metrics?.train_pos_recall ?? 0);
+      const dRec = (recB - recA) * 100;
+      const cls = dRec >= 0 ? "delta-pos" : "delta-neg";
+      $("ab-delta").innerHTML =
+        `Recall: ${fmtPct(recA)} → ${fmtPct(recB)} (<span class="${cls}">${dRec >= 0 ? "+" : ""}${dRec.toFixed(1)}%</span>) · ` +
+        `Cal FPR: ${fmtPct(a?.metrics?.cal_neg_fpr)} → ${fmtPct(b?.metrics?.cal_neg_fpr)}`;
+    }
+
+    function stopAB() {
+      abRunning = false;
+      if (abStream) { abStream.getTracks().forEach((t) => t.stop()); abStream = null; }
+      if (abCtx) { abCtx.close().catch(() => {}); abCtx = null; }
+      $("ab-mic-btn").textContent = "🎙️ Start Live A/B Mic Test";
+    }
+
+    $("ab-close-btn").onclick = () => { stopAB(); $("ab-panel").style.display = "none"; };
+
+    $("ab-mic-btn").onclick = async () => {
+      if (abRunning) { stopAB(); return; }
+      if (checkedVers.length !== 2 || !selected) return;
+      const word = selected.name;
+      const [verA, verB] = checkedVers;
+      const urlFor = (v) => v === "static" ? `/packs/${word}.ikww` : `/api/models/${word}/checkpoints/${v}.ikww`;
+
+      $("ab-mic-btn").textContent = "Loading both .ikww models…";
+      try {
+        const [bufA, bufB, modA, modB] = await Promise.all([
+          fetch(urlFor(verA)).then((r) => r.arrayBuffer()),
+          fetch(urlFor(verB)).then((r) => r.arrayBuffer()),
+          createWakeWordWasm(),
+          createWakeWordWasm(),
+        ]);
+        const loadInto = (mod, ab) => {
+          const u8 = new Uint8Array(ab);
+          const ptr = mod._malloc(u8.length);
+          mod.HEAPU8.set(u8, ptr);
+          mod._ww_load_bundle(ptr, u8.length);
+          mod._free(ptr);
+        };
+        loadInto(modA, bufA);
+        loadInto(modB, bufB);
+
+        abStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        abCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = abCtx.createMediaStreamSource(abStream);
+        const proc = abCtx.createScriptProcessor(2048, 1, 1);
+        let hitsA = 0, hitsB = 0;
+        const feed = (mod, i16) => {
+          const p = mod._malloc(i16.length * 2);
+          mod.HEAP16.set(i16, p >> 1);
+          const trig = mod._ww_process_pcm16(p, i16.length);
+          const prob = mod._ww_get_smooth_prob(0);
+          mod._free(p);
+          return { trig, prob };
+        };
+        proc.onaudioprocess = (ev) => {
+          if (!abRunning) return;
+          const ch = ev.inputBuffer.getChannelData(0);
+          const ratio = abCtx.sampleRate / 16000;
+          const n = Math.floor(ch.length / ratio);
+          const i16 = new Int16Array(n);
+          for (let i = 0; i < n; i++) {
+            const s = Math.max(-1, Math.min(1, ch[Math.floor(i * ratio)] || 0));
+            i16[i] = s < 0 ? s * 32768 : s * 32767;
+          }
+          const rA = feed(modA, i16);
+          const rB = feed(modB, i16);
+          $("ab-fill-a").style.width = Math.min(100, Math.round(rA.prob * 100)) + "%";
+          $("ab-fill-b").style.width = Math.min(100, Math.round(rB.prob * 100)) + "%";
+          $("ab-prob-a").textContent = `p = ${rA.prob.toFixed(2)}`;
+          $("ab-prob-b").textContent = `p = ${rB.prob.toFixed(2)}`;
+          if (rA.trig >= 0) {
+            hitsA++; $("ab-hits-a").textContent = `${hitsA} hits`;
+            $("ab-box-a").classList.add("hit");
+            setTimeout(() => $("ab-box-a").classList.remove("hit"), 700);
+          }
+          if (rB.trig >= 0) {
+            hitsB++; $("ab-hits-b").textContent = `${hitsB} hits`;
+            $("ab-box-b").classList.add("hit");
+            setTimeout(() => $("ab-box-b").classList.remove("hit"), 700);
+          }
+        };
+        src.connect(proc);
+        proc.connect(abCtx.destination);
+        abRunning = true;
+        $("ab-mic-btn").textContent = "⏹ Stop Live A/B Mic Test";
+      } catch (e) {
+        logMsg("A/B mic test error: " + e.message);
+        stopAB();
+      }
+    };
+
+    $("train-btn").onclick = async () => {
+      if (!selected) return;
+      const btn = $("train-btn");
+      btn.disabled = true;
+      btn.textContent = "Training in Cloud Container…";
+      logMsg(`Dispatching ${selected.name} training job to Cloudflare Container (RIR + noise + distortion aug)...`);
+      try {
+        const res = await fetch(`/api/models/${encodeURIComponent(selected.name)}/train`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ route: selected.route_context || `/agents/${selected.name}` }),
+        });
+        const out = await res.json();
+        logMsg(JSON.stringify(out, null, 2));
+        await selectModel(selected.name);
+      } catch (e) {
+        logMsg("Error: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🚀 Train in Cloud";
+      }
+    };
+
+    checkContainer();
+    loadIndex();
+  </script>
+</body>
+</html>

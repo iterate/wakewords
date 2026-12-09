@@ -156,6 +156,7 @@
 <header class="topbar">
   <a class="brand" href="/">← iterate wake words</a>
   <div style="display:flex;gap:8px;align-items:center">
+    <a class="pill" href="/models" style="text-decoration:none;color:inherit">Checkpoints</a>
     <span class="pill">Wake-Word Forge v2</span>
     <span class="pill ok" id="engineBadge">Loading 54 KB WASM Trainer…</span>
   </div>
@@ -650,6 +651,32 @@ async function onNay() {
     ? "⚡ Teaching exact wake-word span (24 WASM steps)…"
     : "🛡️ Blocking false alarm (24 WASM steps + hard-neg mining)…";
 
+  // Contribute labeled clip to shared R2 dataset (speaker-disjoint 80/20 train/eval split)
+  try {
+    const spkKey = "iterate_ww_speaker_id";
+    let spkId = localStorage.getItem(spkKey);
+    if (!spkId) {
+      spkId = "web_" + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem(spkKey, spkId);
+    }
+    const u8 = new Uint8Array(clip.buffer, clip.byteOffset, clip.byteLength);
+    let bin = "";
+    for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode(...u8.subarray(i, i + 0x8000));
+    fetch(`/api/models/${encodeURIComponent(wordSlug)}/clips`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        pcm16_b64: btoa(bin),
+        is_pos: isGreen,
+        word_end_ms: isGreen ? wordEndMs : -1,
+        text: currentPrompt?.text || wordPhrase,
+        category: currentPrompt?.category || (isGreen ? "pos_solo" : "neg"),
+        label: isGreen ? "fn" : "fp",
+        speaker_id: spkId,
+      }),
+    }).catch(() => {});
+  } catch (e) {}
+
   worker.postMessage({
     type: "micro_train",
     name: wordSlug,
@@ -812,6 +839,10 @@ worker.onmessage = (e) => {
 document.querySelectorAll(".chip").forEach((c) => {
   c.addEventListener("click", () => { $("wordInput").value = c.dataset.word; });
 });
+const baseParam = new URLSearchParams(location.search).get("base");
+if (baseParam) {
+  $("wordInput").value = baseParam.replace(/_/g, " ");
+}
 $("startForgeBtn").addEventListener("click", () => {
   const val = $("wordInput").value.trim();
   if (!val) return;

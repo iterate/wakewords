@@ -41,7 +41,7 @@ enum {
   TR_K = ITERATE_KIT_TCN_KERNEL,           /* 5 */
   TR_B = ITERATE_KIT_TCN_BLOCKS,           /* 5 */
   TR_T = 125,                              /* 2.5 s @ 20 ms hop */
-  TR_MAX_USER_SAMPLES = 256,
+  TR_MAX_USER_SAMPLES = 1024,
   TR_MAX_NEG_BANK = 512,
   TR_HARD_TOP_K = 32,
   /* Parameter layout sizes */
@@ -247,11 +247,23 @@ TR_EXPORT int tr_add_pcm16_sample_aligned(
   if (lead_samples + copy_n > target_samples) {
     if (is_positive && word_end_ms > 0) {
       copy_n = target_samples - lead_samples;
-    } else {
+    } else if (num_samples >= target_samples) {
       dst_off = 0;
       src_off = num_samples - target_samples;
       copy_n = target_samples;
+    } else {
+      dst_off = target_samples - num_samples;
+      src_off = 0;
+      copy_n = num_samples;
     }
+  }
+  if (src_off < 0) src_off = 0;
+  if (dst_off < 0) dst_off = 0;
+  if (src_off + copy_n > num_samples) copy_n = num_samples - src_off;
+  if (dst_off + copy_n > target_samples) copy_n = target_samples - dst_off;
+  if (copy_n <= 0) {
+    free(padded);
+    return -1;
   }
   memcpy(padded + dst_off, pcm + src_off, (size_t)copy_n * sizeof(int16_t));
 
@@ -304,6 +316,12 @@ TR_EXPORT int tr_add_pcm16_sample(const int16_t *pcm, int num_samples, int is_po
   return tr_add_pcm16_sample_aligned(pcm, num_samples, is_positive, -1, weight);
 }
 
+static inline float relu6f(float x) {
+  if (x <= 0.0f) return 0.0f;
+  if (x >= 6.0f) return 6.0f;
+  return x;
+}
+
 static void forward_seq(void) {
   const float *sw = p_stem_w(g_w);
   const float *sb = p_stem_b(g_w);
@@ -314,7 +332,7 @@ static void forward_seq(void) {
       const float *wrow = sw + c * TR_IN;
       float acc = sb[c];
       for (int i = 0; i < TR_IN; ++i) acc += wrow[i] * xt[i];
-      ht[c] = acc > 0.0f ? acc : 0.0f;
+      ht[c] = relu6f(acc);
     }
   }
 
@@ -337,7 +355,7 @@ static void forward_seq(void) {
           int ti = t - (TR_K - 1 - k) * d;
           if (ti >= 0) acc += wk[k] * hin[ti * TR_C + c];
         }
-        ut[c] = acc > 0.0f ? acc : 0.0f;
+        ut[c] = relu6f(acc);
       }
     }
 
@@ -349,7 +367,7 @@ static void forward_seq(void) {
         const float *wrow = pww + c * TR_C;
         float acc = pwb[c] + rt[c];
         for (int j = 0; j < TR_C; ++j) acc += wrow[j] * ut[j];
-        ot[c] = acc > 0.0f ? acc : 0.0f;
+        ot[c] = relu6f(acc);
       }
     }
   }
@@ -415,6 +433,41 @@ static float backward_seq(int is_positive, int peak_frame, float sample_weight, 
   float scale = (wsum > 0.0f ? (sample_weight * inv_batch / wsum) : 0.0f);
   for (int t = 0; t < TR_T; ++t) dlogit[t] *= scale;
 
+  /* Detector-aligned negative window penalty L_event^- (suppresses sustained 4-frame FA bursts!) */
+  if (!is_positive) {
+    float sm[TR_T];
+    for (int t = 0; t < TR_T; ++t) {
+      if (t < 3) {
+        sm[t] = 0.0f;
+      } else {
+        sm[t] = 0.25f * (g_probs[t] + g_probs[t - 1] + g_probs[t - 2] + g_probs[t - 3]);
+      }
+    }
+    int used[TR_T];
+    memset(used, 0, sizeof(used));
+    const int top_k = 3;
+    const float ev_lambda = 0.30f * sample_weight * inv_batch / (float)(top_k * 4);
+    for (int k = 0; k < top_k; ++k) {
+      int best_t = -1;
+      float best_s = 0.08f;
+      for (int t = 3; t < TR_T; ++t) {
+        if (!used[t] && sm[t] > best_s) {
+          best_s = sm[t];
+          best_t = t;
+        }
+      }
+      if (best_t < 0) break;
+      for (int u = best_t - 10; u <= best_t + 10; ++u) {
+        if (u >= 0 && u < TR_T) used[u] = 1;
+      }
+      float inv_one_minus_s = 1.0f / (1.0f - best_s + eps);
+      for (int j = best_t - 3; j <= best_t; ++j) {
+        float pj = g_probs[j];
+        dlogit[j] += ev_lambda * pj * (1.0f - pj) * inv_one_minus_s;
+      }
+    }
+  }
+
   float *ghw = p_head_w(g_grad);
   float *ghb = p_head_b(g_grad);
   const float *hw = p_head_w(g_w);
@@ -452,7 +505,7 @@ static float backward_seq(int is_positive, int peak_frame, float sample_weight, 
       float *dprev = g_dh_prev + t * TR_C;
       float *dut = g_du + t * TR_C;
       for (int c = 0; c < TR_C; ++c) {
-        float g = (ot[c] > 0.0f) ? dht[c] : 0.0f;
+        float g = (ot[c] > 0.0f && ot[c] < 6.0f) ? dht[c] : 0.0f;
         if (g == 0.0f) continue;
         dprev[c] += g;
         gpwb[c] += g;
@@ -469,7 +522,7 @@ static float backward_seq(int is_positive, int peak_frame, float sample_weight, 
       const float *ut = ub + t * TR_C;
       const float *dut = g_du + t * TR_C;
       for (int c = 0; c < TR_C; ++c) {
-        float g = (ut[c] > 0.0f) ? dut[c] : 0.0f;
+        float g = (ut[c] > 0.0f && ut[c] < 6.0f) ? dut[c] : 0.0f;
         if (g == 0.0f) continue;
         gdwb[c] += g;
         float *gw = gdww + c * TR_K;
@@ -495,7 +548,7 @@ static float backward_seq(int is_positive, int peak_frame, float sample_weight, 
     const float *h0t = h0 + t * TR_C;
     const float *dht = g_dh_cur + t * TR_C;
     for (int c = 0; c < TR_C; ++c) {
-      float g = (h0t[c] > 0.0f) ? dht[c] : 0.0f;
+      float g = (h0t[c] > 0.0f && h0t[c] < 6.0f) ? dht[c] : 0.0f;
       if (g == 0.0f) continue;
       gsb[c] += g;
       float *grow = gsw + c * TR_IN;
@@ -515,7 +568,10 @@ static void prepare_augmented_input(const float *src, int shift, float gain, flo
     const float *srow = src + st * TR_IN;
     float *drow = g_x + t * TR_IN;
     for (int i = 0; i < TR_IN; ++i) {
-      drow[i] = srow[i] * gain + dc_shift + rng_normal() * noise_std;
+      float v = srow[i] * gain + dc_shift + rng_normal() * noise_std;
+      if (v < -3.0f) v = -3.0f;
+      if (v > 3.0f) v = 3.0f;
+      drow[i] = v;
     }
   }
   if (spec_aug) {
