@@ -83,6 +83,162 @@
       "models": [
         "ok_tldraw"
       ]
+    },
+    {
+      "id": "computer",
+      "filename": "computer.ikww",
+      "title": "Computer",
+      "description": "Say \"Computer, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "url": "https://wakewords.iterate.com/packs/computer.ikww",
+      "bytes": 30484,
+      "crc32": "0xf5fa843a",
+      "sha256": "fb2d94ebaeda0ffc12f54b87bddbb9eb1c92f48230fe9ab2854a0fc5daa594d7",
+      "models": [
+        "computer"
+      ]
+    },
+    {
+      "id": "biscuit",
+      "filename": "biscuit.ikww",
+      "title": "Biscuit",
+      "description": "Say \"Biscuit, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "url": "https://wakewords.iterate.com/packs/biscuit.ikww",
+      "bytes": 30484,
+      "crc32": "0x3ec2b5be",
+      "sha256": "48fc7f760b60a774fe1c49d39579fcd882bd36b9a1a5e85c1ddadd4332c1003d",
+      "models": [
+        "biscuit"
+      ]
+    },
+    {
+      "id": "hey_nova",
+      "filename": "hey_nova.ikww",
+      "title": "Hey Nova",
+      "description": "Say \"Hey Nova, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "url": "https://wakewords.iterate.com/packs/hey_nova.ikww",
+      "bytes": 30484,
+      "crc32": "0x7ab995f1",
+      "sha256": "1df1c6a582e71d8c29010d0cf75a1c049fb51d0756be09dc4c2d688fbf43fd09",
+      "models": [
+        "hey_nova"
+      ]
+    },
+    {
+      "id": "jarvis",
+      "filename": "jarvis.ikww",
+      "title": "Jarvis",
+      "description": "Say \"Jarvis, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 3.14 YT FA/hr).",
+      "url": "https://wakewords.iterate.com/packs/jarvis.ikww",
+      "bytes": 30484,
+      "crc32": "0xada2689f",
+      "sha256": "4ef11bab6aefd69f2db6771731c16cf5028138df7afc12557e0a55d14c76474e",
+      "models": [
+        "jarvis"
+      ]
+    },
+    {
+      "id": "hey_claude",
+      "filename": "hey_claude.ikww",
+      "title": "Hey Claude",
+      "description": "Say \"Hey Claude, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "url": "https://wakewords.iterate.com/packs/hey_claude.ikww",
+      "bytes": 30484,
+      "crc32": "0x8d5dee06",
+      "sha256": "bd6dbfe837e22aa30d038342ad46df86c70c74f79e6a4b395f69dca4aeac216d",
+      "models": [
+        "hey_claude"
+      ]
+    },
+    {
+      "id": "alfred",
+      "filename": "alfred.ikww",
+      "title": "Alfred",
+      "description": "Say \"Alfred, ...\" \u2014 Forge v2 64ch INT8 model (94% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "url": "https://wakewords.iterate.com/packs/alfred.ikww",
+      "bytes": 30484,
+      "crc32": "0x31fa9207",
+      "sha256": "6730c109c0182af8c267c40b99decc73342afa8ae390c94489f05ad0575137a2",
+      "models": [
+        "alfred"
+      ]
+    },
+    {
+      "id": "friday",
+      "filename": "friday.ikww",
+      "title": "Friday",
+      "description": "Say \"Friday, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "url": "https://wakewords.iterate.com/packs/friday.ikww",
+      "bytes": 30484,
+      "crc32": "0xf7bb784d",
+      "sha256": "02937160deee071fbfaac2e3cde77a281fb320bdd26a017615e14fa8af78a1ef",
+      "models": [
+        "friday"
+      ]
+    },
+    {
+      "id": "watson",
+      "filename": "watson.ikww",
+      "title": "Watson",
+      "description": "Say \"Watson, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "url": "https://wakewords.iterate.com/packs/watson.ikww",
+      "bytes": 30484,
+      "crc32": "0x17907020",
+      "sha256": "2040206462ef4774924c84d7db42c94085f7ff2c8cee746d51631fe2aa72dfcf",
+      "models": [
+        "watson"
+      ]
+    },
+    {
+      "id": "merlin",
+      "filename": "merlin.ikww",
+      "title": "Merlin",
+      "description": "Say \"Merlin, ...\" \u2014 Forge v2 64ch INT8 model (97% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "url": "https://wakewords.iterate.com/packs/merlin.ikww",
+      "bytes": 30484,
+      "crc32": "0x8df1431c",
+      "sha256": "8384bd70b6c4e59fb8e9fa8adf1f0ee53db62a1088653621996ae4a37241d2ff",
+      "models": [
+        "merlin"
+      ]
+    },
+    {
+      "id": "hey_atlas",
+      "filename": "hey_atlas.ikww",
+      "title": "Hey Atlas",
+      "description": "Say \"Hey Atlas, ...\" \u2014 Forge v2 64ch INT8 model (78% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "url": "https://wakewords.iterate.com/packs/hey_atlas.ikww",
+      "bytes": 30484,
+      "crc32": "0xf66ccf11",
+      "sha256": "14cf3f4b9ef1aaddda2d7cf93cbf02e6c594057b24d202170ed4f57ec80ca99a",
+      "models": [
+        "hey_atlas"
+      ]
+    },
+    {
+      "id": "ok_pixel",
+      "filename": "ok_pixel.ikww",
+      "title": "Okay Pixel",
+      "description": "Say \"Okay Pixel, ...\" \u2014 Forge v2 64ch INT8 model (97% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "url": "https://wakewords.iterate.com/packs/ok_pixel.ikww",
+      "bytes": 30484,
+      "crc32": "0xba1fe2a1",
+      "sha256": "631096f2b9c5faadfad1dbe4d36633a56c03cb4600044d04d5f506cc470f3f41",
+      "models": [
+        "ok_pixel"
+      ]
+    },
+    {
+      "id": "hey_ember",
+      "filename": "hey_ember.ikww",
+      "title": "Hey Ember",
+      "description": "Say \"Hey Ember, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "url": "https://wakewords.iterate.com/packs/hey_ember.ikww",
+      "bytes": 30484,
+      "crc32": "0x32812870",
+      "sha256": "a3259a4039c073eba7f7b31858833f29d8b441719ab80e8f04afec89909e4206",
+      "models": [
+        "hey_ember"
+      ]
     }
   ],
   "models": [
@@ -174,6 +330,222 @@
         "fpr_clean": null,
         "mid_sentence_rejection_clean": 1.0,
         "youtube_fa_per_hr": null
+      }
+    },
+    {
+      "name": "computer",
+      "title": "Computer",
+      "description": "Say \"Computer, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "route_context": "/agents/computer",
+      "threshold": 0.56,
+      "window_frames": 4,
+      "pack_url": "https://wakewords.iterate.com/packs/computer.ikww",
+      "pack_sha256": "fb2d94ebaeda0ffc12f54b87bddbb9eb1c92f48230fe9ab2854a0fc5daa594d7",
+      "pack_bytes": 30484,
+      "metrics": {
+        "recall_clean": 1.0,
+        "wrong_word_fp": 0.0,
+        "mid_sentence_rejection_clean": 1.0,
+        "confusable_rejection": 0.889,
+        "youtube_fa_per_hr": 0.0
+      }
+    },
+    {
+      "name": "biscuit",
+      "title": "Biscuit",
+      "description": "Say \"Biscuit, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "route_context": "/agents/biscuit",
+      "threshold": 0.56,
+      "window_frames": 4,
+      "pack_url": "https://wakewords.iterate.com/packs/biscuit.ikww",
+      "pack_sha256": "48fc7f760b60a774fe1c49d39579fcd882bd36b9a1a5e85c1ddadd4332c1003d",
+      "pack_bytes": 30484,
+      "metrics": {
+        "recall_clean": 1.0,
+        "wrong_word_fp": 0.0,
+        "mid_sentence_rejection_clean": 1.0,
+        "confusable_rejection": 0.778,
+        "youtube_fa_per_hr": 0.0
+      }
+    },
+    {
+      "name": "hey_nova",
+      "title": "Hey Nova",
+      "description": "Say \"Hey Nova, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "route_context": "/agents/nova",
+      "threshold": 0.56,
+      "window_frames": 4,
+      "pack_url": "https://wakewords.iterate.com/packs/hey_nova.ikww",
+      "pack_sha256": "1df1c6a582e71d8c29010d0cf75a1c049fb51d0756be09dc4c2d688fbf43fd09",
+      "pack_bytes": 30484,
+      "metrics": {
+        "recall_clean": 1.0,
+        "wrong_word_fp": 0.0,
+        "mid_sentence_rejection_clean": 1.0,
+        "confusable_rejection": 0.833,
+        "youtube_fa_per_hr": 0.0
+      }
+    },
+    {
+      "name": "jarvis",
+      "title": "Jarvis",
+      "description": "Say \"Jarvis, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 3.14 YT FA/hr).",
+      "route_context": "/agents/jarvis",
+      "threshold": 0.56,
+      "window_frames": 4,
+      "pack_url": "https://wakewords.iterate.com/packs/jarvis.ikww",
+      "pack_sha256": "4ef11bab6aefd69f2db6771731c16cf5028138df7afc12557e0a55d14c76474e",
+      "pack_bytes": 30484,
+      "metrics": {
+        "recall_clean": 1.0,
+        "wrong_word_fp": 0.0,
+        "mid_sentence_rejection_clean": 1.0,
+        "confusable_rejection": 0.833,
+        "youtube_fa_per_hr": 3.14
+      }
+    },
+    {
+      "name": "hey_claude",
+      "title": "Hey Claude",
+      "description": "Say \"Hey Claude, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "route_context": "/agents/claude",
+      "threshold": 0.56,
+      "window_frames": 4,
+      "pack_url": "https://wakewords.iterate.com/packs/hey_claude.ikww",
+      "pack_sha256": "bd6dbfe837e22aa30d038342ad46df86c70c74f79e6a4b395f69dca4aeac216d",
+      "pack_bytes": 30484,
+      "metrics": {
+        "recall_clean": 1.0,
+        "wrong_word_fp": 0.0,
+        "mid_sentence_rejection_clean": 1.0,
+        "confusable_rejection": 0.833,
+        "youtube_fa_per_hr": 0.0
+      }
+    },
+    {
+      "name": "alfred",
+      "title": "Alfred",
+      "description": "Say \"Alfred, ...\" \u2014 Forge v2 64ch INT8 model (94% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "route_context": "/agents/alfred",
+      "threshold": 0.56,
+      "window_frames": 4,
+      "pack_url": "https://wakewords.iterate.com/packs/alfred.ikww",
+      "pack_sha256": "6730c109c0182af8c267c40b99decc73342afa8ae390c94489f05ad0575137a2",
+      "pack_bytes": 30484,
+      "metrics": {
+        "recall_clean": 0.944,
+        "wrong_word_fp": 0.0,
+        "mid_sentence_rejection_clean": 1.0,
+        "confusable_rejection": 1.0,
+        "youtube_fa_per_hr": 0.0
+      }
+    },
+    {
+      "name": "friday",
+      "title": "Friday",
+      "description": "Say \"Friday, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "route_context": "/agents/friday",
+      "threshold": 0.56,
+      "window_frames": 4,
+      "pack_url": "https://wakewords.iterate.com/packs/friday.ikww",
+      "pack_sha256": "02937160deee071fbfaac2e3cde77a281fb320bdd26a017615e14fa8af78a1ef",
+      "pack_bytes": 30484,
+      "metrics": {
+        "recall_clean": 1.0,
+        "wrong_word_fp": 0.0,
+        "mid_sentence_rejection_clean": 1.0,
+        "confusable_rejection": 1.0,
+        "youtube_fa_per_hr": 0.0
+      }
+    },
+    {
+      "name": "watson",
+      "title": "Watson",
+      "description": "Say \"Watson, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "route_context": "/agents/watson",
+      "threshold": 0.56,
+      "window_frames": 4,
+      "pack_url": "https://wakewords.iterate.com/packs/watson.ikww",
+      "pack_sha256": "2040206462ef4774924c84d7db42c94085f7ff2c8cee746d51631fe2aa72dfcf",
+      "pack_bytes": 30484,
+      "metrics": {
+        "recall_clean": 1.0,
+        "wrong_word_fp": 0.0,
+        "mid_sentence_rejection_clean": 1.0,
+        "confusable_rejection": 1.0,
+        "youtube_fa_per_hr": 0.0
+      }
+    },
+    {
+      "name": "merlin",
+      "title": "Merlin",
+      "description": "Say \"Merlin, ...\" \u2014 Forge v2 64ch INT8 model (97% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "route_context": "/agents/merlin",
+      "threshold": 0.56,
+      "window_frames": 4,
+      "pack_url": "https://wakewords.iterate.com/packs/merlin.ikww",
+      "pack_sha256": "8384bd70b6c4e59fb8e9fa8adf1f0ee53db62a1088653621996ae4a37241d2ff",
+      "pack_bytes": 30484,
+      "metrics": {
+        "recall_clean": 0.972,
+        "wrong_word_fp": 0.0,
+        "mid_sentence_rejection_clean": 1.0,
+        "confusable_rejection": 0.889,
+        "youtube_fa_per_hr": 0.0
+      }
+    },
+    {
+      "name": "hey_atlas",
+      "title": "Hey Atlas",
+      "description": "Say \"Hey Atlas, ...\" \u2014 Forge v2 64ch INT8 model (78% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "route_context": "/agents/atlas",
+      "threshold": 0.56,
+      "window_frames": 4,
+      "pack_url": "https://wakewords.iterate.com/packs/hey_atlas.ikww",
+      "pack_sha256": "14cf3f4b9ef1aaddda2d7cf93cbf02e6c594057b24d202170ed4f57ec80ca99a",
+      "pack_bytes": 30484,
+      "metrics": {
+        "recall_clean": 0.778,
+        "wrong_word_fp": 0.0,
+        "mid_sentence_rejection_clean": 1.0,
+        "confusable_rejection": 0.944,
+        "youtube_fa_per_hr": 0.0
+      }
+    },
+    {
+      "name": "ok_pixel",
+      "title": "Okay Pixel",
+      "description": "Say \"Okay Pixel, ...\" \u2014 Forge v2 64ch INT8 model (97% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "route_context": "/agents/pixel",
+      "threshold": 0.7,
+      "window_frames": 4,
+      "pack_url": "https://wakewords.iterate.com/packs/ok_pixel.ikww",
+      "pack_sha256": "631096f2b9c5faadfad1dbe4d36633a56c03cb4600044d04d5f506cc470f3f41",
+      "pack_bytes": 30484,
+      "metrics": {
+        "recall_clean": 0.972,
+        "wrong_word_fp": 0.0,
+        "mid_sentence_rejection_clean": 1.0,
+        "confusable_rejection": 1.0,
+        "youtube_fa_per_hr": 0.0
+      }
+    },
+    {
+      "name": "hey_ember",
+      "title": "Hey Ember",
+      "description": "Say \"Hey Ember, ...\" \u2014 Forge v2 64ch INT8 model (100% unseen recall, 100% mid-sentence rej, 0.00 YT FA/hr).",
+      "route_context": "/agents/ember",
+      "threshold": 0.625,
+      "window_frames": 4,
+      "pack_url": "https://wakewords.iterate.com/packs/hey_ember.ikww",
+      "pack_sha256": "a3259a4039c073eba7f7b31858833f29d8b441719ab80e8f04afec89909e4206",
+      "pack_bytes": 30484,
+      "metrics": {
+        "recall_clean": 1.0,
+        "wrong_word_fp": 0.0,
+        "mid_sentence_rejection_clean": 1.0,
+        "confusable_rejection": 0.778,
+        "youtube_fa_per_hr": 0.0
       }
     }
   ]
