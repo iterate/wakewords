@@ -107,7 +107,26 @@ function toast(msg) {
   toastTimer = setTimeout(() => el.classList.remove("show"), 1900);
 }
 
-async function copyText(text, label) {
+/** Brief in-place confirmation on the button that was just used, e.g. "Copied". */
+const buttonLabels = new WeakMap();
+function confirmButton(btn, text) {
+  if (!btn) return;
+  if (!buttonLabels.has(btn)) {
+    buttonLabels.set(btn, btn.innerHTML);
+    btn.style.minWidth = `${btn.offsetWidth}px`;
+  }
+  btn.innerHTML = `<svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>${esc(text)}`;
+  btn.classList.add("is-done");
+  clearTimeout(btn._confirmTimer);
+  btn._confirmTimer = setTimeout(() => {
+    btn.innerHTML = buttonLabels.get(btn);
+    buttonLabels.delete(btn);
+    btn.style.minWidth = "";
+    btn.classList.remove("is-done");
+  }, 1600);
+}
+
+async function copyText(text, label, btn = null) {
   try {
     await navigator.clipboard.writeText(text);
   } catch (e) {
@@ -120,6 +139,7 @@ async function copyText(text, label) {
     ta.remove();
   }
   toast(`${label} copied`);
+  confirmButton(btn, "Copied");
   log(`Copied ${label}: ${text}`);
 }
 
@@ -259,13 +279,18 @@ async function testInListen(loader, label) {
 
 /* ───────────────────────── Listen: wake-word cards ───────────────────────── */
 
-const CARD_LABELS = {
-  idle: "",
-  listening: "Tap if it missed you",
-  fired: "Heard it! · Tap if wrong",
-  tp: "✓ Saved — good trigger",
-  fp: "✓ Marked false alarm",
-  fn: "✓ Marked missed — got it",
+const ICON_CHECK = `<svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>`;
+const ICON_X = `<svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg>`;
+
+/** Per state: the status line under the phrase, and the note in the card footer. */
+const CARD_COPY = {
+  idle: { status: "Ready", note: "" },
+  listening: { status: "Listening", note: "Tap if it missed you" },
+  fired: { status: "Heard it", note: "" },
+  confirming: { status: "Right", note: `${ICON_CHECK}Marked right` },
+  tp: { status: "Right", note: `${ICON_CHECK}Saved as right` },
+  fp: { status: "Wrong", note: `${ICON_CHECK}Saved as wrong` },
+  fn: { status: "Missed", note: `${ICON_CHECK}Saved as missed` },
 };
 const restingState = () => (sessionActive ? "listening" : "idle");
 
@@ -274,35 +299,41 @@ function renderCards() {
   const models = wwProc.models;
   wrap.innerHTML = "";
   cardRefs.clear();
-  wrap.dataset.cols = models.length === 1 ? "1" : models.length === 2 || models.length === 4 ? "2" : "3";
+  wrap.dataset.cols = String(Math.min(models.length, 5));
   for (const m of models) {
-    const card = document.createElement("button");
-    card.type = "button";
+    const card = document.createElement("div");
     card.className = "ww-card";
     card.dataset.model = m.name;
     card.innerHTML = `
-      <span class="ww-head">
-        <span class="ww-phrase">${esc(phrase(m.name))}</span>
-        <span class="ww-glyph" aria-hidden="true">
-          <svg class="g-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg>
-          <svg class="g-x" viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg>
-          <svg class="g-bang" viewBox="0 0 16 16"><path d="M8 3.5v5.5M8 12.3v.2" /></svg>
-        </span>
-      </span>
-      <span class="ww-meter" aria-hidden="true">
+      <button class="ww-hit" type="button" aria-label="${esc(phrase(m.name))}: it missed me"></button>
+      <div class="ww-head">
+        <div class="ww-phrase">${esc(phrase(m.name))}</div>
+        <div class="ww-status" aria-live="polite"></div>
+      </div>
+      <div class="ww-meter" aria-hidden="true">
         <span class="ww-meter-fill"></span>
         <span class="ww-meter-th" style="left:${Math.round(m.threshold * 100)}%"></span>
-      </span>
-      <span class="ww-label" aria-live="polite"></span>
+      </div>
+      <div class="ww-foot">
+        <span class="ww-note"></span>
+        <div class="ww-verdict" role="group" aria-label="Was that right?">
+          <button class="ww-btn right" type="button" data-verdict="right">${ICON_CHECK}Right</button>
+          <button class="ww-btn wrong" type="button" data-verdict="wrong">${ICON_X}Wrong</button>
+        </div>
+      </div>
       <span class="ww-countdown" aria-hidden="true"></span>`;
-    card.addEventListener("click", (e) => onCardTap(m.name, e));
+    card.querySelector(".ww-hit").addEventListener("click", (e) => onCardMiss(m.name, e));
+    card.querySelectorAll(".ww-btn").forEach((b) => b.addEventListener("click", () => onCardVerdict(m.name, b.dataset.verdict)));
     wrap.appendChild(card);
     cardRefs.set(m.name, {
       root: card,
+      hit: card.querySelector(".ww-hit"),
       fill: card.querySelector(".ww-meter-fill"),
       th: card.querySelector(".ww-meter-th"),
-      label: card.querySelector(".ww-label"),
+      status: card.querySelector(".ww-status"),
+      note: card.querySelector(".ww-note"),
       countdown: card.querySelector(".ww-countdown"),
+      route: m.route,
       anim: null,
       timer: null,
       lastTap: -Infinity,
@@ -318,12 +349,20 @@ function setCardState(model, state, holdMs = 0) {
   c.timer = null;
   if (c.anim) { c.anim.cancel(); c.anim = null; }
   c.root.dataset.state = state;
-  c.label.textContent = CARD_LABELS[state];
+  const expected = c.root.dataset.expected === "true";
+  const copy = CARD_COPY[state];
+  c.status.textContent = state === "listening" && expected ? "Say it now" : copy.status;
+  if (state === "idle") c.note.innerHTML = `<span class="ww-route">${esc(c.route)}</span>`;
+  else if (state === "listening" && expected) c.note.textContent = "Tap if it stays dark";
+  else c.note.innerHTML = copy.note;
+  c.hit.disabled = !(state === "listening" || state === "idle");
+  c.hit.tabIndex = state === "listening" ? 0 : -1;
   if (state === "idle") c.fill.style.transform = "scaleX(0)";
   if (holdMs) c.timer = setTimeout(() => setCardState(model, restingState()), holdMs);
 }
 
-function onCardTap(model, e) {
+/** Tapping a listening card reports a miss. Before Start, it points the user at the Start button. */
+function onCardMiss(model, e) {
   if (e.detail > 0) e.currentTarget.blur(); // pointer taps must not leave Space bound to this card
   if (!sessionActive) {
     const dock = $("dock");
@@ -335,14 +374,31 @@ function onCardTap(model, e) {
   const c = cardRefs.get(model);
   const now = performance.now();
   if (now - c.lastTap < 350) return; // swallow accidental double-taps so they don't log a bogus miss
+  // A detection still waiting for its verdict must never be turned into a miss by a stray tap.
+  if (c.root.dataset.state !== "listening" || feedbackSM.getCountdownProgress(model)) return;
   c.lastTap = now;
-  const outcome = feedbackSM.onCardTap(model);
-  if (outcome === "false_positive") {
-    setCardState(model, "fp", 1500);
+  feedbackSM.onCardTap(model); // nothing pending, so this records feedback.missed
+  setCardState(model, "fn", 1600);
+  playChime(440, 380);
+  navigator.vibrate?.(12);
+}
+
+/**
+ * Right / Wrong on a fired card. Wrong records the false positive now. Right needs no event of its own:
+ * the feedback state machine confirms the detection when its countdown ends, so the card just says so
+ * and stays non-interactive until that `feedback.confirmed_tp` arrives.
+ */
+function onCardVerdict(model, verdict) {
+  const c = cardRefs.get(model);
+  if (!sessionActive || !c || c.root.dataset.state !== "fired" || !feedbackSM.getCountdownProgress(model)) return;
+  c.lastTap = performance.now();
+  if (verdict === "wrong") {
+    feedbackSM.onCardTap(model); // pending detection, so this records feedback.false_positive
+    setCardState(model, "fp", 1600);
     playChime(320, 220);
   } else {
-    setCardState(model, "fn", 1500);
-    playChime(440, 380);
+    setCardState(model, "confirming"); // becomes "Saved as right" when feedback.confirmed_tp arrives
+    playChime(660, 880);
   }
   navigator.vibrate?.(12);
 }
@@ -362,74 +418,85 @@ function scriptTitle() {
   return PRESET_SCRIPTS[promptProc.scriptId]?.title || "Guided script";
 }
 
+let lastTeleText = "";
+
 function renderTele() {
   const tele = $("tele");
   const total = promptProc.prompts.length;
   tele.hidden = total === 0;
+  renderDock();
   if (!total) return markExpected(null);
 
   const p = sessionActive ? promptProc.current() : null;
-  const done = sessionActive && promptProc.index >= total;
-  const cue = $("teleCue");
-  const next = $("nextPromptBtn");
-  const idx = p ? p.index : done || scriptCompleted ? total : -1;
+  const finished = !sessionActive && scriptCompleted;
+  const idx = p ? p.index : finished ? total : -1;
+  const noun = guided ? "phrase" : "prompt";
+  const plural = `${total} ${noun}${total === 1 ? "" : "s"}`;
 
   const segs = $("teleSegs");
   segs.hidden = total > 24;
   segs.innerHTML = Array.from({ length: total }, (_, i) => `<i class="${i < idx ? "done" : i === idx ? "now" : ""}"></i>`).join("");
 
+  let text;
   if (p) {
     const neg = isNegative(p);
     const { instr, quote } = splitPrompt(p.text);
     tele.dataset.state = neg ? "negative" : "positive";
-    $("teleStep").textContent = `Step ${p.index + 1} of ${total}`;
-    cue.hidden = false;
-    cue.className = `cue ${neg ? "negative" : "positive"}`;
-    cue.textContent = neg
-      ? "Do not trigger"
-      : p.expectedModel ? `Should trigger · ${phrase(p.expectedModel)}` : "Should trigger";
-    $("teleInstr").textContent = instr || (neg ? "Read naturally" : "Say aloud");
-    $("teleText").textContent = quote;
-    $("teleHint").textContent = neg
-      ? "No card should light up. If one does, tap it while it is green."
-      : "If the card stays dark, tap it to report a miss.";
-    next.hidden = false;
-    $("nextPromptLabel").textContent = p.index + 1 >= total ? "Finish" : "Next";
+    $("teleStep").textContent = `${guided ? "Phrase" : "Prompt"} ${p.index + 1} of ${total}`;
+    // Presets annotate negatives ("Hard negative (should NOT trigger)"); the cue line says that in plain words.
+    $("teleInstr").textContent = neg ? "Read naturally" : instr || "Say";
+    text = quote;
+    $("teleCue").innerHTML = neg
+      ? "Nothing should light up. If a card does, tap <b>Wrong</b>."
+      : p.expectedModel ? `<b>${esc(phrase(p.expectedModel))}</b> should light up` : "A card should light up";
+    $("nextPromptLabel").textContent = p.index + 1 >= total ? "Finish" : guided ? "Next phrase" : "Next";
     markExpected(neg ? null : p.expectedModel);
-  } else if (done || scriptCompleted) {
+  } else if (finished) {
     tele.dataset.state = "done";
     $("teleStep").textContent = "Complete";
-    cue.hidden = true;
     $("teleInstr").textContent = "";
-    $("teleText").textContent = done ? "All prompts done." : "That is everything. Thank you.";
-    $("teleHint").textContent = done ? "Press Stop & save to upload your recording." : "Start again to record another take.";
-    next.hidden = true;
+    text = `All ${plural} done`;
+    $("teleCue").textContent = "Start again to record another take.";
     markExpected(null);
   } else {
     const who = $("participantInput").value.trim();
     tele.dataset.state = "ready";
-    $("teleStep").textContent = `${total} prompt${total === 1 ? "" : "s"}`;
-    cue.hidden = true;
-    $("teleInstr").textContent = guided && who ? `Hi ${who}` : "Guided script";
-    $("teleText").textContent = scriptTitle();
-    $("teleHint").textContent = "Press Start session, then read each prompt aloud. It takes about a minute.";
-    next.hidden = true;
+    $("teleStep").textContent = guided ? (who ? `Hi ${who}` : "Voice test") : plural;
+    $("teleInstr").textContent = guided ? "" : "Script";
+    text = guided ? `Read ${plural} out loud` : scriptTitle();
+    $("teleCue").textContent = guided
+      ? "Press Start and they appear here one at a time. About a minute in total."
+      : "Press Start, then read each prompt aloud.";
     markExpected(null);
   }
-  // Retrigger the text entrance so each new prompt reads as a new step.
-  const text = $("teleText");
-  text.style.animation = "none";
-  void text.offsetWidth;
-  text.style.animation = "";
+  const el = $("teleText");
+  el.textContent = text;
+  if (text !== lastTeleText) {
+    // Retrigger the entrance so each new prompt reads as a new step.
+    lastTeleText = text;
+    el.style.animation = "none";
+    void el.offsetWidth;
+    el.style.animation = "";
+  }
 }
 
 function markExpected(model) {
-  for (const [name, c] of cardRefs) c.root.dataset.expected = String(Boolean(model) && name === model);
+  for (const [name, c] of cardRefs) {
+    const was = c.root.dataset.expected === "true";
+    const now = Boolean(model) && name === model;
+    c.root.dataset.expected = String(now);
+    if (was !== now && c.root.dataset.state === "listening") setCardState(name, "listening");
+  }
 }
 
+/** Next prompt; after the last one the session ends and saves itself, so nobody has to remember to stop. */
 function advancePrompt() {
   if (!sessionActive || !promptProc.prompts.length || promptProc.index >= promptProc.prompts.length) return;
   promptProc.next();
+  if (promptProc.index >= promptProc.prompts.length) {
+    stopSession();
+    return;
+  }
   renderTele();
 }
 
@@ -467,6 +534,8 @@ async function onScriptChange(value) {
 
 /* ───────────────────────── Listen: transcript, dock, summary ───────────────────────── */
 
+let transcribeAvailable = true; // flipped off at boot if the server has no OpenAI key
+
 function setTranscript(text, placeholder = false) {
   const el = $("transcriptLine");
   el.textContent = text;
@@ -479,7 +548,26 @@ function setTranscript(text, placeholder = false) {
 }
 
 function idleTranscriptText() {
-  return $("transcribeChk").checked ? "What you say appears here once you start." : "Live transcript is off.";
+  return $("transcribeChk").checked ? "Listening…" : "Live transcript is off.";
+}
+
+/** Ask the worker whether it can transcribe. An empty form is rejected before anything is sent to OpenAI. */
+async function probeTranscription() {
+  try {
+    const res = await fetch("/api/transcribe", { method: "POST", body: new FormData() });
+    transcribeAvailable = res.status !== 503 && res.status !== 404;
+  } catch (e) {
+    transcribeAvailable = false;
+  }
+  if (!transcribeAvailable) {
+    const chk = $("transcribeChk");
+    chk.checked = false;
+    chk.disabled = true;
+    vadProc.enabled = false;
+    $("transcribeHelp").textContent = "Not available on this server (no OpenAI key), so no audio is sent for transcription.";
+    log("Live transcript unavailable: /api/transcribe is not configured.", "warn");
+  }
+  renderDock();
 }
 
 function updateCounters() {
@@ -498,6 +586,27 @@ function setLevel(rms) {
   if (drawerOpen) $("vuFill").style.transform = `scaleX(${lvl.toFixed(3)})`;
 }
 
+/**
+ * Everything around the cards that depends on session state: Start / Stop / Next, the finished
+ * screen, the transcript row. Called from renderTele(), which startSession() and stopSession()
+ * both run after their own DOM updates.
+ */
+function renderDock() {
+  const scripted = promptProc.prompts.length > 0;
+  const p = sessionActive ? promptProc.current() : null;
+  $("dock").dataset.mode = scripted ? "script" : "free";
+  $("nextPromptBtn").hidden = !p;
+  $("listenBtnLabel").textContent = sessionActive
+    ? "Stop"
+    : guided ? (last ? "Record again" : "Start") : scriptCompleted ? "Start again" : "Start listening";
+  root.classList.toggle("is-finished", guided && !sessionActive && Boolean(last));
+  $("dockNote").textContent = guided
+    ? "Uses your microphone. Saves automatically."
+    : "Uses your microphone. Recordings save automatically as training data.";
+  $("transcript").hidden = !(sessionActive && transcribeAvailable && $("transcribeChk").checked);
+  renderAutosave();
+}
+
 function statsHtml(stats) {
   return `<span class="tp">${stats.tp} TP</span> · <span class="fp">${stats.fp} FP</span> · <span class="fn">${stats.fn} FN</span>`;
 }
@@ -506,33 +615,63 @@ function showSummary(state, rec) {
   const el = $("summary");
   el.hidden = false;
   el.dataset.state = state;
-  const base = `${fmtDuration(rec.durationMs)} · ${statsHtml(rec.stats)} · ${kb(rec.wavBlob.size)}`;
   $("uploadCloudBtn").hidden = state !== "failed";
-  if (state === "saving") {
-    $("summaryTitle").textContent = "Saving session…";
-    $("summaryMeta").innerHTML = `${base} · uploading to R2`;
-  } else if (state === "saved") {
-    $("summaryTitle").textContent = guided ? "Thank you. Your session was saved." : "Session saved to R2";
-    $("summaryMeta").innerHTML = guided ? `${base} · you can close this tab` : `${base} · <span class="mono">${esc(rec.id)}</span>`;
-  } else {
-    $("summaryTitle").textContent = "Could not save to R2";
-    $("summaryMeta").innerHTML = `${base} · kept in this tab, so retry or download the files`;
+  let title, meta;
+  if (guided) {
+    const finished = scriptCompleted;
+    [title, meta] = {
+      saving: ["Saving your recording…", "This takes a moment. Please keep this page open."],
+      retrying: ["Still saving…", "The connection dropped. Retrying automatically, so keep this page open."],
+      saved: [finished ? "All done. Thank you!" : "Saved. Thank you!", "Your recording is saved. You can close this page."],
+      failed: ["Your recording is not saved yet", "Check your connection, then tap Retry. Keep this page open."],
+    }[state];
+    $("summaryTitle").textContent = title;
+    $("summaryMeta").textContent = meta;
+    renderDock();
+    return;
   }
+  const base = `${fmtDuration(rec.durationMs)} · ${statsHtml(rec.stats)} · ${kb(rec.wavBlob.size)}`;
+  [title, meta] = {
+    saving: ["Saving session…", `${base} · uploading to R2`],
+    retrying: ["Retrying upload…", `${base} · the last attempt failed, trying again`],
+    saved: ["Session saved", `${base} · <span class="mono">${esc(rec.id)}</span>`],
+    failed: ["Could not save to R2", `${base} · kept in this tab, so retry or download the files`],
+  }[state];
+  $("summaryTitle").textContent = title;
+  $("summaryMeta").innerHTML = meta;
+  renderDock();
 }
 
+const UPLOAD_RETRY_MS = [1500, 4000, 10000];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Final save after Stop / Finish. Retries on its own; the Retry button is only a fallback. */
 async function uploadLast() {
   const rec = last;
-  if (!rec) return;
+  if (!rec || rec.uploading || rec.saved) return;
+  rec.uploading = true;
   const stillCurrent = () => last === rec && !sessionActive;
   showSummary("saving", rec);
-  try {
-    await storageProc.saveToCloud(rec.id, { wavBlob: rec.wavBlob, jsonlText: rec.jsonl, summary: rec.summary });
-    sessionsStale = true;
-    log(`Saved session ${rec.id} to Cloudflare R2.`, "ok");
-    if (stillCurrent()) showSummary("saved", rec);
-  } catch (e) {
-    log(`R2 upload failed for ${rec.id}: ${e.message}`, "bad");
-    if (stillCurrent()) showSummary("failed", rec);
+  for (let attempt = 0; ; attempt++) {
+    try {
+      // Queued behind any checkpoint still in flight, so the final files are always written last.
+      await enqueueSave(() => storageProc.saveToCloud(rec.id, { wavBlob: rec.wavBlob, jsonlText: rec.jsonl, summary: rec.summary }));
+      rec.saved = true;
+      rec.uploading = false;
+      sessionsStale = true;
+      log(`Saved session ${rec.id} to Cloudflare R2.`, "ok");
+      if (stillCurrent()) showSummary("saved", rec);
+      return;
+    } catch (e) {
+      log(`R2 upload failed for ${rec.id} (attempt ${attempt + 1}): ${e.message}`, "bad");
+      if (attempt >= UPLOAD_RETRY_MS.length) {
+        rec.uploading = false;
+        if (stillCurrent()) showSummary("failed", rec);
+        return;
+      }
+      if (stillCurrent()) showSummary("retrying", rec);
+      await sleep(UPLOAD_RETRY_MS[attempt]);
+    }
   }
 }
 
@@ -596,13 +735,29 @@ async function startSession() {
   startAutosaveLoop();
 }
 
+/* ── Auto-save ──
+ * While recording, the whole session (audio.wav, events.jsonl, summary.json) is re-uploaded to R2:
+ *   - 3 s after Start, then every 10–60 s (the gap grows with the WAV so long sessions stay cheap),
+ *   - 1.5 s after each answered detection, reported miss or finished prompt,
+ *   - straight away when the page is hidden (phone locked, app switched, tab changed).
+ * Uploads run one at a time on saveChain, so Stop's final save always lands after any checkpoint
+ * that was already in flight. On pagehide the two small files also go out with keepalive.
+ */
 let autosaveTimer = null;
-let autosaveInFlight = false;
+let saveChain = Promise.resolve();
+const autosave = { state: "off", lastStart: 0, savedAt: 0, audioMs: 0, queued: false, debounce: null };
+
+function enqueueSave(task) {
+  const run = saveChain.then(task);
+  saveChain = run.catch(() => {});
+  return run;
+}
 
 function buildLiveSummary(sessionId) {
   return {
     sessionId,
     durationMs: audioProc.durationMs(),
+    audioSavedMs: autosave.audioMs,
     participant: $("participantInput").value.trim() || null,
     scriptId: promptProc.scriptId || null,
     models: wwProc.models.map((m) => m.name),
@@ -613,45 +768,109 @@ function buildLiveSummary(sessionId) {
   };
 }
 
-async function checkpointSession() {
-  if (!sessionActive || !currentSessionId || autosaveInFlight) return;
-  autosaveInFlight = true;
-  try {
-    await storageProc.saveToCloud(currentSessionId, {
-      wavBlob: audioProc.exportWavBlob(),
-      jsonlText: bus.toJsonl(),
-      summary: buildLiveSummary(currentSessionId),
-    });
-    if (sessionActive) $("autosaveState").textContent = "Auto-saved ✓";
-  } catch (e) {
-    // Silent retry on next checkpoint or final stop
-  } finally {
-    autosaveInFlight = false;
-  }
+const ICON_CLOUD = `<svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 12.5h7a3 3 0 0 0 .4-6 4 4 0 0 0-7.7 1A2.5 2.5 0 0 0 4.5 12.5Z" /></svg>`;
+const ICON_SAVED = `<svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>`;
+
+function renderAutosave() {
+  const el = $("autosaveState");
+  const state = sessionActive ? autosave.state : "off";
+  el.dataset.state = state;
+  el.title = state === "saved"
+    ? `Saved ${fmtClock(autosave.audioMs)} of audio at ${new Date(autosave.savedAt).toLocaleTimeString([], { hour12: false })}`
+    : "";
+  el.innerHTML = {
+    off: "",
+    waiting: `${ICON_CLOUD}<span class="autosave-text">Auto-save on</span>`,
+    saving: `<span class="spinner" aria-hidden="true"></span><span class="autosave-text">Saving…</span>`,
+    saved: `${ICON_SAVED}<span class="autosave-text">Saved</span>`,
+    retrying: `${ICON_CLOUD}<span class="autosave-text">Offline, retrying</span>`,
+  }[state];
+}
+
+function setAutosave(state) {
+  autosave.state = state;
+  renderAutosave();
+}
+
+function checkpointSession() {
+  if (!sessionActive || !currentSessionId || autosave.queued) return;
+  autosave.queued = true;
+  const id = currentSessionId;
+  return enqueueSave(async () => {
+    autosave.queued = false;
+    if (!sessionActive || currentSessionId !== id) return; // Stop's final save covers it
+    autosave.lastStart = performance.now();
+    const audioMs = audioProc.durationMs();
+    if (!autosave.savedAt) setAutosave("saving");
+    try {
+      await storageProc.saveToCloud(id, {
+        wavBlob: audioProc.exportWavBlob(),
+        jsonlText: bus.toJsonl(),
+        summary: buildLiveSummary(id),
+      });
+      if (currentSessionId !== id) return;
+      autosave.savedAt = Date.now();
+      autosave.audioMs = audioMs;
+      setAutosave("saved");
+    } catch (e) {
+      if (currentSessionId === id) setAutosave("retrying");
+      log(`Auto-save failed (${e.message}); retrying.`, "warn");
+    }
+  });
+}
+
+function autosaveGapMs() {
+  if (autosave.state === "retrying") return 5000;
+  if (!autosave.savedAt) return 3000;
+  return Math.min(60000, Math.max(10000, audioProc.durationMs() / 6));
 }
 
 function startAutosaveLoop() {
   clearInterval(autosaveTimer);
-  autosaveTimer = setInterval(() => { checkpointSession(); }, 10000);
+  clearTimeout(autosave.debounce);
+  Object.assign(autosave, { lastStart: performance.now(), savedAt: 0, audioMs: 0, queued: false });
+  setAutosave("waiting");
+  autosaveTimer = setInterval(() => {
+    if (performance.now() - autosave.lastStart >= autosaveGapMs()) checkpointSession();
+  }, 1000);
+}
+
+function scheduleCheckpoint(delayMs = 1500) {
+  if (!sessionActive) return;
+  clearTimeout(autosave.debounce);
+  autosave.debounce = setTimeout(checkpointSession, delayMs);
+}
+for (const type of ["feedback.confirmed_tp", "feedback.false_positive", "feedback.missed", "prompt.completed"]) {
+  bus.on(type, () => scheduleCheckpoint());
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "hidden") return;
+  if (sessionActive) checkpointSession();
+  else if (last && !last.saved) uploadLast();
+});
+window.addEventListener("online", () => {
+  if (sessionActive && autosave.state === "retrying") checkpointSession();
+  if (!sessionActive && last && !last.saved) uploadLast();
+});
+
+/** keepalive caps bodies at 64 KB, so only events and summary can be sent while the page unloads. */
+function beaconSmallFiles(sessionId, jsonl, summary) {
+  const id = encodeURIComponent(sessionId);
+  try {
+    fetch(`/api/sessions/${id}/events.jsonl`, { method: "PUT", headers: { "Content-Type": "application/x-ndjson" }, body: jsonl, keepalive: true });
+    fetch(`/api/sessions/${id}/summary.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(summary, null, 2), keepalive: true });
+  } catch (e) {}
 }
 
 window.addEventListener("pagehide", () => {
-  if (!sessionActive || !currentSessionId) return;
-  const id = encodeURIComponent(currentSessionId);
-  try {
-    fetch(`/api/sessions/${id}/events.jsonl`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/x-ndjson" },
-      body: bus.toJsonl(),
-      keepalive: true,
-    });
-    fetch(`/api/sessions/${id}/summary.json`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(buildLiveSummary(currentSessionId), null, 2),
-      keepalive: true,
-    });
-  } catch (e) {}
+  if (sessionActive && currentSessionId) beaconSmallFiles(currentSessionId, bus.toJsonl(), buildLiveSummary(currentSessionId));
+  else if (last && !last.saved) beaconSmallFiles(last.id, last.jsonl, last.summary);
+});
+
+/* Leaving while the final upload is still running would lose the recording, so ask first. */
+window.addEventListener("beforeunload", (e) => {
+  if (!sessionActive && last && last.uploading) { e.preventDefault(); e.returnValue = ""; }
 });
 
 async function stopSession() {
@@ -988,7 +1207,7 @@ function renderSessions(sessions) {
     list.innerHTML = `
       <div class="empty">
         <h2>No sessions yet</h2>
-        <p>Recordings appear here after you press Stop &amp; save.</p>
+        <p>Recordings appear here a few seconds after you start one. They save automatically.</p>
         <a class="btn sm" href="#listen">Start one in Listen</a>
       </div>`;
     return;
@@ -1033,6 +1252,12 @@ async function hydrateSession(el) {
     if (Array.isArray(s.models) && s.models.length) meta.push(`<span>${esc(s.models.map(phrase).join(" · "))}</span>`);
     meta.push(`<span class="mono">${esc(id)}</span>`);
     el.querySelector(".session-meta").innerHTML = meta.join("");
+    if (s.inProgress) {
+      // The page closed mid-recording: the files hold everything up to the last auto-save.
+      const saved = Number.isFinite(s.audioSavedMs) ? ` Audio saved up to ${fmtDuration(s.audioSavedMs)}.` : "";
+      el.querySelector(".session-title").insertAdjacentHTML("beforeend",
+        `<span class="badge partial" title="Closed before it was stopped.${esc(saved)}">Incomplete</span>`);
+    }
   } catch (e) {
     // Summary is optional decoration; the row already links to the raw files.
   }
@@ -1064,6 +1289,7 @@ function exitGuided() {
   root.classList.remove("guided");
   renderScriptSelect();
   renderTele();
+  for (const name of cardRefs.keys()) setCardState(name, restingState());
   if (last && !$("summary").hidden) showSummary($("summary").dataset.state, last);
 }
 
@@ -1076,8 +1302,8 @@ $("nextPromptBtn").addEventListener("click", advancePrompt);
 $("scriptSelect").addEventListener("change", (e) => onScriptChange(e.target.value));
 $("transcribeChk").addEventListener("change", (e) => {
   vadProc.enabled = e.target.checked;
-  if (!e.target.checked) setTranscript("Live transcript is off.", true);
-  else setTranscript(sessionActive ? "Listening…" : idleTranscriptText(), true);
+  setTranscript(idleTranscriptText(), true);
+  renderDock();
 });
 $("participantInput").addEventListener("input", () => { if (!sessionActive) renderTele(); });
 
@@ -1126,7 +1352,7 @@ $("exitGuidedBtn").addEventListener("click", exitGuided);
 $("packList").addEventListener("click", (e) => {
   const btn = e.target.closest("[data-action]");
   if (!btn) return;
-  if (btn.dataset.action === "copy") copyText(btn.dataset.val, btn.dataset.label);
+  if (btn.dataset.action === "copy") copyText(btn.dataset.val, btn.dataset.label, btn);
   if (btn.dataset.action === "test") {
     testInListen(() => loadPackFile(btn.dataset.file, btn.dataset.title), btn.dataset.title);
   }
@@ -1145,9 +1371,10 @@ $("dlCustomBtn").addEventListener("click", async () => {
   downloadBlob(new Blob([bytes], { type: "application/octet-stream" }), filename);
   log(`Downloaded ${filename} (${kb(bytes.length)}, crc32=0x${crc.toString(16)})`);
   toast(`${filename} downloaded`);
+  confirmButton($("dlCustomBtn"), "Downloaded");
 });
 document.querySelectorAll("[data-copy-from]").forEach((btn) => {
-  btn.addEventListener("click", () => copyText($(btn.dataset.copyFrom).textContent, btn.dataset.copyLabel));
+  btn.addEventListener("click", () => copyText($(btn.dataset.copyFrom).textContent, btn.dataset.copyLabel, btn));
 });
 
 /* Share */
@@ -1174,7 +1401,7 @@ $("shareScripts").addEventListener("change", (e) => {
 });
 $("customPromptsInput").addEventListener("input", (e) => { share.prompts = e.target.value; updateShare(); });
 $("shareNameInput").addEventListener("input", (e) => { share.name = e.target.value; updateShare(); });
-$("copyDeepLinkBtn").addEventListener("click", () => copyText(updateShare(), "Tester link"));
+$("copyDeepLinkBtn").addEventListener("click", (e) => copyText(updateShare(), "Tester link", e.currentTarget));
 
 /* Sessions */
 $("refreshSessionsBtn").addEventListener("click", () => loadSessions(true));
@@ -1192,10 +1419,8 @@ async function boot() {
   guided = dl.prompts.length > 0;
   root.classList.toggle("guided", guided);
   if (dl.scriptId === "custom") customPrompts = dl.prompts.slice();
-  if (dl.participant) {
-    $("participantInput").value = dl.participant;
-    $("guidedTag").innerHTML = `Guided session · <b>${esc(dl.participant)}</b>`;
-  }
+  if (dl.participant) $("participantInput").value = dl.participant;
+  probeTranscription();
   renderScriptSelect();
   renderTele();
   route();
