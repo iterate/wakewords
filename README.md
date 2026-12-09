@@ -38,5 +38,10 @@ Open-source **INT8 streaming wake-word library**, zero-dependency **C99 runtime*
 
 Training & active-learning scripts live separately in `wakeword-trainer` (so this repo stays tiny and focused on weights & runtime).
 
+## Tests
+- `npm test`: runs the fixture WAVs in `test/fixtures/` through the shipped browser code in Node (`wakeword.js` + `wakeword.wasm`, `events.js`, and `processors.js`, including the `AudioCaptureProcessor` resampler at 48 and 44.1 kHz). It checks that each wake word triggers only its own model, that the negatives stay silent, that forced heap growth changes nothing, and that the native C99 build matches the WASM.
+- `npm run test:e2e`: plays the same fixtures as a fake microphone into headless Chromium and drives the real page (needs `npm install` and a Chromium binary; set `CHROMIUM_PATH` if it is not `/usr/bin/chromium`).
+- `npm run harness:native -- clip.wav [--frames|--json]`: compiles the runtime natively and prints the peak `prob` and `smooth` per model for any 16 kHz mono PCM16 WAV (set `PACK=` to pick another `.ikww`).
+
 ## License
 MIT

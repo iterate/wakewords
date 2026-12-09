@@ -2,12 +2,17 @@
   "name": "@iterate/wakewords",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "build:wasm": "./runtime/build_wasm.sh",
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.mjs",
+    "test:e2e": "node --test test/e2e/*.test.mjs",
+    "harness:native": "sh test/native.sh"
   },
   "devDependencies": {
+    "playwright-core": "^1.65.2",
     "wrangler": "^4.0.0"
   }
 }
