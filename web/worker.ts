@@ -103,7 +103,7 @@ async function listAllObjects(r2: R2Bucket, prefix: string, maxItems = 1000): Pr
 }
 
 async function fetchContainerWithRetry(env: Env, req: Request, retries = 2): Promise<Response> {
-  const container = getContainer(env.TRAINER_CONTAINER, "trainer-primary");
+  const container = getContainer(env.TRAINER_CONTAINER, "trainer-v2");
   let lastErr: unknown = null;
   for (let i = 0; i <= retries; i++) {
     try {
@@ -626,11 +626,11 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
     // 5. Static assets & Fable 5.2 Campaign routes (/c/:word, /c/:word/join, /forge, /models)
     let assetReq = request;
     if (url.pathname === "/forge" || url.pathname === "/forge/") {
-      assetReq = new Request(new URL("/forge.html", url.origin), request);
-    } else if (url.pathname === "/models" || url.pathname === "/models/" || /^\/c\/[a-z0-9_]{2,24}\/?$/.test(url.pathname)) {
-      assetReq = new Request(new URL("/models.html", url.origin), request);
+      assetReq = new Request(new URL("/forge", url.origin), request);
+    } else if (/^\/c\/[a-z0-9_]{2,24}\/?$/.test(url.pathname)) {
+      assetReq = new Request(new URL("/models", url.origin), request);
     } else if (/^\/c\/[a-z0-9_]{2,24}\/join\/?$/.test(url.pathname)) {
-      assetReq = new Request(new URL("/join.html", url.origin), request);
+      assetReq = new Request(new URL("/join", url.origin), request);
     }
     const res = await env.ASSETS.fetch(assetReq);
     const headers = new Headers(res.headers);
