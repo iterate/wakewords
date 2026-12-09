@@ -6,7 +6,7 @@ let ready = false;
 
 async function ensureReady() {
   if (ready) return;
-  TR = await createWakeWordTrainer();
+  TR = await createWakeWordTrainer({ locateFile: (p) => "/" + p });
   TR._tr_init((Date.now() & 0xFFFFFFFF) >>> 0);
 
   // Load 586 KB real YouTube negative mel bank + warm-start trunk from iterate.ikww

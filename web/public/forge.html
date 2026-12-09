@@ -565,7 +565,7 @@ $("dlIkwwBtn").addEventListener("click", () => {
 });
 
 async function boot() {
-  WW = await createWakeWordModule();
+  WW = await createWakeWordModule({ locateFile: (p) => "/" + p });
   pcmPtr = WW._malloc(1600 * 2);
   worker.postMessage({ type: "init" });
 }
