@@ -95,8 +95,11 @@ export default {
       }
     }
 
-    // 4. Static assets (index.html, wakeword.wasm, js/*, packs/*.ikww, headers/*.h)
-    const res = await env.ASSETS.fetch(request);
+    // 4. Static assets (index.html, forge.html, wakeword*.wasm, js/*, packs/*.ikww, headers/*.h)
+    const assetReq = (url.pathname === "/forge" || url.pathname === "/forge/")
+      ? new Request(new URL("/forge.html", url.origin), request)
+      : request;
+    const res = await env.ASSETS.fetch(assetReq);
     const headers = new Headers(res.headers);
     headers.set("Access-Control-Allow-Origin", "*");
     if (url.pathname.endsWith(".ikww")) {
