@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>iterate Wake Words — Live WASM Tester &amp; ESP32-S3 Pack Library</title>
+<title>iterate Wake Words — Interactive Training Studio &amp; ESP32-S3 Library</title>
 <style>
   :root {
     --bg: #090d14;
@@ -14,7 +14,7 @@
     --muted: #8b9bb4;
     --accent: #58a6ff;
     --ok: #3fb950;
-    --warn: #d29922;
+    --warn: #e3a008;
     --bad: #f85149;
   }
   * { box-sizing: border-box; }
@@ -27,18 +27,20 @@
   }
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 20px 64px; }
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 20px 18px 64px; }
   header {
     display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-    gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 22px;
+    gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 18px;
   }
-  h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 21px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .pill { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: #16243d; color: var(--accent); border: 1px solid #264270; }
   .pill.green { background: #102a1c; color: var(--ok); border-color: #1f5c35; }
+  .pill.warn { background: #2c2008; color: var(--warn); border-color: #5c4310; }
+  .pill.bad { background: #2d1215; color: var(--bad); border-color: #6b2028; }
   .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .panel {
     background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
-    padding: 16px 18px; margin-bottom: 18px;
+    padding: 15px 18px; margin-bottom: 16px;
   }
   .panel h2 {
     margin: 0 0 12px 0; font-size: 14px; font-weight: 700; display: flex;
@@ -55,36 +57,87 @@
   button.secondary { background: var(--panel2); border: 1px solid var(--border); color: var(--text); }
   button.secondary:hover { background: #22304a; }
   button.sm { padding: 5px 10px; font-size: 12px; }
-  select {
+  select, input[type=text], textarea {
     background: var(--panel2); color: var(--text); border: 1px solid var(--border);
     border-radius: 8px; padding: 7px 10px; font-size: 13px;
   }
-  .live-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  /* Teleprompter banner */
+  .prompt-box {
+    display: none;
+    background: linear-gradient(135deg, #13223b 0%, #10192b 100%);
+    border: 2px solid #2f5aa8;
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+  }
+  .prompt-box.negative {
+    background: linear-gradient(135deg, #2b1a12 0%, #171216 100%);
+    border-color: #9e5a16;
+  }
+  .prompt-text { font-size: 20px; font-weight: 700; margin: 8px 0 4px; letter-spacing: -0.01em; }
+  /* Tinder-style wake-word cards */
+  .live-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 12px; }
   .live-card {
-    background: var(--panel2); border: 2px solid var(--border); border-radius: 10px;
-    padding: 12px 14px; transition: border-color .15s, box-shadow .15s, background .15s;
+    background: var(--panel2); border: 2px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; cursor: pointer; user-select: none; position: relative; overflow: hidden;
+    transition: border-color .15s, box-shadow .15s, background .15s, transform .08s;
   }
+  .live-card:hover { border-color: #3c547d; }
+  .live-card:active { transform: scale(0.985); }
   .live-card.fired {
-    border-color: var(--ok); background: #102a1c;
-    box-shadow: 0 0 22px rgba(63, 185, 80, 0.45);
+    border-color: var(--ok); background: #0f2c1b;
+    box-shadow: 0 0 24px rgba(63, 185, 80, 0.45);
   }
-  .live-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-  .live-name { font-weight: 700; font-size: 15px; }
+  .live-card.fp {
+    border-color: var(--bad); background: #2d1115;
+    box-shadow: 0 0 20px rgba(248, 81, 73, 0.45);
+  }
+  .live-card.fn {
+    border-color: var(--warn); background: #2b2009;
+    box-shadow: 0 0 20px rgba(227, 160, 8, 0.4);
+  }
+  .live-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .live-name { font-weight: 700; font-size: 16px; }
   .live-status { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #111827; color: var(--muted); }
   .live-card.fired .live-status { background: var(--ok); color: #05140a; }
-  .meter-track { position: relative; height: 10px; background: #080c13; border-radius: 999px; overflow: hidden; margin: 8px 0; }
+  .live-card.fp .live-status { background: var(--bad); color: #fff; }
+  .live-card.fn .live-status { background: var(--warn); color: #161002; }
+  .meter-track { position: relative; height: 9px; background: #080c13; border-radius: 999px; overflow: hidden; margin: 7px 0; }
   .meter-fill { height: 100%; width: 0%; background: var(--accent); transition: width .05s linear; }
   .live-card.fired .meter-fill { background: var(--ok); }
   .meter-th { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--warn); }
   .live-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
-  .slider-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 11px; color: var(--muted); }
+  .card-action {
+    margin-top: 8px; padding: 6px 8px; border-radius: 7px; font-size: 11px; font-weight: 600;
+    text-align: center; background: #0c1320; color: var(--muted); border: 1px dashed #2a3a57;
+  }
+  .live-card.fired .card-action {
+    background: #173d25; color: #b7f5c7; border: 1px solid #3fb950;
+  }
+  .live-card.fp .card-action {
+    background: #46171d; color: #ffb4b0; border: 1px solid #f85149;
+  }
+  .live-card.fn .card-action {
+    background: #44310a; color: #fde19a; border: 1px solid #e3a008;
+  }
+  .countdown-bar {
+    position: absolute; left: 0; bottom: 0; height: 4px; width: 0%;
+    background: var(--ok); transition: width 0.06s linear;
+  }
+  .slider-row { display: flex; align-items: center; gap: 6px; margin-top: 7px; font-size: 11px; color: var(--muted); }
   .slider-row input[type=range] { flex: 1; accent-color: var(--accent); }
-  .vu-track { width: 110px; height: 8px; background: #080c13; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+  .vu-track { width: 96px; height: 8px; background: #080c13; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
   .vu-fill { height: 100%; width: 0%; background: var(--ok); transition: width .05s linear; }
+  .transcript-box {
+    margin-top: 12px; background: #070b12; border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 14px;
+  }
+  .transcript-live { font-size: 15px; font-weight: 600; color: #e6f0ff; min-height: 22px; }
+  .transcript-hist { font-size: 12px; color: var(--muted); margin-top: 4px; max-height: 68px; overflow-y: auto; }
   .log {
-    margin-top: 12px; background: #070a10; border: 1px solid var(--border); border-radius: 8px;
-    padding: 10px 12px; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px;
-    color: #9ecbff; max-height: 110px; overflow-y: auto; white-space: pre-wrap;
+    margin-top: 10px; background: #070a10; border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 12px; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11px;
+    color: #9ecbff; max-height: 92px; overflow-y: auto; white-space: pre-wrap;
   }
   .pack-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 12px; }
   .pack-card {
@@ -108,54 +161,116 @@
     <div>
       <h1>
         <span>iterate Wake Words</span>
-        <span class="pill green">100% Client-Side WASM (30 KB)</span>
-        <span class="pill">ESP32-S3 INT8 · 26 KB / Model</span>
+        <span class="pill green">30 KB C99 WASM</span>
+        <span class="pill">gpt-4o-mini-transcribe</span>
+        <span class="pill">Event-Driven · R2 Storage</span>
       </h1>
-      <div style="font-size:13px;color:var(--muted);margin-top:4px">
-        Open-source streaming wake-word library running the exact C99 ESP32-S3 neural net in your browser. No audio leaves your device.
+      <div style="font-size:12px;color:var(--muted);margin-top:4px">
+        Interactive wake-word testing &amp; crowd-training studio. Tap any card to mark <b>Missed (FN)</b> or undo a trigger as <b>False Positive (FP)</b>.
       </div>
     </div>
     <div class="row">
       <a href="https://github.com/iterate/wakewords" target="_blank" rel="noreferrer">
-        <button class="secondary">GitHub: iterate/wakewords</button>
+        <button class="secondary sm">GitHub: iterate/wakewords</button>
+      </a>
+      <a href="/api/sessions" target="_blank">
+        <button class="secondary sm">Saved Sessions API</button>
       </a>
       <a href="/packs/index.json" target="_blank">
-        <button class="secondary">index.json</button>
+        <button class="secondary sm">index.json</button>
       </a>
     </div>
   </header>
 
-  <div class="panel">
-    <h2>
-      <span>🎙️ Live Mic Wake-Word Tester</span>
+  <!-- Guided Prompt Teleprompter (auto-shown for deep-linked or preset training scripts) -->
+  <div class="prompt-box" id="promptBox">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
       <div class="row">
-        <select id="packSelect" onchange="loadSelectedPack()"></select>
-        <input type="file" id="ikwwFile" accept=".ikww" style="display:none" />
-        <button class="secondary sm" onclick="document.getElementById('ikwwFile').click()">Load Local .ikww</button>
-        <div class="vu-track" title="Mic input level"><div class="vu-fill" id="vuFill"></div></div>
-        <button id="listenBtn" class="green" onclick="toggleListen()">🎙️ Start Live Listening</button>
+        <span class="pill" id="promptStepPill">Prompt 1 / 6</span>
+        <span class="pill green" id="promptKindPill">POSITIVE</span>
       </div>
-    </h2>
-    <div class="live-grid" id="liveGrid">
-      <div style="color:var(--muted);font-size:13px">Loading WebAssembly runtime &amp; wake-word pack...</div>
+      <div class="row">
+        <button class="sm" id="nextPromptBtn">Next Prompt → (Space)</button>
+      </div>
     </div>
-    <div class="log" id="liveLog">Ready. Click "Start Live Listening" and say "Iterate, turn on the lights", "Okay, T-L-draw, draw a box", or "Jeeves, ...".</div>
+    <div class="prompt-text" id="promptText"></div>
+    <div style="font-size:12px;color:var(--muted)" id="promptHint">
+      Speak naturally. If the expected wake word doesn't turn green, tap its card to mark Missed (FN). If the wrong card lights up, tap it during the 4.5s countdown to mark False Positive (FP).
+    </div>
   </div>
 
+  <!-- Live Interactive Listening & Tinder-Style Feedback Panel -->
   <div class="panel">
     <h2>
-      <span>🧩 Custom .ikww Pack Builder (Pick Any Subset + Custom Routes)</span>
+      <span class="row">
+        <span>🎙️ Interactive Listening Session</span>
+        <span class="pill bad" id="recBadge" style="display:none">● REC 00:00</span>
+        <span class="pill green" id="tpBadge">TP: 0</span>
+        <span class="pill bad" id="fpBadge">FP: 0</span>
+        <span class="pill warn" id="fnBadge">FN: 0</span>
+      </span>
       <div class="row">
-        <button class="sm" onclick="buildCustomPack(false)">Test Custom Pack Live</button>
-        <button class="green sm" onclick="buildCustomPack(true)">⬇ Download Custom .ikww</button>
+        <select id="scriptSelect">
+          <option value="">Free Listening (No Script)</option>
+          <option value="british-t">Script: British /t/ &amp; Mid-Sentence</option>
+          <option value="tldraw-sprint">Script: OK, tldraw Calibration</option>
+          <option value="full-suite">Script: All 5 Wake Words</option>
+        </select>
+        <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px">
+          <input type="checkbox" id="transcribeChk" checked /> Live Transcript
+        </label>
+        <div class="vu-track" title="Mic input level"><div class="vu-fill" id="vuFill"></div></div>
+        <button id="listenBtn" class="green">🎙️ Start Session</button>
       </div>
     </h2>
-    <div id="builderList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px"></div>
+
+    <div class="live-grid" id="liveGrid">
+      <div style="color:var(--muted);font-size:13px">Loading C99 WebAssembly runtime &amp; wake-word pack...</div>
+    </div>
+
+    <!-- Live gpt-4o-mini-transcribe feed -->
+    <div class="transcript-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <span style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em">Live Transcript (gpt-4o-mini-transcribe)</span>
+        <span style="font-size:11px;color:var(--muted)" id="saveStatus">Not recording</span>
+      </div>
+      <div class="transcript-live" id="transcriptLive">Start a session and speak — heard speech appears here in real time.</div>
+      <div class="transcript-hist" id="transcriptHist"></div>
+    </div>
+
+    <!-- Post-session export & cloud save bar -->
+    <div class="row" id="exportBar" style="margin-top:10px;display:none">
+      <button class="sm green" id="uploadCloudBtn">☁️ Save Session to R2 (Training Data)</button>
+      <button class="sm secondary" id="dlWavBtn">⬇ Download audio.wav</button>
+      <button class="sm secondary" id="dlJsonlBtn">⬇ Download events.jsonl</button>
+      <span class="mono" id="sessionLinkOut"></span>
+    </div>
+
+    <div class="log" id="eventLog">Event stream ready (schema v1.0).</div>
   </div>
 
+  <!-- Deep-Link & Custom Pack Builder -->
   <div class="panel">
     <h2>
-      <span>📦 Downloadable Wake-Word Packs &amp; C99 Weights (OTA &amp; Flash Ready)</span>
+      <span>🔗 Shareable Deep-Link Training Session &amp; Custom .ikww Pack Builder</span>
+      <div class="row">
+        <button class="sm" id="testCustomBtn">Load Selected Models</button>
+        <button class="sm green" id="dlCustomBtn">⬇ Download Custom .ikww</button>
+        <button class="sm secondary" id="copyDeepLinkBtn">🔗 Copy Deep-Link URL</button>
+      </div>
+    </h2>
+    <div id="builderList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin-bottom:10px"></div>
+    <div class="row" style="align-items:stretch">
+      <input type="text" id="participantInput" placeholder="Optional participant name (e.g. jonas)" style="width:230px" />
+      <input type="text" id="customPromptsInput" placeholder='Optional custom prompts separated by | (e.g. Say "Okay, Jeeves" | Read: "We asked Jeeves yesterday")' style="flex:1;min-width:260px" />
+    </div>
+    <div class="mono" id="deepLinkPreview" style="margin-top:8px;color:#7ee787"></div>
+  </div>
+
+  <!-- Downloadable Packs & C99 Weight Headers -->
+  <div class="panel">
+    <h2>
+      <span>📦 Downloadable Wake-Word Packs (.ikww) &amp; C99 Weights (.h)</span>
       <span style="font-size:12px;color:var(--muted);font-weight:400">Zero-copy memory-mapped from ESP32-S3 <code>model</code> partition (0xA20000)</span>
     </h2>
     <div class="pack-grid" id="packGrid"></div>
@@ -172,152 +287,39 @@ python -m esptool --chip esp32s3 -p &lt;PORT&gt; -b 460800 write-flash 0xA20000 
 </div>
 
 <script src="/wakeword.js"></script>
-<script>
+<script type="module">
+import { EventBus, makeEventId } from "/js/events.js";
+import {
+  AudioCaptureProcessor,
+  WakeWordWasmProcessor,
+  VadTranscribeProcessor,
+  FeedbackStateMachine,
+  PromptTeleprompterProcessor,
+  SessionStorageProcessor,
+} from "/js/processors.js";
+
+const bus = new EventBus();
 let WW = null;
 let CATALOG = null;
-let LOADED_MODELS = [];
-let AUDIO_CTX = null;
-let MEDIA_STREAM = null;
-let SCRIPT_NODE = null;
-let LISTENING = false;
-let FIRE_TIMERS = {};
+let audioProc = new AudioCaptureProcessor(bus);
+let wwProc = null;
+let vadProc = new VadTranscribeProcessor(bus);
+let promptProc = new PromptTeleprompterProcessor(bus);
+let storageProc = new SessionStorageProcessor();
+let feedbackSM = new FeedbackStateMachine(bus, () => ({
+  promptId: promptProc.activePromptId,
+  lastTranscript: vadProc.lastTranscript,
+}));
 
-function playChime() {
-  try {
-    const ctx = AUDIO_CTX || new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(660, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(990, ctx.currentTime + 0.12);
-    gain.gain.setValueAtTime(0.11, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
-    osc.connect(gain); gain.connect(ctx.destination);
-    osc.start(); osc.stop(ctx.currentTime + 0.22);
-  } catch (e) {}
-}
+let currentSessionId = null;
+let sessionActive = false;
+let rafId = null;
+let lastWavBlob = null;
+let lastJsonl = "";
+let lastSummary = null;
+const flashTimers = new Map();
 
-function logLine(msg) {
-  const el = document.getElementById("liveLog");
-  const ts = new Date().toLocaleTimeString();
-  const prev = el.textContent.startsWith("Ready.") ? "" : el.textContent;
-  el.textContent = `[${ts}] ${msg}\n` + prev;
-}
-
-function loadBundleBytes(u8, label) {
-  const ptr = WW._malloc(u8.length);
-  WW.HEAPU8.set(u8, ptr);
-  const count = WW._ww_load_bundle(ptr, u8.length);
-  WW._free(ptr);
-  if (!count) {
-    alert("Invalid IKWW1 (.ikww) bundle!");
-    return;
-  }
-  LOADED_MODELS = [];
-  for (let i = 0; i < count; i++) {
-    LOADED_MODELS.push({
-      idx: i,
-      name: WW.UTF8ToString(WW._ww_model_name(i)),
-      route: WW.UTF8ToString(WW._ww_model_route(i)) || "(default)",
-      threshold: WW._ww_model_threshold(i),
-      window: WW._ww_model_window(i),
-    });
-  }
-  renderLiveGrid();
-  logLine(`Loaded "${label}" (${count} model${count === 1 ? "" : "s"}, ${(u8.length / 1024).toFixed(1)} KB) into C99 WASM runtime.`);
-}
-
-function renderLiveGrid() {
-  const grid = document.getElementById("liveGrid");
-  grid.innerHTML = LOADED_MODELS.map(m => `
-    <div class="live-card" id="card-${m.idx}">
-      <div class="live-head">
-        <span class="live-name">"${m.name.replaceAll("_", ", ")}"</span>
-        <span class="live-status" id="st-${m.idx}">${LISTENING ? "LISTENING" : "IDLE"}</span>
-      </div>
-      <div class="meter-track">
-        <div class="meter-fill" id="bar-${m.idx}"></div>
-        <div class="meter-th" id="thline-${m.idx}" style="left:${Math.round(m.threshold * 100)}%"></div>
-      </div>
-      <div class="live-meta">
-        <span id="val-${m.idx}">0.00 / ${m.threshold.toFixed(2)}</span>
-        <span class="mono">${m.route}</span>
-      </div>
-      <div class="slider-row">
-        <span>th</span>
-        <input type="range" min="0.20" max="0.98" step="0.01" value="${m.threshold.toFixed(2)}"
-               oninput="updateThreshold(${m.idx}, parseFloat(this.value))" />
-        <span id="thlbl-${m.idx}">${m.threshold.toFixed(2)}</span>
-      </div>
-    </div>
-  `).join("");
-}
-
-function updateThreshold(idx, val) {
-  LOADED_MODELS[idx].threshold = val;
-  WW._ww_set_params(idx, val, LOADED_MODELS[idx].window);
-  document.getElementById("thlbl-" + idx).textContent = val.toFixed(2);
-  document.getElementById("thline-" + idx).style.left = Math.round(val * 100) + "%";
-}
-
-async function loadSelectedPack() {
-  const sel = document.getElementById("packSelect");
-  const pack = CATALOG.packs.find(p => p.filename === sel.value);
-  if (!pack) return;
-  const res = await fetch("/packs/" + pack.filename);
-  const u8 = new Uint8Array(await res.arrayBuffer());
-  loadBundleBytes(u8, pack.title);
-}
-
-function renderPacks() {
-  const grid = document.getElementById("packGrid");
-  const byName = Object.fromEntries((CATALOG.models || []).map(m => [m.name, m]));
-  grid.innerHTML = (CATALOG.packs || []).map(p => {
-    const single = p.models.length === 1 ? byName[p.models[0]] : null;
-    const m = single?.metrics || {};
-    const stats = single ? `
-      <div class="stats">
-        ${m.recall_clean != null ? `<span class="stat">Recall ${(m.recall_clean*100).toFixed(1)}%</span>` : ""}
-        ${m.mid_sentence_rejection_clean != null ? `<span class="stat">Mid-sent rej ${(m.mid_sentence_rejection_clean*100).toFixed(1)}%</span>` : ""}
-        ${m.fpr_clean != null ? `<span class="stat">FPR ${(m.fpr_clean*100).toFixed(1)}%</span>` : ""}
-        ${m.youtube_fa_per_hr != null ? `<span class="stat">${m.youtube_fa_per_hr.toFixed(2)} FA/hr</span>` : ""}
-      </div>` : `
-      <div class="stats">
-        <span class="stat">${p.models.length} simultaneous models</span>
-        <span class="stat">${(p.bytes/1024).toFixed(1)} KB flash</span>
-        <span class="stat">~26% of 1 ESP32-S3 core</span>
-      </div>`;
-    return `
-      <div class="pack-card">
-        <div>
-          <div class="pack-title">${p.title}</div>
-          <div class="pack-desc" style="margin:4px 0 8px">${p.description}</div>
-          ${stats}
-          <div class="mono" style="margin-top:8px">sha256: ${p.sha256.slice(0, 24)}… · ${(p.bytes/1024).toFixed(1)} KB</div>
-        </div>
-        <div class="row">
-          <button class="sm" onclick="selectAndLoad('${p.filename}')">Test Live</button>
-          <a href="/packs/${p.filename}" download="${p.filename}"><button class="secondary sm" type="button">⬇ .ikww</button></a>
-          ${single ? `<a href="/headers/model_${single.name}.h" download="model_${single.name}.h"><button class="secondary sm" type="button">⬇ .h (C99)</button></a>` : ""}
-          <button class="secondary sm" onclick="copyText('${p.url}', 'OTA URL')">Copy URL</button>
-          <button class="secondary sm" onclick="copyText('${p.sha256}', 'SHA-256')">Copy SHA</button>
-        </div>
-      </div>`;
-  }).join("");
-}
-
-function selectAndLoad(filename) {
-  document.getElementById("packSelect").value = filename;
-  loadSelectedPack();
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-function copyText(text, label) {
-  navigator.clipboard.writeText(text);
-  logLine(`Copied ${label || "value"}: ${text}`);
-}
-
-/* Standard IEEE 802.3 CRC32 (matches C99 wake_word_bundle_crc32 & Python zlib.crc32) */
+/* IEEE 802.3 CRC32 matching C99 wake_word_bundle_crc32 */
 const CRC32_TABLE = (() => {
   const t = new Uint32Array(256);
   for (let i = 0; i < 256; i++) {
@@ -327,177 +329,533 @@ const CRC32_TABLE = (() => {
   }
   return t;
 })();
-
 function crc32Bytes(u8) {
   let c = 0xFFFFFFFF;
   for (let i = 0; i < u8.length; i++) c = CRC32_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
   return (c ^ 0xFFFFFFFF) >>> 0;
 }
 
-function renderBuilder() {
-  const el = document.getElementById("builderList");
-  el.innerHTML = (CATALOG.models || []).map(m => `
-    <label style="display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px">
-      <input type="checkbox" class="bld-chk" data-name="${m.name}" checked />
-      <span style="font-weight:700;min-width:82px">"${m.name.replaceAll("_", ", ")}"</span>
-      <input type="text" class="bld-route" data-name="${m.name}" value="${m.route_context}"
-             style="flex:1;background:#080c13;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 7px;font-family:ui-monospace,monospace;font-size:11px" />
-    </label>
-  `).join("");
+function playChime(freq1 = 660, freq2 = 990) {
+  try {
+    const ctx = audioProc.ctx || new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq1, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freq2, ctx.currentTime + 0.11);
+    gain.gain.setValueAtTime(0.11, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.21);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.21);
+  } catch (e) {}
 }
 
-async function buildCustomPack(download) {
-  const checked = [...document.querySelectorAll(".bld-chk:checked")].map(el => el.dataset.name);
-  if (!checked.length) { alert("Select at least one wake word."); return; }
+function logEvent(msg) {
+  const el = document.getElementById("eventLog");
+  const ts = new Date().toLocaleTimeString();
+  const prev = el.textContent.startsWith("Event stream ready") ? "" : el.textContent;
+  el.textContent = `[${ts}] ${msg}\n` + prev;
+}
+
+function updateStatBadges() {
+  document.getElementById("tpBadge").textContent = `TP: ${feedbackSM.stats.tp}`;
+  document.getElementById("fpBadge").textContent = `FP: ${feedbackSM.stats.fp}`;
+  document.getElementById("fnBadge").textContent = `FN: ${feedbackSM.stats.fn}`;
+}
+
+function renderPromptBox() {
+  const box = document.getElementById("promptBox");
+  const p = promptProc.current();
+  if (!p) {
+    if (promptProc.prompts.length && promptProc.index >= promptProc.prompts.length) {
+      box.style.display = "block";
+      box.className = "prompt-box";
+      document.getElementById("promptStepPill").textContent = "Complete!";
+      document.getElementById("promptKindPill").textContent = "DONE";
+      document.getElementById("promptText").textContent = "All prompts completed! Click Stop Session to save your recording.";
+    } else if (promptProc.prompts.length) {
+      box.style.display = "block";
+      box.className = "prompt-box";
+      document.getElementById("promptStepPill").textContent = `${promptProc.prompts.length} Prompts Ready`;
+      document.getElementById("promptKindPill").textContent = promptProc.scriptId.toUpperCase();
+      document.getElementById("promptText").textContent = 'Click "🎙️ Start Session" to begin guided prompts.';
+    } else {
+      box.style.display = "none";
+    }
+    return;
+  }
+  box.style.display = "block";
+  const isNeg = p.kind === "negative" || p.kind === "mid_sentence";
+  box.className = isNeg ? "prompt-box negative" : "prompt-box";
+  document.getElementById("promptStepPill").textContent = `Prompt ${p.index + 1} / ${p.total}`;
+  const kp = document.getElementById("promptKindPill");
+  kp.textContent = isNeg ? "HARD NEGATIVE (DO NOT TRIGGER)" : (p.expectedModel ? `EXPECT: ${p.expectedModel}` : "POSITIVE");
+  kp.className = isNeg ? "pill warn" : "pill green";
+  document.getElementById("promptText").textContent = p.text;
+}
+
+function renderLiveGrid() {
+  const grid = document.getElementById("liveGrid");
+  grid.innerHTML = wwProc.models.map((m) => `
+    <div class="live-card" id="card-${m.name}" data-model="${m.name}">
+      <div class="live-head">
+        <span class="live-name">"${m.name.replaceAll("_", ", ")}"</span>
+        <span class="live-status" id="st-${m.name}">${sessionActive ? "LISTENING" : "IDLE"}</span>
+      </div>
+      <div class="meter-track">
+        <div class="meter-fill" id="bar-${m.name}"></div>
+        <div class="meter-th" id="thline-${m.name}" style="left:${Math.round(m.threshold * 100)}%"></div>
+      </div>
+      <div class="live-meta">
+        <span id="val-${m.name}">0.00 / ${m.threshold.toFixed(2)}</span>
+        <span class="mono">${m.route}</span>
+      </div>
+      <div class="card-action" id="act-${m.name}">Tap card if it MISSED you (FN)</div>
+      <div class="slider-row" onclick="event.stopPropagation()">
+        <span>th</span>
+        <input type="range" class="th-slider" data-idx="${m.idx}" data-name="${m.name}"
+               min="0.20" max="0.98" step="0.01" value="${m.threshold.toFixed(2)}" />
+        <span id="thlbl-${m.name}">${m.threshold.toFixed(2)}</span>
+      </div>
+      <div class="countdown-bar" id="cd-${m.name}"></div>
+    </div>
+  `).join("");
+
+  grid.querySelectorAll(".live-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      if (!sessionActive) return;
+      const model = card.dataset.model;
+      const outcome = feedbackSM.onCardTap(model);
+      const st = document.getElementById(`st-${model}`);
+      const act = document.getElementById(`act-${model}`);
+      const cd = document.getElementById(`cd-${model}`);
+      clearTimeout(flashTimers.get(model));
+      card.classList.remove("fired", "fp", "fn");
+      if (cd) cd.style.width = "0%";
+      if (outcome === "false_positive") {
+        card.classList.add("fp");
+        st.textContent = "FALSE POSITIVE";
+        act.textContent = "✕ Recorded as FALSE POSITIVE (FP)";
+        playChime(320, 220);
+      } else {
+        card.classList.add("fn");
+        st.textContent = "MISSED (FN)";
+        act.textContent = "⚠ Recorded as MISSED — should have triggered!";
+        playChime(440, 380);
+      }
+      flashTimers.set(model, setTimeout(() => {
+        card.classList.remove("fp", "fn");
+        if (sessionActive && !feedbackSM.pending.has(model)) {
+          st.textContent = "LISTENING";
+          act.textContent = "Tap card if it MISSED you (FN)";
+        }
+      }, 1500));
+    });
+  });
+
+  grid.querySelectorAll(".th-slider").forEach((sl) => {
+    sl.addEventListener("input", (e) => {
+      const idx = Number(e.target.dataset.idx);
+      const name = e.target.dataset.name;
+      const val = parseFloat(e.target.value);
+      wwProc.setThreshold(idx, val);
+      document.getElementById(`thlbl-${name}`).textContent = val.toFixed(2);
+      document.getElementById(`thline-${name}`).style.left = `${Math.round(val * 100)}%`;
+    });
+  });
+}
+
+/* Subscribe UI to EventBus contracts */
+bus.on("detector.frame", (evt) => {
+  document.getElementById("vuFill").style.width = `${Math.min(100, Math.round(evt.rms * 450))}%`;
+  const bar = document.getElementById(`bar-${evt.model}`);
+  const val = document.getElementById(`val-${evt.model}`);
+  if (bar) bar.style.width = `${Math.min(100, Math.round(evt.smooth * 100))}%`;
+  if (val) val.textContent = `${evt.smooth.toFixed(2)} / ${evt.threshold.toFixed(2)}`;
+});
+
+bus.on("detector.activated", (evt) => {
+  playChime(660, 990);
+  const card = document.getElementById(`card-${evt.model}`);
+  const st = document.getElementById(`st-${evt.model}`);
+  if (card) {
+    card.classList.remove("fp", "fn");
+    card.classList.add("fired");
+  }
+  if (st) st.textContent = "ACTIVATED ✓";
+  logEvent(`detector.activated model=${evt.model} score=${evt.score} route=${evt.route}`);
+});
+
+bus.on("feedback.confirmed_tp", (evt) => {
+  updateStatBadges();
+  const card = document.getElementById(`card-${evt.model}`);
+  const st = document.getElementById(`st-${evt.model}`);
+  const act = document.getElementById(`act-${evt.model}`);
+  const cd = document.getElementById(`cd-${evt.model}`);
+  if (card) card.classList.remove("fired");
+  if (cd) cd.style.width = "0%";
+  if (st && sessionActive) st.textContent = "LISTENING";
+  if (act) act.textContent = "✓ Confirmed TP · Tap if MISSED next time";
+  logEvent(`feedback.confirmed_tp model=${evt.model} score=${evt.score}`);
+});
+
+bus.on("feedback.false_positive", (evt) => {
+  updateStatBadges();
+  logEvent(`feedback.false_positive model=${evt.model} window=[${evt.windowStartMs}..${evt.windowEndMs}ms]`);
+});
+
+bus.on("feedback.missed", (evt) => {
+  updateStatBadges();
+  logEvent(`feedback.missed model=${evt.model} window=[${evt.windowStartMs}..${evt.windowEndMs}ms]`);
+});
+
+bus.on("transcript.segment", (evt) => {
+  const sec = (evt.startMs / 1000).toFixed(1);
+  document.getElementById("transcriptLive").textContent = `"${evt.text}"`;
+  const hist = document.getElementById("transcriptHist");
+  const row = document.createElement("div");
+  row.textContent = `[${sec}s] ${evt.text}`;
+  hist.prepend(row);
+  logEvent(`transcript.segment [${sec}s]: "${evt.text}"`);
+});
+
+function uiTick() {
+  if (!sessionActive) return;
+  const durS = Math.floor(audioProc.durationMs() / 1000);
+  const mm = String(Math.floor(durS / 60)).padStart(2, "0");
+  const ss = String(durS % 60).padStart(2, "0");
+  document.getElementById("recBadge").textContent = `● REC ${mm}:${ss}`;
+
+  for (const m of wwProc.models) {
+    const p = feedbackSM.getCountdownProgress(m.name);
+    const cd = document.getElementById(`cd-${m.name}`);
+    const act = document.getElementById(`act-${m.name}`);
+    if (p) {
+      if (cd) cd.style.width = `${Math.round(p.ratio * 100)}%`;
+      if (act) act.textContent = `✓ Correct? Tap within ${(p.remainingMs / 1000).toFixed(1)}s if FALSE POSITIVE`;
+    }
+  }
+  rafId = requestAnimationFrame(uiTick);
+}
+
+async function startSession() {
+  try {
+    currentSessionId = makeEventId("sess");
+    bus.startClock();
+    wwProc.reset();
+    vadProc.reset();
+    vadProc.enabled = document.getElementById("transcribeChk").checked;
+    feedbackSM.reset();
+    updateStatBadges();
+    document.getElementById("exportBar").style.display = "none";
+    document.getElementById("transcriptHist").innerHTML = "";
+    document.getElementById("transcriptLive").textContent = "Listening...";
+    document.getElementById("saveStatus").textContent = `Recording session ${currentSessionId}`;
+
+    await audioProc.start();
+    sessionActive = true;
+    bus.emit("session.started", {
+      sessionId: currentSessionId,
+      models: wwProc.models.map((m) => ({ name: m.name, route: m.route, threshold: m.threshold })),
+      scriptId: promptProc.scriptId || null,
+      participant: document.getElementById("participantInput").value.trim() || null,
+    });
+    if (promptProc.prompts.length) {
+      promptProc.start();
+      renderPromptBox();
+    }
+    const btn = document.getElementById("listenBtn");
+    btn.textContent = "⏹ Stop & Save Session";
+    btn.className = "danger";
+    document.getElementById("recBadge").style.display = "inline-block";
+    wwProc.models.forEach((m) => {
+      const st = document.getElementById(`st-${m.name}`);
+      if (st) st.textContent = "LISTENING";
+    });
+    rafId = requestAnimationFrame(uiTick);
+  } catch (err) {
+    alert("Microphone error: " + err.message);
+  }
+}
+
+async function stopSession() {
+  sessionActive = false;
+  cancelAnimationFrame(rafId);
+  audioProc.stop();
+  feedbackSM.flushAllAsTp();
+  const durationMs = audioProc.durationMs();
+  bus.emit("session.ended", {
+    sessionId: currentSessionId,
+    durationMs,
+    stats: { ...feedbackSM.stats },
+  });
+  lastWavBlob = audioProc.exportWavBlob();
+  lastJsonl = bus.toJsonl();
+  lastSummary = {
+    sessionId: currentSessionId,
+    durationMs,
+    participant: document.getElementById("participantInput").value.trim() || null,
+    scriptId: promptProc.scriptId || null,
+    models: wwProc.models.map((m) => m.name),
+    stats: { ...feedbackSM.stats },
+    eventCount: bus.getPersistedEvents().length,
+    createdAt: new Date().toISOString(),
+  };
+
+  const btn = document.getElementById("listenBtn");
+  btn.textContent = "🎙️ Start Session";
+  btn.className = "green";
+  document.getElementById("recBadge").style.display = "none";
+  document.getElementById("vuFill").style.width = "0%";
+  document.getElementById("exportBar").style.display = "flex";
+  document.getElementById("saveStatus").textContent = `Captured ${(durationMs / 1000).toFixed(1)}s (${(lastWavBlob.size / 1024).toFixed(0)} KB WAV) · Uploading to R2...`;
+  wwProc.models.forEach((m) => {
+    const st = document.getElementById(`st-${m.name}`);
+    if (st) st.textContent = "IDLE";
+  });
+
+  // Auto-save to Cloudflare R2 for training!
+  try {
+    const saved = await storageProc.saveToCloud(currentSessionId, {
+      wavBlob: lastWavBlob,
+      jsonlText: lastJsonl,
+      summary: lastSummary,
+    });
+    document.getElementById("saveStatus").textContent = `✅ Saved to R2 (${currentSessionId})`;
+    document.getElementById("sessionLinkOut").innerHTML =
+      `<a href="${saved.eventsUrl}" target="_blank">events.jsonl</a> · <a href="${saved.audioUrl}" target="_blank">audio.wav</a>`;
+    logEvent(`Saved session ${currentSessionId} to Cloudflare R2.`);
+  } catch (e) {
+    document.getElementById("saveStatus").textContent = "⚠ Local only (click Save to retry R2)";
+  }
+}
+
+async function buildPackBytes(modelNames) {
   const payloads = [];
   let totalPayload = 0;
-  for (const name of checked) {
+  for (const name of modelNames) {
     const res = await fetch(`/packs/${name}.ikww`);
+    if (!res.ok) continue;
     const u8 = new Uint8Array(await res.arrayBuffer());
-    const rec = u8.slice(32); // Single-model IKWW1 record (already 4-byte aligned)
-    // Patch route_context[64] at offset 24 inside the 108-byte model header
+    const rec = u8.slice(32);
     const routeInput = document.querySelector(`.bld-route[data-name="${name}"]`);
-    const routeStr = (routeInput ? routeInput.value.trim() : "").slice(0, 63);
-    rec.fill(0, 24, 88);
-    for (let i = 0; i < routeStr.length; i++) rec[24 + i] = routeStr.charCodeAt(i) & 0x7F;
+    if (routeInput) {
+      const routeStr = routeInput.value.trim().slice(0, 63);
+      rec.fill(0, 24, 88);
+      for (let i = 0; i < routeStr.length; i++) rec[24 + i] = routeStr.charCodeAt(i) & 0x7F;
+    }
     payloads.push(rec);
     totalPayload += rec.length;
   }
   const totalBytes = 32 + totalPayload;
   const out = new Uint8Array(totalBytes);
   const dv = new DataView(out.buffer);
-  // Header: "IKWW1\0\0\0"
   const magic = [73, 75, 87, 87, 49, 0, 0, 0];
   for (let i = 0; i < 8; i++) out[i] = magic[i];
   let off = 32;
   for (const p of payloads) { out.set(p, off); off += p.length; }
   const crc = crc32Bytes(out.subarray(32));
   dv.setUint32(8, 1, true);
-  dv.setUint32(12, checked.length, true);
+  dv.setUint32(12, payloads.length, true);
   dv.setUint32(16, totalBytes, true);
   dv.setUint32(20, crc, true);
   dv.setUint32(24, 0, true);
   dv.setUint32(28, 0, true);
-
-  loadBundleBytes(out, `Custom Pack (${checked.join(", ")})`);
-  if (download) {
-    const blob = new Blob([out], { type: "application/octet-stream" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `custom-${checked.join("-")}.ikww`;
-    a.click();
-    logLine(`Downloaded custom-${checked.join("-")}.ikww (${(totalBytes/1024).toFixed(1)} KB, crc32=0x${crc.toString(16).padStart(8,"0")})`);
-  }
+  return { bytes: out, crc };
 }
 
-function stopListen() {
-  LISTENING = false;
-  if (SCRIPT_NODE) { try { SCRIPT_NODE.disconnect(); } catch (e) {} SCRIPT_NODE = null; }
-  if (MEDIA_STREAM) { MEDIA_STREAM.getTracks().forEach(t => t.stop()); MEDIA_STREAM = null; }
-  if (AUDIO_CTX) { try { AUDIO_CTX.close(); } catch (e) {} AUDIO_CTX = null; }
-  const btn = document.getElementById("listenBtn");
-  btn.textContent = "🎙️ Start Live Listening";
-  btn.className = "green";
-  document.getElementById("vuFill").style.width = "0%";
-  LOADED_MODELS.forEach(m => {
-    const st = document.getElementById("st-" + m.idx);
-    if (st) st.textContent = "IDLE";
+function updateDeepLinkPreview() {
+  const checked = [...document.querySelectorAll(".bld-chk:checked")].map((el) => el.dataset.name);
+  const sp = new URLSearchParams();
+  if (checked.length) sp.set("models", checked.join(","));
+  const scriptVal = document.getElementById("scriptSelect").value;
+  const customPrompts = document.getElementById("customPromptsInput").value.trim();
+  const nameVal = document.getElementById("participantInput").value.trim();
+  if (customPrompts) sp.set("prompts", customPrompts);
+  else if (scriptVal) sp.set("script", scriptVal);
+  if (nameVal) sp.set("name", nameVal);
+  const url = `${location.origin}/?${sp.toString()}`;
+  document.getElementById("deepLinkPreview").textContent = url;
+  return url;
+}
+
+function renderBuilder(selectedModels) {
+  const el = document.getElementById("builderList");
+  const selectedSet = selectedModels ? new Set(selectedModels) : null;
+  el.innerHTML = (CATALOG.models || []).map((m) => `
+    <label style="display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:12px">
+      <input type="checkbox" class="bld-chk" data-name="${m.name}" ${!selectedSet || selectedSet.has(m.name) ? "checked" : ""} />
+      <span style="font-weight:700;min-width:80px">"${m.name.replaceAll("_", ", ")}"</span>
+      <input type="text" class="bld-route" data-name="${m.name}" value="${m.route_context}"
+             style="flex:1;background:#080c13;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 7px;font-family:ui-monospace,monospace;font-size:11px" />
+    </label>
+  `).join("");
+  el.querySelectorAll("input").forEach((inp) => inp.addEventListener("input", updateDeepLinkPreview));
+  updateDeepLinkPreview();
+}
+
+function renderPacks() {
+  const grid = document.getElementById("packGrid");
+  const byName = Object.fromEntries((CATALOG.models || []).map((m) => [m.name, m]));
+  grid.innerHTML = (CATALOG.packs || []).map((p) => {
+    const single = p.models.length === 1 ? byName[p.models[0]] : null;
+    const m = single?.metrics || {};
+    const stats = single ? `
+      <div class="stats">
+        ${m.recall_clean != null ? `<span class="stat">Recall ${(m.recall_clean * 100).toFixed(1)}%</span>` : ""}
+        ${m.mid_sentence_rejection_clean != null ? `<span class="stat">Mid-sent rej ${(m.mid_sentence_rejection_clean * 100).toFixed(1)}%</span>` : ""}
+        ${m.fpr_clean != null ? `<span class="stat">FPR ${(m.fpr_clean * 100).toFixed(1)}%</span>` : ""}
+        ${m.youtube_fa_per_hr != null ? `<span class="stat">${m.youtube_fa_per_hr.toFixed(2)} FA/hr</span>` : ""}
+      </div>` : `
+      <div class="stats">
+        <span class="stat">${p.models.length} simultaneous models</span>
+        <span class="stat">${(p.bytes / 1024).toFixed(1)} KB flash</span>
+        <span class="stat">~26% of 1 ESP32-S3 core</span>
+      </div>`;
+    return `
+      <div class="pack-card">
+        <div>
+          <div class="pack-title">${p.title}</div>
+          <div class="pack-desc" style="margin:4px 0 8px">${p.description}</div>
+          ${stats}
+          <div class="mono" style="margin-top:8px">sha256: ${p.sha256.slice(0, 24)}… · ${(p.bytes / 1024).toFixed(1)} KB</div>
+        </div>
+        <div class="row">
+          <button class="sm pack-load-btn" data-file="${p.filename}" data-title="${p.title}">Test Live</button>
+          <a href="/packs/${p.filename}" download="${p.filename}"><button class="secondary sm" type="button">⬇ .ikww</button></a>
+          ${single ? `<a href="/headers/model_${single.name}.h" download="model_${single.name}.h"><button class="secondary sm" type="button">⬇ .h (C99)</button></a>` : ""}
+          <button class="secondary sm copy-btn" data-val="${p.url}" data-lbl="OTA URL">Copy URL</button>
+          <button class="secondary sm copy-btn" data-val="${p.sha256}" data-lbl="SHA-256">Copy SHA</button>
+        </div>
+      </div>`;
+  }).join("");
+
+  grid.querySelectorAll(".pack-load-btn").forEach((b) => {
+    b.addEventListener("click", async () => {
+      const res = await fetch("/packs/" + b.dataset.file);
+      wwProc.loadBundle(new Uint8Array(await res.arrayBuffer()));
+      renderLiveGrid();
+      logEvent(`Loaded pack "${b.dataset.title}" into WASM runtime.`);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+  grid.querySelectorAll(".copy-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      navigator.clipboard.writeText(b.dataset.val);
+      logEvent(`Copied ${b.dataset.lbl}: ${b.dataset.val}`);
+    });
   });
 }
 
-async function toggleListen() {
-  if (LISTENING) { stopListen(); return; }
-  if (!WW || !LOADED_MODELS.length) return;
-  try {
-    MEDIA_STREAM = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true }
-    });
-    AUDIO_CTX = new (window.AudioContext || window.webkitAudioContext)();
-    WW._ww_reset();
-    LISTENING = true;
-    const btn = document.getElementById("listenBtn");
-    btn.textContent = "⏹ Stop Listening";
-    btn.className = "danger";
-    LOADED_MODELS.forEach(m => {
-      const st = document.getElementById("st-" + m.idx);
-      if (st) st.textContent = "LISTENING";
-    });
-
-    const src = AUDIO_CTX.createMediaStreamSource(MEDIA_STREAM);
-    SCRIPT_NODE = AUDIO_CTX.createScriptProcessor(2048, 1, 1);
-    const ratio = AUDIO_CTX.sampleRate / 16000.0;
-    const pcmPtr = WW._malloc(1600 * 2);
-    let resampleBuf = [];
-
-    SCRIPT_NODE.onaudioprocess = (e) => {
-      if (!LISTENING) return;
-      const input = e.inputBuffer.getChannelData(0);
-      let sq = 0;
-      for (let i = 0; i < input.length; i++) sq += input[i] * input[i];
-      const rms = Math.sqrt(sq / input.length);
-      document.getElementById("vuFill").style.width = Math.min(100, Math.round(rms * 450)) + "%";
-
-      const outLen = Math.floor(input.length / ratio);
-      for (let i = 0; i < outLen; i++) {
-        const pos = i * ratio;
-        const idx = Math.floor(pos);
-        const frac = pos - idx;
-        const s0 = input[idx] || 0;
-        const s1 = input[idx + 1] || s0;
-        const s = Math.max(-1, Math.min(1, s0 + (s1 - s0) * frac));
-        resampleBuf.push(Math.round(s * 32767));
-      }
-      while (resampleBuf.length >= 960) {
-        const chunk = resampleBuf.splice(0, 960);
-        WW.HEAP16.set(chunk, pcmPtr >> 1);
-        WW._ww_feed_pcm16(pcmPtr, chunk.length);
-        for (const m of LOADED_MODELS) {
-          const smooth = WW._ww_get_smooth(m.idx);
-          const fired = WW._ww_get_triggered(m.idx);
-          const bar = document.getElementById("bar-" + m.idx);
-          const val = document.getElementById("val-" + m.idx);
-          if (bar) bar.style.width = Math.min(100, Math.round(smooth * 100)) + "%";
-          if (val) val.textContent = `${smooth.toFixed(2)} / ${m.threshold.toFixed(2)}`;
-          if (fired) {
-            const card = document.getElementById("card-" + m.idx);
-            const st = document.getElementById("st-" + m.idx);
-            if (card) card.classList.add("fired");
-            if (st) st.textContent = "ACTIVATED!";
-            playChime();
-            logLine(`✅ ACTIVATED "${m.name}" (score=${smooth.toFixed(2)}, th=${m.threshold.toFixed(2)}) → ${m.route}`);
-            clearTimeout(FIRE_TIMERS[m.idx]);
-            FIRE_TIMERS[m.idx] = setTimeout(() => {
-              if (card) card.classList.remove("fired");
-              if (st && LISTENING) st.textContent = "LISTENING";
-            }, 1400);
-          }
-        }
-      }
-    };
-    src.connect(SCRIPT_NODE);
-    SCRIPT_NODE.connect(AUDIO_CTX.destination);
-  } catch (err) {
-    alert("Microphone error: " + err.message);
-    stopListen();
+/* Wire buttons */
+document.getElementById("listenBtn").addEventListener("click", () => {
+  if (sessionActive) stopSession();
+  else startSession();
+});
+document.getElementById("transcribeChk").addEventListener("change", (e) => {
+  vadProc.enabled = e.target.checked;
+});
+document.getElementById("nextPromptBtn").addEventListener("click", () => {
+  promptProc.next();
+  renderPromptBox();
+});
+window.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && sessionActive && promptProc.prompts.length && !["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName)) {
+    e.preventDefault();
+    promptProc.next();
+    renderPromptBox();
   }
-}
+});
+document.getElementById("scriptSelect").addEventListener("change", (e) => {
+  const preset = promptProc.loadPreset(e.target.value);
+  renderPromptBox();
+  updateDeepLinkPreview();
+  if (preset && preset.models) {
+    document.querySelectorAll(".bld-chk").forEach((chk) => {
+      chk.checked = preset.models.includes(chk.dataset.name);
+    });
+    updateDeepLinkPreview();
+  }
+});
+document.getElementById("participantInput").addEventListener("input", updateDeepLinkPreview);
+document.getElementById("customPromptsInput").addEventListener("input", updateDeepLinkPreview);
 
-document.getElementById("ikwwFile").addEventListener("change", async (e) => {
-  const f = e.target.files[0];
-  if (!f || !WW) return;
-  const u8 = new Uint8Array(await f.arrayBuffer());
-  loadBundleBytes(u8, f.name);
+document.getElementById("testCustomBtn").addEventListener("click", async () => {
+  const checked = [...document.querySelectorAll(".bld-chk:checked")].map((el) => el.dataset.name);
+  if (!checked.length) return alert("Select at least one wake word.");
+  const { bytes } = await buildPackBytes(checked);
+  wwProc.loadBundle(bytes);
+  renderLiveGrid();
+  logEvent(`Loaded custom subset (${checked.join(", ")}) into WASM.`);
+});
+document.getElementById("dlCustomBtn").addEventListener("click", async () => {
+  const checked = [...document.querySelectorAll(".bld-chk:checked")].map((el) => el.dataset.name);
+  if (!checked.length) return alert("Select at least one wake word.");
+  const { bytes, crc } = await buildPackBytes(checked);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
+  a.download = `custom-${checked.join("-")}.ikww`;
+  a.click();
+  logEvent(`Downloaded custom-${checked.join("-")}.ikww (${(bytes.length / 1024).toFixed(1)} KB, crc32=0x${crc.toString(16)})`);
+});
+document.getElementById("copyDeepLinkBtn").addEventListener("click", () => {
+  const url = updateDeepLinkPreview();
+  navigator.clipboard.writeText(url);
+  logEvent(`Copied deep-link: ${url}`);
+});
+document.getElementById("dlWavBtn").addEventListener("click", () => {
+  if (!lastWavBlob) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(lastWavBlob);
+  a.download = `${currentSessionId}.wav`;
+  a.click();
+});
+document.getElementById("dlJsonlBtn").addEventListener("click", () => {
+  if (!lastJsonl) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lastJsonl], { type: "application/x-ndjson" }));
+  a.download = `${currentSessionId}.events.jsonl`;
+  a.click();
+});
+document.getElementById("uploadCloudBtn").addEventListener("click", async () => {
+  if (!lastWavBlob) return;
+  document.getElementById("saveStatus").textContent = "Uploading to R2...";
+  const saved = await storageProc.saveToCloud(currentSessionId, {
+    wavBlob: lastWavBlob,
+    jsonlText: lastJsonl,
+    summary: lastSummary,
+  });
+  document.getElementById("saveStatus").textContent = `✅ Saved to R2 (${currentSessionId})`;
+  document.getElementById("sessionLinkOut").innerHTML =
+    `<a href="${saved.eventsUrl}" target="_blank">events.jsonl</a> · <a href="${saved.audioUrl}" target="_blank">audio.wav</a>`;
 });
 
 async function boot() {
   WW = await createWakeWordModule();
+  wwProc = new WakeWordWasmProcessor(bus, WW);
   const res = await fetch("/packs/index.json");
   CATALOG = await res.json();
-  const sel = document.getElementById("packSelect");
-  sel.innerHTML = CATALOG.packs.map(p => `<option value="${p.filename}">${p.title}</option>`).join("");
-  renderBuilder();
+
+  // Parse deep-link parameters (?models=...&script=...&prompts=...&name=...)
+  const dl = promptProc.loadFromUrlParams(location.search);
+  if (dl.participant) document.getElementById("participantInput").value = dl.participant;
+  if (dl.scriptId && dl.scriptId !== "custom") {
+    document.getElementById("scriptSelect").value = dl.scriptId;
+  }
+  renderBuilder(dl.models);
   renderPacks();
-  await loadSelectedPack();
+  renderPromptBox();
+
+  if (dl.models && dl.models.length) {
+    const { bytes } = await buildPackBytes(dl.models);
+    wwProc.loadBundle(bytes);
+    logEvent(`Deep-link loaded models: ${dl.models.join(", ")}`);
+  } else {
+    const pRes = await fetch("/packs/iterate-pack.ikww");
+    wwProc.loadBundle(new Uint8Array(await pRes.arrayBuffer()));
+    logEvent("Loaded default 5-model iterate-pack.ikww into C99 WASM runtime.");
+  }
+  renderLiveGrid();
 }
 
 boot();

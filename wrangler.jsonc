@@ -8,6 +8,12 @@
     "directory": "web/public",
     "binding": "ASSETS"
   },
+  "r2_buckets": [
+    {
+      "binding": "SESSIONS_R2",
+      "bucket_name": "iterate-wakewords-sessions"
+    }
+  ],
   "routes": [
     {
       "pattern": "wakewords.iterate.com",
