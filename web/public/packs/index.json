@@ -9,8 +9,8 @@
       "description": "All 5 INT8 wake words running simultaneously on ESP32-S3 (~26% of 1 core, 148.7 KB flash).",
       "url": "https://wakewords.iterate.com/packs/iterate-pack.ikww",
       "bytes": 152292,
-      "crc32": "0x3a7bc11d",
-      "sha256": "ad8d2991d1c3d20015aa0ca438b23a88412f947a11d49532b7d76c1767e3af45",
+      "crc32": "0xaeaa02fa",
+      "sha256": "0408cc5c165d43259cb04f2bde70b753ab7070144d08096b97e9d41aa9d0a30a",
       "models": [
         "iterate",
         "ok_iterate",
@@ -26,8 +26,8 @@
       "description": "Say \"Iterate, turn on the lights\" \u2014 ignores \"iterate\" used mid-sentence.",
       "url": "https://wakewords.iterate.com/packs/iterate.ikww",
       "bytes": 30484,
-      "crc32": "0xbc85cb0f",
-      "sha256": "eabbb91e68e5cbdf7a9fafe0b20b51331e04472e42de3fbe059f1a818292de54",
+      "crc32": "0xbc0e0c4a",
+      "sha256": "c5598daa171a20f9ceaf518eda3e450f13c6eac20ad1f152fd840151d5b80a75",
       "models": [
         "iterate"
       ]
@@ -39,8 +39,8 @@
       "description": "Say \"Okay, iterate, ...\" \u2014 high-precision two-word fallback.",
       "url": "https://wakewords.iterate.com/packs/ok_iterate.ikww",
       "bytes": 30484,
-      "crc32": "0x30d22c6a",
-      "sha256": "aeaf31c07d2b75c2c44105523b8ebc364541bb600f7a4122a1acafd251ca5e31",
+      "crc32": "0xebb67256",
+      "sha256": "117b490dd0f2ef6b5e6cef85bb568517502bdc804c634f185cdb63b6f4412ff0",
       "models": [
         "ok_iterate"
       ]
@@ -52,8 +52,8 @@
       "description": "Say \"Jeeves, ...\" \u2014 butler persona wake word.",
       "url": "https://wakewords.iterate.com/packs/jeeves.ikww",
       "bytes": 30484,
-      "crc32": "0x8caf80d1",
-      "sha256": "0ba8cfb1867d4d8da1118ae891f6fb23f2a30ae66450eccd1eaac12fe9ac1c40",
+      "crc32": "0x84ab2854",
+      "sha256": "25cbadccf88de71f56b17fb4230603d94397082f4084abbc4bdf0c5379988826",
       "models": [
         "jeeves"
       ]
@@ -65,8 +65,8 @@
       "description": "Say \"Okay, Jeeves, ...\" \u2014 two-word butler fallback.",
       "url": "https://wakewords.iterate.com/packs/ok_jeeves.ikww",
       "bytes": 30484,
-      "crc32": "0xe559dc42",
-      "sha256": "91d6534d3ae76a91e45d929fdb197c61c150cf232b95f648eaf01b7ccee878ad",
+      "crc32": "0x03464760",
+      "sha256": "6d3178d9958c138db0dc9b3a6697126147770dc5336ba09f9bacaa8a5d45e029",
       "models": [
         "ok_jeeves"
       ]
@@ -78,8 +78,8 @@
       "description": "Say \"Okay, T-L-draw, ...\" \u2014 routes straight to tldraw whiteboard.",
       "url": "https://wakewords.iterate.com/packs/ok_tldraw.ikww",
       "bytes": 30484,
-      "crc32": "0xd802d0ad",
-      "sha256": "dff8358b0efb54c12b3499936b74660735086f43ae3e857fa5014e1288f254b1",
+      "crc32": "0x95da9989",
+      "sha256": "edcbd04d5b0e9b0ebc6d04de7b8a993b0e47a238b9bda024e163c6529ada4381",
       "models": [
         "ok_tldraw"
       ]
@@ -91,10 +91,10 @@
       "title": "Iterate (command-start, US + British /t/)",
       "description": "Say \"Iterate, turn on the lights\" \u2014 ignores \"iterate\" used mid-sentence.",
       "route_context": "/agents/main",
-      "threshold": 0.575,
-      "window_frames": 5,
+      "threshold": 0.72,
+      "window_frames": 4,
       "pack_url": "https://wakewords.iterate.com/packs/iterate.ikww",
-      "pack_sha256": "eabbb91e68e5cbdf7a9fafe0b20b51331e04472e42de3fbe059f1a818292de54",
+      "pack_sha256": "c5598daa171a20f9ceaf518eda3e450f13c6eac20ad1f152fd840151d5b80a75",
       "pack_bytes": 30484,
       "metrics": {
         "recall_clean": null,
@@ -109,10 +109,10 @@
       "title": "OK, Iterate",
       "description": "Say \"Okay, iterate, ...\" \u2014 high-precision two-word fallback.",
       "route_context": "/agents/main",
-      "threshold": 0.8,
+      "threshold": 0.625,
       "window_frames": 4,
       "pack_url": "https://wakewords.iterate.com/packs/ok_iterate.ikww",
-      "pack_sha256": "aeaf31c07d2b75c2c44105523b8ebc364541bb600f7a4122a1acafd251ca5e31",
+      "pack_sha256": "117b490dd0f2ef6b5e6cef85bb568517502bdc804c634f185cdb63b6f4412ff0",
       "pack_bytes": 30484,
       "metrics": {
         "recall_clean": null,
@@ -127,10 +127,10 @@
       "title": "Jeeves",
       "description": "Say \"Jeeves, ...\" \u2014 butler persona wake word.",
       "route_context": "/agents/butler",
-      "threshold": 0.65,
-      "window_frames": 5,
+      "threshold": 0.7,
+      "window_frames": 4,
       "pack_url": "https://wakewords.iterate.com/packs/jeeves.ikww",
-      "pack_sha256": "0ba8cfb1867d4d8da1118ae891f6fb23f2a30ae66450eccd1eaac12fe9ac1c40",
+      "pack_sha256": "25cbadccf88de71f56b17fb4230603d94397082f4084abbc4bdf0c5379988826",
       "pack_bytes": 30484,
       "metrics": {
         "recall_clean": null,
@@ -145,10 +145,10 @@
       "title": "OK, Jeeves",
       "description": "Say \"Okay, Jeeves, ...\" \u2014 two-word butler fallback.",
       "route_context": "/agents/butler",
-      "threshold": 0.5,
+      "threshold": 0.775,
       "window_frames": 4,
       "pack_url": "https://wakewords.iterate.com/packs/ok_jeeves.ikww",
-      "pack_sha256": "91d6534d3ae76a91e45d929fdb197c61c150cf232b95f648eaf01b7ccee878ad",
+      "pack_sha256": "6d3178d9958c138db0dc9b3a6697126147770dc5336ba09f9bacaa8a5d45e029",
       "pack_bytes": 30484,
       "metrics": {
         "recall_clean": null,
@@ -163,10 +163,10 @@
       "title": "OK, tldraw (tee-el-draw)",
       "description": "Say \"Okay, T-L-draw, ...\" \u2014 routes straight to tldraw whiteboard.",
       "route_context": "/apps/tldraw",
-      "threshold": 0.55,
+      "threshold": 0.5,
       "window_frames": 4,
       "pack_url": "https://wakewords.iterate.com/packs/ok_tldraw.ikww",
-      "pack_sha256": "dff8358b0efb54c12b3499936b74660735086f43ae3e857fa5014e1288f254b1",
+      "pack_sha256": "edcbd04d5b0e9b0ebc6d04de7b8a993b0e47a238b9bda024e163c6529ada4381",
       "pack_bytes": 30484,
       "metrics": {
         "recall_clean": null,
