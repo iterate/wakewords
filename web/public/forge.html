@@ -108,9 +108,10 @@
   .hud-stats { display: flex; gap: 10px; flex-wrap: wrap; }
   .hud-pill { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 6px 12px; font-size: 13px; font-weight: 700; }
   .boss-card {
-    border-radius: 18px; padding: 24px 20px; text-align: center; border: 2px solid var(--ok);
+    border-radius: 18px; padding: 24px 22px; text-align: center; border: 2px solid var(--ok);
     background: linear-gradient(160deg, rgba(16, 185, 129, 0.12), rgba(17, 21, 32, 0.95));
     margin-bottom: 16px; transition: border-color .2s, background .2s, box-shadow .2s;
+    display: flex; flex-direction: column; justify-content: space-between; min-height: 310px;
   }
   .boss-card.trap {
     border-color: var(--bad);
@@ -120,13 +121,17 @@
     box-shadow: 0 0 34px rgba(52, 211, 153, 0.55);
     border-color: #6ee7b7;
   }
-  .boss-prompt { font-size: 24px; font-weight: 800; margin: 10px 0 8px; letter-spacing: -0.02em; }
-  .meter-wrap { max-width: 380px; margin: 14px auto 6px; }
+  .boss-prompt {
+    font-size: 23px; font-weight: 800; margin: 12px 0 8px; letter-spacing: -0.02em;
+    min-height: 64px; display: flex; align-items: center; justify-content: center;
+  }
+  .meter-wrap { max-width: 380px; width: 100%; margin: 8px auto 6px; }
   .meter-track { position: relative; height: 12px; background: var(--bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
   .meter-fill { height: 100%; width: 0%; background: var(--accent-2); transition: width .05s linear; }
   .meter-th { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--warn); left: 65%; }
-  .actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
-  .status-line { text-align: center; font-size: 13px; color: var(--ink-2); min-height: 20px; margin-top: 8px; }
+  .verdict-q { font-size: 13px; font-weight: 700; color: var(--ink-2); margin: 14px 0 10px; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 380px; width: 100%; margin: 0 auto; }
+  .status-line { text-align: center; font-size: 13px; color: var(--ink-2); height: 22px; line-height: 22px; margin-top: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -204,28 +209,32 @@
     </div>
 
     <div class="boss-card" id="bossCard">
-      <span class="pill ok" id="bossTag">GREEN · SAY IT TO TRIGGER</span>
-      <div class="boss-prompt" id="bossPrompt">"Hey Biscuit, what time is it?"</div>
-      <div class="meter-wrap">
-        <div class="meter-track">
-          <div class="meter-fill" id="bossMeter"></div>
-          <div class="meter-th"></div>
-        </div>
-        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3);margin-top:4px">
-          <span id="bossScore">0.00</span>
-          <span>threshold 0.65</span>
+      <div>
+        <span class="pill ok" id="bossTag">SAY THIS · SHOULD TRIGGER</span>
+        <div class="boss-prompt" id="bossPrompt">"Hey Biscuit, what time is it?"</div>
+        <div class="meter-wrap">
+          <div class="meter-track">
+            <div class="meter-fill" id="bossMeter"></div>
+            <div class="meter-th"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3);margin-top:4px">
+            <span id="bossScore">0.00</span>
+            <span id="bossHeard">Listening…</span>
+          </div>
         </div>
       </div>
-      <div class="actions">
-        <button class="btn warn" id="teachMissBtn" type="button">Missed! Teach It (2s)</button>
-        <button class="btn bad" id="blockFpBtn" type="button">False Alarm! Block It (2s)</button>
-        <button class="btn ghost" id="nextChallengeBtn" type="button">Next Challenge →</button>
+      <div>
+        <div class="verdict-q">Did the AI do the right thing?</div>
+        <div class="actions">
+          <button class="btn ok" id="yayBtn" type="button">👍 Yes</button>
+          <button class="btn bad" id="nayBtn" type="button">👎 No, fix it</button>
+        </div>
+        <div class="status-line" id="bossStatus">Say the prompt above, then tap Yes or No.</div>
       </div>
-      <div class="status-line" id="bossStatus">Live listening with your freshly forged neural net!</div>
     </div>
 
     <div style="font-size:12px;color:var(--ink-3);text-align:center">
-      Every tap on <b>Missed</b> or <b>False Alarm</b> grabs your last 2.2s of audio, runs 20 instant AdamW steps in WASM, and hot-swaps your upgraded <code>.ikww</code> live!
+      Tap <b>👍 Yes</b> to move on, or <b>👎 No, fix it</b> to immediately train on your last 2.2s in WASM (~1.5s) and level up your <code>.ikww</code>.
     </div>
   </section>
 </main>
@@ -435,45 +444,51 @@ function renderChallenge() {
   card.className = ch.kind === "red" ? "boss-card trap" : "boss-card";
   const tag = $("bossTag");
   tag.className = ch.kind === "red" ? "pill bad" : "pill ok";
-  tag.textContent = ch.kind === "red" ? "RED TRAP · DO NOT TRIGGER" : "GREEN · SAY IT TO TRIGGER";
+  tag.textContent = ch.kind === "red" ? "TRAP · SHOULD STAY SILENT" : "SAY THIS · SHOULD TRIGGER";
   $("bossPrompt").textContent = ch.text;
-  $("bossStatus").textContent = ch.kind === "red"
-    ? "Read it naturally. If it false-triggers, tap False Alarm to block it!"
-    : "Say it out loud! If it misses, tap Missed to teach it in 2 seconds.";
+  $("bossHeard").textContent = "Listening…";
+  $("bossStatus").textContent = "Say the prompt above, then tap Yes or No.";
 }
 
 function onLiveTrigger(sm) {
+  const card = $("bossCard");
+  card.classList.add("hit");
+  $("bossHeard").textContent = `Triggered! (${sm.toFixed(2)})`;
+  playBeep(660, 1050);
+  setTimeout(() => card.classList.remove("hit"), 900);
+}
+
+function onYay() {
+  if (microBusy) return;
+  score += 100 + streak * 25;
+  streak += 1;
+  $("hudScore").textContent = `🏆 ${score} pts`;
+  $("hudStreak").textContent = `🔥 ${streak} streak`;
+  playBeep(660, 990);
+  challengeIdx += 1;
+  renderChallenge();
+}
+
+function onNay() {
+  if (microBusy) return;
   const list = getChallenges(wordPhrase);
   const ch = list[challengeIdx % list.length];
-  const card = $("bossCard");
-  if (ch.kind === "green") {
-    score += 100 + streak * 25;
-    streak += 1;
-    $("hudScore").textContent = `🏆 ${score} pts`;
-    $("hudStreak").textContent = `🔥 ${streak} streak`;
-    card.classList.add("hit");
-    $("bossStatus").textContent = `✅ HIT! (${sm.toFixed(2)}) +${100 + (streak - 1) * 25} pts — advancing!`;
-    playBeep(660, 1100);
-    setTimeout(() => {
-      card.classList.remove("hit");
-      challengeIdx += 1;
-      renderChallenge();
-    }, 1100);
-  } else {
-    streak = 0;
-    $("hudStreak").textContent = `🔥 0 streak`;
-    $("bossStatus").textContent = `⚠ False trigger (${sm.toFixed(2)})! Tap "False Alarm! Block It" to fix it right now.`;
-    playBeep(320, 200);
-  }
+  streak = 0;
+  $("hudStreak").textContent = "🔥 0 streak";
+  // On a GREEN prompt, "No" means it MISSED -> train as positive!
+  // On a RED trap prompt, "No" means it FALSE-TRIGGERED -> train as negative!
+  runMicroTrain(ch.kind === "green");
 }
 
 function runMicroTrain(isPositive) {
   if (microBusy) return;
   microBusy = true;
+  $("yayBtn").disabled = true;
+  $("nayBtn").disabled = true;
   const clip = snapshotRing();
   $("bossStatus").textContent = isPositive
-    ? "⚡ Teaching your missed take (20 AdamW steps in WASM)…"
-    : "🛡️ Blocking that false alarm (20 AdamW steps in WASM)…";
+    ? "⚡ Learning your voice (20 WASM steps)…"
+    : "🛡️ Blocking that false alarm (20 WASM steps)…";
   worker.postMessage({
     type: "micro_train",
     name: wordSlug,
@@ -517,13 +532,16 @@ worker.onmessage = (e) => {
     loadForgedIntoWasm(u8);
     level += 1;
     $("hudLevel").textContent = `Lv. ${level}`;
-    $("bossStatus").textContent = m.isPositive
-      ? `✅ Upgraded to Lv. ${level}! Try saying "${wordPhrase}" again now.`
-      : `🛡️ Upgraded to Lv. ${level}! False alarm blocked — try the trap again.`;
+    $("bossHeard").textContent = "Listening…";
+    $("bossStatus").textContent = `✅ Upgraded to Lv. ${level}! Try saying it again.`;
+    $("yayBtn").disabled = false;
+    $("nayBtn").disabled = false;
     playBeep(660, 990);
     microBusy = false;
   } else if (m.type === "error") {
     alert("Trainer error: " + m.message);
+    $("yayBtn").disabled = false;
+    $("nayBtn").disabled = false;
     microBusy = false;
   }
 };
@@ -545,12 +563,8 @@ $("startForgeBtn").addEventListener("click", () => {
 });
 $("backNameBtn").addEventListener("click", () => showStage("stage-name"));
 $("recTakeBtn").addEventListener("click", recordOneTake);
-$("teachMissBtn").addEventListener("click", () => runMicroTrain(true));
-$("blockFpBtn").addEventListener("click", () => runMicroTrain(false));
-$("nextChallengeBtn").addEventListener("click", () => {
-  challengeIdx += 1;
-  renderChallenge();
-});
+$("yayBtn").addEventListener("click", onYay);
+$("nayBtn").addEventListener("click", onNay);
 $("restartBtn").addEventListener("click", () => {
   liveActive = false;
   worker.postMessage({ type: "reset" });
