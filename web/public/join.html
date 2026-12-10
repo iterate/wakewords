@@ -3,128 +3,204 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
   <title>Contribute Your Voice · iterate wake words</title>
   <style>
     :root {
-      --bg: #0b0d17;
-      --surface: #131626;
-      --surface2: #1a1f36;
-      --border: #262c47;
-      --text: #eef1ff;
-      --muted: #9aa3c7;
-      --accent: #7c5cff;
-      --green: #22c55e;
-      --amber: #f59e0b;
-      --red: #ef4444;
+      --bg: #f5f3ee;
+      --surface: #fbfaf7;
+      --sunk: #ebe8e0;
+      --line: #dedad0;
+      --line-strong: #c4bfb3;
+      --text: #1d1c1a;
+      --muted: #6f6b63;
+      --ink: #1d1c1a;
+      --on-ink: #f7f5f0;
+      --ok: #2e7d54;
+      --rec: #c2491d;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1a1917;
+        --surface: #201f1c;
+        --sunk: #2a2926;
+        --line: #33312d;
+        --line-strong: #4a4741;
+        --text: #ece9e2;
+        --muted: #a09b91;
+        --ink: #ece9e2;
+        --on-ink: #1a1917;
+        --ok: #7fbf98;
+        --rec: #e0764c;
+      }
     }
     * { box-sizing: border-box; }
+    html, body { height: 100%; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
-      background: radial-gradient(circle at 50% 0%, #171a33 0%, var(--bg) 60%);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.5;
+      background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 20px;
+      -webkit-font-smoothing: antialiased;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 24px 24px 40px;
     }
+    svg.ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    :focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+    .hidden { display: none !important; }
+
     .topbar {
-      width: 100%; max-width: 600px;
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 24px;
+      width: 100%; max-width: 480px;
+      font-family: var(--mono); font-size: 12px; letter-spacing: 0.04em; color: var(--muted);
+      display: flex; justify-content: space-between; gap: 12px;
     }
-    .topbar a { color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; }
-    .pill {
-      font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 999px;
-      background: rgba(124,92,255,0.16); border: 1px solid rgba(124,92,255,0.4); color: #c9bcff;
+    .view {
+      width: 100%; max-width: 480px; flex: 1;
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 32px 0;
     }
-    .card {
-      width: 100%; max-width: 600px;
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 20px; padding: 28px 24px; text-align: center;
+    h1 { margin: 0 0 14px; font-size: 32px; line-height: 1.15; font-weight: 600; letter-spacing: -0.025em; }
+    .sub { color: var(--muted); margin: 0 0 32px; font-size: 17px; line-height: 1.55; }
+
+    .btn {
+      font: inherit; font-size: 16px; font-weight: 500; line-height: 1;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      height: 52px; padding: 0 24px; border-radius: 10px; cursor: pointer; text-decoration: none;
+      border: 1px solid var(--ink); background: var(--ink); color: var(--on-ink);
+      transition: opacity .15s;
     }
-    h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.02em; }
-    .sub { color: var(--muted); margin: 0 0 22px; line-height: 1.5; font-size: 15px; }
-    .progress { display: flex; gap: 5px; margin-bottom: 22px; }
-    .seg { flex: 1; height: 6px; border-radius: 999px; background: var(--surface2); transition: background .2s; }
-    .seg.done { background: var(--green); }
-    .seg.now { background: var(--accent); }
-    .prompt-box {
-      background: #0d1020; border: 1px solid var(--border); border-radius: 16px;
-      padding: 24px 18px; margin-bottom: 20px; min-height: 150px;
+    .btn:hover { opacity: 0.86; }
+    .fine { font-size: 14px; color: var(--muted); margin-top: 16px; min-height: 21px; }
+    .link { font-size: 15px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
+    .link:hover { color: var(--text); }
+
+    /* Intro */
+    .facts { list-style: none; margin: 0 0 36px; padding: 0; border-top: 1px solid var(--line); }
+    .facts li { display: flex; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+    .facts .k { font-family: var(--mono); font-size: 12px; color: var(--muted); width: 28px; padding-top: 2px; flex: none; }
+
+    /* Recording */
+    #view-rec { text-align: center; }
+    .step { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; font-size: 14px; color: var(--muted); }
+    .step strong { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
+    .progress { display: flex; gap: 3px; }
+    .seg { flex: 1; height: 3px; border-radius: 1px; background: var(--sunk); transition: background .25s; }
+    .seg.done { background: var(--text); }
+    .seg.now { background: var(--line-strong); }
+    .prompt {
+      flex: 1; min-height: 220px; padding: 32px 0;
       display: flex; flex-direction: column; justify-content: center; align-items: center;
     }
-    .style-tag {
-      font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
-      padding: 4px 10px; border-radius: 999px; margin-bottom: 12px;
+    .cue {
+      font-size: 14px; font-weight: 500; color: var(--text);
+      border: 1px solid var(--line-strong); border-radius: 999px; padding: 5px 14px; margin-bottom: 22px;
     }
-    .style-tag.pos { background: rgba(34,197,94,0.16); color: #86efac; }
-    .style-tag.neg { background: rgba(245,158,11,0.16); color: #fcd34d; }
-    .phrase { font-size: 26px; font-weight: 800; line-height: 1.25; }
-    .delivery { margin-top: 8px; font-size: 13px; color: var(--muted); }
+    .phrase { font-size: clamp(28px, 7.5vw, 38px); font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
+    .delivery { margin-top: 16px; font-size: 15px; color: var(--muted); max-width: 32ch; }
+
+    .mic-wrap { position: relative; width: 132px; height: 132px; margin: 0 auto 16px; --lvl: 0; }
+    .lvl {
+      position: absolute; inset: 14px; border-radius: 50%;
+      border: 1px solid var(--line-strong); pointer-events: none;
+      transform: scale(calc(1 + var(--lvl) * 0.22)); opacity: calc(0.35 + var(--lvl) * 0.65);
+      transition: transform 90ms linear, opacity 90ms linear;
+    }
+    .ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+    .ring circle { fill: none; stroke: var(--rec); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 402.2; stroke-dashoffset: 402.2; }
     .mic-btn {
-      width: 104px; height: 104px; border-radius: 999px; border: 3px solid var(--accent);
-      background: radial-gradient(circle, rgba(124,92,255,0.28), rgba(124,92,255,0.06));
-      color: #fff; font-size: 36px; cursor: pointer; margin: 4px auto 14px;
-      display: grid; place-items: center; transition: transform .1s, box-shadow .15s, border-color .15s;
+      position: absolute; inset: 18px; border-radius: 50%;
+      border: 1px solid var(--ink); background: var(--ink); color: var(--on-ink);
+      cursor: pointer; display: grid; place-items: center;
+      transition: background .2s, border-color .2s, opacity .2s;
     }
-    .mic-btn.rec {
-      border-color: var(--green);
-      background: radial-gradient(circle, rgba(34,197,94,0.34), rgba(34,197,94,0.08));
-      box-shadow: 0 0 36px rgba(34,197,94,0.45);
-      transform: scale(1.04);
+    .mic-btn svg.ic { width: 30px; height: 30px; stroke-width: 1.25; }
+    .mic-btn.rec { background: var(--rec); border-color: var(--rec); color: #fff; cursor: default; }
+    .mic-btn.busy { opacity: 0.45; cursor: default; }
+    .status { font-size: 15px; color: var(--muted); min-height: 23px; }
+    .status.rec { color: var(--rec); }
+
+    /* Done */
+    .check {
+      width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--ok); color: var(--ok);
+      display: grid; place-items: center; margin-bottom: 28px;
     }
-    .meter { width: 100%; height: 8px; background: var(--surface2); border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
-    .meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width 60ms; }
-    .btn {
-      border: 1px solid var(--border); background: var(--surface2); color: var(--text);
-      padding: 11px 18px; border-radius: 12px; font-weight: 700; font-size: 14px;
-      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px;
+    .check svg.ic { width: 22px; height: 22px; }
+    .done-actions { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+
+    @media (max-width: 520px) {
+      body { padding: 20px 20px 28px; }
+      h1 { font-size: 28px; }
+      #view-intro .btn, #view-done .btn { width: 100%; }
     }
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .status { font-size: 13px; color: var(--muted); min-height: 20px; }
-    .hidden { display: none; }
+    @media (prefers-reduced-motion: reduce) { .lvl, .seg, .mic-btn { transition: none; } }
   </style>
 </head>
 <body>
-  <div class="topbar" style="justify-content:center;margin-bottom:16px;">
-    <span class="pill" id="word-pill">Loading…</span>
+  <div class="topbar">
+    <span>iterate / wake words</span>
+    <span id="word-pill">Loading…</span>
   </div>
 
-  <div class="card" id="view-intro">
-    <h1 id="intro-title">Help train “Computer”</h1>
+  <main class="view" id="view-intro">
+    <h1 id="intro-title">Lend your voice to “Computer”</h1>
     <p class="sub">
-      Takes <strong>90 seconds</strong>, zero account needed. Say 8 short prompts (normal, whisper, far away, fast) and 4 near-miss phrases so the wake word works for every voice and room.
+      A friend is teaching a device to respond when someone says this phrase. The more voices it hears, the better it works for everyone.
     </p>
-    <button id="start-btn" class="btn primary" style="font-size:16px;padding:14px 28px;">🎙️ Allow Mic &amp; Start</button>
-    <div id="intro-stats" class="status" style="margin-top:16px;"></div>
-  </div>
+    <ul class="facts">
+      <li><span class="k">90s</span><span>About a minute and a half, start to finish.</span></li>
+      <li><span class="k">12</span><span>Short lines to read out loud, one at a time.</span></li>
+      <li><span class="k">0</span><span>Accounts or sign-ups. Just your microphone.</span></li>
+    </ul>
+    <div>
+      <button id="start-btn" class="btn" type="button">
+        <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.75" y="1.5" width="4.5" height="8" rx="2.25"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2"/></svg>
+        Start
+      </button>
+    </div>
+    <div id="intro-stats" class="fine">Your browser will ask to use the microphone.</div>
+  </main>
 
-  <div class="card hidden" id="view-rec">
-    <div class="progress" id="prog-bar"></div>
-    <div class="prompt-box">
-      <div id="style-tag" class="style-tag pos">Say it · Normal</div>
+  <main class="view hidden" id="view-rec">
+    <div>
+      <div class="step"><span><strong id="step-n">1</strong> of <span id="step-total">12</span></span><span id="step-left"></span></div>
+      <div class="progress" id="prog-bar"></div>
+    </div>
+    <div class="prompt">
+      <div id="style-tag" class="cue">In your normal voice</div>
       <div id="phrase-text" class="phrase">“Computer”</div>
-      <div id="delivery-hint" class="delivery">Speak at your normal distance and speed.</div>
+      <div id="delivery-hint" class="delivery">Say it clearly, the way you normally would.</div>
     </div>
-    <div class="meter"><div id="meter-fill" class="meter-fill"></div></div>
-    <button id="mic-btn" class="mic-btn" type="button">🎙️</button>
-    <div id="rec-status" class="status">Tap the mic and read the prompt (2.2s)</div>
-  </div>
+    <div>
+      <div class="mic-wrap" id="mic-wrap">
+        <span class="lvl"></span>
+        <svg class="ring" viewBox="0 0 132 132" aria-hidden="true"><circle id="ring-arc" cx="66" cy="66" r="64"/></svg>
+        <button id="mic-btn" class="mic-btn" type="button" aria-label="Record">
+          <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.75" y="1.5" width="4.5" height="8" rx="2.25"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2"/></svg>
+        </button>
+      </div>
+      <div id="rec-status" class="status" aria-live="polite">Tap, then read the line out loud</div>
+    </div>
+  </main>
 
-  <div class="card hidden" id="view-done">
-    <div style="font-size:48px;margin-bottom:8px;">🎉</div>
-    <h1 id="done-title">You're voice 1 of 10!</h1>
+  <main class="view hidden" id="view-done">
+    <div class="check"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg></div>
+    <h1 id="done-title">Thank you. You're voice 1 of 10.</h1>
     <p class="sub" id="done-sub">
-      Your 12 clips were pooled into the shared speaker-disjoint dataset. Share this link with friends to make the model even stronger.
+      Your recordings are in. Every new voice helps it understand more people, so if you know someone with a spare minute, pass the link along.
     </p>
-    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px;">
-      <button id="copy-invite" class="btn primary">🔗 Copy Invite Link</button>
-      <a id="view-campaign-btn" href="/models" class="btn">📊 View Checkpoints</a>
+    <div class="done-actions">
+      <button id="copy-invite" class="btn" type="button">
+        <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.75 9.25a3 3 0 0 0 4.25 0l2-2a3 3 0 0 0-4.25-4.25l-.75.75"/><path d="M9.25 6.75a3 3 0 0 0-4.25 0l-2 2a3 3 0 0 0 4.25 4.25l.75-.75"/></svg>
+        <span id="copy-label">Copy invite link</span>
+      </button>
+      <a id="view-campaign-btn" href="/models" class="link">See how it's coming along</a>
     </div>
-    <div id="copy-toast" class="status" style="margin-top:12px;color:#86efac;"></div>
-  </div>
+    <div id="copy-toast" class="fine" aria-live="polite"></div>
+  </main>
 
   <script>
     const $ = (id) => document.getElementById(id);
@@ -133,7 +209,7 @@
     const wordPhrase = wordSlug.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
     $("word-pill").textContent = wordPhrase;
-    $("intro-title").textContent = `Help train “${wordPhrase}”`;
+    $("intro-title").textContent = `Lend your voice to “${wordPhrase}”`;
     $("view-campaign-btn").href = `/c/${encodeURIComponent(wordSlug)}`;
 
     const spkKey = "iterate_ww_speaker_id";
@@ -144,18 +220,18 @@
     }
 
     let prompts = [
-      { text: wordPhrase, is_pos: true, category: "pos_solo", delivery: "Normal voice", hint: "Say just the wake word clearly." },
-      { text: `${wordPhrase}, turn on the lights.`, is_pos: true, category: "pos_cmd", delivery: "Command · Normal", hint: "Say it like you're giving a command." },
-      { text: wordPhrase, is_pos: true, category: "pos_solo", delivery: "Quiet / Whisper", hint: "Say it softly, like late at night." },
-      { text: `${wordPhrase}, set a timer for five minutes.`, is_pos: true, category: "pos_cmd", delivery: "Fast", hint: "Say it quickly without pausing." },
-      { text: wordPhrase, is_pos: true, category: "pos_solo", delivery: "Far away (lean back)", hint: "Lean back from your mic and say it across the room." },
-      { text: `${wordPhrase}, what time is it?`, is_pos: true, category: "pos_cmd", delivery: "Conversational", hint: "Relaxed everyday tone." },
-      { text: wordPhrase, is_pos: true, category: "pos_solo", delivery: "Energetic", hint: "Slightly louder, clear consonants." },
-      { text: `${wordPhrase}, pause the music.`, is_pos: true, category: "pos_cmd", delivery: "Command · Far", hint: "Speak from arm's length." },
-      { text: `I was talking about ${wordPhrase.toLowerCase()} yesterday.`, is_pos: false, category: "neg_mid", delivery: "Mid-sentence trap", hint: "Read naturally — the model should NOT wake up." },
-      { text: `Someone mentioned ${wordPhrase.toLowerCase()} in the meeting.`, is_pos: false, category: "neg_mid", delivery: "Mid-sentence trap", hint: "Read naturally at normal speed." },
-      { text: `Please check the calendar for tomorrow morning.`, is_pos: false, category: "neg_conf", delivery: "Everyday speech", hint: "Normal background sentence." },
-      { text: `The weather looks sunny this afternoon.`, is_pos: false, category: "neg_conf", delivery: "Everyday speech", hint: "Normal background sentence." },
+      { text: wordPhrase, is_pos: true, category: "pos_solo", delivery: "In your normal voice", hint: "Say it clearly, the way you normally would." },
+      { text: `${wordPhrase}, turn on the lights.`, is_pos: true, category: "pos_cmd", delivery: "Like you mean it", hint: "As if you're asking it to do something." },
+      { text: wordPhrase, is_pos: true, category: "pos_solo", delivery: "Quietly", hint: "Softly, as if someone's asleep next door." },
+      { text: `${wordPhrase}, set a timer for five minutes.`, is_pos: true, category: "pos_cmd", delivery: "Quickly", hint: "All in one go, without pausing." },
+      { text: wordPhrase, is_pos: true, category: "pos_solo", delivery: "From across the room", hint: "Lean well back from your device first." },
+      { text: `${wordPhrase}, what time is it?`, is_pos: true, category: "pos_cmd", delivery: "Relaxed", hint: "Like you're chatting with a friend." },
+      { text: wordPhrase, is_pos: true, category: "pos_solo", delivery: "A little louder", hint: "Bright and clear." },
+      { text: `${wordPhrase}, pause the music.`, is_pos: true, category: "pos_cmd", delivery: "From arm's length", hint: "Hold your device away, or lean back a little." },
+      { text: `I was talking about ${wordPhrase.toLowerCase()} yesterday.`, is_pos: false, category: "neg_mid", delivery: "Read naturally", hint: "Just an ordinary sentence, at your usual pace." },
+      { text: `Someone mentioned ${wordPhrase.toLowerCase()} in the meeting.`, is_pos: false, category: "neg_mid", delivery: "Read naturally", hint: "Just an ordinary sentence, at your usual pace." },
+      { text: `Please check the calendar for tomorrow morning.`, is_pos: false, category: "neg_conf", delivery: "Read naturally", hint: "Just an ordinary sentence, at your usual pace." },
+      { text: `The weather looks sunny this afternoon.`, is_pos: false, category: "neg_conf", delivery: "Read naturally", hint: "Last one. Your usual pace." },
     ];
 
     // Enrich with LLM-generated confusable & mid-sentence traps if available!
@@ -168,24 +244,28 @@
       const reds = d.prompts.filter((p) => p.kind === "red").slice(0, 4);
       if (reds.length >= 2) {
         for (let i = 0; i < reds.length; i++) {
+          if (8 + i < idx) continue; // already recorded
           prompts[8 + i] = {
             text: reds[i].text,
             is_pos: false,
             category: reds[i].category === "mid_sentence" ? "neg_mid" : "neg_conf",
-            delivery: reds[i].category === "mid_sentence" ? "Mid-sentence trap" : "Near-miss trap",
-            hint: "Read naturally — teaches the model what NOT to trigger on.",
+            delivery: "Read naturally",
+            hint: "Just an ordinary sentence, at your usual pace.",
           };
         }
+        if (idx >= 8 && idx < prompts.length && !recording && !busy && !$("view-rec").classList.contains("hidden")) showPrompt();
       }
     }).catch(() => {});
 
     fetch(`/api/models/${encodeURIComponent(wordSlug)}/checkpoints`).then((r) => r.json()).then((d) => {
       const spk = d.clip_stats?.unique_speakers || 0;
-      const clips = d.clip_stats?.total_clips || 0;
-      $("intro-stats").textContent = `${spk} contributor${spk === 1 ? "" : "s"} · ${clips} clips collected so far`;
+      if (spk > 0 && !audioCtx) {
+        $("intro-stats").textContent = `${spk} ${spk === 1 ? "person has" : "people have"} already added their voice. Your browser will ask to use the microphone.`;
+      }
     }).catch(() => {});
 
-    let audioCtx = null, mediaStream = null, recBuf = [], recording = false, idx = 0, lastStats = null;
+    let audioCtx = null, mediaStream = null, recBuf = [], recording = false, busy = false, idx = 0, lastStats = null;
+    const RING_LEN = 402.2;
 
     function renderProgress() {
       const bar = $("prog-bar");
@@ -202,17 +282,22 @@
         $("view-rec").classList.add("hidden");
         $("view-done").classList.remove("hidden");
         const spk = lastStats?.unique_speakers || 1;
-        $("done-title").textContent = `You're voice ${spk} of 10!`;
+        const target = spk > 10 ? 20 : 10;
+        $("done-title").textContent = `Thank you. You're voice ${spk} of ${target}.`;
         if (mediaStream) mediaStream.getTracks().forEach((t) => t.stop());
         return;
       }
       renderProgress();
       const p = prompts[idx];
-      $("style-tag").textContent = `${idx + 1}/${prompts.length} · ${p.delivery}`;
-      $("style-tag").className = "style-tag " + (p.is_pos ? "pos" : "neg");
+      const left = prompts.length - idx;
+      $("step-n").textContent = idx + 1;
+      $("step-total").textContent = prompts.length;
+      $("step-left").textContent = left === 1 ? "Last one" : left <= 3 ? "Nearly there" : "";
+      $("style-tag").textContent = p.delivery;
       $("phrase-text").textContent = `“${p.text}”`;
       $("delivery-hint").textContent = p.hint;
-      $("rec-status").textContent = "Tap the mic and read the prompt (2.2s)";
+      $("rec-status").className = "status";
+      $("rec-status").textContent = idx === 0 ? "Tap, then read the line out loud" : "Tap when you're ready";
     }
 
     function downsampleTo16kInt16(floatChunks, inSr) {
@@ -231,17 +316,30 @@
     }
 
     async function recordOne() {
-      if (recording) return;
+      if (recording || busy) return;
       recording = true;
+      busy = true;
       recBuf = [];
-      $("mic-btn").classList.add("rec");
-      $("rec-status").textContent = "Recording… speak now!";
       const p = prompts[idx];
       const durMs = p.category === "pos_solo" ? 1900 : 2500;
+      const arc = $("ring-arc");
+      $("mic-btn").classList.add("rec");
+      $("rec-status").className = "status rec";
+      $("rec-status").textContent = "Recording. Speak now.";
+      arc.style.transition = "none";
+      arc.style.strokeDashoffset = RING_LEN;
+      arc.getBoundingClientRect();
+      arc.style.transition = `stroke-dashoffset ${durMs}ms linear`;
+      arc.style.strokeDashoffset = 0;
+
       await new Promise((r) => setTimeout(r, durMs));
       recording = false;
       $("mic-btn").classList.remove("rec");
-      $("rec-status").textContent = "Uploading clip…";
+      $("mic-btn").classList.add("busy");
+      arc.style.transition = "none";
+      arc.style.strokeDashoffset = RING_LEN;
+      $("rec-status").className = "status";
+      $("rec-status").textContent = "Saving…";
 
       const pcm = downsampleTo16kInt16(recBuf, audioCtx.sampleRate);
       const u8 = new Uint8Array(pcm.buffer);
@@ -266,6 +364,8 @@
         lastStats = d.stats;
       } catch {}
 
+      $("mic-btn").classList.remove("busy");
+      busy = false;
       idx += 1;
       showPrompt();
     }
@@ -276,12 +376,13 @@
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         const src = audioCtx.createMediaStreamSource(mediaStream);
         const proc = audioCtx.createScriptProcessor(2048, 1, 1);
+        const wrap = $("mic-wrap");
         proc.onaudioprocess = (ev) => {
           const ch = ev.inputBuffer.getChannelData(0);
           let sq = 0;
           for (let i = 0; i < ch.length; i++) sq += ch[i] * ch[i];
           const rms = Math.sqrt(sq / ch.length);
-          $("meter-fill").style.width = Math.min(100, Math.round(rms * 420)) + "%";
+          wrap.style.setProperty("--lvl", Math.min(1, rms * 4.2).toFixed(3));
           if (recording) recBuf.push(new Float32Array(ch));
         };
         src.connect(proc);
@@ -290,15 +391,20 @@
         $("view-rec").classList.remove("hidden");
         showPrompt();
       } catch (e) {
-        $("intro-stats").textContent = "Microphone permission needed: " + e.message;
+        $("intro-stats").textContent = "We need the microphone to continue. Allow it in your browser, then tap Start again.";
       }
     };
 
     $("mic-btn").onclick = recordOne;
     $("copy-invite").onclick = async () => {
       const link = `${location.origin}/c/${encodeURIComponent(wordSlug)}/join`;
-      await navigator.clipboard.writeText(link);
-      $("copy-toast").textContent = `Copied invite link: ${link}`;
+      try {
+        await navigator.clipboard.writeText(link);
+        $("copy-label").textContent = "Link copied";
+        $("copy-toast").textContent = "Paste it into a message to a friend.";
+      } catch {
+        $("copy-toast").textContent = link;
+      }
     };
   </script>
 </body>

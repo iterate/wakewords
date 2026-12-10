@@ -3,109 +3,175 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
   <title>iterate wake words</title>
   <script src="/wakeword.js"></script>
   <style>
     :root {
-      --bg: #0b0d17;
-      --surface: #131626;
-      --surface2: #1a1f36;
-      --border: #252b45;
-      --text: #eef1ff;
-      --muted: #939dc2;
-      --accent: #7c5cff;
-      --green: #22c55e;
+      --bg: #f5f3ee;
+      --surface: #fbfaf7;
+      --sunk: #ebe8e0;
+      --line: #dedad0;
+      --line-strong: #c4bfb3;
+      --text: #1d1c1a;
+      --muted: #6f6b63;
+      --ink: #1d1c1a;
+      --on-ink: #f7f5f0;
+      --ok: #2e7d54;
+      --ok-tint: #e7efe6;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1a1917;
+        --surface: #201f1c;
+        --sunk: #2a2926;
+        --line: #33312d;
+        --line-strong: #4a4741;
+        --text: #ece9e2;
+        --muted: #a09b91;
+        --ink: #ece9e2;
+        --on-ink: #1a1917;
+        --ok: #7fbf98;
+        --ok-tint: #232d27;
+      }
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
-      background: radial-gradient(circle at 50% 0%, #161932 0%, var(--bg) 55%);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.5;
+      background: var(--bg);
       color: var(--text);
       min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
     }
-    .wrap { max-width: 760px; margin: 0 auto; padding: 48px 20px 64px; }
-    .brand { font-size: 14px; font-weight: 700; color: var(--muted); letter-spacing: 0.02em; margin-bottom: 28px; }
-    h1 { margin: 0 0 10px; font-size: 32px; letter-spacing: -0.03em; }
-    .sub { color: var(--muted); margin: 0 0 24px; font-size: 16px; line-height: 1.5; }
-    .create-box {
-      display: flex; gap: 10px; background: var(--surface);
-      border: 1px solid var(--border); border-radius: 16px; padding: 10px;
-      margin-bottom: 36px;
+    svg.ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+    .wrap { max-width: 760px; margin: 0 auto; padding: 32px 24px 72px; }
+    .brand {
+      font-family: var(--mono); font-size: 12px; letter-spacing: 0.04em;
+      color: var(--muted); margin-bottom: 72px;
     }
-    .create-box input {
-      flex: 1; background: transparent; border: none; outline: none;
-      color: var(--text); font-size: 16px; padding: 8px 10px;
+    h1 { margin: 0 0 10px; font-size: 34px; line-height: 1.15; font-weight: 600; letter-spacing: -0.025em; }
+    .sub { color: var(--muted); margin: 0 0 28px; font-size: 16px; max-width: 46ch; }
+
+    .btn {
+      font: inherit; font-size: 14px; font-weight: 500; line-height: 1;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      height: 40px; padding: 0 16px; border-radius: 8px; cursor: pointer;
+      border: 1px solid var(--line-strong); background: transparent; color: var(--text);
+      transition: background .15s, border-color .15s, opacity .15s;
+      white-space: nowrap;
     }
-    .create-box button {
-      background: var(--accent); color: #fff; border: none; border-radius: 11px;
-      padding: 11px 20px; font-size: 15px; font-weight: 700; cursor: pointer;
+    .btn:hover { background: var(--sunk); }
+    .btn.primary { height: 44px; padding: 0 20px; font-size: 15px; background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+    .btn.primary:hover { opacity: 0.86; background: var(--ink); }
+    .btn:disabled { opacity: 0.55; cursor: default; }
+
+    .live { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 56px; }
+    .live .ic-stop { display: none; }
+    .live.on .ic-stop { display: block; }
+    .live.on .ic-mic { display: none; }
+    .live-note { font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+    .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); display: none; }
+    .live.on .pulse { display: block; animation: pulse 1.6s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: 0.3; } }
+
+    .label {
+      font-family: var(--mono); font-size: 11px; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--muted);
+      padding-bottom: 10px; border-bottom: 1px solid var(--line); margin-bottom: 16px;
+      display: flex; justify-content: space-between;
     }
-    .create-box button:hover { filter: brightness(1.08); }
-    .sec-row {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 14px; gap: 12px;
-    }
-    .sec-title {
-      font-size: 12px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.06em; color: var(--muted);
-    }
-    .mic-toggle {
-      border: 1px solid var(--border); background: var(--surface2); color: var(--text);
-      padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-    }
-    .mic-toggle:hover { border-color: var(--accent); }
-    .mic-toggle.on {
-      background: rgba(34,197,94,0.16); border-color: rgba(34,197,94,0.5); color: #86efac;
-    }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
     .word-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-      padding: 15px 16px; text-decoration: none; color: var(--text);
-      display: flex; flex-direction: column; gap: 6px;
-      transition: border-color .15s, background .15s, box-shadow .15s;
+      position: relative; overflow: hidden;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+      padding: 16px 16px 15px; text-decoration: none; color: var(--text);
+      display: flex; flex-direction: column; min-height: 104px;
+      transition: border-color .25s, background .25s;
     }
-    .word-card:hover { border-color: var(--accent); background: var(--surface2); }
-    .word-card.hit {
-      border-color: var(--green);
-      background: rgba(34,197,94,0.12);
-      box-shadow: 0 0 26px rgba(34,197,94,0.35);
+    .word-card:hover { border-color: var(--line-strong); }
+    .word-card.hit { border-color: var(--ok); background: var(--ok-tint); }
+    .word-name { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+    .word-note { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .word-meta {
+      margin-top: auto; padding-top: 14px; font-size: 12.5px; color: var(--muted);
+      display: flex; align-items: center; gap: 7px;
     }
-    .word-name { font-size: 16px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
-    .word-meta { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
-    .dot { width: 7px; height: 7px; border-radius: 999px; background: var(--green); display: inline-block; }
-    .bar { height: 4px; background: var(--surface2); border-radius: 999px; overflow: hidden; margin-top: 4px; display: none; }
-    .bar.show { display: block; }
-    .bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 60ms; }
-    .word-card.hit .bar-fill { background: var(--green); }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex: none; }
+    .heard { display: none; color: var(--ok); font-weight: 500; }
+    .word-card.hit .heard { display: inline; }
+    .word-card.hit .acc { display: none; }
+    .hits { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; opacity: 0; transition: opacity .2s; }
+    .bar.show { opacity: 1; }
+    .bar-fill { height: 100%; width: 0%; background: var(--line-strong); transition: width 60ms linear; }
+    .word-card.hit .bar-fill { background: var(--ok); }
+    .empty { color: var(--muted); font-size: 14px; }
+
+    .create { margin-top: 56px; }
+    .create-row { display: flex; gap: 8px; max-width: 440px; }
+    .create-row input {
+      flex: 1; min-width: 0; height: 40px; padding: 0 12px; font: inherit; font-size: 15px;
+      background: var(--surface); color: var(--text);
+      border: 1px solid var(--line-strong); border-radius: 8px; outline: none;
+      transition: border-color .15s;
+    }
+    .create-row input::placeholder { color: var(--muted); opacity: 0.75; }
+    .create-row input:focus { border-color: var(--text); }
+    .create-help { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+
     footer {
-      margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border);
-      display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--muted);
+      margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--line);
+      display: flex; gap: 24px; flex-wrap: wrap; font-size: 13px;
     }
     footer a { color: var(--muted); text-decoration: none; }
-    footer a:hover { color: var(--text); }
+    footer a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+
+    @media (max-width: 520px) {
+      .wrap { padding: 24px 18px 56px; }
+      .brand { margin-bottom: 44px; }
+      h1 { font-size: 28px; }
+      .live .btn.primary { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="brand">iterate wake words</div>
-    <h1>Make a wake word</h1>
-    <p class="sub">Pick a phrase, send the 90-second link to a few people, or try the existing ones live below.</p>
+    <div class="brand">iterate / wake words</div>
 
-    <form class="create-box" id="create-form">
-      <input id="word-input" placeholder="e.g. Computer, Hey Nova, Jarvis…" maxlength="24" autocomplete="off" />
-      <button type="submit">Create →</button>
-    </form>
+    <h1>Wake words</h1>
+    <p class="sub">Small voice triggers that run on your own device. Try them out loud, or make one of your own.</p>
 
-    <div class="sec-row">
-      <div class="sec-title">Wake words</div>
-      <button id="mic-btn" class="mic-toggle" type="button">🎙️ Try them live</button>
+    <div class="live" id="live">
+      <button id="mic-btn" class="btn primary" type="button">
+        <svg class="ic ic-mic" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.75" y="1.5" width="4.5" height="8" rx="2.25"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2"/></svg>
+        <svg class="ic ic-stop" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5"/></svg>
+        <span id="mic-label">Try live with microphone</span>
+      </button>
+      <div class="live-note" aria-live="polite"><span class="pulse"></span><span id="live-note">Audio stays in your browser.</span></div>
     </div>
+
+    <div class="label"><span>Available</span><span id="word-count"></span></div>
     <div class="grid" id="word-grid"></div>
 
+    <section class="create">
+      <div class="label"><span>New wake word</span></div>
+      <form class="create-row" id="create-form">
+        <input id="word-input" placeholder="Hey Nova" maxlength="24" autocomplete="off" aria-label="New wake word" />
+        <button class="btn" type="submit">Create</button>
+      </form>
+      <p class="create-help">You'll get a link to send to a few people. Each records for about 90 seconds.</p>
+    </section>
+
     <footer>
-      <a href="/packs/iterate-pack.ikww" download>Download 5-word starter pack (.ikww)</a>
+      <a href="/packs/iterate-pack.ikww" download>Download starter pack (.ikww)</a>
       <a href="/forge">Solo browser trainer</a>
       <a href="https://github.com/iterate/wakewords" target="_blank" rel="noopener">GitHub</a>
     </footer>
@@ -114,8 +180,14 @@
   <script>
     const grid = document.getElementById("word-grid");
     const micBtn = document.getElementById("mic-btn");
+    const micLabel = document.getElementById("mic-label");
+    const live = document.getElementById("live");
+    const liveNote = document.getElementById("live-note");
+    const IDLE_LABEL = "Try live with microphone";
+    const IDLE_NOTE = "Audio stays in your browser.";
     let models = [];
     let listening = false, stream = null, ctx = null, engines = [];
+    const cards = new Map();
 
     document.getElementById("create-form").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -128,36 +200,66 @@
       location.href = `/c/${encodeURIComponent(slug)}?created=1`;
     });
 
+    function el(tag, cls, text) {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text != null) n.textContent = text;
+      return n;
+    }
+
+    // "Computer (command-start, US + British /t/)" → title "Computer", quiet note "command-start, US + British /t/"
+    function splitTitle(m) {
+      const full = (m.title || m.name.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())).trim();
+      const mt = full.match(/^(.*?)\s*\((.*)\)\s*$/);
+      return mt && mt[1] ? { title: mt[1], note: mt[2] } : { title: full, note: "" };
+    }
+
     fetch("/packs/index.json").then((r) => r.json()).then((idx) => {
       models = idx.models || [];
       grid.innerHTML = "";
+      cards.clear();
+      document.getElementById("word-count").textContent = models.length || "";
+      if (!models.length) { grid.appendChild(el("div", "empty", "No wake words yet. Create the first one below.")); return; }
       for (const m of models) {
-        const a = document.createElement("a");
-        a.className = "word-card";
+        const a = el("a", "word-card");
         a.dataset.word = m.name;
         a.href = `/c/${encodeURIComponent(m.name)}`;
         const rec = m.metrics?.recall_clean != null ? `${Math.round(m.metrics.recall_clean * 100)}% accuracy` : "Ready";
-        a.innerHTML = `
-          <div class="word-name"><span>${m.title || m.name}</span><span class="hits" style="font-size:12px;color:#86efac;"></span></div>
-          <div class="word-meta"><span class="dot"></span>${rec}</div>
-          <div class="bar"><div class="bar-fill"></div></div>
-        `;
+        const { title, note } = splitTitle(m);
+        a.appendChild(el("div", "word-name", title));
+        if (note) { const n = el("div", "word-note", note); n.title = note; a.appendChild(n); }
+        const meta = el("div", "word-meta");
+        meta.appendChild(el("span", "dot"));
+        meta.appendChild(el("span", "acc", rec));
+        meta.appendChild(el("span", "heard", "Heard"));
+        const hits = el("span", "hits");
+        meta.appendChild(hits);
+        a.appendChild(meta);
+        const bar = el("div", "bar");
+        const fill = el("div", "bar-fill");
+        bar.appendChild(fill);
+        a.appendChild(bar);
         grid.appendChild(a);
+        cards.set(m.name, { card: a, fill, hits, timer: 0 });
       }
+    }).catch(() => {
+      grid.innerHTML = "";
+      grid.appendChild(el("div", "empty", "Couldn't load wake words. Refresh to try again."));
     });
 
     function stopListening() {
       listening = false;
       if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
       if (ctx) { ctx.close().catch(() => {}); ctx = null; }
-      micBtn.classList.remove("on");
-      micBtn.textContent = "🎙️ Try them live";
+      live.classList.remove("on");
+      micLabel.textContent = IDLE_LABEL;
+      liveNote.textContent = IDLE_NOTE;
       document.querySelectorAll(".bar").forEach((b) => b.classList.remove("show"));
     }
 
     micBtn.onclick = async () => {
       if (listening) { stopListening(); return; }
-      micBtn.textContent = "Loading models…";
+      micLabel.textContent = "Getting ready…";
       micBtn.disabled = true;
       try {
         if (!engines.length) {
@@ -198,27 +300,27 @@
             const prob = eng.mod._ww_get_smooth_prob(0);
             eng.mod._free(p);
 
-            const card = grid.querySelector(`.word-card[data-word="${eng.name}"]`);
-            if (!card) continue;
-            const fill = card.querySelector(".bar-fill");
-            if (fill) fill.style.width = Math.min(100, Math.round(prob * 100)) + "%";
+            const c = cards.get(eng.name);
+            if (!c) continue;
+            c.fill.style.width = Math.min(100, Math.round(prob * 100)) + "%";
             if (trig >= 0) {
               eng.hits++;
-              const h = card.querySelector(".hits");
-              if (h) h.textContent = `${eng.hits}×`;
-              card.classList.add("hit");
-              setTimeout(() => card.classList.remove("hit"), 800);
+              c.hits.textContent = `${eng.hits}×`;
+              c.card.classList.add("hit");
+              clearTimeout(c.timer);
+              c.timer = setTimeout(() => c.card.classList.remove("hit"), 1100);
             }
           }
         };
         src.connect(proc);
         proc.connect(ctx.destination);
         listening = true;
-        micBtn.classList.add("on");
-        micBtn.textContent = "⏹ Listening to all…";
+        live.classList.add("on");
+        micLabel.textContent = "Stop listening";
+        liveNote.textContent = "Listening. Say any wake word below.";
       } catch (e) {
-        micBtn.textContent = "🎙️ Try them live";
-        alert("Mic error: " + e.message);
+        stopListening();
+        liveNote.textContent = "Couldn't use the microphone: " + e.message;
       } finally {
         micBtn.disabled = false;
       }

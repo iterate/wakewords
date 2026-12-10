@@ -3,117 +3,234 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
   <title>Wake Word · iterate</title>
   <script src="/wakeword.js"></script>
   <style>
     :root {
-      --bg: #0b0d17;
-      --surface: #131626;
-      --surface2: #1a1f36;
-      --border: #252b45;
-      --text: #eef1ff;
-      --muted: #939dc2;
-      --accent: #7c5cff;
-      --green: #22c55e;
+      --bg: #f5f3ee;
+      --surface: #fbfaf7;
+      --sunk: #ebe8e0;
+      --line: #dedad0;
+      --line-strong: #c4bfb3;
+      --text: #1d1c1a;
+      --muted: #6f6b63;
+      --ink: #1d1c1a;
+      --on-ink: #f7f5f0;
+      --ok: #2e7d54;
+      --ok-tint: #e7efe6;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1a1917;
+        --surface: #201f1c;
+        --sunk: #2a2926;
+        --line: #33312d;
+        --line-strong: #4a4741;
+        --text: #ece9e2;
+        --muted: #a09b91;
+        --ink: #ece9e2;
+        --on-ink: #1a1917;
+        --ok: #7fbf98;
+        --ok-tint: #232d27;
+      }
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
-      background: radial-gradient(circle at 50% 0%, #161932 0%, var(--bg) 55%);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.5;
+      background: var(--bg);
       color: var(--text);
       min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
     }
-    .wrap { max-width: 720px; margin: 0 auto; padding: 36px 20px 72px; }
-    .back { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; }
+    svg.ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+    .wrap { max-width: 720px; margin: 0 auto; padding: 32px 24px 96px; }
+    .back {
+      display: inline-flex; align-items: center; gap: 6px;
+      color: var(--muted); text-decoration: none; font-size: 13px;
+    }
     .back:hover { color: var(--text); }
-    .hero { margin-top: 20px; margin-bottom: 24px; }
-    h1 { margin: 0 0 6px; font-size: 34px; letter-spacing: -0.03em; }
-    .sub { color: var(--muted); font-size: 15px; margin: 0; }
-    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+    .hero { margin: 48px 0 24px; }
+    h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; font-weight: 600; letter-spacing: -0.025em; }
+    .sub { color: var(--muted); font-size: 16px; margin: 0; max-width: 48ch; }
+
     .btn {
-      border: 1px solid var(--border); background: var(--surface2); color: var(--text);
-      padding: 11px 16px; border-radius: 12px; font-weight: 700; font-size: 14px;
-      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px;
+      font: inherit; font-size: 14px; font-weight: 500; line-height: 1;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      height: 40px; padding: 0 16px; border-radius: 8px; cursor: pointer; text-decoration: none;
+      border: 1px solid var(--line-strong); background: transparent; color: var(--text);
+      transition: background .15s, border-color .15s, opacity .15s;
+      white-space: nowrap;
     }
-    .btn:hover { border-color: var(--accent); }
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .btn.green { background: rgba(34,197,94,0.16); border-color: rgba(34,197,94,0.45); color: #86efac; }
-    .btn.sm { padding: 6px 11px; font-size: 12.5px; border-radius: 8px; }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 16px; padding: 20px; margin-bottom: 16px;
+    .btn:hover { background: var(--sunk); }
+    .btn.primary { height: 44px; padding: 0 20px; font-size: 15px; background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+    .btn.primary:hover { opacity: 0.86; background: var(--ink); }
+    .btn.sm { height: 30px; padding: 0 10px; font-size: 13px; border-radius: 6px; gap: 5px; border-color: var(--line); }
+    .btn.sm:hover { border-color: var(--line-strong); }
+    .btn.sm svg.ic { width: 13px; height: 13px; }
+    .btn:disabled { opacity: 0.55; cursor: default; }
+
+    /* Live test bar */
+    .test {
+      position: relative; overflow: hidden;
+      display: flex; align-items: center; gap: 16px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+      padding: 16px; transition: border-color .25s, background .25s;
     }
-    .card-title { font-size: 14px; font-weight: 700; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; }
-    .test-box {
-      display: none; background: #0d1020; border: 1px solid var(--border);
-      border-radius: 14px; padding: 16px; margin-top: 16px; transition: border-color .15s, box-shadow .15s;
+    .test.hit { border-color: var(--ok); background: var(--ok-tint); }
+    .test .ic-stop { display: none; }
+    .test.on .ic-stop { display: block; }
+    .test.on .ic-mic { display: none; }
+    .test-text { min-width: 0; flex: 1; }
+    .test-label { font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+    .test.hit .test-label { color: var(--ok); }
+    .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); display: none; flex: none; }
+    .test.on .pulse { display: block; animation: pulse 1.6s ease-in-out infinite; }
+    .test.hit .pulse { animation: none; }
+    @keyframes pulse { 50% { opacity: 0.3; } }
+    .test-hint { font-size: 13px; color: var(--muted); }
+    .test-hits { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; visibility: hidden; }
+    .test.on .test-hits { visibility: visible; }
+    .meter { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; opacity: 0; transition: opacity .2s; }
+    .test.on .meter { opacity: 1; }
+    .meter-fill { height: 100%; width: 0%; background: var(--line-strong); transition: width 50ms linear; }
+    .test.hit .meter-fill { background: var(--ok); }
+
+    section { margin-top: 48px; }
+    .label {
+      font-family: var(--mono); font-size: 11px; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--muted);
+      padding-bottom: 10px; border-bottom: 1px solid var(--line); margin-bottom: 16px;
+      display: flex; justify-content: space-between; gap: 12px;
     }
-    .test-box.hit { border-color: var(--green); box-shadow: 0 0 28px rgba(34,197,94,0.35); }
-    .meter { height: 8px; background: var(--surface2); border-radius: 999px; overflow: hidden; margin: 10px 0 6px; }
-    .meter-fill { height: 100%; width: 0%; background: var(--accent); transition: width 50ms; }
-    .test-box.hit .meter-fill { background: var(--green); }
-    .segs { display: flex; gap: 5px; margin: 12px 0 16px; }
-    .seg { flex: 1; height: 8px; border-radius: 4px; background: var(--surface2); }
-    .seg.on { background: var(--accent); }
+    .label .count { color: var(--text); }
+
+    /* Invite */
+    .invite-row { display: flex; gap: 8px; }
+    .invite-url {
+      flex: 1; min-width: 0; height: 40px; padding: 0 12px;
+      display: flex; align-items: center;
+      font-family: var(--mono); font-size: 13px; color: var(--muted);
+      background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; user-select: all;
+    }
+    .quiet { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; }
+    .quiet a { color: var(--muted); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .quiet a:hover { color: var(--text); }
+    .quiet svg.ic { width: 14px; height: 14px; }
+
+    /* Voices */
+    .segs { display: flex; gap: 3px; margin-bottom: 16px; }
+    .seg { flex: 1; height: 4px; border-radius: 1px; background: var(--sunk); border: 0; }
+    .seg.on { background: var(--text); }
+    .voices-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .note { font-size: 13px; color: var(--muted); }
+    .status-note { font-size: 13px; color: var(--muted); margin-top: 10px; min-height: 20px; }
+
+    /* Versions */
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { padding: 10px 6px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+    th, td { padding: 10px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+    th { color: var(--muted); font-size: 12px; font-weight: 400; padding-top: 0; }
     tr:last-child td { border-bottom: none; }
-    .pill {
-      display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
-      background: rgba(34,197,94,0.18); color: #86efac;
-    }
-    .status-note { font-size: 13px; color: var(--muted); margin-top: 10px; min-height: 18px; }
+    td.ver { font-family: var(--mono); font-size: 13px; }
+    td.acc { font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums; }
+    td.act { text-align: right; white-space: nowrap; }
+    td.act > * { margin-left: 4px; }
+    .live-tag { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; font-family: var(--sans); font-size: 12px; color: var(--ok); }
+    .live-tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+    td.none { color: var(--muted); padding: 4px 0 0; }
+
     .toast {
-      position: fixed; bottom: 20px; right: 20px; background: #181d33;
-      border: 1px solid var(--green); color: #eef1ff; padding: 12px 16px;
-      border-radius: 12px; font-size: 13px; font-weight: 600; display: none;
-      align-items: center; gap: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+      max-width: calc(100vw - 32px);
+      background: var(--ink); color: var(--on-ink);
+      padding: 10px 14px; border-radius: 8px; font-size: 13px;
+      display: none; align-items: center; gap: 14px;
     }
+    #toast-msg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .toast button {
+      font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0;
+      cursor: pointer; text-decoration: underline; text-underline-offset: 3px; flex: none;
+    }
+
+    @media (max-width: 520px) {
+      .wrap { padding: 24px 18px 96px; }
+      .hero { margin-top: 32px; }
+      h1 { font-size: 28px; }
+      .test { flex-wrap: wrap; }
+      .test .btn.primary { width: 100%; }
+      .invite-row { flex-direction: column; }
+      td.act .btn.sm { padding: 0 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <a class="back" href="/">← All wake words</a>
+    <a class="back" href="/">
+      <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 3.5 5 8l4.5 4.5"/></svg>
+      All wake words
+    </a>
 
     <div class="hero">
       <h1 id="title">Computer</h1>
-      <p class="sub" id="subtitle">Say “Computer” to test it live, or send the invite link to collect more voices.</p>
-
-      <div class="actions">
-        <button id="test-btn" class="btn primary">🎙️ Test it</button>
-        <button id="copy-btn" class="btn green">🔗 Copy Invite Link</button>
-        <a id="join-btn" href="#" class="btn">Record my voice</a>
-        <a id="dl-btn" href="#" class="btn" download>⬇ Download .ikww</a>
-      </div>
-
-      <div id="test-box" class="test-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong id="test-label">Listening…</strong>
-          <span id="test-hits" style="font-size:13px;color:#86efac;font-weight:700;">0 triggers</span>
-        </div>
-        <div class="meter"><div id="test-fill" class="meter-fill"></div></div>
-        <div id="test-hint" style="font-size:12.5px;color:var(--muted);">Say the wake word out loud.</div>
-      </div>
+      <p class="sub" id="subtitle">Try it out loud, then invite a few people to add their voices.</p>
     </div>
 
-    <div class="card">
-      <div class="card-title">
-        <span>Voices collected</span>
-        <span id="voice-count" style="color:var(--muted);font-weight:600;">0 of 10</span>
+    <div id="test-box" class="test">
+      <button id="test-btn" class="btn primary" type="button">
+        <svg class="ic ic-mic" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.75" y="1.5" width="4.5" height="8" rx="2.25"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2"/></svg>
+        <svg class="ic ic-stop" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5"/></svg>
+        <span id="test-btn-label">Test live</span>
+      </button>
+      <div class="test-text" aria-live="polite">
+        <div class="test-label"><span class="pulse"></span><span id="test-label">Not listening</span></div>
+        <div id="test-hint" class="test-hint">Uses your microphone. Audio stays in your browser.</div>
       </div>
+      <span id="test-hits" class="test-hits">0 detected</span>
+      <div class="meter"><div id="test-fill" class="meter-fill"></div></div>
+    </div>
+
+    <section>
+      <div class="label"><span>Invite</span></div>
+      <div class="invite-row">
+        <div class="invite-url" id="invite-url"></div>
+        <button id="copy-btn" class="btn" type="button">
+          <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.75 9.25a3 3 0 0 0 4.25 0l2-2a3 3 0 0 0-4.25-4.25l-.75.75"/><path d="M9.25 6.75a3 3 0 0 0-4.25 0l-2 2a3 3 0 0 0 4.25 4.25l.75-.75"/></svg>
+          <span id="copy-label">Copy invite link</span>
+        </button>
+      </div>
+      <div class="quiet">
+        <a id="join-btn" href="#">
+          <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.75" y="1.5" width="4.5" height="8" rx="2.25"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2"/></svg>
+          Record my voice
+        </a>
+        <a id="dl-btn" href="#" download>
+          <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.75 7.5 8 10.75l3.25-3.25M3 13.5h10"/></svg>
+          Download .ikww
+        </a>
+      </div>
+    </section>
+
+    <section>
+      <div class="label"><span>Voices</span><span class="count" id="voice-count">0 of 10</span></div>
       <div class="segs" id="voice-segs"></div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-        <span id="clip-note" style="font-size:13px;color:var(--muted);">Share the invite link to pool voices.</span>
-        <button id="train-btn" class="btn sm primary">Train new version</button>
+      <div class="voices-row">
+        <span id="clip-note" class="note">Share the invite link to collect voices.</span>
+        <button id="train-btn" class="btn" type="button">Train new version</button>
       </div>
-      <div id="train-status" class="status-note"></div>
-    </div>
+      <div id="train-status" class="status-note" aria-live="polite"></div>
+    </section>
 
-    <div class="card">
-      <div class="card-title"><span>Versions</span></div>
+    <section>
+      <div class="label"><span>Versions</span></div>
       <table>
         <thead>
           <tr>
@@ -124,25 +241,29 @@
         </thead>
         <tbody id="ver-tbody"></tbody>
       </table>
-    </div>
+    </section>
   </div>
 
-  <div id="toast" class="toast">
+  <div id="toast" class="toast" role="status">
     <span id="toast-msg"></span>
-    <button id="toast-undo" class="btn sm" style="display:none;">Undo</button>
+    <button id="toast-undo" type="button" style="display:none;">Undo</button>
   </div>
 
   <script>
     const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const m = location.pathname.match(/^\/c\/([a-z0-9_]{2,24})\/?$/);
     const word = (m ? m[1] : "computer").toLowerCase();
     const pretty = word.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    const inviteLink = `${location.origin}/c/${encodeURIComponent(word)}/join`;
+    const verLabel = (v) => (!v ? "live version" : v === "static" ? "Base" : v);
 
     document.title = `${pretty} · iterate wake words`;
     $("title").textContent = pretty;
-    $("subtitle").textContent = `Say “${pretty}” to test it live, or send the 90-second link to collect more voices.`;
+    $("subtitle").textContent = `Say “${pretty}” out loud to try it, then invite a few people to add their voices. It takes each of them about 90 seconds.`;
     $("join-btn").href = `/c/${encodeURIComponent(word)}/join`;
     $("dl-btn").href = `/packs/${encodeURIComponent(word)}.ikww`;
+    $("invite-url").textContent = inviteLink.replace(/^https?:\/\//, "");
 
     let meta = null;
     let ckptData = null;
@@ -152,7 +273,7 @@
       $("toast-msg").textContent = msg;
       const u = $("toast-undo");
       if (undoFn) {
-        u.style.display = "inline-flex";
+        u.style.display = "inline";
         u.onclick = async () => { $("toast").style.display = "none"; await undoFn(); };
       } else {
         u.style.display = "none";
@@ -163,22 +284,38 @@
     }
 
     if (new URLSearchParams(location.search).get("created") === "1") {
-      showToast(`Invite link copied: ${location.origin}/c/${word}/join`);
+      showToast("Invite link copied. Send it to a few people.");
     }
 
     $("copy-btn").onclick = async () => {
-      const link = `${location.origin}/c/${encodeURIComponent(word)}/join`;
-      await navigator.clipboard.writeText(link);
-      showToast(`Copied invite link: ${link}`);
+      try {
+        await navigator.clipboard.writeText(inviteLink);
+        $("copy-label").textContent = "Copied";
+        clearTimeout(window._c);
+        window._c = setTimeout(() => { $("copy-label").textContent = "Copy invite link"; }, 2000);
+        showToast("Invite link copied");
+      } catch {
+        showToast("Couldn't copy. Select the link and copy it by hand.");
+      }
     };
+
+    function syncTestButtons() {
+      document.querySelectorAll("[data-test]").forEach((b) => {
+        b.textContent = testing && testingVer === b.dataset.test ? "Stop" : "Test";
+      });
+    }
 
     function stopTest() {
       testing = false;
       testingVer = null;
       if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
       if (ctx) { ctx.close().catch(() => {}); ctx = null; }
-      $("test-btn").textContent = "🎙️ Test it";
-      $("test-box").style.display = "none";
+      $("test-btn-label").textContent = "Test live";
+      $("test-box").classList.remove("on", "hit");
+      $("test-label").textContent = "Not listening";
+      $("test-hint").textContent = "Uses your microphone. Audio stays in your browser.";
+      $("test-fill").style.width = "0%";
+      syncTestButtons();
     }
 
     async function startTest(ver = null) {
@@ -188,13 +325,13 @@
         ? `/packs/${encodeURIComponent(word)}.ikww`
         : `/api/models/${encodeURIComponent(word)}/checkpoints/${encodeURIComponent(ver)}.ikww`;
 
-      $("test-box").style.display = "block";
-      $("test-label").textContent = `Loading ${ver || "live version"}…`;
-      $("test-hits").textContent = "0 triggers";
+      $("test-label").textContent = `Loading ${verLabel(ver)}…`;
+      $("test-hint").textContent = "One moment.";
+      $("test-hits").textContent = "0 detected";
 
       try {
         const [ab, mod] = await Promise.all([
-          fetch(url).then((r) => { if (!r.ok) throw new Error("No trained model yet — collect a few voices and click Train!"); return r.arrayBuffer(); }),
+          fetch(url).then((r) => { if (!r.ok) throw new Error("Nothing to test yet. Collect a few voices, then train a version."); return r.arrayBuffer(); }),
           createWakeWordWasm(),
         ]);
         const u8 = new Uint8Array(ab);
@@ -208,6 +345,7 @@
         const src = ctx.createMediaStreamSource(stream);
         const proc = ctx.createScriptProcessor(2048, 1, 1);
         let hits = 0;
+        const listeningText = `Listening · ${verLabel(ver)}`;
 
         proc.onaudioprocess = (ev) => {
           if (!testing) return;
@@ -228,23 +366,29 @@
           $("test-fill").style.width = Math.min(100, Math.round(prob * 100)) + "%";
           if (trig >= 0) {
             hits++;
-            $("test-hits").textContent = `${hits} trigger${hits === 1 ? "" : "s"}`;
-            $("test-label").textContent = `Heard “${pretty}”!`;
+            $("test-hits").textContent = `${hits} detected`;
+            $("test-label").textContent = `Detected “${pretty}”`;
             $("test-box").classList.add("hit");
-            setTimeout(() => {
+            clearTimeout(window._h);
+            window._h = setTimeout(() => {
               $("test-box").classList.remove("hit");
-              if (testing) $("test-label").textContent = `Listening (${ver || "live"})…`;
-            }, 800);
+              if (testing) $("test-label").textContent = listeningText;
+            }, 1100);
           }
         };
         src.connect(proc);
         proc.connect(ctx.destination);
         testing = true;
         testingVer = ver;
-        $("test-btn").textContent = "⏹ Stop testing";
-        $("test-label").textContent = `Listening (${ver || "live"})…`;
+        $("test-box").classList.add("on");
+        $("test-btn-label").textContent = "Stop";
+        $("test-label").textContent = listeningText;
+        $("test-hint").textContent = `Say “${pretty}” out loud.`;
+        syncTestButtons();
       } catch (e) {
-        $("test-label").textContent = e.message;
+        stopTest();
+        $("test-label").textContent = "Couldn't start";
+        $("test-hint").textContent = e.message;
       }
     }
 
@@ -253,7 +397,7 @@
     async function load() {
       const [idxRes, ckRes] = await Promise.all([
         fetch("/packs/index.json").then((r) => r.json()).catch(() => ({ models: [] })),
-        fetch(`/api/models/${encodeURIComponent(word)}/checkpoints`).then((r) => r.json()),
+        fetch(`/api/models/${encodeURIComponent(word)}/checkpoints`).then((r) => r.json()).catch(() => ({})),
       ]);
       meta = (idxRes.models || []).find((x) => x.name === word) || null;
       ckptData = ckRes;
@@ -263,8 +407,8 @@
       const target = spk >= 10 ? 20 : 10;
       $("voice-count").textContent = `${spk} of ${target}`;
       $("clip-note").textContent = stats.total_clips
-        ? `${stats.total_clips} clips collected from ${spk} ${spk === 1 ? "person" : "people"}.`
-        : "No clips yet — send the invite link to collect voices.";
+        ? `${stats.total_clips} recordings from ${spk} ${spk === 1 ? "person" : "people"}.`
+        : "No recordings yet. Send the invite link to collect voices.";
 
       const segs = $("voice-segs");
       segs.innerHTML = "";
@@ -283,7 +427,7 @@
       ];
 
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="3" style="color:var(--muted);">No trained version yet. Record a few voices and click <strong>Train new version</strong>.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="3" class="none">No versions yet. Collect a few voices, then train one.</td></tr>`;
         return;
       }
 
@@ -292,21 +436,23 @@
         const rec = r.metrics?.timely_recall ?? r.metrics?.train_pos_recall;
         const pct = rec != null ? `${Math.round(Number(rec) * 100)}%` : "—";
         const label = r.version === "static" ? "Base" : r.version;
+        const v = esc(r.version);
         const dlUrl = r.version === "static"
           ? `/packs/${word}.ikww`
-          : `/api/models/${word}/checkpoints/${r.version}.ikww`;
+          : `/api/models/${word}/checkpoints/${v}.ikww`;
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td><strong>${label}</strong> ${isLive ? '<span class="pill">Live</span>' : ""}</td>
-          <td>${pct}</td>
-          <td style="text-align:right;white-space:nowrap;">
-            <button class="btn sm" data-test="${r.version}">Test</button>
-            ${isLive ? "" : `<button class="btn sm" data-promote="${r.version}">Make live</button>`}
-            <a class="btn sm" href="${dlUrl}" download="${word}_${r.version}.ikww">.ikww</a>
+          <td class="ver">${esc(label)}${isLive ? '<span class="live-tag">Live</span>' : ""}</td>
+          <td class="acc">${pct}</td>
+          <td class="act">
+            <button class="btn sm" type="button" data-test="${v}">Test</button>
+            ${isLive ? "" : `<button class="btn sm" type="button" data-promote="${v}">Make live</button>`}
+            <a class="btn sm" href="${dlUrl}" download="${word}_${v}.ikww" aria-label="Download ${esc(label)} as .ikww"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.75 7.5 8 10.75l3.25-3.25M3 13.5h10"/></svg>.ikww</a>
           </td>
         `;
         tbody.appendChild(tr);
       }
+      syncTestButtons();
 
       tbody.querySelectorAll("[data-test]").forEach((b) => {
         b.onclick = () => startTest(b.dataset.test);
@@ -320,7 +466,7 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ version: ver }),
           });
-          showToast(`Switched live version to ${ver === "static" ? "Base" : ver}`, async () => {
+          showToast(`${ver === "static" ? "Base" : ver} is now live`, async () => {
             await fetch(`/api/models/${encodeURIComponent(word)}/promote`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -337,7 +483,7 @@
       const btn = $("train-btn");
       btn.disabled = true;
       btn.textContent = "Training…";
-      $("train-status").textContent = "Training a new version from pooled voices…";
+      $("train-status").textContent = "Training a new version from the collected voices…";
       try {
         const res = await fetch(`/api/models/${encodeURIComponent(word)}/train`, {
           method: "POST",
