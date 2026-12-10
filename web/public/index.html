@@ -266,12 +266,13 @@
           engines = await Promise.all(models.map(async (m) => {
             const [ab, mod] = await Promise.all([
               fetch(`/packs/${encodeURIComponent(m.name)}.ikww`).then((r) => r.arrayBuffer()),
-              createWakeWordWasm(),
+              createWakeWordModule({ locateFile: (p) => "/" + p }),
             ]);
             const u8 = new Uint8Array(ab);
             const ptr = mod._malloc(u8.length);
             mod.HEAPU8.set(u8, ptr);
             mod._ww_load_bundle(ptr, u8.length);
+            mod._ww_reset();
             mod._free(ptr);
             return { name: m.name, mod, hits: 0 };
           }));
@@ -296,14 +297,15 @@
           for (const eng of engines) {
             const p = eng.mod._malloc(i16.length * 2);
             eng.mod.HEAP16.set(i16, p >> 1);
-            const trig = eng.mod._ww_process_pcm16(p, i16.length);
-            const prob = eng.mod._ww_get_smooth_prob(0);
+            eng.mod._ww_feed_pcm16(p, i16.length);
+            const trig = eng.mod._ww_get_triggered(0);
+            const prob = eng.mod._ww_get_smooth(0);
             eng.mod._free(p);
 
             const c = cards.get(eng.name);
             if (!c) continue;
             c.fill.style.width = Math.min(100, Math.round(prob * 100)) + "%";
-            if (trig >= 0) {
+            if (trig > 0) {
               eng.hits++;
               c.hits.textContent = `${eng.hits}×`;
               c.card.classList.add("hit");

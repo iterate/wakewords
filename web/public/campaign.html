@@ -332,12 +332,13 @@
       try {
         const [ab, mod] = await Promise.all([
           fetch(url).then((r) => { if (!r.ok) throw new Error("Nothing to test yet. Collect a few voices, then train a version."); return r.arrayBuffer(); }),
-          createWakeWordWasm(),
+          createWakeWordModule({ locateFile: (p) => "/" + p }),
         ]);
         const u8 = new Uint8Array(ab);
         const ptr = mod._malloc(u8.length);
         mod.HEAPU8.set(u8, ptr);
         mod._ww_load_bundle(ptr, u8.length);
+        mod._ww_reset();
         mod._free(ptr);
 
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -359,12 +360,13 @@
           }
           const p = mod._malloc(i16.length * 2);
           mod.HEAP16.set(i16, p >> 1);
-          const trig = mod._ww_process_pcm16(p, i16.length);
-          const prob = mod._ww_get_smooth_prob(0);
+          mod._ww_feed_pcm16(p, i16.length);
+          const trig = mod._ww_get_triggered(0);
+          const prob = mod._ww_get_smooth(0);
           mod._free(p);
 
           $("test-fill").style.width = Math.min(100, Math.round(prob * 100)) + "%";
-          if (trig >= 0) {
+          if (trig > 0) {
             hits++;
             $("test-hits").textContent = `${hits} detected`;
             $("test-label").textContent = `Detected “${pretty}”`;
