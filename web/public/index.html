@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>iterate wake words</title>
+  <script src="/wakeword.js"></script>
   <style>
     :root {
       --bg: #0b0d17;
@@ -23,7 +24,7 @@
       color: var(--text);
       min-height: 100vh;
     }
-    .wrap { max-width: 720px; margin: 0 auto; padding: 48px 20px 64px; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 48px 20px 64px; }
     .brand { font-size: 14px; font-weight: 700; color: var(--muted); letter-spacing: 0.02em; margin-bottom: 28px; }
     h1 { margin: 0 0 10px; font-size: 32px; letter-spacing: -0.03em; }
     .sub { color: var(--muted); margin: 0 0 24px; font-size: 16px; line-height: 1.5; }
@@ -41,21 +42,43 @@
       padding: 11px 20px; font-size: 15px; font-weight: 700; cursor: pointer;
     }
     .create-box button:hover { filter: brightness(1.08); }
+    .sec-row {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px; gap: 12px;
+    }
     .sec-title {
       font-size: 12px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.06em; color: var(--muted); margin-bottom: 12px;
+      letter-spacing: 0.06em; color: var(--muted);
     }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+    .mic-toggle {
+      border: 1px solid var(--border); background: var(--surface2); color: var(--text);
+      padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .mic-toggle:hover { border-color: var(--accent); }
+    .mic-toggle.on {
+      background: rgba(34,197,94,0.16); border-color: rgba(34,197,94,0.5); color: #86efac;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
     .word-card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-      padding: 16px; text-decoration: none; color: var(--text);
+      padding: 15px 16px; text-decoration: none; color: var(--text);
       display: flex; flex-direction: column; gap: 6px;
-      transition: border-color .15s, background .15s;
+      transition: border-color .15s, background .15s, box-shadow .15s;
     }
     .word-card:hover { border-color: var(--accent); background: var(--surface2); }
-    .word-name { font-size: 17px; font-weight: 700; }
-    .word-meta { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .word-card.hit {
+      border-color: var(--green);
+      background: rgba(34,197,94,0.12);
+      box-shadow: 0 0 26px rgba(34,197,94,0.35);
+    }
+    .word-name { font-size: 16px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+    .word-meta { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
     .dot { width: 7px; height: 7px; border-radius: 999px; background: var(--green); display: inline-block; }
+    .bar { height: 4px; background: var(--surface2); border-radius: 999px; overflow: hidden; margin-top: 4px; display: none; }
+    .bar.show { display: block; }
+    .bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 60ms; }
+    .word-card.hit .bar-fill { background: var(--green); }
     footer {
       margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border);
       display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--muted);
@@ -68,14 +91,17 @@
   <div class="wrap">
     <div class="brand">iterate wake words</div>
     <h1>Make a wake word</h1>
-    <p class="sub">Pick a phrase, send the 90-second link to a few people, and test or download it for your device.</p>
+    <p class="sub">Pick a phrase, send the 90-second link to a few people, or try the existing ones live below.</p>
 
     <form class="create-box" id="create-form">
       <input id="word-input" placeholder="e.g. Computer, Hey Nova, Jarvis…" maxlength="24" autocomplete="off" />
       <button type="submit">Create →</button>
     </form>
 
-    <div class="sec-title">Wake words</div>
+    <div class="sec-row">
+      <div class="sec-title">Wake words</div>
+      <button id="mic-btn" class="mic-toggle" type="button">🎙️ Try them live</button>
+    </div>
     <div class="grid" id="word-grid"></div>
 
     <footer>
@@ -87,6 +113,9 @@
 
   <script>
     const grid = document.getElementById("word-grid");
+    const micBtn = document.getElementById("mic-btn");
+    let models = [];
+    let listening = false, stream = null, ctx = null, engines = [];
 
     document.getElementById("create-form").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -100,20 +129,100 @@
     });
 
     fetch("/packs/index.json").then((r) => r.json()).then((idx) => {
-      const models = idx.models || [];
+      models = idx.models || [];
       grid.innerHTML = "";
       for (const m of models) {
         const a = document.createElement("a");
         a.className = "word-card";
+        a.dataset.word = m.name;
         a.href = `/c/${encodeURIComponent(m.name)}`;
         const rec = m.metrics?.recall_clean != null ? `${Math.round(m.metrics.recall_clean * 100)}% accuracy` : "Ready";
         a.innerHTML = `
-          <div class="word-name">${m.title || m.name}</div>
+          <div class="word-name"><span>${m.title || m.name}</span><span class="hits" style="font-size:12px;color:#86efac;"></span></div>
           <div class="word-meta"><span class="dot"></span>${rec}</div>
+          <div class="bar"><div class="bar-fill"></div></div>
         `;
         grid.appendChild(a);
       }
     });
+
+    function stopListening() {
+      listening = false;
+      if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+      if (ctx) { ctx.close().catch(() => {}); ctx = null; }
+      micBtn.classList.remove("on");
+      micBtn.textContent = "🎙️ Try them live";
+      document.querySelectorAll(".bar").forEach((b) => b.classList.remove("show"));
+    }
+
+    micBtn.onclick = async () => {
+      if (listening) { stopListening(); return; }
+      micBtn.textContent = "Loading models…";
+      micBtn.disabled = true;
+      try {
+        if (!engines.length) {
+          engines = await Promise.all(models.map(async (m) => {
+            const [ab, mod] = await Promise.all([
+              fetch(`/packs/${encodeURIComponent(m.name)}.ikww`).then((r) => r.arrayBuffer()),
+              createWakeWordWasm(),
+            ]);
+            const u8 = new Uint8Array(ab);
+            const ptr = mod._malloc(u8.length);
+            mod.HEAPU8.set(u8, ptr);
+            mod._ww_load_bundle(ptr, u8.length);
+            mod._free(ptr);
+            return { name: m.name, mod, hits: 0 };
+          }));
+        }
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = ctx.createMediaStreamSource(stream);
+        const proc = ctx.createScriptProcessor(2048, 1, 1);
+
+        document.querySelectorAll(".bar").forEach((b) => b.classList.add("show"));
+
+        proc.onaudioprocess = (ev) => {
+          if (!listening) return;
+          const ch = ev.inputBuffer.getChannelData(0);
+          const ratio = ctx.sampleRate / 16000;
+          const n = Math.floor(ch.length / ratio);
+          const i16 = new Int16Array(n);
+          for (let i = 0; i < n; i++) {
+            const s = Math.max(-1, Math.min(1, ch[Math.floor(i * ratio)] || 0));
+            i16[i] = s < 0 ? s * 32768 : s * 32767;
+          }
+          for (const eng of engines) {
+            const p = eng.mod._malloc(i16.length * 2);
+            eng.mod.HEAP16.set(i16, p >> 1);
+            const trig = eng.mod._ww_process_pcm16(p, i16.length);
+            const prob = eng.mod._ww_get_smooth_prob(0);
+            eng.mod._free(p);
+
+            const card = grid.querySelector(`.word-card[data-word="${eng.name}"]`);
+            if (!card) continue;
+            const fill = card.querySelector(".bar-fill");
+            if (fill) fill.style.width = Math.min(100, Math.round(prob * 100)) + "%";
+            if (trig >= 0) {
+              eng.hits++;
+              const h = card.querySelector(".hits");
+              if (h) h.textContent = `${eng.hits}×`;
+              card.classList.add("hit");
+              setTimeout(() => card.classList.remove("hit"), 800);
+            }
+          }
+        };
+        src.connect(proc);
+        proc.connect(ctx.destination);
+        listening = true;
+        micBtn.classList.add("on");
+        micBtn.textContent = "⏹ Listening to all…";
+      } catch (e) {
+        micBtn.textContent = "🎙️ Try them live";
+        alert("Mic error: " + e.message);
+      } finally {
+        micBtn.disabled = false;
+      }
+    };
   </script>
 </body>
 </html>
