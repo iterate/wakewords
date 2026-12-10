@@ -88,8 +88,7 @@
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <a id="camp-link" href="/models">← Campaign</a>
+  <div class="topbar" style="justify-content:center;margin-bottom:16px;">
     <span class="pill" id="word-pill">Loading…</span>
   </div>
 
@@ -135,7 +134,6 @@
 
     $("word-pill").textContent = wordPhrase;
     $("intro-title").textContent = `Help train “${wordPhrase}”`;
-    $("camp-link").href = `/c/${encodeURIComponent(wordSlug)}`;
     $("view-campaign-btn").href = `/c/${encodeURIComponent(wordSlug)}`;
 
     const spkKey = "iterate_ww_speaker_id";

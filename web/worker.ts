@@ -623,12 +623,15 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
       }
     }
 
-    // 5. Static assets & Fable 5.2 Campaign routes (/c/:word, /c/:word/join, /forge, /models)
+    // 5. Static assets & minimal 3-page routing (/, /c/:word, /c/:word/join)
+    if (url.pathname === "/models" || url.pathname === "/models/") {
+      return Response.redirect(new URL("/", url.origin).toString(), 302);
+    }
     let assetReq = request;
     if (url.pathname === "/forge" || url.pathname === "/forge/") {
       assetReq = new Request(new URL("/forge", url.origin), request);
     } else if (/^\/c\/[a-z0-9_]{2,24}\/?$/.test(url.pathname)) {
-      assetReq = new Request(new URL("/models", url.origin), request);
+      assetReq = new Request(new URL("/campaign", url.origin), request);
     } else if (/^\/c\/[a-z0-9_]{2,24}\/join\/?$/.test(url.pathname)) {
       assetReq = new Request(new URL("/join", url.origin), request);
     }

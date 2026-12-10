@@ -1,348 +1,119 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-<meta name="color-scheme" content="dark" />
-<meta name="theme-color" content="#0a0b0d" />
-<title>iterate Wake Words</title>
-<meta name="description" content="Test, tune and download on-device wake words for ESP32-S3, running live in your browser." />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230a0b0d'/%3E%3Cg fill='%23f1f2f4'%3E%3Crect x='4' y='9.5' width='2.6' height='5' rx='1.3'/%3E%3Crect x='8.6' y='6' width='2.6' height='12' rx='1.3'/%3E%3Crect x='13.2' y='8' width='2.6' height='8' rx='1.3'/%3E%3Crect x='17.8' y='10.5' width='2.6' height='3' rx='1.3'/%3E%3C/g%3E%3C/svg%3E" />
-<link rel="stylesheet" href="/styles.css" />
-<script>
-  /* Deep-linked testers (?script= / ?prompts=) get the guided layout before first paint. */
-  (function () {
-    try {
-      var sp = new URLSearchParams(location.search);
-      if (sp.get("prompts") || sp.get("script")) document.documentElement.classList.add("guided");
-    } catch (e) {}
-  })();
-</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iterate wake words</title>
+  <style>
+    :root {
+      --bg: #0b0d17;
+      --surface: #131626;
+      --surface2: #1a1f36;
+      --border: #252b45;
+      --text: #eef1ff;
+      --muted: #939dc2;
+      --accent: #7c5cff;
+      --green: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      background: radial-gradient(circle at 50% 0%, #161932 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 48px 20px 64px; }
+    .brand { font-size: 14px; font-weight: 700; color: var(--muted); letter-spacing: 0.02em; margin-bottom: 28px; }
+    h1 { margin: 0 0 10px; font-size: 32px; letter-spacing: -0.03em; }
+    .sub { color: var(--muted); margin: 0 0 24px; font-size: 16px; line-height: 1.5; }
+    .create-box {
+      display: flex; gap: 10px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 16px; padding: 10px;
+      margin-bottom: 36px;
+    }
+    .create-box input {
+      flex: 1; background: transparent; border: none; outline: none;
+      color: var(--text); font-size: 16px; padding: 8px 10px;
+    }
+    .create-box button {
+      background: var(--accent); color: #fff; border: none; border-radius: 11px;
+      padding: 11px 20px; font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    .create-box button:hover { filter: brightness(1.08); }
+    .sec-title {
+      font-size: 12px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--muted); margin-bottom: 12px;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+    .word-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; text-decoration: none; color: var(--text);
+      display: flex; flex-direction: column; gap: 6px;
+      transition: border-color .15s, background .15s;
+    }
+    .word-card:hover { border-color: var(--accent); background: var(--surface2); }
+    .word-name { font-size: 17px; font-weight: 700; }
+    .word-meta { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .dot { width: 7px; height: 7px; border-radius: 999px; background: var(--green); display: inline-block; }
+    footer {
+      margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border);
+      display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--muted);
+    }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--text); }
+  </style>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
+  <div class="wrap">
+    <div class="brand">iterate wake words</div>
+    <h1>Make a wake word</h1>
+    <p class="sub">Pick a phrase, send the 90-second link to a few people, and test or download it for your device.</p>
 
-<header class="topbar">
-  <div class="topbar-inner">
-    <a class="brand" href="#listen" aria-label="iterate Wake Words">
-      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="3" y="9" width="3" height="6" rx="1.5" /><rect x="8.5" y="5" width="3" height="14" rx="1.5" />
-        <rect x="14" y="7.5" width="3" height="9" rx="1.5" /><rect x="19.5" y="10" width="3" height="4" rx="1.5" />
-      </svg>
-      <span class="brand-name">iterate <span>wake words</span></span>
-    </a>
+    <form class="create-box" id="create-form">
+      <input id="word-input" placeholder="e.g. Computer, Hey Nova, Jarvis…" maxlength="24" autocomplete="off" />
+      <button type="submit">Create →</button>
+    </form>
 
-    <nav class="tabs" aria-label="Primary">
-      <a class="tab" href="#listen" data-view="listen">Listen<span class="tab-rec" aria-hidden="true"></span></a>
-      <a class="tab" href="#library" data-view="library">Library</a>
-      <a class="tab" href="#share" data-view="share">Share</a>
-      <a class="tab" href="#sessions" data-view="sessions">Sessions</a>
-      <a class="tab" href="/forge">Forge</a>
-    </nav>
+    <div class="sec-title">Wake words</div>
+    <div class="grid" id="word-grid"></div>
 
-    <div class="topbar-end">
-      <a class="icon-link" href="https://github.com/iterate/wakewords" target="_blank" rel="noreferrer" aria-label="GitHub: iterate/wakewords" title="GitHub: iterate/wakewords">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.18-.89-1.18-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.33.66.07-.52.28-.87.5-1.07-1.77-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.19c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>
-      </a>
-    </div>
-
-    <div class="guided-tag" id="guidedTag"></div>
+    <footer>
+      <a href="/packs/iterate-pack.ikww" download>Download 5-word starter pack (.ikww)</a>
+      <a href="/forge">Solo browser trainer</a>
+      <a href="https://github.com/iterate/wakewords" target="_blank" rel="noopener">GitHub</a>
+    </footer>
   </div>
-</header>
 
-<main id="main">
+  <script>
+    const grid = document.getElementById("word-grid");
 
-  <!-- ───────────────────────── 1. LISTEN ───────────────────────── -->
-  <section class="view" id="view-listen" data-view="listen">
-    <div class="listen">
+    document.getElementById("create-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const raw = document.getElementById("word-input").value.trim();
+      if (!raw) return;
+      const slug = raw.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 23);
+      if (slug.length < 2) return;
+      const invite = `${location.origin}/c/${encodeURIComponent(slug)}/join`;
+      navigator.clipboard?.writeText(invite).catch(() => {});
+      location.href = `/c/${encodeURIComponent(slug)}?created=1`;
+    });
 
-      <div class="listen-head full-only">
-        <div>
-          <h1>Say a wake word</h1>
-          <p class="lede">Press Start and speak. When a card lights up, mark it right or wrong.</p>
-        </div>
-        <label class="select">
-          <span class="sr-only">Script</span>
-          <select id="scriptSelect" aria-label="Script">
-            <option value="">Free listening</option>
-          </select>
-        </label>
-      </div>
-
-      <!-- Teleprompter: intro, current phrase, progress. Only shown when a script is active. -->
-      <section class="tele" id="tele" data-state="ready" aria-label="Prompt" hidden>
-        <div class="tele-top">
-          <span class="tele-step" id="teleStep"></span>
-          <div class="tele-segs" id="teleSegs" aria-hidden="true"></div>
-        </div>
-        <p class="tele-instr" id="teleInstr"></p>
-        <p class="tele-text" id="teleText" aria-live="polite"></p>
-        <p class="tele-cue" id="teleCue"></p>
-      </section>
-
-      <!-- End-of-session panel: saving / saved / retrying / failed -->
-      <section class="summary" id="summary" data-state="saving" aria-live="polite" hidden>
-        <div class="summary-icon" aria-hidden="true">
-          <span class="spinner"></span>
-          <svg class="i-ok" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg>
-          <svg class="i-warn" viewBox="0 0 16 16"><path d="M8 4.5v4.2M8 11.4v.1" /></svg>
-        </div>
-        <div class="summary-body">
-          <h2 id="summaryTitle">Saving session…</h2>
-          <p id="summaryMeta"></p>
-        </div>
-        <div class="summary-actions">
-          <button class="btn sm" id="uploadCloudBtn" type="button" hidden>Retry upload</button>
-          <button class="btn sm ghost full-only" id="dlWavBtn" type="button">
-            <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8m0 0l-3-3m3 3l3-3M3 13.5h10" /></svg>audio.wav
-          </button>
-          <button class="btn sm ghost full-only" id="dlJsonlBtn" type="button">
-            <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8m0 0l-3-3m3 3l3-3M3 13.5h10" /></svg>events.jsonl
-          </button>
-          <a class="btn sm ghost full-only" href="#sessions">View in Sessions</a>
-          <button class="icon-btn full-only" id="summaryClose" type="button" aria-label="Dismiss summary">
-            <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
-          </button>
-        </div>
-      </section>
-
-      <!-- Wake-word cards (only the loaded models) -->
-      <p class="cards-caption" id="cardsCaption">These light up when they hear you</p>
-      <div class="cards" id="cards" data-cols="3">
-        <div class="ww-card is-skeleton"></div>
-        <div class="ww-card is-skeleton"></div>
-        <div class="ww-card is-skeleton"></div>
-      </div>
-
-      <!-- Live transcript (only while recording, and only when the server can transcribe) -->
-      <div class="transcript" id="transcript" hidden>
-        <span class="transcript-label">Heard</span>
-        <p class="transcript-line is-placeholder" id="transcriptLine">Listening…</p>
-      </div>
-
-      <!-- The session controls: Start, then (while recording) status + Next / Stop -->
-      <div class="dock" id="dock" data-state="idle" data-mode="free">
-        <div class="dock-meta">
-          <span class="rec"><i class="rec-dot" aria-hidden="true"></i><span class="sr-only">Recording </span><span id="recTime">00:00</span></span>
-          <span class="level" id="level" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-          <span class="counters full-only">
-            <span class="counter tp" title="True positives: detections that were right"><b id="tpCount">0</b> TP</span>
-            <span class="counter fp" title="False positives: detections you marked wrong"><b id="fpCount">0</b> FP</span>
-            <span class="counter fn" title="False negatives: misses you reported"><b id="fnCount">0</b> FN</span>
-          </span>
-          <span class="autosave" id="autosaveState" data-state="off" aria-live="polite"></span>
-        </div>
-        <div class="dock-actions">
-          <button class="btn primary lg" id="listenBtn" type="button" disabled>
-            <span class="btn-glyph" aria-hidden="true"></span><span id="listenBtnLabel">Start</span>
-          </button>
-          <button class="btn primary lg" id="nextPromptBtn" type="button" hidden>
-            <span id="nextPromptLabel">Next</span>
-            <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10m0 0L9 4m4 4l-4 4" /></svg>
-            <kbd>Space</kbd>
-          </button>
-        </div>
-      </div>
-      <p class="dock-note" id="dockNote">Uses your microphone. Your recording saves automatically as you go.</p>
-      <p class="dock-error" id="micError" role="alert" hidden></p>
-
-      <div class="listen-foot full-only">
-        <button class="link-btn" id="tuningBtn" type="button" aria-expanded="false" aria-controls="drawer">
-          <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h6m3 0h2M2.5 11.5h2m3 0h6" /><circle cx="10" cy="4.5" r="1.5" /><circle cx="6" cy="11.5" r="1.5" /></svg>
-          Tuning, transcript &amp; events
-        </button>
-        <a class="link-btn" href="#library">Change wake words</a>
-      </div>
-
-      <p class="guided-foot">
-        <button class="link-btn" id="exitGuidedBtn" type="button">Open the full app</button>
-      </p>
-    </div>
-  </section>
-
-  <!-- ───────────────────────── 2. LIBRARY ───────────────────────── -->
-  <section class="view" id="view-library" data-view="library" hidden>
-    <div class="page">
-      <header class="page-head">
-        <h1>Library</h1>
-        <p class="lede">INT8 wake-word models for ESP32-S3. The same C99 engine runs in this page as WebAssembly, so what you test here is what ships.</p>
-      </header>
-
-      <div id="packList" class="pack-list"></div>
-
-      <section class="panel" id="builder">
-        <header class="panel-head">
-          <h2>Build a custom pack</h2>
-          <p>Choose the wake words you need and where each one routes. The pack is assembled in your browser.</p>
-        </header>
-        <div class="builder-list" id="builderList"></div>
-        <footer class="panel-foot">
-          <span class="panel-note" id="builderSummary"></span>
-          <div class="actions">
-            <button class="btn" id="testCustomBtn" type="button">Test in Listen</button>
-            <button class="btn primary" id="dlCustomBtn" type="button">
-              <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8m0 0l-3-3m3 3l3-3M3 13.5h10" /></svg>Download .ikww
-            </button>
-          </div>
-        </footer>
-      </section>
-
-      <details class="disclosure">
-        <summary>
-          <svg class="i chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5" /></svg>
-          Flash or OTA onto ESP32-S3
-          <span class="disclosure-sub">Satellite1 · Home Assistant Voice PE</span>
-        </summary>
-        <div class="disclosure-body">
-          <p>Swap wake words over USB without reflashing firmware. Packs are memory-mapped zero-copy from the <code>model</code> partition at <code>0xA20000</code>.</p>
-          <div class="code">
-            <pre id="cmdFlash">curl -LO https://wakewords.iterate.com/packs/iterate-pack.ikww
-python -m esptool --chip esp32s3 -p &lt;PORT&gt; -b 460800 write-flash 0xA20000 iterate-pack.ikww</pre>
-            <button class="btn sm ghost" type="button" data-copy-from="cmdFlash" data-copy-label="Flash command">Copy</button>
-          </div>
-          <p>Or hot-reload over HTTPS OTA from firmware, with no reboot:</p>
-          <div class="code">
-            <pre id="cmdOta">iterate_kit_wake_word_update_from_url("https://wakewords.iterate.com/packs/iterate-pack.ikww", expected_sha256);</pre>
-            <button class="btn sm ghost" type="button" data-copy-from="cmdOta" data-copy-label="OTA call">Copy</button>
-          </div>
-        </div>
-      </details>
-
-      <p class="page-foot"><a href="/packs/index.json" target="_blank" rel="noreferrer">Catalog JSON</a></p>
-    </div>
-  </section>
-
-  <!-- ───────────────────────── 3. SHARE ───────────────────────── -->
-  <section class="view" id="view-share" data-view="share" hidden>
-    <div class="page narrow">
-      <header class="page-head">
-        <h1>Share a test session</h1>
-        <p class="lede">Make a link that opens a guided recording session for a tester. Their audio and feedback land in Sessions.</p>
-      </header>
-
-      <ol class="steps">
-        <li class="step">
-          <span class="step-n" aria-hidden="true">1</span>
-          <div class="step-body">
-            <h2>Wake words</h2>
-            <p class="step-help">Only these cards are shown to the tester.</p>
-            <div class="chips" id="shareModels" role="group" aria-label="Wake words"></div>
-          </div>
-        </li>
-        <li class="step">
-          <span class="step-n" aria-hidden="true">2</span>
-          <div class="step-body">
-            <h2>Script</h2>
-            <p class="step-help">What the tester is asked to read aloud.</p>
-            <div class="opts" id="shareScripts" role="radiogroup" aria-label="Script"></div>
-            <div class="custom-prompts" id="customPromptsWrap" hidden>
-              <textarea id="customPromptsInput" rows="5" spellcheck="false" aria-label="Custom prompts, one per line"
-                placeholder='Say "Okay, Jeeves, dim the lights"&#10;Read: "We asked Jeeves about it yesterday"'></textarea>
-              <p class="step-help">One prompt per line. Lines containing “read”, “should not”, “negative” or “mid-sentence” are shown as do-not-trigger prompts.</p>
-              <ul class="prompt-preview" id="promptPreview"></ul>
-            </div>
-          </div>
-        </li>
-        <li class="step">
-          <span class="step-n" aria-hidden="true">3</span>
-          <div class="step-body">
-            <h2>Participant <span class="optional">optional</span></h2>
-            <p class="step-help">Tagged on the saved session so you can find it later.</p>
-            <input type="text" id="shareNameInput" class="input" placeholder="e.g. jonas" autocomplete="off" autocapitalize="off" />
-          </div>
-        </li>
-      </ol>
-
-      <section class="share-result">
-        <h2>Tester link</h2>
-        <div class="url-box" id="deepLinkPreview" tabindex="0"></div>
-        <div class="actions">
-          <button class="btn primary" id="copyDeepLinkBtn" type="button">
-            <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg>
-            <span>Copy link</span>
-          </button>
-          <a class="btn" id="previewLinkBtn" href="/" target="_blank" rel="noreferrer">
-            Preview
-            <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 3.5h-3v9h9v-3M9.5 2.5h4v4M13.5 2.5l-6 6" /></svg>
-          </a>
-        </div>
-      </section>
-    </div>
-  </section>
-
-  <!-- ───────────────────────── 4. SESSIONS ───────────────────────── -->
-  <section class="view" id="view-sessions" data-view="sessions" hidden>
-    <div class="page">
-      <header class="page-head with-action">
-        <div>
-          <h1>Sessions</h1>
-          <p class="lede">Recordings and labelled events saved to R2 as training data.</p>
-        </div>
-        <button class="btn sm" id="refreshSessionsBtn" type="button">
-          <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" /></svg>Refresh
-        </button>
-      </header>
-      <div class="session-list" id="sessionList"></div>
-    </div>
-  </section>
-</main>
-
-<!-- Tuning & Events drawer (closed by default) -->
-<div class="scrim" id="scrim"></div>
-<aside class="drawer" id="drawer" aria-label="Tuning, transcript and events" inert>
-  <header class="drawer-head">
-    <h2>Tuning, transcript &amp; events</h2>
-    <button class="icon-btn" id="drawerClose" type="button" aria-label="Close">
-      <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
-    </button>
-  </header>
-  <div class="drawer-body">
-    <section class="drawer-sec">
-      <div class="drawer-sec-head">
-        <h3>Thresholds</h3>
-        <button class="link-btn" id="resetThBtn" type="button">Reset</button>
-      </div>
-      <p class="drawer-help">Lower is more sensitive. Changes apply live.</p>
-      <div class="th-list" id="thList"></div>
-    </section>
-
-    <section class="drawer-sec">
-      <div class="drawer-sec-head"><h3>Microphone level</h3></div>
-      <div class="vu"><div class="vu-fill" id="vuFill"></div></div>
-    </section>
-
-    <section class="drawer-sec">
-      <div class="drawer-sec-head">
-        <h3>Live transcript</h3>
-        <label class="switch" title="Live transcript via gpt-4o-mini-transcribe">
-          <input type="checkbox" id="transcribeChk" checked />
-          <span class="switch-track" aria-hidden="true"></span>
-          <span class="sr-only">Live transcript</span>
-        </label>
-      </div>
-      <p class="drawer-help" id="transcribeHelp">Shows what you said under the cards, via gpt-4o-mini-transcribe.</p>
-    </section>
-
-    <section class="drawer-sec">
-      <div class="drawer-sec-head"><h3>Participant</h3></div>
-      <input type="text" id="participantInput" class="input" placeholder="Name tagged on saved sessions (optional)" autocomplete="off" autocapitalize="off" />
-    </section>
-
-    <section class="drawer-sec">
-      <div class="drawer-sec-head">
-        <h3>Event stream <span class="muted" id="schemaTag"></span></h3>
-        <button class="link-btn" id="clearLogBtn" type="button">Clear</button>
-      </div>
-      <div class="log" id="eventLog" role="log" aria-label="Event stream"></div>
-    </section>
-  </div>
-</aside>
-
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-<noscript><p style="padding:24px;font-family:sans-serif;color:#fff">This app needs JavaScript and WebAssembly to run the wake-word engine.</p></noscript>
-
-<script src="/wakeword.js"></script>
-<script type="module" src="/js/app.js"></script>
+    fetch("/packs/index.json").then((r) => r.json()).then((idx) => {
+      const models = idx.models || [];
+      grid.innerHTML = "";
+      for (const m of models) {
+        const a = document.createElement("a");
+        a.className = "word-card";
+        a.href = `/c/${encodeURIComponent(m.name)}`;
+        const rec = m.metrics?.recall_clean != null ? `${Math.round(m.metrics.recall_clean * 100)}% accuracy` : "Ready";
+        a.innerHTML = `
+          <div class="word-name">${m.title || m.name}</div>
+          <div class="word-meta"><span class="dot"></span>${rec}</div>
+        `;
+        grid.appendChild(a);
+      }
+    });
+  </script>
 </body>
 </html>

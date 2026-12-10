@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wake Word · iterate</title>
+  <script src="/wakeword.js"></script>
+  <style>
+    :root {
+      --bg: #0b0d17;
+      --surface: #131626;
+      --surface2: #1a1f36;
+      --border: #252b45;
+      --text: #eef1ff;
+      --muted: #939dc2;
+      --accent: #7c5cff;
+      --green: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      background: radial-gradient(circle at 50% 0%, #161932 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 36px 20px 72px; }
+    .back { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; }
+    .back:hover { color: var(--text); }
+    .hero { margin-top: 20px; margin-bottom: 24px; }
+    h1 { margin: 0 0 6px; font-size: 34px; letter-spacing: -0.03em; }
+    .sub { color: var(--muted); font-size: 15px; margin: 0; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+    .btn {
+      border: 1px solid var(--border); background: var(--surface2); color: var(--text);
+      padding: 11px 16px; border-radius: 12px; font-weight: 700; font-size: 14px;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.green { background: rgba(34,197,94,0.16); border-color: rgba(34,197,94,0.45); color: #86efac; }
+    .btn.sm { padding: 6px 11px; font-size: 12.5px; border-radius: 8px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px; margin-bottom: 16px;
+    }
+    .card-title { font-size: 14px; font-weight: 700; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; }
+    .test-box {
+      display: none; background: #0d1020; border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; margin-top: 16px; transition: border-color .15s, box-shadow .15s;
+    }
+    .test-box.hit { border-color: var(--green); box-shadow: 0 0 28px rgba(34,197,94,0.35); }
+    .meter { height: 8px; background: var(--surface2); border-radius: 999px; overflow: hidden; margin: 10px 0 6px; }
+    .meter-fill { height: 100%; width: 0%; background: var(--accent); transition: width 50ms; }
+    .test-box.hit .meter-fill { background: var(--green); }
+    .segs { display: flex; gap: 5px; margin: 12px 0 16px; }
+    .seg { flex: 1; height: 8px; border-radius: 4px; background: var(--surface2); }
+    .seg.on { background: var(--accent); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 10px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+    tr:last-child td { border-bottom: none; }
+    .pill {
+      display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: rgba(34,197,94,0.18); color: #86efac;
+    }
+    .status-note { font-size: 13px; color: var(--muted); margin-top: 10px; min-height: 18px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #181d33;
+      border: 1px solid var(--green); color: #eef1ff; padding: 12px 16px;
+      border-radius: 12px; font-size: 13px; font-weight: 600; display: none;
+      align-items: center; gap: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="/">← All wake words</a>
+
+    <div class="hero">
+      <h1 id="title">Computer</h1>
+      <p class="sub" id="subtitle">Say “Computer” to test it live, or send the invite link to collect more voices.</p>
+
+      <div class="actions">
+        <button id="test-btn" class="btn primary">🎙️ Test it</button>
+        <button id="copy-btn" class="btn green">🔗 Copy Invite Link</button>
+        <a id="join-btn" href="#" class="btn">Record my voice</a>
+        <a id="dl-btn" href="#" class="btn" download>⬇ Download .ikww</a>
+      </div>
+
+      <div id="test-box" class="test-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong id="test-label">Listening…</strong>
+          <span id="test-hits" style="font-size:13px;color:#86efac;font-weight:700;">0 triggers</span>
+        </div>
+        <div class="meter"><div id="test-fill" class="meter-fill"></div></div>
+        <div id="test-hint" style="font-size:12.5px;color:var(--muted);">Say the wake word out loud.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Voices collected</span>
+        <span id="voice-count" style="color:var(--muted);font-weight:600;">0 of 10</span>
+      </div>
+      <div class="segs" id="voice-segs"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <span id="clip-note" style="font-size:13px;color:var(--muted);">Share the invite link to pool voices.</span>
+        <button id="train-btn" class="btn sm primary">Train new version</button>
+      </div>
+      <div id="train-status" class="status-note"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>Versions</span></div>
+      <table>
+        <thead>
+          <tr>
+            <th>Version</th>
+            <th>Accuracy</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="ver-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">
+    <span id="toast-msg"></span>
+    <button id="toast-undo" class="btn sm" style="display:none;">Undo</button>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const m = location.pathname.match(/^\/c\/([a-z0-9_]{2,24})\/?$/);
+    const word = (m ? m[1] : "computer").toLowerCase();
+    const pretty = word.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
+    document.title = `${pretty} · iterate wake words`;
+    $("title").textContent = pretty;
+    $("subtitle").textContent = `Say “${pretty}” to test it live, or send the 90-second link to collect more voices.`;
+    $("join-btn").href = `/c/${encodeURIComponent(word)}/join`;
+    $("dl-btn").href = `/packs/${encodeURIComponent(word)}.ikww`;
+
+    let meta = null;
+    let ckptData = null;
+    let testing = false, testingVer = null, stream = null, ctx = null;
+
+    function showToast(msg, undoFn = null) {
+      $("toast-msg").textContent = msg;
+      const u = $("toast-undo");
+      if (undoFn) {
+        u.style.display = "inline-flex";
+        u.onclick = async () => { $("toast").style.display = "none"; await undoFn(); };
+      } else {
+        u.style.display = "none";
+      }
+      $("toast").style.display = "flex";
+      clearTimeout(window._t);
+      window._t = setTimeout(() => { $("toast").style.display = "none"; }, 5000);
+    }
+
+    if (new URLSearchParams(location.search).get("created") === "1") {
+      showToast(`Invite link copied: ${location.origin}/c/${word}/join`);
+    }
+
+    $("copy-btn").onclick = async () => {
+      const link = `${location.origin}/c/${encodeURIComponent(word)}/join`;
+      await navigator.clipboard.writeText(link);
+      showToast(`Copied invite link: ${link}`);
+    };
+
+    function stopTest() {
+      testing = false;
+      testingVer = null;
+      if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+      if (ctx) { ctx.close().catch(() => {}); ctx = null; }
+      $("test-btn").textContent = "🎙️ Test it";
+      $("test-box").style.display = "none";
+    }
+
+    async function startTest(ver = null) {
+      if (testing && testingVer === ver) { stopTest(); return; }
+      stopTest();
+      const url = (!ver || ver === "static")
+        ? `/packs/${encodeURIComponent(word)}.ikww`
+        : `/api/models/${encodeURIComponent(word)}/checkpoints/${encodeURIComponent(ver)}.ikww`;
+
+      $("test-box").style.display = "block";
+      $("test-label").textContent = `Loading ${ver || "live version"}…`;
+      $("test-hits").textContent = "0 triggers";
+
+      try {
+        const [ab, mod] = await Promise.all([
+          fetch(url).then((r) => { if (!r.ok) throw new Error("No trained model yet — collect a few voices and click Train!"); return r.arrayBuffer(); }),
+          createWakeWordWasm(),
+        ]);
+        const u8 = new Uint8Array(ab);
+        const ptr = mod._malloc(u8.length);
+        mod.HEAPU8.set(u8, ptr);
+        mod._ww_load_bundle(ptr, u8.length);
+        mod._free(ptr);
+
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = ctx.createMediaStreamSource(stream);
+        const proc = ctx.createScriptProcessor(2048, 1, 1);
+        let hits = 0;
+
+        proc.onaudioprocess = (ev) => {
+          if (!testing) return;
+          const ch = ev.inputBuffer.getChannelData(0);
+          const ratio = ctx.sampleRate / 16000;
+          const n = Math.floor(ch.length / ratio);
+          const i16 = new Int16Array(n);
+          for (let i = 0; i < n; i++) {
+            const s = Math.max(-1, Math.min(1, ch[Math.floor(i * ratio)] || 0));
+            i16[i] = s < 0 ? s * 32768 : s * 32767;
+          }
+          const p = mod._malloc(i16.length * 2);
+          mod.HEAP16.set(i16, p >> 1);
+          const trig = mod._ww_process_pcm16(p, i16.length);
+          const prob = mod._ww_get_smooth_prob(0);
+          mod._free(p);
+
+          $("test-fill").style.width = Math.min(100, Math.round(prob * 100)) + "%";
+          if (trig >= 0) {
+            hits++;
+            $("test-hits").textContent = `${hits} trigger${hits === 1 ? "" : "s"}`;
+            $("test-label").textContent = `Heard “${pretty}”!`;
+            $("test-box").classList.add("hit");
+            setTimeout(() => {
+              $("test-box").classList.remove("hit");
+              if (testing) $("test-label").textContent = `Listening (${ver || "live"})…`;
+            }, 800);
+          }
+        };
+        src.connect(proc);
+        proc.connect(ctx.destination);
+        testing = true;
+        testingVer = ver;
+        $("test-btn").textContent = "⏹ Stop testing";
+        $("test-label").textContent = `Listening (${ver || "live"})…`;
+      } catch (e) {
+        $("test-label").textContent = e.message;
+      }
+    }
+
+    $("test-btn").onclick = () => startTest(null);
+
+    async function load() {
+      const [idxRes, ckRes] = await Promise.all([
+        fetch("/packs/index.json").then((r) => r.json()).catch(() => ({ models: [] })),
+        fetch(`/api/models/${encodeURIComponent(word)}/checkpoints`).then((r) => r.json()),
+      ]);
+      meta = (idxRes.models || []).find((x) => x.name === word) || null;
+      ckptData = ckRes;
+
+      const stats = ckRes.clip_stats || {};
+      const spk = stats.unique_speakers || 0;
+      const target = spk >= 10 ? 20 : 10;
+      $("voice-count").textContent = `${spk} of ${target}`;
+      $("clip-note").textContent = stats.total_clips
+        ? `${stats.total_clips} clips collected from ${spk} ${spk === 1 ? "person" : "people"}.`
+        : "No clips yet — send the invite link to collect voices.";
+
+      const segs = $("voice-segs");
+      segs.innerHTML = "";
+      for (let i = 0; i < target; i++) {
+        const d = document.createElement("div");
+        d.className = "seg" + (i < spk ? " on" : "");
+        segs.appendChild(d);
+      }
+
+      const tbody = $("ver-tbody");
+      tbody.innerHTML = "";
+      const promoted = ckRes.promoted_version || "static";
+      const rows = [
+        ...(ckRes.checkpoints || []).slice().reverse(),
+        ...(meta ? [{ version: "static", metrics: { timely_recall: meta.metrics?.recall_clean } }] : []),
+      ];
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="3" style="color:var(--muted);">No trained version yet. Record a few voices and click <strong>Train new version</strong>.</td></tr>`;
+        return;
+      }
+
+      for (const r of rows) {
+        const isLive = promoted === r.version;
+        const rec = r.metrics?.timely_recall ?? r.metrics?.train_pos_recall;
+        const pct = rec != null ? `${Math.round(Number(rec) * 100)}%` : "—";
+        const label = r.version === "static" ? "Base" : r.version;
+        const dlUrl = r.version === "static"
+          ? `/packs/${word}.ikww`
+          : `/api/models/${word}/checkpoints/${r.version}.ikww`;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${label}</strong> ${isLive ? '<span class="pill">Live</span>' : ""}</td>
+          <td>${pct}</td>
+          <td style="text-align:right;white-space:nowrap;">
+            <button class="btn sm" data-test="${r.version}">Test</button>
+            ${isLive ? "" : `<button class="btn sm" data-promote="${r.version}">Make live</button>`}
+            <a class="btn sm" href="${dlUrl}" download="${word}_${r.version}.ikww">.ikww</a>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      }
+
+      tbody.querySelectorAll("[data-test]").forEach((b) => {
+        b.onclick = () => startTest(b.dataset.test);
+      });
+      tbody.querySelectorAll("[data-promote]").forEach((b) => {
+        b.onclick = async () => {
+          const ver = b.dataset.promote;
+          const prev = promoted;
+          await fetch(`/api/models/${encodeURIComponent(word)}/promote`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ version: ver }),
+          });
+          showToast(`Switched live version to ${ver === "static" ? "Base" : ver}`, async () => {
+            await fetch(`/api/models/${encodeURIComponent(word)}/promote`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ version: prev }),
+            });
+            await load();
+          });
+          await load();
+        };
+      });
+    }
+
+    $("train-btn").onclick = async () => {
+      const btn = $("train-btn");
+      btn.disabled = true;
+      btn.textContent = "Training…";
+      $("train-status").textContent = "Training a new version from pooled voices…";
+      try {
+        const res = await fetch(`/api/models/${encodeURIComponent(word)}/train`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ route: meta?.route_context || `/agents/${word}` }),
+        });
+        const out = await res.json();
+        if (!res.ok) throw new Error(out.error || "Training failed");
+        $("train-status").textContent = `Built ${out.checkpoint.version} in ${(out.checkpoint.train_ms / 1000).toFixed(1)}s.`;
+        await load();
+      } catch (e) {
+        $("train-status").textContent = e.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Train new version";
+      }
+    };
+
+    load();
+  </script>
+</body>
+</html>
