@@ -108,6 +108,29 @@
     .word-card.hit .heard { display: inline; }
     .word-card.hit .acc { display: none; }
     .hits { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .fb-row { display: none; align-items: center; gap: 6px; margin-left: auto; }
+    .word-card.ask .fb-row { display: inline-flex; }
+    .word-card.ask .acc, .word-card.ask .hits, .word-card.ask .missed-btn { display: none; }
+    .word-card.ask .dot { background: var(--ok); }
+    .fb-btn {
+      font: inherit; font-size: 11.5px; font-weight: 500; line-height: 1;
+      padding: 4px 8px; border-radius: 5px; cursor: pointer;
+      border: 1px solid var(--line-strong); background: var(--surface); color: var(--text);
+      transition: background .12s, border-color .12s;
+    }
+    .fb-btn:hover { background: var(--sunk); }
+    .fb-btn.ok { border-color: var(--ok); color: var(--ok); }
+    .fb-btn.bad { border-color: #c25747; color: #c25747; }
+    .missed-btn {
+      display: none; margin-left: 6px; font: inherit; font-size: 11px;
+      padding: 2px 6px; border-radius: 4px; cursor: pointer;
+      border: 1px solid var(--line); background: transparent; color: var(--muted);
+    }
+    .missed-btn:hover { border-color: var(--line-strong); color: var(--text); }
+    body.listening .missed-btn { display: inline-flex; }
+    .fb-saved { display: none; margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--ok); }
+    .word-card.saved .fb-saved { display: inline; }
+    .word-card.saved .fb-row, .word-card.saved .hits, .word-card.saved .missed-btn { display: none; }
     .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; opacity: 0; transition: opacity .2s; }
     .bar.show { opacity: 1; }
     .bar-fill { height: 100%; width: 0%; background: var(--line-strong); transition: width 60ms linear; }
@@ -189,6 +212,60 @@
     let listening = false, stream = null, ctx = null, engines = [];
     const cards = new Map();
 
+    // Rolling 2.5s @ 16kHz ring buffer so feedback buttons capture the exact clip that triggered (or was missed)
+    const RING_LEN = 40000;
+    const ring = new Int16Array(RING_LEN);
+    let ringPos = 0, ringFilled = 0, savedCount = 0;
+
+    const spkKey = "iterate_ww_speaker_id";
+    let speakerId = localStorage.getItem(spkKey);
+    if (!speakerId) {
+      speakerId = "web_" + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem(spkKey, speakerId);
+    }
+
+    function pushRing(i16) {
+      for (let i = 0; i < i16.length; i++) {
+        ring[ringPos] = i16[i];
+        ringPos = (ringPos + 1) % RING_LEN;
+      }
+      ringFilled = Math.min(RING_LEN, ringFilled + i16.length);
+    }
+
+    function snapshotRing() {
+      const len = Math.min(RING_LEN, ringFilled);
+      const out = new Int16Array(len);
+      const start = (ringPos - len + RING_LEN) % RING_LEN;
+      const first = Math.min(len, RING_LEN - start);
+      out.set(ring.subarray(start, start + first), 0);
+      if (first < len) out.set(ring.subarray(0, len - first), first);
+      return out;
+    }
+
+    function sendFeedback(word, title, pcm, isPos, label) {
+      if (!pcm || pcm.length < 3200) return;
+      const u8 = new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength);
+      let bin = "";
+      for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode(...u8.subarray(i, i + 0x8000));
+      fetch(`/api/models/${encodeURIComponent(word)}/clips`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          pcm16_b64: btoa(bin),
+          is_pos: isPos,
+          word_end_ms: -1,
+          text: title,
+          category: isPos ? "pos_solo" : "neg_conf",
+          label,
+          speaker_id: speakerId,
+        }),
+      }).catch(() => {});
+      savedCount++;
+      if (listening) {
+        liveNote.textContent = `Listening · ${savedCount} feedback clip${savedCount === 1 ? "" : "s"} saved`;
+      }
+    }
+
     document.getElementById("create-form").addEventListener("submit", (e) => {
       e.preventDefault();
       const raw = document.getElementById("word-input").value.trim();
@@ -234,13 +311,56 @@
         meta.appendChild(el("span", "heard", "Heard"));
         const hits = el("span", "hits");
         meta.appendChild(hits);
+
+        const fbRow = el("span", "fb-row");
+        const okBtn = el("button", "fb-btn ok", "Correct");
+        okBtn.type = "button";
+        const badBtn = el("button", "fb-btn bad", "Incorrect");
+        badBtn.type = "button";
+        fbRow.appendChild(okBtn);
+        fbRow.appendChild(badBtn);
+        meta.appendChild(fbRow);
+
+        const missedBtn = el("button", "missed-btn", "Missed");
+        missedBtn.type = "button";
+        missedBtn.title = "Mark that this wake word should have triggered";
+        meta.appendChild(missedBtn);
+
+        const fbSaved = el("span", "fb-saved", "Saved");
+        meta.appendChild(fbSaved);
+
         a.appendChild(meta);
         const bar = el("div", "bar");
         const fill = el("div", "bar-fill");
         bar.appendChild(fill);
         a.appendChild(bar);
         grid.appendChild(a);
-        cards.set(m.name, { card: a, fill, hits, timer: 0 });
+
+        const entry = { card: a, fill, hits, fbSaved, title, timer: 0, askTimer: 0, savedTimer: 0, snap: null };
+        const markSaved = (msg) => {
+          a.classList.remove("ask", "hit");
+          a.classList.add("saved");
+          fbSaved.textContent = msg;
+          clearTimeout(entry.askTimer);
+          clearTimeout(entry.savedTimer);
+          entry.savedTimer = setTimeout(() => a.classList.remove("saved"), 1800);
+        };
+        okBtn.addEventListener("click", (e) => {
+          e.preventDefault(); e.stopPropagation();
+          sendFeedback(m.name, title, entry.snap || snapshotRing(), true, "tp");
+          markSaved("Saved ✓");
+        });
+        badBtn.addEventListener("click", (e) => {
+          e.preventDefault(); e.stopPropagation();
+          sendFeedback(m.name, title, entry.snap || snapshotRing(), false, "fp");
+          markSaved("Logged FP");
+        });
+        missedBtn.addEventListener("click", (e) => {
+          e.preventDefault(); e.stopPropagation();
+          sendFeedback(m.name, title, snapshotRing(), true, "fn");
+          markSaved("Logged miss");
+        });
+        cards.set(m.name, entry);
       }
     }).catch(() => {
       grid.innerHTML = "";
@@ -249,12 +369,14 @@
 
     function stopListening() {
       listening = false;
+      document.body.classList.remove("listening");
       if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
       if (ctx) { ctx.close().catch(() => {}); ctx = null; }
       live.classList.remove("on");
       micLabel.textContent = IDLE_LABEL;
-      liveNote.textContent = IDLE_NOTE;
+      liveNote.textContent = savedCount ? `${savedCount} feedback clip${savedCount === 1 ? "" : "s"} saved.` : IDLE_NOTE;
       document.querySelectorAll(".bar").forEach((b) => b.classList.remove("show"));
+      cards.forEach((c) => c.card.classList.remove("ask", "hit"));
     }
 
     micBtn.onclick = async () => {
@@ -294,6 +416,7 @@
             const s = Math.max(-1, Math.min(1, ch[Math.floor(i * ratio)] || 0));
             i16[i] = s < 0 ? s * 32768 : s * 32767;
           }
+          pushRing(i16);
           for (const eng of engines) {
             const p = eng.mod._malloc(i16.length * 2);
             eng.mod.HEAP16.set(i16, p >> 1);
@@ -308,18 +431,25 @@
             if (trig > 0) {
               eng.hits++;
               c.hits.textContent = `${eng.hits}×`;
-              c.card.classList.add("hit");
+              c.snap = snapshotRing();
+              c.card.classList.remove("saved");
+              c.card.classList.add("hit", "ask");
               clearTimeout(c.timer);
               c.timer = setTimeout(() => c.card.classList.remove("hit"), 1100);
+              clearTimeout(c.askTimer);
+              c.askTimer = setTimeout(() => c.card.classList.remove("ask"), 9000);
             }
           }
         };
         src.connect(proc);
         proc.connect(ctx.destination);
         listening = true;
+        document.body.classList.add("listening");
         live.classList.add("on");
         micLabel.textContent = "Stop listening";
-        liveNote.textContent = "Listening. Say any wake word below.";
+        liveNote.textContent = savedCount
+          ? `Listening · ${savedCount} feedback clip${savedCount === 1 ? "" : "s"} saved`
+          : "Listening. Tap Correct / Incorrect after a trigger, or Missed on any word.";
       } catch (e) {
         stopListening();
         liveNote.textContent = "Couldn't use the microphone: " + e.message;
