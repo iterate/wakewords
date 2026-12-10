@@ -94,7 +94,7 @@ async function listAllObjects(r2: R2Bucket, prefix: string, maxItems = 1000): Pr
   const out: R2Object[] = [];
   let cursor: string | undefined;
   while (out.length < maxItems) {
-    const page = await r2.list({ prefix, limit: Math.min(500, maxItems - out.length), cursor });
+    const page = await r2.list({ prefix, limit: Math.min(500, maxItems - out.length), cursor, include: ["customMetadata"] });
     out.push(...page.objects);
     if (!page.truncated) break;
     cursor = page.cursor;
