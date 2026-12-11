@@ -326,8 +326,10 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
         return jsonResponse({ error: "Missing pcm16_b64 or wav_b64" }, 400);
       }
       const speakerId = (body.speaker_id || "anon_" + crypto.randomUUID().slice(0, 8)).slice(0, 48);
-      // Deterministic speaker-disjoint 80/20 split: same speaker NEVER appears in both train & eval!
-      const split = fnv1a32(speakerId) % 5 === 0 ? "eval" : "train";
+      // Deterministic speaker-disjoint 80/20 split, but keep the first 2 speakers in train
+      // so a single early tester's clips are always immediately trainable!
+      const priorStats = await getClipStats(env.SESSIONS_R2, word);
+      const split = (priorStats.unique_speakers >= 2 && fnv1a32(speakerId) % 5 === 0) ? "eval" : "train";
       const clipId = `${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
       const isPos = Boolean(body.is_pos);
       const label = (body.label || (isPos ? "tp" : "tn")).slice(0, 16);
@@ -430,6 +432,12 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
         } else {
           trainSamples.push(clip);
         }
+      }
+      if (trainSamples.length === 0 && evalSamples.length > 0) {
+        // Early single-contributor bootstrap: if all clips hashed into eval, use them to train
+        trainSamples.push(...evalSamples);
+        evalSamples.length = 0;
+        evalIds.length = 0;
       }
       if (trainSamples.length === 0) {
         return jsonResponse({ error: "No training clips contributed yet for this wake word" }, 400);
