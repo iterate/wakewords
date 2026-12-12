@@ -103,6 +103,13 @@ test("Guided links accept only available words and bounded scripts", () => {
   assert.equal(custom.prompts[0].kind, "positive");
   assert.equal(custom.prompts[1].text.length, 200);
   assert.equal(custom.prompts.length, 40);
+  assert.equal(p.loadFromUrlParams("?script=endings").prompts.length,8);
+  for (const name of ["iterate","ok_iterate"]) {
+    const { prompts } = p.loadFromUrlParams("?script=endings&words="+name);
+    assert.deepEqual(prompts.map(q=>q.kind),["positive","negative","negative","positive"]);
+    assert.ok(prompts.every(q=>q.expectedModel===name));
+    assert.ok(prompts.filter(q=>q.kind==="negative").every(q=>/iterat(es|ed)\./i.test(q.text)));
+  }
   const all = p.loadFromUrlParams("?script=full-suite");
   assert.equal(all.models.length, 6);
   assert.ok(all.prompts.every(q => all.models.includes(q.expectedModel)));

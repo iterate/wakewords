@@ -1069,7 +1069,7 @@ function updateShare() {
   $("inviteWarning").textContent = warning;
   const { pathname, search } = new URL(url);
   const path = pathname + search;
-  const standard = !warning && (!share.script ? path === "/studio"
+  const standard = !warning && !preset?.linkOnly && (!share.script ? path === "/studio"
     : Object.hasOwn(PRESET_SCRIPTS, share.script) && path === "/studio?script=" + share.script);
   $("studioQr").hidden = !standard;
   if (standard) {
@@ -1120,16 +1120,16 @@ async function loadSessions() {
 }
 
 $("refreshSessionsBtn").addEventListener("click", loadSessions);
-$("sessionList").addEventListener("click", async e => {
-  const button = e.target.closest("[data-id]");
-  if (!button || ending || sessionActive) return;
+$("sessionList").addEventListener("click", e => openSaved(e.target.closest("[data-id]")?.dataset.id));
+async function openSaved(id) {
+  if (!id || ending || sessionActive) return;
   try {
-    const rec = await shelf.get(button.dataset.id);
+    const rec = await shelf.get(id);
     if (currentView() === "sessions") review(rec);
   } catch {
     toast("Could not load this take. Refresh and try again.");
   }
-});
+}
 
 function currentView() {
   const v = location.hash.replace(/^#\/?/, "");
@@ -1300,6 +1300,11 @@ async function boot() {
   renderScriptSelect();
   renderTele();
   route();
+  try {
+    const id = sessionStorage.getItem("review-take");
+    sessionStorage.removeItem("review-take");
+    if (currentView() === "sessions") void openSaved(id);
+  } catch { /* History is still available without session storage. */ }
 
   try {
     const [mod, catalog] = await Promise.all([

@@ -389,6 +389,21 @@ export const PRESET_SCRIPTS = {
       command("iterate", 'Say quietly: "Iterate, stop."'),
     ],
   },
+  endings: {
+    title: "Iterate · similar endings",
+    models: ["iterate", "ok_iterate"],
+    linkOnly: true,
+    prompts: [
+      command("iterate", "Iterate."),
+      nearMiss("iterate", "Iterates."),
+      nearMiss("iterate", "Iterated."),
+      command("iterate", "Iterate, stop."),
+      command("ok_iterate", "Okay, Iterate."),
+      nearMiss("ok_iterate", "Okay, iterated."),
+      nearMiss("ok_iterate", "Okay, iterates."),
+      command("ok_iterate", "Okay, Iterate, stop."),
+    ],
+  },
   "computer": {
     title: "Computer · near and far",
     models: ["computer", "ok_computer"],

@@ -95,6 +95,7 @@ test("An edit overtaking an unconfirmed detection keeps its own revision and one
     assert.equal(opts.credentials,"omit");
     assert.equal(opts.redirect,"error");
     if (opts.body) {
+      assert.equal(opts.keepalive,true);
       assert.equal(url, "/api/events/" + release);
       posts.push(JSON.parse(opts.body));
       if (posts.length === 1) {
@@ -115,7 +116,7 @@ test("An edit overtaking an unconfirmed detection keeps its own revision and one
   t.after(() => { delete globalThis.document; });
   const token = report(release, null, { ...data, label:"wake" });
   const final = report(release, token, { ...data, label:"fp" });
-  assert.equal(posts.length,1);
+  assert.equal(posts.length,2,"The verdict must start before the detection has been acknowledged");
   assert.equal(final.id,token.id);
   unblock();
   await new Promise(r => setImmediate(r));

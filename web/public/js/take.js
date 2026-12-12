@@ -97,6 +97,18 @@ export function contribution(root, shelf) {
     state.textContent = active ? (agreed ? "Sharing at the end" : "Recording locally")
       : sending ? "Sending recording…" : rec.receipt ? "Contributed. Thank you!"
       : rec.pending ? "Upload unconfirmed" : rec.saved ? "Saved locally" : "In this tab";
+    if (!active && rec.saved && !sending && !rec.receipt && !rec.pending) {
+      const link = document.createElement("a");
+      link.href = "/studio#sessions";
+      link.textContent = state.textContent;
+      link.setAttribute("aria-label","Saved locally. Review recording and ratings");
+      // The destination opens the same take in this tab only. Its private
+      // identifier must never appear in a URL, even in a copied link.
+      link.onclick = () => {
+        try { sessionStorage.setItem("review-take",rec.id); } catch { /* Open History. */ }
+      };
+      state.replaceChildren(link);
+    }
     action.hidden = Boolean(rec.receipt || sending || (!active && rec.audio.byteLength < 6444) ||
       rec.events[0].models.some(m => !allModels.includes(m.name)));
     action.textContent = agreed && active ? "Cancel sharing" : rec.pending ? "Retry upload" : "Contribute to training";

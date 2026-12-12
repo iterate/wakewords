@@ -1,17 +1,18 @@
 // Each card gets an edit token. A separate random round groups one test.
 // Neither token identifies a browser or connects to the optional voice upload.
 const queue = new Map();
-const active = new Set();
 let timer;
 const status = () => {
-  const message = queue.size > active.size ? "Some ratings are waiting for a connection." : "";
+  const message = [...queue.values()].some(e=>!e.active) ? "Some ratings are waiting for a connection." : "";
   document.querySelectorAll("[data-event-status]").forEach(el => { el.textContent = message; });
 };
 
 async function send(entry) {
   const { data } = entry;
-  if (active.has(data.id)) return;
-  active.add(data.id);
+  // Start the keepalive request before a user can navigate away. An older
+  // revision may still be in flight. The server counts only the newest.
+  if (entry.active) return;
+  entry.active = true;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
@@ -26,10 +27,8 @@ async function send(entry) {
     entry.attempt++;
   } finally {
     clearTimeout(timeout);
-    active.delete(data.id);
-    const next = queue.get(data.id);
-    if (next && next !== entry) void send(next);
-    else if (next && !timer && entry.attempt < 4) {
+    entry.active = false;
+    if (queue.get(data.id) === entry && !timer && entry.attempt < 4) {
       timer = setTimeout(() => {
         timer = null;
         flush(false);

@@ -374,6 +374,30 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       assert.equal(activity.at(-1).source,"quick");
       assert.equal(activity.at(-1).label,"tp");
 
+      // Move from a result straight to this take. Correct the verdict
+      // without creating a second attempt or ever sending the audio.
+      await tap("#again");
+      await visible("#live.on");
+      await page.evaluate(() => { window.speak(false); return window.finishedSpeaking; });
+      const rate = async (selector,label) => {
+        const received = page.waitForResponse(r=>r.url().includes("/api/events/") &&
+          r.request().postDataJSON().label===label && r.ok());
+        await tap(selector);
+        return (await received).request().postDataJSON();
+      };
+      const vote = await rate("#correct","tp");
+      await visible("#local-take a");
+      assert.equal(await page.getAttribute("#local-take a","href"),"/studio#sessions");
+      await tap("#local-take a");
+      await visible("#review[open]");
+      assert.equal(page.url(),origin+"/studio#sessions");
+      assert.equal(await page.evaluate(()=>sessionStorage.getItem("review-take")),null);
+      const fix = await rate('#moments li:first-child [data-label="fp"]',"fp");
+      await visible('#moments [data-label="fp"][aria-pressed="true"]');
+      await tap("#reviewClose");
+      assert.deepEqual(fix,{...vote,revision:vote.revision+1,label:"fp"});
+      assert.equal(requests.length,3);
+
       // Storage is optional. Denial must still allow review and local export.
       await page.addInitScript(() => Object.defineProperty(window, "indexedDB", {
         get() { throw new DOMException("Private browsing", "SecurityError"); },

@@ -22,6 +22,8 @@ const assets = new Map([
   ["/?test=quiet", "index.html"],
   ["/?test=free&words=iterate,jeeves", "index.html"],
   ["/studio?script=british-t", "studio.html"],
+  ["/studio?script=endings", "studio.html"],
+  ["/studio?words=ok_iterate&script=endings", "studio.html"],
   ["/dashboard?words=iterate,ok_iterate", "dashboard.html"],
   ["/c/computer", "campaign.html"],
   ["/c/computer/join", "join.html"],

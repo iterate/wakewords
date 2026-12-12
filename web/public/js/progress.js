@@ -100,6 +100,8 @@ function details(model,initial) {
   $("try-one").href = quickPath([word]);
   $("ratings-link").href = "/dashboard?words="+word;
   $("contribute-quiet").href = quickPath([word],"quiet");
+  $("contribute-endings").hidden = !word.endsWith("iterate");
+  $("contribute-endings").href = "/studio?words="+word+"&script=endings";
   $("comparison").innerHTML = [ [current,"In use"],[best,"Best score"] ].map(([p,title])=>
     `<button type="button" data-jump="${p.index}">${title} <strong>${pct(p.score,2)}</strong></button>`).join("");
   const [low,high] = draw(graph,points,color,true);
