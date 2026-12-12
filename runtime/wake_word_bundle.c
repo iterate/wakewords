@@ -52,15 +52,17 @@ static bool parse_internal(
     size_t max_entries,
     size_t *out_count) {
   if (data == NULL || available_bytes < ITERATE_KIT_WW_BUNDLE_HEADER_SIZE) return false;
-  static const uint8_t magic[8] = {'I', 'K', 'W', 'W', '1', 0, 0, 0};
-  if (memcmp(data, magic, sizeof(magic)) != 0) return false;
+  static const uint8_t magic1[8] = {'I', 'K', 'W', 'W', '1', 0, 0, 0};
+  static const uint8_t magic2[8] = {'I', 'K', 'W', 'W', '2', 0, 0, 0};
 
   const uint32_t version = read_u32_le(data + 8U);
   const uint32_t model_count = read_u32_le(data + 12U);
   const uint32_t total_bytes = read_u32_le(data + 16U);
   const uint32_t expected_crc = read_u32_le(data + 20U);
 
-  if (version != 1U || model_count == 0U ||
+  if ((version != 1U && version != 2U) ||
+      memcmp(data, version == 1U ? magic1 : magic2, 8U) != 0 ||
+      model_count == 0U ||
       model_count > ITERATE_KIT_WW_BUNDLE_MAX_MODELS ||
       total_bytes < ITERATE_KIT_WW_BUNDLE_HEADER_SIZE ||
       total_bytes > available_bytes) {
@@ -74,13 +76,29 @@ static bool parse_internal(
   if (actual_crc != expected_crc) return false;
 
   size_t off = ITERATE_KIT_WW_BUNDLE_HEADER_SIZE;
-  for (uint32_t m = 0U; m < model_count; ++m) {
-    off = align4(off);
-    if (off > total_bytes || total_bytes - off < ITERATE_KIT_WW_BUNDLE_MODEL_HEADER_SIZE) {
+  const uint8_t *trunk = NULL;
+  uint8_t trunks = 0;
+  size_t stride = 0;
+  if (version == 2U) {
+    if (read_u32_le(data + 24U) != 0 || read_u32_le(data + 28U) != 0) return false;
+    if (total_bytes == off + IKWW2_TRUNK_BYTES + model_count * IKWW2_HEAD_BYTES) {
+      trunks = 1;
+      stride = IKWW2_HEAD_BYTES;
+    } else if (total_bytes == off + 2U * IKWW2_TRUNK_BYTES + model_count * IKWW2_PAIR_HEAD_BYTES) {
+      trunks = 2;
+      stride = IKWW2_PAIR_HEAD_BYTES;
+    } else {
       return false;
     }
+    trunk = data + off;
+    off += trunks * IKWW2_TRUNK_BYTES;
+  }
+  for (uint32_t m = 0U; m < model_count; ++m) {
+    off = align4(off);
+    const size_t header = trunk ? IKWW2_HEAD_HEADER : ITERATE_KIT_WW_BUNDLE_MODEL_HEADER_SIZE;
+    if (off > total_bytes || total_bytes - off < header) return false;
     const uint8_t *hdr = data + off;
-    off += ITERATE_KIT_WW_BUNDLE_MODEL_HEADER_SIZE;
+    off += header;
 
     if (!valid_c_string(hdr, ITERATE_KIT_WW_BUNDLE_NAME_SIZE, false) ||
         !valid_c_string(hdr + 24U, ITERATE_KIT_WW_BUNDLE_ROUTE_SIZE, true)) {
@@ -88,14 +106,40 @@ static bool parse_internal(
     }
     const float threshold = read_f32_le(hdr + 88U);
     const uint8_t win = hdr[92U];
+    if (!(threshold > 0.0f && threshold < 1.0f) ||
+        win == 0U || win > ITERATE_KIT_TCN_MAX_WINDOW) return false;
+
+    struct iterate_kit_ww_bundle_entry *entry = out_entries != NULL ? &out_entries[m] : NULL;
+    if (entry != NULL) {
+      memset(entry, 0, sizeof(*entry));
+      memcpy(entry->name, hdr, ITERATE_KIT_WW_BUNDLE_NAME_SIZE);
+      memcpy(entry->route_context, hdr + 24U, ITERATE_KIT_WW_BUNDLE_ROUTE_SIZE);
+      entry->model.name = entry->name;
+      entry->model.default_threshold = threshold;
+      entry->model.default_window_frames = win;
+    }
+
+    if (trunk) {
+      if (hdr[93] > 8 || hdr[94] || hdr[95]) return false;
+      for (uint32_t i = 0; i < m; ++i) {
+        const uint8_t *prior = trunk + trunks * IKWW2_TRUNK_BYTES + i * stride;
+        if (!strcmp((const char *)prior, (const char *)hdr)) return false;
+      }
+      if (entry) {
+        entry->trunk = trunk;
+        entry->classifier = data + off;
+        entry->onset = hdr[93];
+        entry->trunks = trunks;
+      }
+      off += trunks * IKWW2_CLASSIFIER_BYTES;
+      continue;
+    }
     const uint8_t in_ch = hdr[93U];
     const uint8_t ch = hdr[94U];
     const uint8_t ksize = hdr[95U];
     const uint8_t nblocks = hdr[96U];
 
-    if (threshold <= 0.0f || threshold >= 1.0f ||
-        win == 0U || win > ITERATE_KIT_TCN_MAX_WINDOW ||
-        in_ch != ITERATE_KIT_TCN_IN_CHANNELS ||
+    if (in_ch != ITERATE_KIT_TCN_IN_CHANNELS ||
         ch != ITERATE_KIT_TCN_CHANNELS ||
         ksize != ITERATE_KIT_TCN_KERNEL ||
         nblocks != ITERATE_KIT_TCN_BLOCKS) {
@@ -115,16 +159,6 @@ static bool parse_internal(
     const size_t fvec_bytes = (size_t)ch * sizeof(float);
     const size_t dw_q_bytes = (size_t)ch * (size_t)ksize;
     const size_t pw_q_bytes = (size_t)ch * (size_t)ch;
-
-    struct iterate_kit_ww_bundle_entry *entry = out_entries != NULL ? &out_entries[m] : NULL;
-    if (entry != NULL) {
-      memset(entry, 0, sizeof(*entry));
-      memcpy(entry->name, hdr, ITERATE_KIT_WW_BUNDLE_NAME_SIZE);
-      memcpy(entry->route_context, hdr + 24U, ITERATE_KIT_WW_BUNDLE_ROUTE_SIZE);
-      entry->model.name = entry->name;
-      entry->model.default_threshold = threshold;
-      entry->model.default_window_frames = win;
-    }
 
     /* stem_q, stem_s, stem_b */
     if (total_bytes - off < stem_q_bytes) return false;

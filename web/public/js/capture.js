@@ -1,0 +1,106 @@
+/** One capture path for the microphone demo, feedback, and session recorder. */
+export const micConstraints = {
+  audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true },
+};
+
+const RATE = 16000;
+const TAPS = 64;
+const clamp16 = (x) => Math.max(-32768, Math.min(32767, Math.round(32768 * x)));
+
+/**
+ * Causal Hann-windowed sinc. The time accumulator is in integer ticks, so a
+ * block boundary never changes the sample rate or the phase of the filter.
+ * There is one coefficient row at 48 kHz, 160 different rows at 44.1 kHz.
+ */
+export class PCM16Stream {
+  constructor(rate, onFrame, frameLength = 320) {
+    if (!(rate > 0 && Number.isFinite(rate))) throw new Error("Invalid microphone rate");
+    this.rate = rate;
+    this.onFrame = onFrame;
+    this.phase = this.pos = this.used = 0;
+    this.ring = new Float32Array(TAPS);
+    this.frame = new Int16Array(frameLength);
+    this.coefficients = new Map();
+  }
+
+  kernel() {
+    // Fractional delay behind the most recent input sample. Bound the table
+    // even for hardware reporting a nonstandard fractional sample rate.
+    const phase = Math.round(this.phase / RATE * 1600);
+    let row = this.coefficients.get(phase);
+    if (row) return row;
+    const cutoff = 0.91 * Math.min(1, RATE / this.rate);
+    row = new Float32Array(TAPS);
+    let total = 0;
+    for (let i = 0; i < TAPS; i++) {
+      const x = i - (TAPS / 2 - 1) - phase / 1600;
+      const window = 0.5 * (1 + Math.cos(2 * Math.PI * x / TAPS));
+      row[i] = window * (x === 0 ? cutoff : Math.sin(Math.PI * cutoff * x) / (Math.PI * x));
+      total += row[i];
+    }
+    for (let i = 0; i < TAPS; i++) row[i] /= total;
+    this.coefficients.set(phase, row);
+    return row;
+  }
+
+  put(sample) {
+    this.frame[this.used++] = clamp16(sample);
+    if (this.used !== this.frame.length) return;
+    const complete = this.frame;
+    this.frame = new Int16Array(complete.length);
+    this.used = 0;
+    this.onFrame(complete);
+  }
+
+  push(input) {
+    if (this.rate === RATE) {
+      for (let i = 0; i < input.length; i++) this.put(input[i]);
+      return;
+    }
+    for (let i = 0; i < input.length; i++) {
+      this.ring[this.pos] = input[i];
+      this.phase += RATE;
+      while (this.phase >= this.rate) {
+        this.phase -= this.rate;
+        const row = this.kernel();
+        let acc = 0;
+        for (let j = 0; j < TAPS; j++) acc += row[j] * this.ring[(this.pos - j) & (TAPS - 1)];
+        this.put(acc);
+      }
+      this.pos = (this.pos + 1) & (TAPS - 1);
+    }
+  }
+}
+
+export async function connectMic(ctx, stream, onFrame, frameLength = 320) {
+  const source = ctx.createMediaStreamSource(stream);
+  let node;
+  if (ctx.audioWorklet && typeof AudioWorkletNode !== "undefined") {
+    try {
+      await ctx.audioWorklet.addModule("/js/mic-worklet.js");
+      node = new AudioWorkletNode(ctx, "wake-capture", {
+        channelCount: 1, channelCountMode: "explicit", outputChannelCount: [1],
+        processorOptions: { frameLength },
+      });
+      node.port.onmessage = (event) => onFrame(event.data);
+    } catch (error) {
+      if (!ctx.createScriptProcessor || ctx.state === "closed") throw error;
+    }
+  }
+  if (!node) {
+    // Older WebViews and browsers where the Worklet module failed to load.
+    const resampler = new PCM16Stream(ctx.sampleRate, onFrame, frameLength);
+    node = ctx.createScriptProcessor(512, 1, 1);
+    node.onaudioprocess = (event) => resampler.push(event.inputBuffer.getChannelData(0));
+  }
+  source.connect(node);
+  node.connect(ctx.destination); // output is always silent
+  return {
+    disconnect() {
+      if (node.port) node.port.close();
+      else node.onaudioprocess = null;
+      source.disconnect?.();
+      node.disconnect();
+    },
+  };
+}

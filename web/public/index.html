@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
   <title>iterate wake words</title>
-  <script src="/wakeword.js"></script>
+  <script src="/wakeword.js?v=2"></script>
   <style>
     :root {
       --bg: #f5f3ee;
@@ -72,7 +72,7 @@
     .btn.primary:hover { opacity: 0.86; background: var(--ink); }
     .btn:disabled { opacity: 0.55; cursor: default; }
 
-    .live { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 56px; }
+    .live { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 28px; }
     .live .ic-stop { display: none; }
     .live.on .ic-stop { display: block; }
     .live.on .ic-mic { display: none; }
@@ -108,29 +108,6 @@
     .word-card.hit .heard { display: inline; }
     .word-card.hit .acc { display: none; }
     .hits { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--muted); }
-    .fb-row { display: none; align-items: center; gap: 6px; margin-left: auto; }
-    .word-card.ask .fb-row { display: inline-flex; }
-    .word-card.ask .acc, .word-card.ask .hits, .word-card.ask .missed-btn { display: none; }
-    .word-card.ask .dot { background: var(--ok); }
-    .fb-btn {
-      font: inherit; font-size: 11.5px; font-weight: 500; line-height: 1;
-      padding: 4px 8px; border-radius: 5px; cursor: pointer;
-      border: 1px solid var(--line-strong); background: var(--surface); color: var(--text);
-      transition: background .12s, border-color .12s;
-    }
-    .fb-btn:hover { background: var(--sunk); }
-    .fb-btn.ok { border-color: var(--ok); color: var(--ok); }
-    .fb-btn.bad { border-color: #c25747; color: #c25747; }
-    .missed-btn {
-      display: none; margin-left: 6px; font: inherit; font-size: 11px;
-      padding: 2px 6px; border-radius: 4px; cursor: pointer;
-      border: 1px solid var(--line); background: transparent; color: var(--muted);
-    }
-    .missed-btn:hover { border-color: var(--line-strong); color: var(--text); }
-    body.listening .missed-btn { display: inline-flex; }
-    .fb-saved { display: none; margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--ok); }
-    .word-card.saved .fb-saved { display: inline; }
-    .word-card.saved .fb-row, .word-card.saved .hits, .word-card.saved .missed-btn { display: none; }
     .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; opacity: 0; transition: opacity .2s; }
     .bar.show { opacity: 1; }
     .bar-fill { height: 100%; width: 0%; background: var(--line-strong); transition: width 60ms linear; }
@@ -162,28 +139,200 @@
       h1 { font-size: 28px; }
       .live .btn.primary { width: 100%; }
     }
+    [hidden] { display: none !important; }
+    button, summary, a { touch-action: manipulation; }
+    button, summary { cursor: pointer; }
+    .brand { display: flex; align-items: center; justify-content: space-between; margin-bottom: 36px; }
+    .link { background: none; padding: 0; color: var(--text); border: none; font: 500 14px var(--sans); min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+    .brand .link { color: var(--muted); }
+    .btn { min-height: 44px; }
+    .live { margin-bottom: 16px; }
+    .pulse { flex-shrink: 0; }
+    #guide-toggle { margin-left: auto; }
+    #live-note { overflow-wrap: anywhere; }
+    .deck { margin-bottom: 24px; padding: 18px; border-radius: 14px; border: 1px solid var(--line-strong); background: var(--surface); }
+    .deck.listening { border-color: var(--ok); }
+    .deck-top, .actions, .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .deck-top { min-height: 22px; color: var(--muted); font: 12px var(--mono); }
+    .meter { width: 92px; height: 7px; border-radius: 5px; background: var(--sunk); overflow: hidden; }
+    #level { height: 100%; width: 100%; background: var(--ok); transform: scaleX(0); transform-origin: left; }
+    .deck h2 { font-weight: 550; font-size: 24px; margin: 10px 0 4px; letter-spacing: -.03em; line-height: 1.15; }
+    .hint { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+    .actions { justify-content: flex-start; flex-wrap: wrap; }
+    .actions .btn { flex: 1; }
+    .actions .affirm { background: var(--ok-tint); border-color: var(--ok); color: var(--ok); }
+    .row { margin-top: 6px; }
+    .row .link { font-size: 13px; }
+    .row .link:last-child { margin-left: auto; }
+    .contribute { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; cursor: pointer; }
+    .contribute input { margin: 0; width: 18px; height: 18px; accent-color: var(--ok); }
+    #feedback-note { margin: 0; font-size: 13px; color: var(--muted); }
+    #conditions { margin-top: 4px; font-size: 14px; }
+    #conditions summary { padding-block: 11px; }
+    #conditions label { display: block; margin-top: 10px; }
+    #conditions select { display: block; margin-top: 4px; width: 100%; min-height: 44px;
+      font: 16px var(--sans); background: var(--surface); color: var(--text); padding: 6px;
+      border: 1px solid var(--line-strong); border-radius: 8px; }
+    #notice { padding: 10px 12px; margin: 0 0 14px; font-size: 14px; border-radius: 8px; background: var(--sunk); overflow-wrap: anywhere; }
+    #notice:empty { display: none; }
+    #results { margin: 0 0 20px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 12px; font-size: 14px; }
+    #results summary { cursor: pointer; padding: 13px 0; font-weight: 550; }
+    #results-list { list-style: none; padding: 0; margin: 0; }
+    #results-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+    #results-list span:last-child { color: var(--muted); text-align: right; white-space: nowrap; }
+    #results-list .pass span:last-child { color: var(--ok); }
+    #results-list .comparison { display: block; font-size: 13px; line-height: 1.5; color: var(--muted); margin-top: 4px; }
+    #compare-options { margin: 0 0 12px; }
+    #compare-options .create-help { margin: 0; }
+    #results-detail { font-size: 13px; color: var(--muted); }
+    #community { margin: 12px 0 0; border-block: 1px solid var(--line); }
+    #community summary { padding: 11px 0; font-weight: 550; }
+    #community table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+    #community td, #community th { padding: 9px 0; text-align: center; border-top: 1px solid var(--line); font-weight: 400; }
+    #community th:first-child { text-align: left; width: 32%; }
+    #community thead th { font-size: 12px; line-height: 1.25; color: var(--muted); }
+    #community a { color: inherit; text-underline-offset: 3px; }
+    #community .create-help { margin: 6px 0; }
+    .choices { margin-top: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .choices .btn { min-width: 0; padding: 0 6px; }
+    .word-card { min-height: 90px; }
+    .word-card:not(.active) .dot { background: var(--line-strong); }
+    .word-name { overflow-wrap: anywhere; }
+    .bar { height: 3px; }
+    .bar-fill { background: var(--ok); }
+    .statusline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 12px; }
+    .live-help { margin-top: 14px; }
+    .more-tests { display: flex; align-items: center; gap: 0 18px; flex-wrap: wrap; }
+    .more-tests .link { display: inline-flex; align-items: center; }
+    #invite { width: min(348px, calc(100vw - 28px)); border: 1px solid var(--line-strong); border-radius: 16px; background: var(--surface); color: var(--text); text-align: center; padding: 20px; }
+    #invite::backdrop { background: rgb(0 0 0 / .44); }
+    #invite h2 { font-size: 19px; margin: 0 0 8px; }
+    #invite img { display: block; width: min(240px, 100%); height: auto; aspect-ratio: 1; margin: 16px auto; image-rendering: pixelated; }
+    #invite p { margin: 0; }
+    #extra-test .btn { min-width: 134px; white-space: normal; }
+    .create { margin-top: 32px; }
+    .create-row input { font-size: 16px; min-height: 44px; }
+    summary { min-height: 44px; }
+    @media (max-width: 600px) {
+      .wrap { padding: 8px 16px max(32px, env(safe-area-inset-bottom)); }
+      .brand { margin-bottom: 16px; }
+      .grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+      .word-card { padding: 12px; min-height: 78px; }
+      .word-name { font-size: 16px; line-height: 1.2; }
+      .word-meta { padding-top: 9px; font-size: 12px; gap: 6px; }
+      .sub { font-size: 15px; margin-bottom: 20px; }
+      body.listening .intro { display: none; }
+      body.listening .brand { margin-bottom: 6px; }
+      .deck { padding: 14px; margin-bottom: 18px; }
+      .deck h2 { font-size: 22px; }
+      .actions .btn { padding: 0 10px; }
+      .live { gap: 10px; margin: 0; }
+      .live .btn.primary { width: 100%; }
+      .live.on .btn.primary { width: auto; padding: 0 14px; }
+      .live-note { flex: 1; min-width: 120px; font-size: 13px; }
+      .statusline { margin: 0 0 4px; }
+      .label { margin-bottom: 10px; }
+      .btn, .link { -webkit-tap-highlight-color: transparent; }
+    }
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="brand">iterate / wake words</div>
+    <div class="brand"><span>iterate / wake words</span><button class="link" id="share" type="button">Share test</button></div>
 
-    <h1>Wake words</h1>
-    <p class="sub">Small voice triggers that run on your own device. Try them out loud, or make one of your own.</p>
+    <header class="intro"><h1>Wake words</h1>
+    <p class="sub" id="intro">Try six phrases out loud. Say one on its own or before a command, after a short pause.</p></header>
 
     <div class="live" id="live">
-      <button id="mic-btn" class="btn primary" type="button">
+      <button id="mic-btn" disabled class="btn primary" type="button">
         <svg class="ic ic-mic" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.75" y="1.5" width="4.5" height="8" rx="2.25"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2"/></svg>
         <svg class="ic ic-stop" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5"/></svg>
         <span id="mic-label">Try live with microphone</span>
       </button>
-      <div class="live-note" aria-live="polite"><span class="pulse"></span><span id="live-note">Audio stays in your browser.</span></div>
+      <div class="live-note" aria-live="polite"><span class="pulse"></span><span id="live-note">Listening is local. You choose what to send.</span></div>
     </div>
 
-    <div class="label"><span>Available</span><span id="word-count"></span></div>
+    <div class="statusline">
+      <span id="saved-count" class="create-help"></span>
+      <button type="button" id="guide-toggle" class="link" aria-pressed="false">Test all six in order</button>
+    </div>
+    <div id="compare-options" hidden>
+      <label class="contribute"><input id="compare" type="checkbox" autocomplete="off" aria-describedby="compare-help" /> Compare with the previous version</label>
+      <p id="compare-help" class="create-help">Both listen locally. See what each heard at the end. The old version had no “OK, Computer”.</p>
+    </div>
+    <section id="deck" class="deck" hidden aria-label="Test and give feedback">
+      <div class="deck-top">
+        <span id="step"></span>
+        <div class="meter" aria-label="Microphone level"><div id="level"></div></div>
+      </div>
+      <div aria-live="polite">
+        <h2 id="cue"></h2>
+        <p class="hint" id="hint"></p>
+      </div>
+      <div class="actions" id="judge" hidden>
+        <button class="btn affirm" id="correct" type="button">Correct</button>
+        <button class="btn" id="incorrect" type="button">Incorrect</button>
+      </div>
+      <div class="actions" id="extra-test" hidden>
+        <button class="btn" id="test-next" type="button">Check false wakes</button>
+        <button class="btn" id="test-commands" type="button">Try commands</button>
+      </div>
+      <div id="choices" class="choices" hidden></div>
+      <div class="row">
+        <button class="link" id="missed" type="button">Missed a word?</button>
+        <button class="link" id="skip" type="button">Skip</button>
+      </div>
+      <div class="actions" id="retry-row" hidden>
+        <button class="btn" id="retry" type="button">Retry upload</button>
+        <button class="btn" id="discard" type="button">Discard</button>
+      </div>
+      <label class="contribute"><input id="contribute" type="checkbox" autocomplete="off" aria-describedby="feedback-note" /> Share rated clips for training</label>
+      <p id="feedback-note">Ratings stay on this device. Sharing sends up to 2.5 seconds of audio per rating and a random browser ID to iterate.</p>
+      <details id="conditions" hidden>
+        <summary>Add test details (optional)</summary>
+        <div class="create-help">These choices go with each clip you share until you stop. Leave any blank.</div>
+      </details>
+    </section>
+    <div role="status" id="notice"></div>
+    <details id="results" hidden>
+      <summary>Review this test</summary>
+      <ul id="results-list"></ul>
+      <p id="results-detail"></p>
+      <button class="link" id="copy-results" type="button">Copy results without audio</button>
+    </details>
+    <div class="label"><span>Starter pack</span><span id="word-count"></span></div>
     <div class="grid" id="word-grid"></div>
 
+    <p class="create-help">Try “Computer, set a timer for five minutes.” Pause before the wake word.</p>
+    <p class="create-help">Tap a word for its recordings, invite link and downloads.</p>
+    <div class="more-tests">
+      <a class="link" href="/?test=commands">Try commands</a>
+      <a class="link" href="/?test=quiet">Check for false wakes</a>
+      <button class="link" type="button" id="show-code" aria-haspopup="dialog">Show test QR code</button>
+    </div>
+    <dialog id="invite" aria-labelledby="invite-title">
+      <h2 id="invite-title">Scan to try the test</h2>
+      <p class="create-help" id="invite-mode"></p>
+      <a id="invite-link"><img id="invite-code" alt="Open this test at wakewords.iterate.com" /></a>
+      <p class="create-help">Opens wakewords.iterate.com. Clip sharing starts off for each tester.</p>
+      <form method="dialog"><button class="link" type="submit" autofocus>Close</button></form>
+    </dialog>
+    <details id="community" hidden>
+      <summary>Community feedback</summary>
+      <p class="create-help">Voluntary ratings on this pack. A correct wake means it heard the right phrase. Quiet means it ignored a test sentence.</p>
+      <table aria-label="Ratings for the current pack" hidden id="ratings">
+        <thead><tr><th scope="col">Phrase</th><th scope="col">Correct</th><th scope="col">Missed</th><th scope="col">False<br>wake</th><th scope="col">Quiet</th></tr></thead>
+        <tbody id="ratings-body"></tbody>
+      </table>
+      <div class="create-help" role="status" id="ratings-status"></div>
+      <button class="link" type="button" id="ratings-refresh">Refresh feedback</button>
+    </details>
+    <details class="create" id="extras">
+      <summary style="cursor:pointer">More wake words</summary>
+      <p><label><input type="checkbox" id="include-extras" /> Listen for these too</label></p>
+      <div class="grid" id="extra-grid"></div>
+    </details>
     <section class="create">
       <div class="label"><span>New wake word</span></div>
       <form class="create-row" id="create-form">
@@ -200,263 +349,6 @@
     </footer>
   </div>
 
-  <script>
-    const grid = document.getElementById("word-grid");
-    const micBtn = document.getElementById("mic-btn");
-    const micLabel = document.getElementById("mic-label");
-    const live = document.getElementById("live");
-    const liveNote = document.getElementById("live-note");
-    const IDLE_LABEL = "Try live with microphone";
-    const IDLE_NOTE = "Audio stays in your browser.";
-    let models = [];
-    let listening = false, stream = null, ctx = null, engines = [];
-    const cards = new Map();
-
-    // Rolling 2.5s @ 16kHz ring buffer so feedback buttons capture the exact clip that triggered (or was missed)
-    const RING_LEN = 40000;
-    const ring = new Int16Array(RING_LEN);
-    let ringPos = 0, ringFilled = 0, savedCount = 0;
-
-    const spkKey = "iterate_ww_speaker_id";
-    let speakerId = localStorage.getItem(spkKey);
-    if (!speakerId) {
-      speakerId = "web_" + Math.random().toString(36).slice(2, 10);
-      localStorage.setItem(spkKey, speakerId);
-    }
-
-    function pushRing(i16) {
-      for (let i = 0; i < i16.length; i++) {
-        ring[ringPos] = i16[i];
-        ringPos = (ringPos + 1) % RING_LEN;
-      }
-      ringFilled = Math.min(RING_LEN, ringFilled + i16.length);
-    }
-
-    function snapshotRing() {
-      const len = Math.min(RING_LEN, ringFilled);
-      const out = new Int16Array(len);
-      const start = (ringPos - len + RING_LEN) % RING_LEN;
-      const first = Math.min(len, RING_LEN - start);
-      out.set(ring.subarray(start, start + first), 0);
-      if (first < len) out.set(ring.subarray(0, len - first), first);
-      return out;
-    }
-
-    function sendFeedback(word, title, pcm, isPos, label) {
-      if (!pcm || pcm.length < 3200) return;
-      const u8 = new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength);
-      let bin = "";
-      for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode(...u8.subarray(i, i + 0x8000));
-      fetch(`/api/models/${encodeURIComponent(word)}/clips`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          pcm16_b64: btoa(bin),
-          is_pos: isPos,
-          word_end_ms: -1,
-          text: title,
-          category: isPos ? "pos_solo" : "neg_conf",
-          label,
-          speaker_id: speakerId,
-        }),
-      }).catch(() => {});
-      savedCount++;
-      if (listening) {
-        liveNote.textContent = `Listening · ${savedCount} feedback clip${savedCount === 1 ? "" : "s"} saved`;
-      }
-    }
-
-    document.getElementById("create-form").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const raw = document.getElementById("word-input").value.trim();
-      if (!raw) return;
-      const slug = raw.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 23);
-      if (slug.length < 2) return;
-      const invite = `${location.origin}/c/${encodeURIComponent(slug)}/join`;
-      navigator.clipboard?.writeText(invite).catch(() => {});
-      location.href = `/c/${encodeURIComponent(slug)}?created=1`;
-    });
-
-    function el(tag, cls, text) {
-      const n = document.createElement(tag);
-      if (cls) n.className = cls;
-      if (text != null) n.textContent = text;
-      return n;
-    }
-
-    // "Computer (command-start, US + British /t/)" → title "Computer", quiet note "command-start, US + British /t/"
-    function splitTitle(m) {
-      const full = (m.title || m.name.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())).trim();
-      const mt = full.match(/^(.*?)\s*\((.*)\)\s*$/);
-      return mt && mt[1] ? { title: mt[1], note: mt[2] } : { title: full, note: "" };
-    }
-
-    fetch("/packs/index.json").then((r) => r.json()).then((idx) => {
-      models = idx.models || [];
-      grid.innerHTML = "";
-      cards.clear();
-      document.getElementById("word-count").textContent = models.length || "";
-      if (!models.length) { grid.appendChild(el("div", "empty", "No wake words yet. Create the first one below.")); return; }
-      for (const m of models) {
-        const a = el("a", "word-card");
-        a.dataset.word = m.name;
-        a.href = `/c/${encodeURIComponent(m.name)}`;
-        const rec = m.metrics?.recall_clean != null ? `${Math.round(m.metrics.recall_clean * 100)}% accuracy` : "Ready";
-        const { title, note } = splitTitle(m);
-        a.appendChild(el("div", "word-name", title));
-        if (note) { const n = el("div", "word-note", note); n.title = note; a.appendChild(n); }
-        const meta = el("div", "word-meta");
-        meta.appendChild(el("span", "dot"));
-        meta.appendChild(el("span", "acc", rec));
-        meta.appendChild(el("span", "heard", "Heard"));
-        const hits = el("span", "hits");
-        meta.appendChild(hits);
-
-        const fbRow = el("span", "fb-row");
-        const okBtn = el("button", "fb-btn ok", "Correct");
-        okBtn.type = "button";
-        const badBtn = el("button", "fb-btn bad", "Incorrect");
-        badBtn.type = "button";
-        fbRow.appendChild(okBtn);
-        fbRow.appendChild(badBtn);
-        meta.appendChild(fbRow);
-
-        const missedBtn = el("button", "missed-btn", "Missed");
-        missedBtn.type = "button";
-        missedBtn.title = "Mark that this wake word should have triggered";
-        meta.appendChild(missedBtn);
-
-        const fbSaved = el("span", "fb-saved", "Saved");
-        meta.appendChild(fbSaved);
-
-        a.appendChild(meta);
-        const bar = el("div", "bar");
-        const fill = el("div", "bar-fill");
-        bar.appendChild(fill);
-        a.appendChild(bar);
-        grid.appendChild(a);
-
-        const entry = { card: a, fill, hits, fbSaved, title, timer: 0, askTimer: 0, savedTimer: 0, snap: null };
-        const markSaved = (msg) => {
-          a.classList.remove("ask", "hit");
-          a.classList.add("saved");
-          fbSaved.textContent = msg;
-          clearTimeout(entry.askTimer);
-          clearTimeout(entry.savedTimer);
-          entry.savedTimer = setTimeout(() => a.classList.remove("saved"), 1800);
-        };
-        okBtn.addEventListener("click", (e) => {
-          e.preventDefault(); e.stopPropagation();
-          sendFeedback(m.name, title, entry.snap || snapshotRing(), true, "tp");
-          markSaved("Saved ✓");
-        });
-        badBtn.addEventListener("click", (e) => {
-          e.preventDefault(); e.stopPropagation();
-          sendFeedback(m.name, title, entry.snap || snapshotRing(), false, "fp");
-          markSaved("Logged FP");
-        });
-        missedBtn.addEventListener("click", (e) => {
-          e.preventDefault(); e.stopPropagation();
-          sendFeedback(m.name, title, snapshotRing(), true, "fn");
-          markSaved("Logged miss");
-        });
-        cards.set(m.name, entry);
-      }
-    }).catch(() => {
-      grid.innerHTML = "";
-      grid.appendChild(el("div", "empty", "Couldn't load wake words. Refresh to try again."));
-    });
-
-    function stopListening() {
-      listening = false;
-      document.body.classList.remove("listening");
-      if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
-      if (ctx) { ctx.close().catch(() => {}); ctx = null; }
-      live.classList.remove("on");
-      micLabel.textContent = IDLE_LABEL;
-      liveNote.textContent = savedCount ? `${savedCount} feedback clip${savedCount === 1 ? "" : "s"} saved.` : IDLE_NOTE;
-      document.querySelectorAll(".bar").forEach((b) => b.classList.remove("show"));
-      cards.forEach((c) => c.card.classList.remove("ask", "hit"));
-    }
-
-    micBtn.onclick = async () => {
-      if (listening) { stopListening(); return; }
-      micLabel.textContent = "Getting ready…";
-      micBtn.disabled = true;
-      try {
-        if (!engines.length) {
-          engines = await Promise.all(models.map(async (m) => {
-            const [ab, mod] = await Promise.all([
-              fetch(`/packs/${encodeURIComponent(m.name)}.ikww`).then((r) => r.arrayBuffer()),
-              createWakeWordModule({ locateFile: (p) => "/" + p }),
-            ]);
-            const u8 = new Uint8Array(ab);
-            const ptr = mod._malloc(u8.length);
-            mod.HEAPU8.set(u8, ptr);
-            mod._ww_load_bundle(ptr, u8.length);
-            mod._ww_reset();
-            mod._free(ptr);
-            return { name: m.name, mod, hits: 0 };
-          }));
-        }
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const src = ctx.createMediaStreamSource(stream);
-        const proc = ctx.createScriptProcessor(2048, 1, 1);
-
-        document.querySelectorAll(".bar").forEach((b) => b.classList.add("show"));
-
-        proc.onaudioprocess = (ev) => {
-          if (!listening) return;
-          const ch = ev.inputBuffer.getChannelData(0);
-          const ratio = ctx.sampleRate / 16000;
-          const n = Math.floor(ch.length / ratio);
-          const i16 = new Int16Array(n);
-          for (let i = 0; i < n; i++) {
-            const s = Math.max(-1, Math.min(1, ch[Math.floor(i * ratio)] || 0));
-            i16[i] = s < 0 ? s * 32768 : s * 32767;
-          }
-          pushRing(i16);
-          for (const eng of engines) {
-            const p = eng.mod._malloc(i16.length * 2);
-            eng.mod.HEAP16.set(i16, p >> 1);
-            eng.mod._ww_feed_pcm16(p, i16.length);
-            const trig = eng.mod._ww_get_triggered(0);
-            const prob = eng.mod._ww_get_smooth(0);
-            eng.mod._free(p);
-
-            const c = cards.get(eng.name);
-            if (!c) continue;
-            c.fill.style.width = Math.min(100, Math.round(prob * 100)) + "%";
-            if (trig > 0) {
-              eng.hits++;
-              c.hits.textContent = `${eng.hits}×`;
-              c.snap = snapshotRing();
-              c.card.classList.remove("saved");
-              c.card.classList.add("hit", "ask");
-              clearTimeout(c.timer);
-              c.timer = setTimeout(() => c.card.classList.remove("hit"), 1100);
-              clearTimeout(c.askTimer);
-              c.askTimer = setTimeout(() => c.card.classList.remove("ask"), 9000);
-            }
-          }
-        };
-        src.connect(proc);
-        proc.connect(ctx.destination);
-        listening = true;
-        document.body.classList.add("listening");
-        live.classList.add("on");
-        micLabel.textContent = "Stop listening";
-        liveNote.textContent = savedCount
-          ? `Listening · ${savedCount} feedback clip${savedCount === 1 ? "" : "s"} saved`
-          : "Listening. Tap Correct / Incorrect after a trigger, or Missed on any word.";
-      } catch (e) {
-        stopListening();
-        liveNote.textContent = "Couldn't use the microphone: " + e.message;
-      } finally {
-        micBtn.disabled = false;
-      }
-    };
-  </script>
+  <script type="module" src="/js/demo.js"></script>
 </body>
 </html>

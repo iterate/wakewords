@@ -1,0 +1,131 @@
+/** Exercise the shipping Worker and real R2 API against a disposable, in-memory bucket. */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { randomUUID } from "node:crypto";
+import path from "node:path";
+import { build } from "esbuild";
+import { Miniflare, convertV4MiniflareOptions } from "miniflare";
+import { ROOT, readWav } from "./lib/shipped-path.mjs";
+import { RecentAudio, encodePCM } from "../web/public/js/feedback.js";
+import { testConditions } from "../web/public/js/conditions.js";
+
+test("test details preserve only explicit options", () => {
+  assert.equal(testConditions(), undefined);
+  assert.equal(testConditions({ accent: "", distance: null, background: "constructor" }), undefined);
+  assert.equal(testConditions({ first_t: "clear" }, "computer"), undefined);
+  assert.deepEqual(testConditions({ first_t: "tap" }, "ok_iterate"), { first_t: "tap" });
+  assert.deepEqual(testConditions({ first_t: "clear" }, "iterate"), { first_t: "clear" });
+  assert.deepEqual(testConditions({ accent: "ie", distance: "far", background: "noise", freeform: "discard" }),
+    { accent: "ie", distance: "far", background: "noise" });
+});
+
+test("a miss preserves the most recent utterance, expires and clears on stop", () => {
+  const audio = new RecentAudio();
+  const silence = new Int16Array(320);
+  for (let i = 0; i < 150; ++i) audio.push(silence);
+  audio.push(new Int16Array(320).fill(555));
+  for (let i = 0; i < 160; ++i) audio.push(silence);
+  assert.equal(audio.recent().length, 40000);
+  assert.equal(audio.recent().at(-17 * 320), 555);
+  assert.ok(!audio.snapshot().some(Boolean));
+  for (let i = 0; i < 250; ++i) audio.push(silence);
+  assert.ok(!audio.recent().some(Boolean));
+  audio.clear();
+  assert.equal(audio.recent().length, 0);
+});
+
+test("a missed long command keeps its beginning until another request or expiry", () => {
+  const audio = new RecentAudio();
+  const silence = new Int16Array(320);
+  const push = (n, v) => {
+    const frame = v ? new Int16Array(320).fill(v) : silence;
+    for (let i = 0; i < n; i++) audio.push(frame, true);
+  };
+  push(50, 0);
+  push(25, 7200);
+  push(185, 2700);
+  push(60, 0);
+  assert.ok(!audio.snapshot().includes(7200));
+  assert.equal(audio.recent().length, 40000);
+  assert.ok(audio.recent().includes(7200));
+  push(15, 5200);
+  push(150, 0);
+  assert.ok(audio.recent().includes(5200));
+  assert.ok(!audio.recent().includes(7200));
+  push(270, 0);
+  assert.ok(!audio.recent().some(Boolean));
+});
+
+test("Worker stores one bounded clip per retry, keeps a contributor together and pins all six routes", async () => {
+  const output = await build({
+    entryPoints: [path.join(ROOT, "web/worker.ts")],
+    external: ["cloudflare:*"], format: "esm", bundle: true, write: false,
+  });
+  const mf = new Miniflare(convertV4MiniflareOptions({
+    name: "iterate-wakewords", script: output.outputFiles[0].text,
+    modules: true, r2Buckets: ["SESSIONS_R2"], compatibilityDate: "2026-04-01", cf: false,
+  }));
+  const req = (slug, path, data) => mf.dispatchFetch("https://test.local/api/models/" + slug + "/" + path,
+    data ? { method: "POST", body: JSON.stringify(data) } : {});
+  const clip = {
+    client_id: randomUUID(), speaker_id: "web_" + randomUUID(),
+    label: "fn", is_pos: true, pack_sha256: "a".repeat(64),
+    guided: true, prompt: "ok_computer", detected_word: "computer",
+    conditions: { accent: "gb", distance: "nearby", first_t: "tap", background: "invalid", unexpected: true },
+    pcm16_b64: encodePCM(readWav(path.join(ROOT, "test/fixtures/computer.wav")).samples.slice(0, 40000)),
+  };
+  try {
+    const bucket = await mf.getR2Bucket("SESSIONS_R2");
+    let split;
+    for (const word of ["computer", "ok_computer", "iterate", "ok_iterate", "jeeves", "ok_jeeves"]) {
+      const one = await (await req(word, "clips", clip)).json();
+      const two = await (await req(word, "clips", clip)).json();
+      assert.equal(one.ok, true);
+      assert.equal(one.id, two.id);
+      assert.equal(two.stats.total_clips, 1);
+      split ??= one.split;
+      assert.equal(two.split, split);
+      const obj = await bucket.get("clips/" + word + "/" + one.id + ".json");
+      const record = await obj.json();
+      assert.equal(record.pcm16_b64, clip.pcm16_b64);
+      assert.equal(record.sample_rate, 16000);
+      assert.equal(record.pack_sha256, clip.pack_sha256);
+      assert.equal(record.prompt, clip.prompt);
+      assert.equal(record.detected_word, "computer");
+      assert.deepEqual(record.conditions, {
+        accent: "gb", distance: "nearby", ...(word.endsWith("iterate") ? { first_t: "tap" } : {}),
+      });
+      assert.equal(record.split, split);
+      assert.equal(record.word, word);
+      const { clip_stats, promoted_version, shared_pack } = await (await req(word, "checkpoints")).json();
+      assert.equal(shared_pack, true);
+      assert.equal(promoted_version, "static");
+      assert.equal(clip_stats.unique_speakers, 1);
+      assert.equal(JSON.stringify(clip_stats).includes("nearby"), false);
+      assert.equal(clip_stats.fn_clips, 1);
+      assert.deepEqual(clip_stats.feedback_by_pack[clip.pack_sha256], { correct: 0, missed: 1, incorrect: 0, quiet: 0 });
+      assert.equal((await req(word, "promote", { version: "v2" })).status, 409);
+    }
+    const fp = await (await req("computer", "clips", { ...clip, is_pos: false, label: "fp", client_id: randomUUID() })).json();
+    assert.equal(fp.stats.fp_clips, 1);
+    assert.equal(fp.stats.total_clips, 2);
+    assert.equal(fp.stats.unique_speakers, 1);
+    const prompt = await (await req("computer", "clips", {
+      ...clip, client_id: randomUUID(), label: "tp", pack_sha256: undefined,
+    })).json();
+    assert.equal(prompt.stats.total_clips, 3);
+    assert.deepEqual(prompt.stats.feedback_by_pack[clip.pack_sha256], { correct: 0, missed: 1, incorrect: 1, quiet: 0 });
+    const quiet = await (await req("computer", "clips", {
+      ...clip, client_id: randomUUID(), is_pos: false, label: "tn", text: "My computer froze.",
+      prompt: "computer", detected_word: undefined, category: "neg_mid",
+    })).json();
+    assert.deepEqual(quiet.stats.feedback_by_pack[clip.pack_sha256], { correct: 0, missed: 1, incorrect: 1, quiet: 1 });
+    for (const change of [
+      { pcm16_b64: "malformed!" }, { pcm16_b64: "AA==" }, { pcm16_b64: Buffer.alloc(80002).toString("base64") },
+      { label: "fp" }, { speaker_id: 123 }, { client_id: "?" },
+    ]) assert.equal((await req("computer", "clips", { ...clip, ...change })).status, 400);
+    assert.equal((await bucket.list()).objects.length, 9); // six misses, a false wake, a prompt and a rejection
+  } finally {
+    await mf.dispose();
+  }
+});

@@ -4,9 +4,10 @@
 #   PACK=path/to/pack.ikww npm run harness:native -- clip.wav --frames
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-BIN=${TMPDIR:-/tmp}/ww_native_harness
-cc -O2 -std=c99 -Wall -Wextra -I"$ROOT/runtime" "$ROOT/test/native_harness.c" \
-  "$ROOT/runtime/wasm_bridge.c" "$ROOT/runtime/wake_word_dsp.c" "$ROOT/runtime/wake_word_tcn.c" "$ROOT/runtime/wake_word_bundle.c" \
+BIN=$(mktemp "${TMPDIR:-/tmp}/ww_native_harness.XXXXXXXX")
+trap 'rm -f "$BIN"' EXIT
+cc -O2 -std=c99 -ffp-contract=off -Wall -Wextra -I"$ROOT/runtime" "$ROOT/test/native_harness.c" \
+  "$ROOT/runtime/wasm_bridge.c" "$ROOT/runtime/wake_word_net.c" "$ROOT/runtime/wake_word_dsp.c" "$ROOT/runtime/wake_word_tcn.c" "$ROOT/runtime/wake_word_bundle.c" \
   -lm -o "$BIN"
 PACK=${PACK:-$ROOT/web/public/packs/iterate-pack.ikww}
 FLAGS=""

@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p ../web/public
-emcc -O3 -msimd128 -std=c99 -Wall -Wextra -Werror \
+emcc -O3 -msimd128 -std=c99 -ffp-contract=off -Wall -Wextra -Werror \
   wasm_trainer.c wake_word_dsp.c wake_word_bundle.c \
   -I. -lm \
   -s MODULARIZE=1 \

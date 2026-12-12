@@ -2,11 +2,12 @@
 #include <stddef.h>
 #include "wake_word_bundle.h"
 #include "wake_word_dsp.h"
-#include "wake_word_tcn.h"
+#include "wake_word_net.h"
 
 int sim_validate_ikww(const uint8_t *bundle, int bundle_len) {
   struct iterate_kit_ww_bundle_info info;
-  return iterate_kit_ww_bundle_validate(bundle, (size_t)bundle_len, &info) ? 1 : 0;
+  return bundle_len > 0 && iterate_kit_ww_bundle_validate(bundle, (size_t)bundle_len, &info) &&
+      info.total_bytes == (uint32_t)bundle_len ? 1 : 0;
 }
 
 int sim_run_ikww_stream(
@@ -16,7 +17,8 @@ int sim_run_ikww_stream(
     int *out_trigger_frames, int max_triggers) {
   struct iterate_kit_ww_bundle_entry entries[ITERATE_KIT_WW_BUNDLE_MAX_MODELS];
   size_t count = 0;
-  if (!iterate_kit_ww_bundle_parse(
+  if (bundle_len <= 0 || num_samples < 0 || !pcm || win_override > ITERATE_KIT_TCN_MAX_WINDOW ||
+      !iterate_kit_ww_bundle_parse(
           bundle, (size_t)bundle_len, entries, ITERATE_KIT_WW_BUNDLE_MAX_MODELS, &count) ||
       count == 0) {
     return -1;
@@ -24,6 +26,21 @@ int sim_run_ikww_stream(
   const struct iterate_kit_tcn_model *m = &entries[0].model;
   float th = threshold_override > 0.0f ? threshold_override : m->default_threshold;
   uint8_t win = win_override > 0 ? (uint8_t)win_override : m->default_window_frames;
+  if (entries[0].trunk) {
+    /* Like the existing trainer, evaluate the first entry as a standalone. */
+    entries[0].model.default_threshold = th;
+    entries[0].model.default_window_frames = win;
+    struct ikww2_state state = {0};
+    struct ikww2_score score;
+    int n = 0;
+    for (int t = 0; t < num_samples / ITERATE_KIT_WW_HOP_LEN; ++t) {
+      if (ikww2_step(entries, 1, &state, pcm + t * ITERATE_KIT_WW_HOP_LEN, &score) == 0) {
+        if (n < max_triggers && out_trigger_frames) out_trigger_frames[n] = t;
+        ++n;
+      }
+    }
+    return n;
+  }
   struct iterate_kit_ww_dsp dsp;
   struct iterate_kit_tcn_state st;
   iterate_kit_ww_dsp_init(&dsp);

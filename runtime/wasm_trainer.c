@@ -1,7 +1,7 @@
 /*
  * Pure C99 Backprop + AdamW Trainer v2 for iterate Kit 64ch Streaming TCN.
  * Compiles to ~50 KB WebAssembly (emcc -O3 -msimd128) for in-browser wake-word
- * forging ("Wake-Word Forge") and exports valid, CRC32-signed IKWW1 (.ikww)
+ * forging ("Wake-Word Forge") and exports valid, CRC32-checked IKWW1 (.ikww)
  * bundles directly compatible with ESP32-S3 Satellite1 / HAVPE and wakeword.wasm.
  *
  * v2 Upgrades (grounded in self-play benchmark & Codex/Fable audits):
@@ -156,8 +156,9 @@ TR_EXPORT void tr_init(uint32_t seed) {
 TR_EXPORT int tr_load_ikww_init(const uint8_t *bundle_data, int bundle_len, int reset_head) {
   struct iterate_kit_ww_bundle_entry entries[ITERATE_KIT_WW_BUNDLE_MAX_MODELS];
   size_t count = 0;
-  if (!iterate_kit_ww_bundle_parse(bundle_data, (size_t)bundle_len, entries,
-                                   ITERATE_KIT_WW_BUNDLE_MAX_MODELS, &count) || count == 0) {
+  /* This fine-tuner owns the IKWW1 topology. Refuse shared trunks. */
+  if (bundle_len <= 0 || !iterate_kit_ww_bundle_parse(bundle_data, (size_t)bundle_len, entries,
+                                   ITERATE_KIT_WW_BUNDLE_MAX_MODELS, &count) || count == 0 || entries[0].trunk) {
     return 0;
   }
   const struct iterate_kit_tcn_model *m = &entries[0].model;

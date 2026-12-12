@@ -1,0 +1,31 @@
+#ifndef ITERATE_KIT_WAKE_WORD_NET_H
+#define ITERATE_KIT_WAKE_WORD_NET_H
+
+#include "wake_word_bundle.h"
+#include "wake_word_dsp.h"
+
+/* Each block retains exactly (kernel-1)*d past vectors. */
+enum { IKWW2_HISTORY = 4 * (1 + 1 + 1 + 2 + 2 + 3 + 4 + 6 + 8) };
+
+struct ikww2_state {
+  struct iterate_kit_ww_dsp dsp;
+  uint32_t energy[4], envelope[128];
+  uint8_t level_pos;
+  int8_t history[2][IKWW2_HISTORY][IKWW2_WIDTH];
+  uint8_t cursor[2][IKWW2_BLOCKS];
+  uint16_t scores[ITERATE_KIT_WW_BUNDLE_MAX_MODELS][ITERATE_KIT_TCN_MAX_WINDOW];
+  uint8_t pos, filled, cooldown;
+};
+
+struct ikww2_score {
+  uint16_t probability, smooth; /* Q16. Divide by 65536 to display. */
+};
+
+/* Zero the whole state at start, after gaps, and on model changes.
+ * All entries must belong to the same parsed IKWW2 bundle.
+ * Returns the activated head index, or -1. */
+int ikww2_step(const struct iterate_kit_ww_bundle_entry *entries, size_t count,
+               struct ikww2_state *state, const int16_t samples[ITERATE_KIT_WW_HOP_LEN],
+               struct ikww2_score *scores);
+
+#endif

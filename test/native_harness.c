@@ -1,9 +1,9 @@
 /*
  * Native harness: run a 16 kHz mono PCM16 WAV through the exact C99 runtime that is
- * compiled to wakeword.wasm (wasm_bridge.c + DSP + TCN + IKWW1 parser) and print
+ * compiled to wakeword.wasm (wasm_bridge.c + DSP + IKWW1 and IKWW2) and print
  * per-model peak frame probability, peak smoothed score, and trigger times.
  *
- *   cc -O2 -std=c99 -Iruntime test/native_harness.c runtime/wasm_bridge.c \
+ *   cc -O2 -std=c99 -ffp-contract=off -Iruntime test/native_harness.c runtime/wasm_bridge.c runtime/wake_word_net.c \
  *      runtime/wake_word_dsp.c runtime/wake_word_tcn.c runtime/wake_word_bundle.c -lm -o ww_native
  *   ./ww_native packs/iterate-pack.ikww clip.wav [--frames] [--json]
  */

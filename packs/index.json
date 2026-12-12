@@ -1,75 +1,109 @@
 {
-  "version": 1,
+  "version": 2,
   "base_url": "https://wakewords.iterate.com",
   "packs": [
     {
       "id": "iterate-pack",
       "filename": "iterate-pack.ikww",
-      "title": "iterate All-In-One Pack (5 Wake Words)",
-      "description": "All 5 INT8 wake words running simultaneously on ESP32-S3 (~26% of 1 core, 148.7 KB flash).",
+      "title": "iterate starter pack",
+      "description": "6 wake phrases with a shared INT8 detector and independent routes.",
       "url": "https://wakewords.iterate.com/packs/iterate-pack.ikww",
-      "bytes": 152292,
-      "crc32": "0xaeaa02fa",
-      "sha256": "0408cc5c165d43259cb04f2bde70b753ab7070144d08096b97e9d41aa9d0a30a",
+      "bytes": 220928,
+      "crc32": "0x76eb4cb2",
+      "sha256": "54b993fe969d0eb08cb1a24b5fb78ff1e426f5b830e56acb1d2727294ac60038",
       "models": [
+        "computer",
+        "ok_computer",
         "iterate",
         "ok_iterate",
         "jeeves",
-        "ok_jeeves",
-        "ok_tldraw"
-      ]
+        "ok_jeeves"
+      ],
+      "format": "IKWW2"
+    },
+    {
+      "id": "computer",
+      "filename": "computer.ikww",
+      "title": "Computer",
+      "description": "Say \u201cComputer\u201d alone or at the start of a command.",
+      "url": "https://wakewords.iterate.com/packs/computer.ikww",
+      "bytes": 219408,
+      "crc32": "0x3c820f37",
+      "sha256": "80ad0f14749f172f9e3aed911df19e4e44c691a6d8343be03b2423a1a79552cf",
+      "models": [
+        "computer"
+      ],
+      "format": "IKWW2"
+    },
+    {
+      "id": "ok_computer",
+      "filename": "ok_computer.ikww",
+      "title": "OK, Computer",
+      "description": "Say \u201cOK, Computer\u201d alone or at the start of a command.",
+      "url": "https://wakewords.iterate.com/packs/ok_computer.ikww",
+      "bytes": 219408,
+      "crc32": "0x4c3cc83b",
+      "sha256": "909bc0f11f620241c1ee9177f6425ff716b818db2b713aeae1c19e7e7d79dcd4",
+      "models": [
+        "ok_computer"
+      ],
+      "format": "IKWW2"
     },
     {
       "id": "iterate",
       "filename": "iterate.ikww",
-      "title": "Iterate (command-start, US + British /t/)",
-      "description": "Say \"Iterate, turn on the lights\" \u2014 ignores \"iterate\" used mid-sentence.",
+      "title": "Iterate",
+      "description": "Say \u201cIterate\u201d alone or at the start of a command.",
       "url": "https://wakewords.iterate.com/packs/iterate.ikww",
-      "bytes": 30484,
-      "crc32": "0xbc0e0c4a",
-      "sha256": "c5598daa171a20f9ceaf518eda3e450f13c6eac20ad1f152fd840151d5b80a75",
+      "bytes": 219408,
+      "crc32": "0x9425d75d",
+      "sha256": "8faafe7bd61e1c1f609ef413e9a4645b6063c890705d9c55b05ff989fd709d41",
       "models": [
         "iterate"
-      ]
+      ],
+      "format": "IKWW2"
     },
     {
       "id": "ok_iterate",
       "filename": "ok_iterate.ikww",
       "title": "OK, Iterate",
-      "description": "Say \"Okay, iterate, ...\" \u2014 high-precision two-word fallback.",
+      "description": "Say \u201cOK, Iterate\u201d alone or at the start of a command.",
       "url": "https://wakewords.iterate.com/packs/ok_iterate.ikww",
-      "bytes": 30484,
-      "crc32": "0xebb67256",
-      "sha256": "117b490dd0f2ef6b5e6cef85bb568517502bdc804c634f185cdb63b6f4412ff0",
+      "bytes": 219408,
+      "crc32": "0x24b00cea",
+      "sha256": "b51b03f1b11c4a894e1b23dd366b5aa1c07dcd899702dbf88ac15bbd568be09d",
       "models": [
         "ok_iterate"
-      ]
+      ],
+      "format": "IKWW2"
     },
     {
       "id": "jeeves",
       "filename": "jeeves.ikww",
       "title": "Jeeves",
-      "description": "Say \"Jeeves, ...\" \u2014 butler persona wake word.",
+      "description": "Say \u201cJeeves\u201d alone or at the start of a command.",
       "url": "https://wakewords.iterate.com/packs/jeeves.ikww",
-      "bytes": 30484,
-      "crc32": "0x84ab2854",
-      "sha256": "25cbadccf88de71f56b17fb4230603d94397082f4084abbc4bdf0c5379988826",
+      "bytes": 219408,
+      "crc32": "0xc168f5a9",
+      "sha256": "19c15fa928e7a9ae80199e143a988c58e134e89d352dcc34a2263c8e84a65e28",
       "models": [
         "jeeves"
-      ]
+      ],
+      "format": "IKWW2"
     },
     {
       "id": "ok_jeeves",
       "filename": "ok_jeeves.ikww",
       "title": "OK, Jeeves",
-      "description": "Say \"Okay, Jeeves, ...\" \u2014 two-word butler fallback.",
+      "description": "Say \u201cOK, Jeeves\u201d alone or at the start of a command.",
       "url": "https://wakewords.iterate.com/packs/ok_jeeves.ikww",
-      "bytes": 30484,
-      "crc32": "0x03464760",
-      "sha256": "6d3178d9958c138db0dc9b3a6697126147770dc5336ba09f9bacaa8a5d45e029",
+      "bytes": 219408,
+      "crc32": "0x015f0bae",
+      "sha256": "ce593656d25c88979725ceb1227435d13567415dc8c71edc12cb2e50ce6c95ca",
       "models": [
         "ok_jeeves"
-      ]
+      ],
+      "format": "IKWW2"
     },
     {
       "id": "ok_tldraw",
@@ -82,19 +116,6 @@
       "sha256": "edcbd04d5b0e9b0ebc6d04de7b8a993b0e47a238b9bda024e163c6529ada4381",
       "models": [
         "ok_tldraw"
-      ]
-    },
-    {
-      "id": "computer",
-      "filename": "computer.ikww",
-      "title": "Computer",
-      "description": "Say \"Computer, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 83% noisy/far-field, 1.84 FA/hr).",
-      "url": "https://wakewords.iterate.com/packs/computer.ikww",
-      "bytes": 30484,
-      "crc32": "0x32448bf1",
-      "sha256": "842a2722dd69b6896142dee6831a142f2e1e82f30aadae4dfcd3845d53dfddf2",
-      "models": [
-        "computer"
       ]
     },
     {
@@ -243,75 +264,147 @@
   ],
   "models": [
     {
-      "name": "iterate",
-      "title": "Iterate (command-start, US + British /t/)",
-      "description": "Say \"Iterate, turn on the lights\" \u2014 ignores \"iterate\" used mid-sentence.",
-      "route_context": "/agents/main",
-      "threshold": 0.72,
-      "window_frames": 4,
-      "pack_url": "https://wakewords.iterate.com/packs/iterate.ikww",
-      "pack_sha256": "c5598daa171a20f9ceaf518eda3e450f13c6eac20ad1f152fd840151d5b80a75",
-      "pack_bytes": 30484,
+      "name": "computer",
+      "title": "Computer",
+      "description": "Say \u201cComputer\u201d alone or at the start of a command.",
+      "route_context": "/agents/computer",
+      "threshold": 0.6539306640625,
+      "window_frames": 5,
+      "onset_profile": 5,
+      "network_count": 2,
+      "format": "IKWW2",
+      "pack_url": "https://wakewords.iterate.com/packs/computer.ikww",
+      "pack_sha256": "80ad0f14749f172f9e3aed911df19e4e44c691a6d8343be03b2423a1a79552cf",
+      "pack_bytes": 219408,
       "metrics": {
-        "recall_clean": null,
-        "recall_noisy": null,
-        "fpr_clean": null,
-        "mid_sentence_rejection_clean": 0.9875,
-        "youtube_fa_per_hr": null
+        "synthetic_clean": {
+          "timely": 779,
+          "n": 827
+        },
+        "synthetic_room": {
+          "timely": 720,
+          "n": 827
+        }
+      }
+    },
+    {
+      "name": "ok_computer",
+      "title": "OK, Computer",
+      "description": "Say \u201cOK, Computer\u201d alone or at the start of a command.",
+      "route_context": "/agents/computer",
+      "threshold": 0.6363525390625,
+      "window_frames": 4,
+      "onset_profile": 6,
+      "network_count": 2,
+      "format": "IKWW2",
+      "pack_url": "https://wakewords.iterate.com/packs/ok_computer.ikww",
+      "pack_sha256": "909bc0f11f620241c1ee9177f6425ff716b818db2b713aeae1c19e7e7d79dcd4",
+      "pack_bytes": 219408,
+      "metrics": {
+        "synthetic_clean": {
+          "timely": 799,
+          "n": 825
+        },
+        "synthetic_room": {
+          "timely": 761,
+          "n": 825
+        }
+      }
+    },
+    {
+      "name": "iterate",
+      "title": "Iterate",
+      "description": "Say \u201cIterate\u201d alone or at the start of a command.",
+      "route_context": "/agents/main",
+      "threshold": 0.6334228515625,
+      "window_frames": 4,
+      "onset_profile": 5,
+      "network_count": 2,
+      "format": "IKWW2",
+      "pack_url": "https://wakewords.iterate.com/packs/iterate.ikww",
+      "pack_sha256": "8faafe7bd61e1c1f609ef413e9a4645b6063c890705d9c55b05ff989fd709d41",
+      "pack_bytes": 219408,
+      "metrics": {
+        "synthetic_clean": {
+          "timely": 780,
+          "n": 827
+        },
+        "synthetic_room": {
+          "timely": 731,
+          "n": 827
+        }
       }
     },
     {
       "name": "ok_iterate",
       "title": "OK, Iterate",
-      "description": "Say \"Okay, iterate, ...\" \u2014 high-precision two-word fallback.",
+      "description": "Say \u201cOK, Iterate\u201d alone or at the start of a command.",
       "route_context": "/agents/main",
-      "threshold": 0.625,
-      "window_frames": 4,
+      "threshold": 0.6099853515625,
+      "window_frames": 7,
+      "onset_profile": 6,
+      "network_count": 2,
+      "format": "IKWW2",
       "pack_url": "https://wakewords.iterate.com/packs/ok_iterate.ikww",
-      "pack_sha256": "117b490dd0f2ef6b5e6cef85bb568517502bdc804c634f185cdb63b6f4412ff0",
-      "pack_bytes": 30484,
+      "pack_sha256": "b51b03f1b11c4a894e1b23dd366b5aa1c07dcd899702dbf88ac15bbd568be09d",
+      "pack_bytes": 219408,
       "metrics": {
-        "recall_clean": null,
-        "recall_noisy": null,
-        "fpr_clean": null,
-        "mid_sentence_rejection_clean": 0.9688,
-        "youtube_fa_per_hr": null
+        "synthetic_clean": {
+          "timely": 779,
+          "n": 825
+        },
+        "synthetic_room": {
+          "timely": 741,
+          "n": 825
+        }
       }
     },
     {
       "name": "jeeves",
       "title": "Jeeves",
-      "description": "Say \"Jeeves, ...\" \u2014 butler persona wake word.",
+      "description": "Say \u201cJeeves\u201d alone or at the start of a command.",
       "route_context": "/agents/butler",
-      "threshold": 0.7,
-      "window_frames": 4,
+      "threshold": 0.6246337890625,
+      "window_frames": 6,
+      "onset_profile": 5,
+      "network_count": 2,
+      "format": "IKWW2",
       "pack_url": "https://wakewords.iterate.com/packs/jeeves.ikww",
-      "pack_sha256": "25cbadccf88de71f56b17fb4230603d94397082f4084abbc4bdf0c5379988826",
-      "pack_bytes": 30484,
+      "pack_sha256": "19c15fa928e7a9ae80199e143a988c58e134e89d352dcc34a2263c8e84a65e28",
+      "pack_bytes": 219408,
       "metrics": {
-        "recall_clean": null,
-        "recall_noisy": null,
-        "fpr_clean": null,
-        "mid_sentence_rejection_clean": 0.9756,
-        "youtube_fa_per_hr": null
+        "synthetic_clean": {
+          "timely": 767,
+          "n": 827
+        },
+        "synthetic_room": {
+          "timely": 696,
+          "n": 827
+        }
       }
     },
     {
       "name": "ok_jeeves",
       "title": "OK, Jeeves",
-      "description": "Say \"Okay, Jeeves, ...\" \u2014 two-word butler fallback.",
+      "description": "Say \u201cOK, Jeeves\u201d alone or at the start of a command.",
       "route_context": "/agents/butler",
-      "threshold": 0.775,
-      "window_frames": 4,
+      "threshold": 0.6158447265625,
+      "window_frames": 6,
+      "onset_profile": 6,
+      "network_count": 2,
+      "format": "IKWW2",
       "pack_url": "https://wakewords.iterate.com/packs/ok_jeeves.ikww",
-      "pack_sha256": "6d3178d9958c138db0dc9b3a6697126147770dc5336ba09f9bacaa8a5d45e029",
-      "pack_bytes": 30484,
+      "pack_sha256": "ce593656d25c88979725ceb1227435d13567415dc8c71edc12cb2e50ce6c95ca",
+      "pack_bytes": 219408,
       "metrics": {
-        "recall_clean": null,
-        "recall_noisy": null,
-        "fpr_clean": null,
-        "mid_sentence_rejection_clean": 0.8293,
-        "youtube_fa_per_hr": null
+        "synthetic_clean": {
+          "timely": 766,
+          "n": 826
+        },
+        "synthetic_room": {
+          "timely": 728,
+          "n": 826
+        }
       }
     },
     {
@@ -330,25 +423,6 @@
         "fpr_clean": null,
         "mid_sentence_rejection_clean": 1.0,
         "youtube_fa_per_hr": null
-      }
-    },
-    {
-      "name": "computer",
-      "title": "Computer",
-      "description": "Say \"Computer, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 83% noisy/far-field, 1.84 FA/hr).",
-      "route_context": "/agents/computer",
-      "threshold": 0.59,
-      "window_frames": 4,
-      "pack_url": "https://wakewords.iterate.com/packs/computer.ikww",
-      "pack_sha256": "842a2722dd69b6896142dee6831a142f2e1e82f30aadae4dfcd3845d53dfddf2",
-      "pack_bytes": 30484,
-      "metrics": {
-        "recall_clean": 1.0,
-        "recall_noisy_farfield": 0.833,
-        "wrong_word_fp": 0.0,
-        "mid_sentence_rejection_clean": 1.0,
-        "confusable_rejection": 0.722,
-        "youtube_fa_per_hr": 1.84
       }
     },
     {
@@ -560,5 +634,6 @@
         "youtube_fa_per_hr": 2.76
       }
     }
-  ]
+  ],
+  "benchmark_url": "https://wakewords.iterate.com/packs/benchmark.json"
 }

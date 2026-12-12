@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
   <title>Wake Word · iterate</title>
-  <script src="/wakeword.js"></script>
+  <script src="/wakeword.js?v=2"></script>
   <style>
     :root {
       --bg: #f5f3ee;
@@ -222,6 +222,7 @@
     <section>
       <div class="label"><span>Voices</span><span class="count" id="voice-count">0 of 10</span></div>
       <div class="segs" id="voice-segs"></div>
+      <p class="note" id="live-summary" hidden></p>
       <div class="voices-row">
         <span id="clip-note" class="note">Share the invite link to collect voices.</span>
         <button id="train-btn" class="btn" type="button">Train new version</button>
@@ -249,12 +250,15 @@
     <button id="toast-undo" type="button" style="display:none;">Undo</button>
   </div>
 
-  <script>
+  <script type="module">
+    import { connectMic, micConstraints } from "/js/capture.js";
+    import { loadDetector } from "/js/detector.js";
+
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const m = location.pathname.match(/^\/c\/([a-z0-9_]{2,24})\/?$/);
     const word = (m ? m[1] : "computer").toLowerCase();
-    const pretty = word.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    const pretty = word.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).replace(/^Ok /, "OK, ");
     const inviteLink = `${location.origin}/c/${encodeURIComponent(word)}/join`;
     const verLabel = (v) => (!v ? "live version" : v === "static" ? "Base" : v);
 
@@ -267,6 +271,7 @@
 
     let meta = null;
     let ckptData = null;
+    let capture = null, pending = false, generation = 0;
     let testing = false, testingVer = null, stream = null, ctx = null;
 
     function showToast(msg, undoFn = null) {
@@ -306,6 +311,11 @@
     }
 
     function stopTest() {
+      ++generation;
+      clearTimeout(window._h);
+      pending = false;
+      capture?.disconnect();
+      capture = null;
       testing = false;
       testingVer = null;
       if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
@@ -319,8 +329,10 @@
     }
 
     async function startTest(ver = null) {
+      if (pending) return;
       if (testing && testingVer === ver) { stopTest(); return; }
       stopTest();
+      const id = generation;
       const url = (!ver || ver === "static")
         ? `/packs/${encodeURIComponent(word)}.ikww`
         : `/api/models/${encodeURIComponent(word)}/checkpoints/${encodeURIComponent(ver)}.ikww`;
@@ -330,41 +342,24 @@
       $("test-hits").textContent = "0 detected";
 
       try {
-        const [ab, mod] = await Promise.all([
-          fetch(url).then((r) => { if (!r.ok) throw new Error("Nothing to test yet. Collect a few voices, then train a version."); return r.arrayBuffer(); }),
-          createWakeWordModule({ locateFile: (p) => "/" + p }),
-        ]);
-        const u8 = new Uint8Array(ab);
-        const ptr = mod._malloc(u8.length);
-        mod.HEAPU8.set(u8, ptr);
-        mod._ww_load_bundle(ptr, u8.length);
-        mod._ww_reset();
-        mod._free(ptr);
-
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        pending = true;
         ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const src = ctx.createMediaStreamSource(stream);
-        const proc = ctx.createScriptProcessor(2048, 1, 1);
+        const permission = navigator.mediaDevices.getUserMedia(micConstraints).then((source) => {
+          if (generation !== id) { source.getTracks().forEach((track) => track.stop()); return; }
+          stream = source;
+        });
+        const hash = (!ver || ver === "static") && meta?.format === "IKWW2" ? meta.pack_sha256 : undefined;
+        const [, , detector] = await Promise.all([ctx.resume(), permission, loadDetector(url, [word], hash)]);
+        if (generation !== id) return;
+        const interrupted = () => { if (id === generation) stopTest(); };
+        stream.getTracks().forEach((t) => t.addEventListener("ended", interrupted, { once: true }));
         let hits = 0;
-        const listeningText = `Listening · ${verLabel(ver)}`;
-
-        proc.onaudioprocess = (ev) => {
-          if (!testing) return;
-          const ch = ev.inputBuffer.getChannelData(0);
-          const ratio = ctx.sampleRate / 16000;
-          const n = Math.floor(ch.length / ratio);
-          const i16 = new Int16Array(n);
-          for (let i = 0; i < n; i++) {
-            const s = Math.max(-1, Math.min(1, ch[Math.floor(i * ratio)] || 0));
-            i16[i] = s < 0 ? s * 32768 : s * 32767;
-          }
-          const p = mod._malloc(i16.length * 2);
-          mod.HEAP16.set(i16, p >> 1);
-          mod._ww_feed_pcm16(p, i16.length);
-          const trig = mod._ww_get_triggered(0);
-          const prob = mod._ww_get_smooth(0);
-          mod._free(p);
-
+        const listeningText = "Listening · " + verLabel(ver);
+        const node = await connectMic(ctx, stream, (frame) => {
+          if (!testing || id !== generation) return;
+          detector.feed(frame);
+          const trig = detector.triggered();
+          const prob = detector.smooth();
           $("test-fill").style.width = Math.min(100, Math.round(prob * 100)) + "%";
           if (trig > 0) {
             hits++;
@@ -377,9 +372,12 @@
               if (testing) $("test-label").textContent = listeningText;
             }, 1100);
           }
+        });
+        if (id !== generation) { node.disconnect(); return; }
+        capture = node;
+        ctx.onstatechange = () => {
+          if (id === generation && ["interrupted", "suspended"].includes(ctx.state)) interrupted();
         };
-        src.connect(proc);
-        proc.connect(ctx.destination);
         testing = true;
         testingVer = ver;
         $("test-box").classList.add("on");
@@ -388,13 +386,18 @@
         $("test-hint").textContent = `Say “${pretty}” out loud.`;
         syncTestButtons();
       } catch (e) {
+        if (id !== generation) return;
         stopTest();
         $("test-label").textContent = "Couldn't start";
         $("test-hint").textContent = e.message;
+      } finally {
+        if (id === generation) pending = false;
       }
     }
 
     $("test-btn").onclick = () => startTest(null);
+    window.addEventListener("pagehide", stopTest);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) stopTest(); });
 
     async function load() {
       const [idxRes, ckRes] = await Promise.all([
@@ -409,8 +412,16 @@
       const target = spk >= 10 ? 20 : 10;
       $("voice-count").textContent = `${spk} of ${target}`;
       $("clip-note").textContent = stats.total_clips
-        ? `${stats.total_clips} recordings from ${spk} ${spk === 1 ? "person" : "people"}.`
+        ? `${stats.total_clips}${stats.at_list_limit ? "+" : ""} recordings from ${spk} contributor ${spk === 1 ? "ID" : "IDs"}.`
         : "No recordings yet. Send the invite link to collect voices.";
+      const starter = idxRes.packs?.find((p) => p.id === "iterate-pack" && p.models.includes(word));
+      const live = stats.feedback_by_pack?.[starter?.sha256 || meta?.pack_sha256];
+      $("live-summary").hidden = !live;
+      if (live) {
+        $("live-summary").textContent = `Live feedback for this release · ${live.correct} correct · ${live.missed} missed · ${live.incorrect} incorrect`
+          + (live.quiet ? ` · ${live.quiet} stayed quiet` : "")
+          + (stats.at_list_limit ? " (first 1,000 clips)" : "");
+      }
 
       const segs = $("voice-segs");
       segs.innerHTML = "";
@@ -423,6 +434,10 @@
       const tbody = $("ver-tbody");
       tbody.innerHTML = "";
       const promoted = ckRes.promoted_version || "static";
+      if (ckRes.shared_pack) {
+        $("train-btn").textContent = "Train a separate legacy model";
+        $("train-btn").title = "The six-word pack is trained together. New legacy checkpoints are for comparison.";
+      }
       const rows = [
         ...(ckRes.checkpoints || []).slice().reverse(),
         ...(meta ? [{ version: "static", metrics: { timely_recall: meta.metrics?.recall_clean } }] : []),
@@ -448,7 +463,7 @@
           <td class="acc">${pct}</td>
           <td class="act">
             <button class="btn sm" type="button" data-test="${v}">Test</button>
-            ${isLive ? "" : `<button class="btn sm" type="button" data-promote="${v}">Make live</button>`}
+            ${isLive || ckRes.shared_pack ? "" : `<button class="btn sm" type="button" data-promote="${v}">Make live</button>`}
             <a class="btn sm" href="${dlUrl}" download="${word}_${v}.ikww" aria-label="Download ${esc(label)} as .ikww"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.75 7.5 8 10.75l3.25-3.25M3 13.5h10"/></svg>.ikww</a>
           </td>
         `;
@@ -500,7 +515,7 @@
         $("train-status").textContent = e.message;
       } finally {
         btn.disabled = false;
-        btn.textContent = "Train new version";
+        btn.textContent = ckptData?.shared_pack ? "Train a separate legacy model" : "Train new version";
       }
     };
 

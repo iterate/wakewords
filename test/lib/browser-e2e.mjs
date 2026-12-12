@@ -1,9 +1,4 @@
-/**
- * True end-to-end check: headless Chromium, fake microphone fed from a WAV file, the real
- * page (index.html + app.js + processors.js + wakeword.wasm), real getUserMedia constraints,
- * real AudioContext + ScriptProcessorNode resampler. Clicks "Start session", plays the file,
- * and collects detector.activated events plus peak smoothed scores from the page's EventBus.
- */
+/** The real landing page, microphone permission path, AudioWorklet, and shipped WASM. */
 import { chromium } from "playwright-core";
 import path from "node:path";
 import { existsSync } from "node:fs";
@@ -11,62 +6,79 @@ import { ROOT } from "./shipped-path.mjs";
 import { startStaticServer } from "./static-server.mjs";
 
 export function findChromium() {
-  for (const p of [process.env.CHROMIUM_PATH, "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome"]) {
-    if (p && existsSync(p)) return p;
-  }
-  return null;
+  return [process.env.CHROMIUM_PATH, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome"].find((p) => p && existsSync(p));
 }
 
-export async function runBrowser(wavPath, { seconds, port = 8788, query = "" } = {}) {
-  const server = await startStaticServer(path.join(ROOT, "web/public"), port);
-  const browser = await chromium.launch({
-    executablePath: findChromium(),
-    headless: true,
-    args: [
-      "--use-fake-ui-for-media-stream",
-      "--use-fake-device-for-media-stream",
-      `--use-file-for-fake-audio-capture=${wavPath}%noloop`,
-      "--autoplay-policy=no-user-gesture-required",
-    ],
-  });
+export async function runBrowser(wavPath, { seconds, url = process.env.WAKEWORDS_URL } = {}) {
+  const server = url ? null : await startStaticServer(path.join(ROOT, "web/public"), 0);
+  let browser;
   try {
+    browser = await chromium.launch({
+      executablePath: findChromium(),
+      headless: true,
+      args: [
+        "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream",
+        "--use-file-for-fake-audio-capture=" + wavPath + "%noloop",
+        "--renderer-process-limit=1", "--num-raster-threads=1", "--disable-gpu",
+      ],
+    });
     const page = await browser.newPage();
-    const logs = [];
-    page.on("console", (m) => logs.push(m.text()));
-    await page.goto(`http://127.0.0.1:${port}/${query}#listen`);
-    await page.waitForFunction(() => window.__wakewords?.wwProc?.models?.length > 0, null, { timeout: 15000 });
+    const errors = [], posts = [], packs = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("request", (r) => {
+      if (r.method() === "POST") posts.push(new URL(r.url()).pathname);
+      if (r.url().endsWith(".ikww")) packs.push(new URL(r.url()).pathname);
+    });
+    // Observe real Chromium media APIs and the rendered cards. No hooks or
+    // special test mode in the shipping page, no audio upload or transcription.
+    await page.addInitScript(() => {
+      const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = async (options) => {
+        const stream = await original(options);
+        window.testTrack = stream.getAudioTracks()[0];
+        window.testConstraints = options.audio;
+        return stream;
+      };
+      const NativeContext = window.AudioContext;
+      window.AudioContext = class extends NativeContext {
+        constructor(...args) { super(...args); window.testContext = this; }
+      };
+    });
+    await page.goto(url || "http://127.0.0.1:" + server.address().port + "/");
+    await page.waitForSelector("#mic-btn:enabled", { timeout: 15000 });
     await page.evaluate(() => {
-      const w = window.__wakewords;
-      w.__peaks = {};
-      w.__acts = [];
-      w.bus.on("detector.frame", (e) => {
-        const p = (w.__peaks[e.model] ??= { threshold: e.threshold, peakSmooth: 0, peakMs: 0 });
-        if (e.smooth > p.peakSmooth) { p.peakSmooth = e.smooth; p.peakMs = e.tMs; }
-      });
-      w.bus.on("detector.activated", (e) => w.__acts.push({ model: e.model, tMs: e.tMs, score: e.score }));
+      window.testHits = [];
+      const before = performance.now();
+      for (const card of document.querySelectorAll("#word-grid [data-word]")) {
+        const badge = card.querySelector(".hits");
+        new MutationObserver(() => {
+          if (badge.textContent) window.testHits.push({
+            model: card.dataset.word, tMs: Math.round(performance.now() - before),
+          });
+        }).observe(badge, { childList: true });
+      }
     });
-    await page.click("#listenBtn");
-    await page.waitForFunction(() => window.__wakewords.audioProc.running === true, null, { timeout: 10000 });
-    const info = await page.evaluate(() => {
-      const a = window.__wakewords.audioProc;
-      const t = a.stream?.getAudioTracks?.()[0];
-      return { contextRate: a.ctx?.sampleRate, settings: t?.getSettings?.() };
-    });
+    await page.click("#mic-btn");
+    try {
+      await page.waitForSelector("#live.on", { timeout: 15000 });
+    } catch {
+      throw new Error([await page.textContent("#live-note"), ...errors].join(" "));
+    }
     await page.waitForTimeout(seconds * 1000);
-    const result = await page.evaluate(() => {
-      const w = window.__wakewords;
-      const chunks = w.audioProc.recordedChunks;
-      let n = 0;
-      for (const c of chunks) n += c.length;
-      const pcm = new Int16Array(n);
-      let o = 0;
-      for (const c of chunks) { pcm.set(c, o); o += c.length; }
-      return { peaks: w.__peaks, activations: w.__acts, captured16k: Array.from(pcm) };
-    });
-    await page.click("#listenBtn").catch(() => {});
-    return { ...info, ...result, logs };
+    const info = await page.evaluate(() => ({
+      contextRate: window.testContext.sampleRate,
+      settings: window.testTrack.getSettings(),
+      constraints: window.testConstraints,
+      activations: window.testHits,
+      activeCards: document.querySelectorAll(".word-card.active").length,
+    }));
+    await page.click("#mic-btn");
+    const stopped = await page.evaluate(() => window.testTrack.readyState === "ended" &&
+      !document.querySelector("#live.on") && document.querySelector("#mic-label").textContent === "Try live with microphone");
+    return { ...info, stopped, errors, posts, packs };
   } finally {
-    await browser.close();
-    server.close();
+    await browser?.close();
+    server?.close();
   }
 }

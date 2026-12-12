@@ -2,8 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p ../web/public
-emcc -O3 -std=c99 -Wall -Wextra -Werror \
-  wasm_bridge.c wake_word_dsp.c wake_word_tcn.c wake_word_bundle.c \
+emcc -O3 -std=c99 -ffp-contract=off -Wall -Wextra -Werror \
+  wasm_bridge.c wake_word_net.c wake_word_dsp.c wake_word_tcn.c wake_word_bundle.c \
   -I. -lm \
   -s MODULARIZE=1 \
   -s EXPORT_NAME=createWakeWordModule \

@@ -10,6 +10,7 @@
  * All audio, detection, feedback, prompt and storage logic lives in events.js and
  * processors.js. This file only renders UI from the EventBus and wires controls.
  */
+import { assemble } from "/js/bundle.js";
 import { EventBus, makeEventId, EVENT_SCHEMA_VERSION } from "/js/events.js";
 import {
   AudioCaptureProcessor,
@@ -182,22 +183,6 @@ function playChime(freq1 = 660, freq2 = 990) {
   } catch (e) {}
 }
 
-/* IEEE 802.3 CRC32 matching C99 wake_word_bundle_crc32 */
-const CRC32_TABLE = (() => {
-  const t = new Uint32Array(256);
-  for (let i = 0; i < 256; i++) {
-    let c = i;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    t[i] = c >>> 0;
-  }
-  return t;
-})();
-function crc32Bytes(u8) {
-  let c = 0xffffffff;
-  for (let i = 0; i < u8.length; i++) c = CRC32_TABLE[(c ^ u8[i]) & 0xff] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
-
 /* ───────────────────────── Pack loading & building ───────────────────────── */
 
 /** Route overrides from the Library pack builder (defaults to each model's catalog route). */
@@ -208,38 +193,13 @@ function builderRoutes() {
   return routes;
 }
 
-/** Assemble an IKWW1 bundle in the browser from single-model packs (byte layout unchanged). */
 async function buildPackBytes(modelNames, routes = builderRoutes()) {
-  const payloads = [];
-  let totalPayload = 0;
-  for (const name of modelNames) {
-    const res = await fetch(`/packs/${encodeURIComponent(name)}.ikww`);
-    if (!res.ok) continue;
-    const u8 = new Uint8Array(await res.arrayBuffer());
-    const rec = u8.slice(32);
-    if (routes[name] != null) {
-      const routeStr = String(routes[name]).trim().slice(0, 63);
-      rec.fill(0, 24, 88);
-      for (let i = 0; i < routeStr.length; i++) rec[24 + i] = routeStr.charCodeAt(i) & 0x7f;
-    }
-    payloads.push(rec);
-    totalPayload += rec.length;
-  }
-  const totalBytes = 32 + totalPayload;
-  const out = new Uint8Array(totalBytes);
-  const dv = new DataView(out.buffer);
-  const magic = [73, 75, 87, 87, 49, 0, 0, 0];
-  for (let i = 0; i < 8; i++) out[i] = magic[i];
-  let off = 32;
-  for (const p of payloads) { out.set(p, off); off += p.length; }
-  const crc = crc32Bytes(out.subarray(32));
-  dv.setUint32(8, 1, true);
-  dv.setUint32(12, payloads.length, true);
-  dv.setUint32(16, totalBytes, true);
-  dv.setUint32(20, crc, true);
-  dv.setUint32(24, 0, true);
-  dv.setUint32(28, 0, true);
-  return { bytes: out, crc };
+  const parts = await Promise.all(modelNames.map(async (name) => {
+    const res = await fetch("/packs/" + encodeURIComponent(name) + ".ikww");
+    if (!res.ok) throw new Error("Failed to load " + name);
+    return { name, route: routes[name], bytes: new Uint8Array(await res.arrayBuffer()) };
+  }));
+  return assemble(parts);
 }
 
 function installBundle(u8, logMsg) {

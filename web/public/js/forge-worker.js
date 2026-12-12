@@ -2,19 +2,19 @@
  * Features: exact word_end_ms alignment, active hard-negative mining across 240 train clips,
  * and strict held-out threshold calibration on 80 unseen calibration clips.
  */
-importScripts("/wakeword_train.js");
+importScripts("/wakeword_train.js?v=2");
 
 let TR = null;
 let ready = false;
 
 async function ensureReady() {
   if (ready) return;
-  TR = await createWakeWordTrainer({ locateFile: (p) => "/" + p });
+  TR = await createWakeWordTrainer({ locateFile: (p) => "/" + p + "?v=2" });
   TR._tr_init((Date.now() & 0xFFFFFFFF) >>> 0);
 
   const [nbRes, baseRes] = await Promise.all([
     fetch("/packs/neg_bank.bin"),
-    fetch("/packs/iterate.ikww"),
+    fetch("/legacy/iterate.ikww"),
   ]);
   const nb = new Uint8Array(await nbRes.arrayBuffer());
   const nbPtr = TR._malloc(nb.length);
@@ -26,7 +26,7 @@ async function ensureReady() {
     const base = new Uint8Array(await baseRes.arrayBuffer());
     const bPtr = TR._malloc(base.length);
     TR.HEAPU8.set(base, bPtr);
-    TR._tr_load_ikww_init(bPtr, base.length, 1);
+    if (!TR._tr_load_ikww_init(bPtr, base.length, 1)) throw new Error("IKWW1 initialization failed");
     TR._free(bPtr);
   }
   ready = true;
@@ -73,12 +73,12 @@ self.onmessage = async (e) => {
     if (msg.type === "reset") {
       await ensureReady();
       TR._tr_clear_samples();
-      const baseRes = await fetch("/packs/iterate.ikww");
+      const baseRes = await fetch("/legacy/iterate.ikww");
       if (baseRes.ok) {
         const base = new Uint8Array(await baseRes.arrayBuffer());
         const bPtr = TR._malloc(base.length);
         TR.HEAPU8.set(base, bPtr);
-        TR._tr_load_ikww_init(bPtr, base.length, 1);
+        if (!TR._tr_load_ikww_init(bPtr, base.length, 1)) throw new Error("IKWW1 initialization failed");
         TR._free(bPtr);
       }
       self.postMessage({ type: "reset_ok" });

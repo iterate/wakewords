@@ -11,13 +11,13 @@ COPY runtime/ /app/runtime/
 COPY container/eval_shim.c /app/eval_shim.c
 COPY container/server.py /app/server.py
 COPY web/public/packs/neg_bank.bin /app/assets/neg_bank.bin
-COPY packs/iterate.ikww /app/assets/iterate.ikww
+COPY web/public/legacy/iterate.ikww /app/assets/iterate.ikww
 
-RUN gcc -O3 -std=c99 -Wall -Wextra -Werror -shared -fPIC \
+RUN gcc -O3 -std=c99 -ffp-contract=off -Wall -Wextra -Werror -shared -fPIC \
     -I/app/runtime \
     /app/eval_shim.c \
     /app/runtime/wasm_trainer.c \
-    /app/runtime/wake_word_dsp.c \
+    /app/runtime/wake_word_net.c /app/runtime/wake_word_dsp.c \
     /app/runtime/wake_word_tcn.c \
     /app/runtime/wake_word_bundle.c \
     -lm -o /app/libforge_sim.so

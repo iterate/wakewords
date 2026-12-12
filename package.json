@@ -7,11 +7,14 @@
     "build:wasm": "./runtime/build_wasm.sh",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "node --test test/*.test.mjs",
-    "test:e2e": "node --test test/e2e/*.test.mjs",
+    "test": "node --test --test-concurrency=1 test/*.test.mjs",
+    "test:e2e": "node --test --test-concurrency=1 test/e2e/*.test.mjs",
+    "verify:live": "node test/verify-live.mjs",
     "harness:native": "sh test/native.sh"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
+    "miniflare": "5.20261207.1",
     "playwright-core": "^1.65.2",
     "wrangler": "^4.0.0"
   },

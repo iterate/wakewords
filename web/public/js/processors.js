@@ -1,3 +1,5 @@
+import { connectMic, micConstraints } from "./capture.js";
+
 /**
  * Modular Stream Processors for iterate Wake-Word Interactive Sessions:
  *   1. AudioCaptureProcessor      — 48k->16k PCM16 stream + full session WAV recorder
@@ -53,48 +55,28 @@ export class AudioCaptureProcessor {
   async start() {
     this.recordedChunks = [];
     this.totalSamples = 0;
-    this.stream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true },
-    });
     this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const src = this.ctx.createMediaStreamSource(this.stream);
-    this.node = this.ctx.createScriptProcessor(2048, 1, 1);
-    const ratio = this.ctx.sampleRate / 16000.0;
-    let resampleBuf = [];
-    this.running = true;
-
-    this.node.onaudioprocess = (e) => {
-      if (!this.running) return;
-      const input = e.inputBuffer.getChannelData(0);
-      const outLen = Math.floor(input.length / ratio);
-      for (let i = 0; i < outLen; i++) {
-        const pos = i * ratio;
-        const idx = Math.floor(pos);
-        const frac = pos - idx;
-        const s0 = input[idx] || 0;
-        const s1 = input[idx + 1] || s0;
-        const s = Math.max(-1, Math.min(1, s0 + (s1 - s0) * frac));
-        resampleBuf.push(Math.round(s * 32767));
-      }
-      while (resampleBuf.length >= 960) {
-        const chunk = new Int16Array(resampleBuf.splice(0, 960));
+    try {
+      await this.ctx.resume?.();
+      this.stream = await navigator.mediaDevices.getUserMedia(micConstraints);
+      this.running = true;
+      // Session/VAD timing is defined in 60 ms chunks, three detection hops.
+      this.node = await connectMic(this.ctx, this.stream, (chunk) => {
+        if (!this.running) return;
         let sq = 0;
-        for (let i = 0; i < chunk.length; i++) {
-          const f = chunk[i] / 32768.0;
-          sq += f * f;
-        }
-        const rms = Math.sqrt(sq / chunk.length);
+        for (const sample of chunk) sq += (sample / 32768) ** 2;
         this.recordedChunks.push(chunk);
         this.totalSamples += chunk.length;
         this.bus.emit("audio.chunk", {
-          tMs: Math.round((this.totalSamples / 16000) * 1000),
-          rms,
+          tMs: Math.round(this.totalSamples / 16),
+          rms: Math.sqrt(sq / chunk.length),
           samples16k: chunk,
         });
-      }
-    };
-    src.connect(this.node);
-    this.node.connect(this.ctx.destination);
+      }, 960);
+    } catch (err) {
+      this.stop();
+      throw err;
+    }
   }
 
   stop() {
@@ -128,7 +110,7 @@ export class WakeWordWasmProcessor {
     this.ww.HEAPU8.set(u8, ptr);
     const count = this.ww._ww_load_bundle(ptr, u8.length);
     this.ww._free(ptr);
-    if (!count) throw new Error("Invalid IKWW1 (.ikww) bundle");
+    if (!count) throw new Error("Invalid wake-word bundle");
     this.models = [];
     for (let i = 0; i < count; i++) {
       this.models.push({
@@ -155,6 +137,7 @@ export class WakeWordWasmProcessor {
   _onAudio(evt) {
     if (!this.models.length) return;
     const chunk = evt.samples16k;
+    if (chunk.length > 1600) throw new RangeError("PCM chunk too large");
     this.ww.HEAP16.set(chunk, this.pcmPtr >> 1);
     this.ww._ww_feed_pcm16(this.pcmPtr, chunk.length);
     for (const m of this.models) {

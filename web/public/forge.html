@@ -273,8 +273,9 @@
   </section>
 </main>
 
-<script src="/wakeword.js"></script>
+<script src="/wakeword.js?v=2"></script>
 <script type="module">
+import { connectMic, micConstraints } from "/js/capture.js";
 const $ = (id) => document.getElementById(id);
 
 let WW = null;
@@ -400,49 +401,26 @@ async function fetchMoreCurriculum() {
 
 async function ensureMic() {
   if (audioCtx && mediaStream) return;
-  mediaStream = await navigator.mediaDevices.getUserMedia({
-    audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true },
-  });
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  const src = audioCtx.createMediaStreamSource(mediaStream);
-  scriptNode = audioCtx.createScriptProcessor(2048, 1, 1);
-  const ratio = audioCtx.sampleRate / 16000.0;
-  let resampleBuf = [];
-
-  scriptNode.onaudioprocess = (e) => {
-    const input = e.inputBuffer.getChannelData(0);
-    const outLen = Math.floor(input.length / ratio);
-    for (let i = 0; i < outLen; i++) {
-      const pos = i * ratio;
-      const idx = Math.floor(pos);
-      const frac = pos - idx;
-      const s0 = input[idx] || 0;
-      const s1 = input[idx + 1] || s0;
-      const iv = Math.round(Math.max(-1, Math.min(1, s0 + (s1 - s0) * frac)) * 32767);
-      resampleBuf.push(iv);
-      ringBuf[ringPos] = iv;
+  await audioCtx.resume();
+  mediaStream = await navigator.mediaDevices.getUserMedia(micConstraints);
+  scriptNode = await connectMic(audioCtx, mediaStream, (chunk) => {
+    for (const sample of chunk) {
+      ringBuf[ringPos] = sample;
       ringPos = (ringPos + 1) % RING_LEN;
-      sampleCounter += 1;
+      sampleCounter++;
     }
     if (captureCollecting) {
-      while (resampleBuf.length) captureSamples.push(resampleBuf.shift());
-      return;
+      captureSamples.push(...chunk);
+    } else if (liveActive && WW && !microBusy) {
+      WW.HEAP16.set(chunk, pcmPtr >> 1);
+      WW._ww_feed_pcm16(pcmPtr, chunk.length);
+      const sm = WW._ww_get_smooth(0);
+      $("bossMeter").style.width = Math.min(100, Math.round(sm * 100)) + "%";
+      $("bossScore").textContent = sm.toFixed(2);
+      if (WW._ww_get_triggered(0)) onLiveTrigger(sm);
     }
-    while (resampleBuf.length >= 960) {
-      const chunk = resampleBuf.splice(0, 960);
-      if (liveActive && WW && !microBusy) {
-        WW.HEAP16.set(chunk, pcmPtr >> 1);
-        WW._ww_feed_pcm16(pcmPtr, chunk.length);
-        const sm = WW._ww_get_smooth(0);
-        const trig = WW._ww_get_triggered(0);
-        $("bossMeter").style.width = `${Math.min(100, Math.round(sm * 100))}%`;
-        $("bossScore").textContent = sm.toFixed(2);
-        if (trig) onLiveTrigger(sm);
-      }
-    }
-  };
-  src.connect(scriptNode);
-  scriptNode.connect(audioCtx.destination);
+  });
 }
 
 function renderTakeUI() {
@@ -503,8 +481,9 @@ function loadForgedIntoWasm(u8, th) {
   $("bossThLine").style.left = `${Math.round(currentThreshold * 100)}%`;
   const ptr = WW._malloc(u8.length);
   WW.HEAPU8.set(u8, ptr);
-  WW._ww_load_bundle(ptr, u8.length);
+  const count = WW._ww_load_bundle(ptr, u8.length);
   WW._free(ptr);
+  if (!count) throw new Error("Invalid wake-word bundle");
   WW._ww_reset();
 }
 
@@ -872,7 +851,7 @@ $("dlIkwwBtn").addEventListener("click", () => {
 });
 
 async function boot() {
-  WW = await createWakeWordModule({ locateFile: (p) => "/" + p });
+  WW = await createWakeWordModule({ locateFile: (p) => "/" + p + "?v=2" });
   pcmPtr = WW._malloc(1600 * 2);
   worker.postMessage({ type: "init" });
 }

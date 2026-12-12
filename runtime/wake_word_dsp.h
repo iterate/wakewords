@@ -14,6 +14,7 @@ enum {
   ITERATE_KIT_WW_HOP_LEN = 320,
   ITERATE_KIT_WW_N_BINS = 257,
   ITERATE_KIT_WW_N_MELS = 40,
+  IKWW2_FEATURES = 2 * ITERATE_KIT_WW_N_MELS,
 };
 
 struct iterate_kit_ww_dsp {
@@ -29,6 +30,12 @@ void iterate_kit_ww_dsp_step(
     struct iterate_kit_ww_dsp *dsp,
     const int16_t samples[ITERATE_KIT_WW_HOP_LEN],
     float out_features[ITERATE_KIT_WW_N_MELS]);
+
+/** IKWW2 state starts completely zeroed. The two planes are spectral shape
+ * and per-band energy relative to the recent past. Do not mix with IKWW1 state. */
+void ikww2_features(struct iterate_kit_ww_dsp *dsp,
+                    const int16_t samples[ITERATE_KIT_WW_HOP_LEN],
+                    int8_t out[IKWW2_FEATURES]);
 
 #ifdef __cplusplus
 }
