@@ -1,6 +1,6 @@
 # Six-phrase release measurements
 
-These results describe the [shared pack](packs/iterate-pack.ikww) with SHA-256 `128363755a378de29d2f8563a13b22b974daa5f14887dc6c4ffab979ce52f65d`. All six phrases were active together. [Per-condition counts and timing](packs/benchmark.json) · [Try on your phone](https://wakewords.iterate.com/?test=1) · [Try a command](https://wakewords.iterate.com/?test=commands) · [Check for false wakes](https://wakewords.iterate.com/?test=quiet)
+These results describe the [shared pack](packs/iterate-pack.ikww) with SHA-256 `128363755a378de29d2f8563a13b22b974daa5f14887dc6c4ffab979ce52f65d`. All six phrases were active together except in the two-word phone test. [Per-condition counts and timing](packs/benchmark.json) · [Try on your phone](https://wakewords.iterate.com/?test=1) · [Try a command](https://wakewords.iterate.com/?test=commands) · [Check for false wakes](https://wakewords.iterate.com/?test=quiet)
 
 The detector seldom fires during general conversation. It can miss natural pronunciations of Iterate, especially in noise. The most informative extra tests are [a second set of pronunciations](#more-pronunciations), [recorded words with noise](#recorded-words-under-additional-noise) and [similar endings](#matched-recordings-of-word-endings). Try your own microphone and accent before relying on it.
 
@@ -282,6 +282,21 @@ Forty-seven Piper test voice IDs each supplied a solo example, a short timer com
 | Iteration | 0/47 | 0/47 |
 
 For bare Iterate, 6/47 voices passed both positive examples and rejected every contrast in clean audio. The ending check helps, especially on “computers”, but often accepts “iterates”. Ordinary speech tests contain few of these difficult cases.
+
+### Two-word phone test for similar endings
+
+In the [eight-line test](https://wakewords.iterate.com/studio?script=endings), only Iterate and OK, Iterate are active. Each of 59 held-out synthetic voice IDs supplies the name, “iterates”, “iterated” and the command ending in “stop”, with and without “Okay”. The stream begins with one second of quiet and leaves 1.15 seconds between utterances. The browser resampler receives 48 kHz input. Some recordings and voices overlap previous checks.
+
+| Outcome | Clean | Household sound at +10 dB | Simulated room |
+| --- | ---: | ---: | ---: |
+| Names and commands on time | 233/236 | 227/236 | 202/236 |
+| False wakes on “iterates” | 50/59 | 53/59 | 47/59 |
+| False wakes on “Okay, iterates” | 31/59 | 45/59 | 49/59 |
+| False wakes on “iterated” | 4/59 | 2/59 | 8/59 |
+| False wakes on “Okay, iterated” | 2/59 | 4/59 | 9/59 |
+| All eight answers correct | 6/59 | 1/59 | 0/59 |
+
+The detector frequently accepts the plural. It gets substantially more past-tense examples right. These deliberately similar pairs help reveal failures that are rare in long conversations. Keep these rates separate from the hourly activation rate and from human reports.
 
 ## Runtime checks
 
