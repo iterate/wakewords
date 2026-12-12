@@ -58,10 +58,11 @@ body:not(.finished) main { padding-bottom:8px; }
 #comparison button { flex:1; background:var(--soft); border-radius:14px; font-size:13px; padding:8px 3px; }
 #comparison strong { display:block; font-size:23px; letter-spacing:-.03em; }
 #trace { position:relative; margin:42px 0 0; outline-offset:0; touch-action:pan-y; cursor:crosshair; }
-#trace .picture { height:115px; }
+#trace .picture { height:clamp(46px,calc(100svh - 354px),115px); }
 #trace .bubble { top:-33px; left:clamp(73px,100% * var(--at),100% - 73px); }
 #trace .cross { position:absolute; left:calc(5px + (100% - 10px) * var(--at)); top:0; height:100%; border-left:1.5px dashed var(--line); }
 .seek-model { margin:5px 0 10px; font-size:14px; font-weight:600; }
+#which { text-align:center; text-wrap:balance; }
 .seek-model button { width:44px; height:44px; background:var(--soft); border-radius:50%; font:24px/1 system-ui; }
 #metrics p,#volunteers p,#model details,#ratings-link,#challengers { font-size:14px; line-height:1.5; }
 #metrics strong { font-variant-numeric:tabular-nums; }
@@ -78,6 +79,14 @@ body:not(.finished) main { padding-bottom:8px; }
 #volunteers p { margin:4px 0; }
 #volunteers p:empty { display:none; }
 #try-one { width:100%; }
+#try-pair { display:flex; justify-content:center; color:var(--green); }
+@media(max-height:435px) {
+  #comparison { margin-top:0; }
+  #comparison button { padding:4px 3px; }
+  #comparison strong { font-size:19px; }
+  .seek-model { margin:2px 0 5px; }
+  #try-one { min-height:44px; }
+}
 @media(max-width:730px) {
   #scores { grid-template-columns:repeat(2,1fr); gap:11px; }
   .point-card { padding:9px 12px 6px; border-radius:17px; }

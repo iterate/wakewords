@@ -128,7 +128,14 @@ body.listening .stage { padding-top:clamp(4px,calc(33svh - 140px),165px); }
 .wake-row { display:flex; align-items:center; gap:6px; background:var(--good); color:var(--green);
   padding:5px 6px 5px 16px; border-radius:18px; min-height:54px; }
 .wake-row strong { font-size:clamp(16px,4.7vw,19px); margin-right:auto; font-weight:650; letter-spacing:-.02em; }
-.wake-row button { display:grid; place-content:center; border-radius:50%; width:44px; height:44px; flex:none; background:var(--surface); }
+.wake-row button { display:flex; align-items:center; justify-content:center; gap:3px; border-radius:99px; min-width:64px;
+  height:44px; padding:0 10px; font-size:14px; font-weight:630; flex:none; background:var(--surface); }
+.wake-row button svg { width:16px; }
+@media(max-width:420px) {
+  .wake-row button { padding:0 7px; }
+  .wake-row button svg { display:none; }
+  .wake-row { padding-left:10px; gap:4px; }
+}
 .wake-row button:focus-visible { outline-offset:-3px; }
 .wake-row button[data-rating=fp] { color:var(--bad); }
 .wake-row button[data-rating=tp] { color:var(--green); }

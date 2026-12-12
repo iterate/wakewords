@@ -45,6 +45,16 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
       }
       assert.equal(await page.innerText("#model-title"),"“Iterate”");
       assert.equal(await page.innerText("#try-one"),"Try “Iterate”");
+      for (const size of [{width:320,height:390},{width:375,height:535},{width,height}]) {
+        await page.setViewportSize(size);
+        await page.waitForFunction(()=>{
+          const picture=document.querySelector("#trace .picture");
+          const view=picture.querySelector("svg")?.viewBox.baseVal;
+          return view && Math.abs(view.height-picture.clientHeight)<1 && Math.abs(view.width-picture.clientWidth)<1;
+        });
+        const box=await page.locator("#try-pair").boundingBox();
+        assert.ok(box.y>=0 && box.y+box.height<=size.height-10,"Both actions fit "+size.height+"px");
+      }
       assert.match(await page.innerText("#which"),/Model 11.*In use/);
       assert.match(await page.innerText("#metrics"),/1523.*1654/);
       await page.click("#before");
@@ -58,6 +68,7 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
       assert.match(await page.innerText("#samples"),/No verified/);
       assert.equal(await page.innerText("#n-train"),"0");
       assert.equal(await page.getAttribute("#contribute-quiet","href"),"/?test=quiet&words=iterate");
+      assert.equal(await page.getAttribute("#try-pair","href"),"/?test=mix&words=iterate,ok_iterate");
       assert.equal(await page.getAttribute("#contribute-endings","href"),"/?test=endings&words=iterate");
       const release=(await (await mf.dispatchFetch(root+"/api/progress")).json()).release;
       const vote={ id:randomUUID(),round:randomUUID(),day:Math.floor(Date.now()/86400000),

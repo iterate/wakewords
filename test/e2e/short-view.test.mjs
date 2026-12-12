@@ -215,7 +215,11 @@ for (const engine of [webkit,chromium]) {
       for (let i=0;i<7;i++) {
         await resize(360,445);
         const quiet = i===3 || i===4;
-        const controls = quiet ? ["#quietBtn"] : ['.ww-card[data-expected="true"] .ww-hit'];
+        if (quiet) {
+          assert.equal(await page.locator("#quietBtn").count(),0);
+          assert.equal(await page.innerText("#teleCue"),"I should stay quiet.");
+        }
+        const controls = quiet ? ["#teleCue"] : ['.ww-card[data-expected="true"] .ww-hit'];
         await aboveFold("#teleInstr","#teleText",...controls,"#listenBtn","#nextPromptBtn","#contribute");
         await resize(320,390);
         await aboveFold("#teleInstr","#teleText",...controls,"#listenBtn","#nextPromptBtn","#contribute");

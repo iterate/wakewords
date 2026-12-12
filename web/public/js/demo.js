@@ -6,7 +6,7 @@ import { loadDetector, loadPreviousDetector, loadSelection } from "./detector.js
 import { EventBus } from "./events.js?studio=2";
 import { AudioCaptureProcessor, FeedbackStateMachine } from "./processors.js";
 import { SessionShelf } from "./sessions.js";
-import { practice, endingWords } from "./phrases.js";
+import { practice, endingWords, versionsOfOneWord } from "./phrases.js";
 import { signals, wakeRow } from "./signals.js";
 import { rounds } from "./rounds.js";
 import { prepareReplies, reply } from "./reaction.js";
@@ -28,6 +28,8 @@ const startLabel = $("mic-label").textContent;
 const args = new URLSearchParams(location.search);
 const query = args.get("test");
 const requested = selection(args);
+const onHomepage=!query && !requested.models && !args.has("phrase");
+document.body.classList.toggle("home",onHomepage);
 const paired=query==="endings";
 const words = paired ? endingWords.filter(w=>!requested.models || requested.models.includes(w)) : requested.models || allModels;
 const subset = words.length !== allModels.length;
@@ -52,7 +54,8 @@ const requests = {
   ok_jeeves: "OK, Jeeves, wake me in ten minutes.",
 };
 let quiet = query === "quiet", commands = query === "commands", mixed = !query || query === "mix" || paired;
-const deck=practice(words,paired ? null : args.get("phrase"),paired);
+const match=versionsOfOneWord(words) && !paired && !args.has("phrase");
+const deck=practice(words,paired ? null : args.get("phrase"),paired,match);
 const currentMode=()=>mixed ? "mix" : quiet ? "quiet" : commands ? "commands" : guide ? "words" : "free";
 const negative=()=>quiet || mixed && deck.line(step)?.kind==="negative";
 const line=target=>mixed ? deck.line(step).text : quiet ? quietPrompts[step][1] : commands ? requests[target] : spokenName(target);
@@ -158,11 +161,18 @@ function guideLabel() {
   intro.replaceChildren();
   if (!first) {
     intro.textContent = "This link doesn’t match an available word.";
+  } else if (onHomepage && mixed) {
+    title.replaceChildren("Can we call a computer ",el("span","","“Computer”?"));
+    intro.textContent = "Let’s train wake words together.";
+  } else if (mixed && match) {
+    title.textContent="Which works better?";
+    names();
+    intro.append(document.createElement("br"),"Two requests each. Two false alarm checks.");
   } else if (mixed && paired) {
     intro.append("“Iterate” or “Iterates”? Read "+n+" short lines.");
   } else if (mixed) {
     if (words.length<=2) { names(); intro.append(document.createElement("br")); }
-    intro.append(n===1 ? "Read one tricky line." : "Read aloud. Say “yay” or “nay” when I wake.");
+    intro.append(n===1 ? "Read one tricky line." : "Read aloud. Was I right to wake up?");
   } else if (quiet || commands) {
     if (words.length <= 2) {
       names();
@@ -186,6 +196,38 @@ function showDialog(id) {
   $(id).scrollTop = 0;
 }
 $("more-open").onclick = () => showDialog("more");
+
+// Leave the MP4 unloaded until the gesture. The player and the microphone
+// are mutually exclusive, even while permission is pending.
+const movie=$("home-film");
+const openFilm=()=>{
+  $("more").close();
+  if (starting || running) return;
+  closePlayer();
+  showDialog("cinema");
+  if (!movie.src) movie.src=movie.dataset.src;
+  $("film-actions").focus({preventScroll:true});
+  movie.play().catch(()=>{}); // Keep native controls if autoplay is blocked.
+};
+$("film-menu").onclick=$("film-entry").onclick=openFilm;
+$("film-feedback").onclick=async()=>{
+  movie.pause();
+  try { (await import("./film-notes.js")).review(); }
+  catch { $("film-feedback").textContent="Retry film notes"; }
+};
+$("close-film").onclick=()=>$("cinema").close();
+$("cinema").onclose=()=>{
+  movie.pause();
+  if (!$("film-notes").hidden) $("notes-back").click();
+  if (movie.readyState) movie.currentTime=0;
+};
+$("film-test").onclick=()=>{
+  movie.pause();
+  $("cinema").close();
+  if (document.body.classList.contains("blocked")) $("copy-test").click();
+  else if (starter) $("mic-btn").click();
+  else $("mic-btn").scrollIntoView({block:"center"});
+};
 $("compare").onchange = guideLabel;
 for (const dialog of document.querySelectorAll("dialog")) {
   dialog.addEventListener("click",event=>{
@@ -248,7 +290,8 @@ function advance(label, word, ratings=[]) {
   if (ratings.length>1) for (const [name,verdict] of ratings) {
     comparison.push(cards.get(name).title+" · "+({tp:"Correct wake",fp:"False wake",tn:"Stayed quiet",fn:"Missed"})[verdict]);
   }
-  responses.push({ prompt, outcome, pass, comparison, label });
+  responses.push({ prompt, outcome, pass, comparison, label,
+    call:negative() ? null : target, heard:ratings.some(([w,l])=>w===target && l==="tp") });
   currentWakes = [];
   previousWakes = [];
   bus.emit("prompt.completed", { promptId, index:step });
@@ -446,6 +489,7 @@ function render() {
   $("deck").hidden=!visible && !completed;
   $("extra-test").hidden=$("results").hidden=!completed || between;
   $("guide-toggle").disabled=running || starting;
+  $("film-menu").hidden=running || starting;
   $("signals").hidden=!visible || missed;
   $("signals").querySelector("summary").inert=checking || paused;
   $("word-tiles").hidden=checking || paused;
@@ -470,7 +514,10 @@ function render() {
   let cue, hint="";
   if (between) {
     cue="Well done!";
-    hint="I got "+right+" of "+step+" right.";
+    hint=mixed && match ? words.map(w=>{
+      const calls=responses.filter(r=>r.call===w);
+      return displayName(w)+" "+calls.filter(r=>r.heard).length+"/"+calls.length;
+    }).join(" · ") : "I got "+right+" of "+step+" right.";
   } else if (completed) {
     const rated=right+misses+falseWakes;
     cue=rated>1 ? "I got "+right+" of "+rated+" right" :
@@ -574,6 +621,8 @@ function updatePick() {
     chip.setAttribute("aria-pressed", String(name ? !all && picked.includes(name) : all));
   }
   const mode = $("pick-mode").value;
+  $("pick-info").textContent=mode==="mix" && versionsOfOneWord(picked)
+    ? "Try the same requests with and without “OK”." : "Pick one or more phrases.";
   const url = location.origin + quickPath(picked, mode, $("compare").checked);
   $("pick-url").value = $("pick-play").href = url;
   $("pick-url").hidden = true;
@@ -619,6 +668,7 @@ $("pick-copy").onclick = $("pick-share").onclick = async e => {
 function invitation() {
   const mode = mixed && paired ? "endings" : currentMode()==="words" ? "1" : currentMode();
   const compare = guide && $("compare").checked;
+  if (onHomepage && mode==="mix" && !compare) return {path:"/",title:document.title};
   return {
     path: quickPath(words, mode, compare)+(mixed && !paired && deck.focused() && args.get("phrase") ? "&phrase="+args.get("phrase") : ""),
     code: "/invite/" + mode + (compare ? "-compare" : "") + ".png",
@@ -867,6 +917,7 @@ function micHelp(denied=false) {
   $("mic-help").hidden=false;
   const blocked=inApp || !canCapture();
   document.body.classList.toggle("blocked",blocked);
+  $("film-test").textContent=blocked ? "Copy test link" : "Start test →";
   $("mic-instructions").textContent=blocked
     ? "This browser can’t use the mic. Paste the link in "+browser+" to play."
     : "If it’s blocked here, open this link in Safari or Chrome.";
@@ -894,6 +945,7 @@ async function start(mode) {
   if (mode) changeTest(mode); else restartGuide();
   starting = true;
   document.body.classList.remove("blocked");
+  $("film-test").textContent="Start test →";
   lastPause=0;
   signalFrames=probeFrames=0;
   $("mic-help").hidden = $("copy-url").hidden = true;
@@ -979,7 +1031,7 @@ async function start(mode) {
 $("mic-btn").onclick = () => { if (running) stop(); else void start(); };
 window.addEventListener("pagehide", () => { if (running || starting) stop("interrupted"); });
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) player.pause();
+  if (document.hidden) { player.pause(); movie.pause(); }
   if (document.hidden && (running || starting)) {
     stop("interrupted");
     note("Listening stopped while this tab was away.");

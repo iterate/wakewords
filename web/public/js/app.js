@@ -301,8 +301,8 @@ function renderCards() {
       <div class="ww-foot">
         <span class="ww-note"></span>
         <div class="ww-verdict" role="group" aria-label="Was that right?">
-          <button class="ww-btn right" type="button" data-verdict="right">${ICON_CHECK}Yay</button>
-          <button class="ww-btn wrong" type="button" data-verdict="wrong">${ICON_X}Nay</button>
+          <button class="ww-btn right" type="button" data-verdict="right">${ICON_CHECK}Correct</button>
+          <button class="ww-btn wrong" type="button" data-verdict="wrong">${ICON_X}Wrong</button>
         </div>
       </div>
       <span class="ww-countdown" aria-hidden="true"></span>`;
@@ -456,7 +456,7 @@ function renderTele() {
       $("teleCue").textContent = neg ? "I should stay quiet." : "";
       $("nextPromptLabel").textContent = p.index + 1 >= total ? "Finish" : "Next";
     } else {
-      $("teleCue").textContent = neg ? "I should stay quiet. Say “nay” if I wake." :
+      $("teleCue").textContent = neg ? "I should stay quiet." :
         p.expectedModel ? `${phrase(p.expectedModel)} should light up` : "A word should light up";
       $("nextPromptLabel").textContent = p.index + 1 >= total ? "Finish" : "Next";
     }
@@ -477,7 +477,7 @@ function renderTele() {
       const first = promptProc.prompts[0].expectedModel;
       const names = new Set(promptProc.prompts.map(p => p.expectedModel?.replace(/^ok_/,"")));
       text = first && names.size === 1 ? `Test ${phrase(first.replace(/^ok_/,""))}` : "Can you wake me up?";
-      $("teleCue").textContent = `Read aloud. Say “yay” or “nay” when I wake.`;
+      $("teleCue").textContent = `Read aloud. Was I right to wake up?`;
     } else {
       text = scriptTitle();
       $("teleCue").textContent = "Read each line when it appears.";

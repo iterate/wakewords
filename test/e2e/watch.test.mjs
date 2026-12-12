@@ -1,6 +1,8 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {existsSync} from "node:fs";
+import {createServer} from "node:http";
+import {once} from "node:events";
 import path from "node:path";
 import {chromium,webkit} from "playwright-core";
 import {findChromium} from "../lib/browser-e2e.mjs";
@@ -19,7 +21,10 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   page.setDefaultTimeout(12000);
   const errors=[],requests=[];
   await page.addInitScript(()=>{
-    Object.defineProperty(navigator,"mediaDevices",{value:{getUserMedia(){throw Error("Mic requested");}}});
+    Object.defineProperty(navigator,"share",{value:async({url})=>window.shared=url});
+    Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>window.copied=text}});
+    const blocked=new URLSearchParams(location.search).get("utm_source")==="x";
+    Object.defineProperty(navigator,"mediaDevices",{value:blocked ? {} : {getUserMedia(){throw Error("Mic requested");}}});
   });
   await page.route("**/*",route=>{
     const r=route.request();
@@ -31,6 +36,85 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   const shot=async tag=>{
     if(process.env.WAKEWORDS_SCREENSHOTS) await page.screenshot({path:path.join(process.env.WAKEWORDS_SCREENSHOTS,engine.name()+"-film-"+tag+".png")});
   };
+  await page.goto(origin+"/");
+  const meta=name=>page.locator('meta[name="'+name+'"],meta[property="'+name+'"]').getAttribute("content");
+  assert.equal(await meta("twitter:card"),"player");
+  assert.equal(await meta("og:video"),await meta("twitter:player:stream"));
+  const player=new URL(await meta("twitter:player"));
+  assert.equal(player.origin,"https://wakewords.iterate.com");
+  await page.waitForSelector("#mic-btn:enabled");
+  assert.equal(await meta("og:url"),"https://wakewords.iterate.com/");
+  await page.tap("#share");
+  assert.equal(await page.evaluate(()=>window.shared),origin+"/");
+  assert.ok(!requests.some(p=>p.endsWith(".mp4")),"No video download before play");
+  await page.locator("#home-film").evaluate(v=>v.muted=true);
+  if (engine===webkit) await page.tap("#film-entry"); else await page.keyboard.press("f");
+  await page.waitForSelector("#cinema[open]");
+  const capable=await page.locator("#home-film").evaluate(v=>v.canPlayType("video/mp4"));
+  if(capable) await page.waitForFunction(()=>document.querySelector("#home-film").currentTime>.1);
+  await shot("embedded");
+  if (capable) {
+    if (engine===chromium) await page.keyboard.press("n");
+    else await page.tap("#film-feedback");
+    await page.waitForSelector("#film-comment");
+    const home=page.locator("#home-film");
+    assert.ok(await home.evaluate(v=>v.paused));
+    await home.evaluate(v=>{v.currentTime=4.2;});
+    await page.waitForFunction(()=>document.querySelector("#frame-time").textContent==="0:04.200");
+    await page.tap("#next-frame");
+    await page.waitForFunction(()=>document.querySelector("#home-film").currentTime>4.21);
+    await page.fill("#film-comment","A little faster <here>");
+    await page.tap("#save-note");
+    assert.equal(await page.locator("#note-list li").count(),1);
+    await shot("notes");
+    await page.setViewportSize({width:1160,height:712});
+    await shot("notes-desktop");
+    await page.tap("#copy-notes");
+    const text=await page.evaluate(()=>window.copied);
+    assert.match(text,/0:04[.]22[0-9]  A little faster <here>/);
+    await page.reload();
+    await page.waitForSelector("#mic-btn:enabled");
+    await home.evaluate(v=>v.muted=true);
+    await page.tap("#film-entry");
+    await page.waitForFunction(()=>document.querySelector("#home-film").currentTime>.1);
+    await page.tap("#film-feedback");
+    await page.tap("#note-list button:first-child");
+    await page.waitForFunction(()=>Math.abs(document.querySelector("#home-film").currentTime-4.225)<.005);
+    await page.tap("#note-list button:nth-child(2)");
+    await page.fill("#film-comment","Try this");
+    await page.keyboard.press("Enter");
+    assert.equal(await page.locator("#note-list button:nth-child(2)").innerText(),"Try this");
+    await page.tap("#note-list button:last-child");
+    assert.equal(await page.locator("#note-list li").count(),0);
+    await page.tap("#notes-back");
+    await page.setViewportSize({width:390,height:568});
+  }
+  if(engine===webkit) await page.tap("#close-film"); else await page.keyboard.press("Escape");
+  await page.waitForFunction(()=>!document.querySelector("#cinema").open && document.querySelector("#home-film").paused);
+  // Simulate a card on a different origin without posting or contacting X.
+  const body='<meta name="viewport" content="width=device-width,initial-scale=1">'+
+    '<iframe name="card" sandbox="allow-scripts allow-same-origin" width="352" height="440" src="'+origin+player.pathname+player.search+'"></iframe>';
+  let preview="https://card.invalid/preview";
+  if (server) {
+    // Chromium treats a synthetic response as public, even at 127.0.0.1.
+    // Serve the parent on a separate loopback port for local embeds.
+    const parent=createServer((req,res)=>res.writeHead(200,{"Content-Type":"text/html"}).end(body));
+    t.after(()=>parent.close());
+    parent.listen(0,"127.0.0.1");
+    await once(parent,"listening");
+    preview="http://127.0.0.1:"+parent.address().port+"/preview";
+  } else await page.route(preview,r=>r.fulfill({contentType:"text/html",body}));
+  assert.notEqual(new URL(preview).origin,origin);
+  await page.goto(preview);
+  const card=page.frame({name:"card"});
+  assert.equal(await card.locator("body > *").count(),1,(await card.locator("body").innerText()).slice(0,250));
+  assert.equal(await card.locator("body > video[controls][playsinline]").count(),1);
+  if(capable) {
+    await card.locator("video").evaluate(v=>{v.muted=true;return v.play();});
+    await card.waitForFunction(()=>document.querySelector("video").currentTime>.12);
+    await shot("card");
+  }
+  requests.length=0;
   await page.goto(origin+"/watch");
   const video=page.locator("video");
   await page.waitForSelector("figure button");
@@ -51,7 +135,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   const info=await video.evaluate(v=>[v.duration,v.videoWidth,v.videoHeight,v.controls]);
   assert.ok(info[0]>28 && info[0]<30);
   assert.deepEqual(info.slice(1),[1080,1350,true]);
-  await video.evaluate(v=>{v.pause();v.currentTime=7.99;});
+  await video.evaluate(v=>{v.pause();v.currentTime=10.15;});
   await page.waitForFunction(()=>{
     const v=document.querySelector("video");
     return !v.seeking && v.textTracks[0].activeCues?.[0]?.text.includes("what time");
@@ -62,5 +146,17 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   await page.tap("a.play");
   await page.waitForSelector("#mic-btn:enabled");
   assert.equal(page.url(),origin+"/?test=mix&words=computer");
+  await page.setViewportSize({width:375,height:535});
+  await page.goto(origin+"/?utm_source=x");
+  await page.waitForSelector("#copy-test");
+  await shot("blocked");
+  await page.locator("#home-film").evaluate(v=>v.muted=true);
+  await page.tap("#film-entry");
+  await page.waitForSelector("#cinema[open]");
+  assert.equal(await page.innerText("#film-test"),"Copy test link");
+  if(capable) await page.waitForFunction(()=>document.querySelector("#home-film").currentTime>.1);
+  await page.tap("#film-test");
+  await page.waitForFunction(()=>!!window.copied);
+  assert.equal(await page.evaluate(()=>window.copied),origin+"/");
   assert.deepEqual(errors,[]);
 });

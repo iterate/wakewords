@@ -7,25 +7,36 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
   <meta name="color-scheme" content="light dark">
+  <title>Can we call a computer “Computer”?</title>
   <meta name="referrer" content="no-referrer">
-  <title>Can we drop “Hey” and “OK”?</title>
-  <meta name="description" content="Help train open wake words. Can “Computer” work on its own? We’ll share every model for free.">
+  <meta name="description" content="Help train “Computer”, “Jeeves” and “Iterate”. Does “OK, Computer” work better than “Computer”? We’ll share every model for free.">
+  <link rel="canonical" href="https://wakewords.iterate.com/">
+  <meta property="og:url" content="https://wakewords.iterate.com/">
   <meta property="og:type" content="video.other">
-  <meta property="og:title" content="Can we drop “Hey” and “OK”?">
-  <meta property="og:description" content="Help train wake words together. We’ll share every model for free.">
-  <meta property="og:url" content="https://wakewords.iterate.com/watch">
-  <meta property="og:image" content="https://wakewords.iterate.com/film-card.png">
+  <meta property="og:title" content="Can we call a computer “Computer”?">
+  <meta property="og:description" content="Help train “Computer”, “Jeeves” and “Iterate”. Does “OK, Computer” work better than “Computer”? We’ll share every model for free.">
+  <meta property="og:image" content="https://wakewords.iterate.com/film-card.png?v=3">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Can one word work? “Hey” and “OK” crossed out beside a smiling orange listener.">
-  <meta property="og:video" content="https://wakewords.iterate.com/wakewords.mp4">
+  <meta property="og:image:alt" content="A baker rolls dough while a smart speaker listens for “Computer”.">
+  <meta property="og:video" content="https://wakewords.iterate.com/wakewords.mp4?v=3">
+  <meta property="og:video:secure_url" content="https://wakewords.iterate.com/wakewords.mp4?v=3">
   <meta property="og:video:type" content="video/mp4">
   <meta property="og:video:width" content="1080">
   <meta property="og:video:height" content="1350">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Can we drop “Hey” and “OK”?">
-  <meta name="twitter:description" content="Help train open wake words. We’ll share every model for free.">
-  <meta name="twitter:image" content="https://wakewords.iterate.com/film-card.png">
+  <meta property="video:duration" content="29">
+  <meta name="twitter:card" content="player">
+  <meta name="twitter:site" content="@iterate">
+  <meta name="twitter:title" content="Can we call a computer “Computer”?">
+  <meta name="twitter:description" content="Help train “Computer”, “Jeeves” and “Iterate”. Does “OK, Computer” work better than “Computer”? We’ll share every model for free.">
+  <meta name="twitter:image" content="https://wakewords.iterate.com/film.jpg?v=3">
+  <meta name="twitter:image:alt" content="A baker rolls dough while a smart speaker listens for “Computer”.">
+  <meta name="twitter:player" content="https://wakewords.iterate.com/player">
+  <meta name="twitter:player:width" content="540">
+  <meta name="twitter:player:height" content="675">
+  <meta name="twitter:player:stream" content="https://wakewords.iterate.com/wakewords.mp4?v=3">
+  <meta name="twitter:player:stream:content_type" content="video/mp4">
   <link rel="stylesheet" href="/character.css">
   <link rel="stylesheet" href="/shortcuts.css">
   <script type="module" src="/js/shortcuts.js"></script>
@@ -36,11 +47,11 @@
       padding:max(env(safe-area-inset-top),10px) max(env(safe-area-inset-right),12px) max(env(safe-area-inset-bottom),10px) max(env(safe-area-inset-left),12px) }
     main { display:grid; justify-items:center; gap:14px; width:100% }
     figure { position:relative; width:min(100%,610px,calc((100svh - 136px - env(safe-area-inset-bottom) - env(safe-area-inset-top)) * .8)); margin:0 }
-    video { display:block; width:100%; height:auto; aspect-ratio:4 / 5; background:#103e31; border-radius:24px }
+    video { display:block; width:100%; height:auto; aspect-ratio:4 / 5; background:#faf9f5; border-radius:24px }
     button { position:absolute; inset:0; cursor:pointer; color:#202220; background:none; border:0; padding:0; border-radius:24px; font:inherit }
-    button span { position:absolute; left:50%; top:60%; transform:translate(-50%,-50%); display:flex; align-items:center;
+    button span { position:absolute; left:50%; top:88%; transform:translate(-50%,-50%); display:flex; align-items:center;
       justify-content:center; gap:.45em; font-size:clamp(14px,2svh,20px); height:2.36em; padding:0 1em;
-      background:#faf9f5; font-variant-numeric:tabular-nums; border-radius:99px }
+      background:#202220; color:#faf9f5; box-shadow:0 0 0 3px #faf9f5; font-variant-numeric:tabular-nums; border-radius:99px }
     button:active span { transform:translate(-50%,-50%) scale(.96) }
     a { display:inline-flex; justify-content:center; gap:8px; align-items:center; min-height:44px; color:var(--green); text-underline-offset:3px }
     .play { background:var(--ink); color:var(--paper); font-size:18px; border-radius:30px; text-decoration:none; padding:0 26px; min-height:50px }
@@ -56,8 +67,8 @@
 <body>
   <main>
     <figure>
-      <video controls playsinline preload="none" aria-label="Can we drop “Hey” and “OK”?" poster="/film.jpg" width="1080" height="1350" src="/wakewords.mp4">
-        <track label="English" kind="captions" srclang="en" src="/wakewords.vtt">
+      <video controls playsinline preload="none" aria-label="Can we call a computer “Computer”?" poster="/film.jpg?v=3" width="1080" height="1350" src="/wakewords.mp4?v=3">
+        <track label="English" kind="captions" srclang="en" src="/wakewords.vtt?v=3">
       </video>
       <button type="button" hidden aria-label="Play the 29-second film" aria-keyshortcuts="Space">
         <span><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path fill="currentColor" d="M1 1Q1 0 2 .5L13 7Q14 8 13 9L2 15.5Q1 16 1 15Z"/></svg>0:29</span>

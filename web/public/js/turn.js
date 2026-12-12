@@ -11,7 +11,7 @@ export function speechTurn(recognize=()=>null) {
     clear();
     state=pending ? "answer" : "reading";
   }
-  // Someone can tap Yay while still finishing a command. Never take the
+  // Someone can tap Correct while still finishing a command. Never take the
   // rest of that sentence for a response to the newly displayed prompt.
   function advance() {
     if (state==="tail") state="finishing";

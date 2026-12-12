@@ -170,7 +170,7 @@ export function wakeRow(event, index, choose) {
   const word=document.createElement("strong");
   word.textContent=name;
   row.append(word);
-  for (const [label,title,symbol] of [["tp","Yay","check"],["fp","Nay","close"]]) {
+  for (const [label,title,symbol] of [["tp","Correct","check"],["fp","Wrong","close"]]) {
     const button=document.createElement("button");
     button.type="button";
     button.dataset.rating=label;
@@ -178,6 +178,7 @@ export function wakeRow(event, index, choose) {
     button.setAttribute("aria-pressed","false");
     button.title=title;
     button.innerHTML=icon(symbol);
+    button.append(title);
     button.onclick=()=>choose(event,label);
     row.append(button);
   }

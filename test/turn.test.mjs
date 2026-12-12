@@ -5,7 +5,7 @@ import {ROOT,readWav} from "./lib/shipped-path.mjs";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {speechTurn} from "../web/public/js/turn.js";
-import {draw,seeds,practice} from "../web/public/js/phrases.js";
+import {draw,seeds,practice,versionsOfOneWord} from "../web/public/js/phrases.js";
 import {allModels} from "../web/public/js/links.js";
 
 test("Six lines for any selection and no phrase reused before its word runs out",()=>{
@@ -117,6 +117,38 @@ test("Practice reshuffles exhausted decks and balances subsets across round boun
         deck.shown(j);
       }
       assert.ok(Math.max(...counts.values())-Math.min(...counts.values())<=1);
+    }
+  }
+});
+
+test("Matched rounds compare the same requests in both orders and cycle through the shared bank",()=>{
+  assert.ok(!versionsOfOneWord(["computer","ok_iterate"]));
+  for (const word of ["computer","iterate","jeeves"]) {
+    const names=[word,"ok_"+word];
+    assert.ok(versionsOfOneWord(names));
+    const deck=practice(names,null,false,true);
+    const strip=text=>text.replace(/^Ok(?:ay)?, /i,"");
+    const commands=new Set(seeds(word).filter(p=>p.kind==="positive").map(p=>p.text));
+    const common=seeds(names[1]).filter(p=>p.kind==="positive" && commands.has(strip(p.text)));
+    assert.ok(common.length>40);
+    const recent=[];
+    for(let round=0;round<95;round++) {
+      deck.start();
+      const lines=Array.from({length:deck.size()},(_,i)=>deck.line(i));
+      const [a,b,c,d,e,f]=lines;
+      assert.equal(new Set(lines.map(p=>p.id)).size,6);
+      assert.deepEqual(lines.map(p=>p.kind),["positive","positive","negative","positive","positive","negative"]);
+      assert.deepEqual(lines.map(p=>p.word),[a.word,b.word,a.word,b.word,a.word,b.word]);
+      assert.notEqual(a.word,b.word);
+      assert.equal(strip(a.text),strip(b.text));
+      assert.equal(strip(d.text),strip(e.text));
+      assert.notEqual(c.text,f.text);
+      for(const p of [a,d]){
+        assert.ok(!recent.includes(strip(p.text)));
+        recent.push(strip(p.text));
+        if (recent.length>=common.length-1) recent.shift();
+      }
+      for(let i=0;i<lines.length;i++) deck.shown(i);
     }
   }
 });

@@ -1,6 +1,6 @@
 # Wake words
 
-[Test a wake word](https://wakewords.iterate.com/) · [Watch the 29-second film](https://wakewords.iterate.com/watch) · [How it works](https://wakewords.iterate.com/about) · [Propose a word](https://wakewords.iterate.com/about#propose) · [Open models and public clips](https://wakewords.iterate.com/open) · [Public feedback](https://wakewords.iterate.com/dashboard) · [Test all six on a phone](https://wakewords.iterate.com/?test=1) · [Download the starter pack](https://wakewords.iterate.com/packs/iterate-pack.ikww) · [Catalog and hashes](packs/index.json)
+[Watch the film and test wake words](https://wakewords.iterate.com/) · [How it works](https://wakewords.iterate.com/about) · [Propose a word](https://wakewords.iterate.com/about#propose) · [Open models and public clips](https://wakewords.iterate.com/open) · [Public feedback](https://wakewords.iterate.com/dashboard) · [Test all six on a phone](https://wakewords.iterate.com/?test=1) · [Download the starter pack](https://wakewords.iterate.com/packs/iterate-pack.ikww) · [Catalog and hashes](packs/index.json)
 
 Pause for about a second, then say a phrase on its own or start a request with it. Try “Computer, set a timer for five minutes.” Say “We need to iterate on this” in conversation to check that the detector stays quiet. The page detects wake words locally. It does not execute commands.
 
@@ -10,11 +10,17 @@ Pause for about a second, then say a phrase on its own or start a request with i
 | “Iterate” · “OK, Iterate” | `iterate` · `ok_iterate` | `/agents/main` |
 | “Jeeves” · “OK, Jeeves” | `jeeves` · `ok_jeeves` | `/agents/butler` |
 
+## The film
+
+Tap the illustration on the homepage or press **F**. The 29-second film uses an animated introduction, synthetic voices and an actual browser run with a local test server. Watching never starts the microphone. **Film notes** pauses playback and lets you step through frames with **J** and **K**. Save a comment at a moment, tap its timestamp to return there, or tap the text to edit. **Copy notes** puts the cut number, times and comments on your clipboard for pasting into a chat. Notes stay in this browser, separate from test feedback.
+
+The homepage serves the Open Graph video and X Player Card metadata. The isolated player at `/player` has only native playback controls and captions. Share the bare homepage for the full experience. Word invitations keep their specific test and selection.
+
 ## Testing and contributing from a phone
 
 Open [the test](https://wakewords.iterate.com/), tap **Start test** and allow the microphone. The first time in a tab, say “hello” and tap **Continue** when the character turns green. The mic check measures sound level and saves nothing. **Check microphone** in the menu repeats it. If the in-app browser blocks the mic, tap **Copy test link** and open it in Safari or Chrome.
 
-Read the line aloud. The waveform follows your voice and the line below it shows the model score and threshold. Tap the waveform to see every model. A green flash and a rising chime signal a wake immediately. Finish your sentence, pause briefly, then say or tap **Yay** for a good wake or **Nay** for a false alarm. If several detectors wake, answer in order or rate each one separately. Repeat wakes count separately.
+Read the line aloud. The waveform follows your voice and the line below it shows the model score and threshold. Tap the waveform to see every model. A green flash and a rising chime signal a wake immediately. Tap **Correct** if it should have woken up, or **Wrong** for a false alarm. For hands-free feedback, finish your sentence, pause briefly, then say “yay” or “nay”. If several detectors wake, answer in order or rate each one separately. Repeat wakes count separately.
 
 When nothing wakes after speech and a short pause, the test moves on by itself. It scores a miss if the prompt called for a wake and a correct silence otherwise. It assumes you read the line. An empty room doesn’t earn points. Free listening has no script, so you can mark a missed wake yourself.
 
@@ -23,6 +29,7 @@ Tap **Mute** to give instructions and **Unmute** to resume the same line. On des
 ### Play on
 
 - **Mixed practice.** The [default test](https://wakewords.iterate.com/) draws requests and similar-sounding lines in rounds of six. Try [two words](https://wakewords.iterate.com/?test=mix&words=iterate,jeeves) or [all six names first](https://wakewords.iterate.com/?test=1). Each word’s lines reshuffle when you run out.
+- **Matched requests.** Choose a name and its “OK” variant together, or open a model chart and choose **Test with and without “OK”**. You read two requests both ways, in opposite orders, plus two lines that should stay quiet. The round shows confirmed detections of the requested model out of two tries each. False alarms are recorded separately. A single round is too small to establish a winner.
 - **After six lines** the microphone pauses. **Play on without sharing** starts another round locally. **Contribute & play on** opens a preview and a choice. Only **Share rounds & publish clips** sends this round and future complete rounds. Later rounds continue automatically. The toolbar switch (**G**) changes sharing at any time. Stopping or interrupting play ends this permission. Partial rounds stay local.
 - **Stars** count one point per verified public clip on this device. Rechecking the same receipt in [History](https://wakewords.iterate.com/studio#sessions) doesn’t count twice.
 - **Focused tests.** Try just [“Iterate”](https://wakewords.iterate.com/?test=1&words=iterate), [two commands](https://wakewords.iterate.com/?test=commands&words=iterate,ok_iterate), [false wakes](https://wakewords.iterate.com/?test=quiet) or one of the [tricky lines](https://wakewords.iterate.com/open?word=iterate#practice). **More lines →** takes you from a finished short test into mixed rounds for the selected words.
@@ -67,7 +74,7 @@ A contribution includes the 16 kHz WAV, background audio, test settings, prompts
 
 Use the six IDs above. `word`, `words` and the original `models` parameter accept comma-separated or repeated values. A selection restricts the active detectors and the preset prompts. Unknown words are skipped with a warning. An entirely unknown list does not open a microphone test. The original links starting with `/?script=` or `/?models=` still work. [Share](https://wakewords.iterate.com/studio#share) supports custom prompts, optional tags and QR codes for standard scripts. A link can be copied and logged. Keep private material out of tags and prompt text.
 
-1. Tap **Start test**. Read each line. Say or tap **Yay** or **Nay** on a wake. A guided preset scores a miss or correct silence after speech stops. A custom prompt without a target has no automatic label. **Space** mutes or resumes the mic. **Next** or **Finish** (**J**) leaves pending detections unrated. In free listening you can tap any word to report a miss.
+1. Tap **Start test**. Read each line. Tap **Correct** or **Wrong** on a wake, or say “yay” or “nay”. A guided preset scores a miss or correct silence after speech stops. A custom prompt without a target has no automatic label. **Space** mutes or resumes the mic. **Next** or **Finish** (**J**) leaves pending detections unrated. In free listening you can tap any word to report a miss.
 2. The final answer or **Stop** opens the recording. Play back the waveform and jump to a detection or prompt. Change a verdict, remove it, or add a missed phrase or correct silence using the playhead. [History](https://wakewords.iterate.com/studio#sessions) lets you reopen, download and delete local takes. They are capped at five minutes each and autosaved in IndexedDB. If browser storage is blocked they can be lost on navigation. Live transcription is off by default. Turning it on sends utterances to OpenAI via iterate during the take.
 3. If you kept a recording local, you can still choose **Share audio**, check permission and tap **Share test & publish clips**. A receipt confirms storage. After replay, open the recording in History to see how many clips qualified, how many are public and which split they went into. The receipt check returns counts and split only. It cannot download a recording.
 

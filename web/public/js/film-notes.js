@@ -1,0 +1,144 @@
+// A note is tied to the paused picture and this cut. No film feedback is
+// posted to the wake-word dataset or sent to another person by this page.
+const $=id=>document.getElementById(id);
+const dialog=$("cinema"), panel=$("film-notes"), film=$("home-film");
+const field=$("film-comment"), status=$("note-status");
+const key="wakewords.film.notes."+panel.dataset.cut;
+const fps=60;
+const stamp=t=>"0:"+t.toFixed(3).padStart(6,"0");
+let notes=[], editing, at;
+try {
+  notes=JSON.parse(localStorage.getItem(key) || "[]").filter(n=>
+    Number.isFinite(n.t) && n.t>=0 && n.t<30 && typeof n.text==="string");
+} catch { /* Review and copy still work without persistent storage. */ }
+
+function refresh() {
+  if (panel.hidden) return;
+  $("frame-time").textContent=stamp(film.currentTime);
+  $("film-position").value=film.currentTime;
+  $("film-position").setAttribute("aria-valuetext",stamp(film.currentTime));
+  $("note-play").textContent=film.paused?"▶":"Ⅱ";
+  $("note-play").setAttribute("aria-label",film.paused?"Play film":"Pause film");
+}
+for(const event of ["timeupdate","seeked","pause","play"]) film.addEventListener(event,refresh);
+
+function seek(t) {
+  film.pause();
+  if (Number.isFinite(film.duration)) film.currentTime=Math.max(0,Math.min(t,film.duration-1/1000));
+  refresh();
+}
+function step(delta) {
+  const frame=Math.floor(film.currentTime*fps+.0001);
+  seek((frame+delta+.5)/fps);
+}
+$("film-position").oninput=e=>seek(+e.target.value);
+$("note-play").onclick=()=>{ if (film.paused) film.play().catch(()=>{}); else film.pause(); };
+$("prev-frame").onclick=()=>step(-1);
+$("next-frame").onclick=()=>step(1);
+
+function update() {
+  const filled=!!field.value.trim();
+  $("save-note").disabled=!filled;
+  if (!filled) at=editing?.t;
+  $("save-note").textContent=filled ? (editing ? "Update " : "Save ")+stamp(at) : "Save note";
+}
+field.onfocus=()=>film.pause();
+field.oninput=()=>{ at??=film.currentTime; update(); };
+field.onkeydown=e=>{
+  if (e.key==="Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    if (!e.repeat) $("save-note").click();
+  }
+};
+function clear() {
+  at=editing=undefined;
+  field.value="";
+  field.blur();
+  update();
+}
+function button(text,label,action) {
+  const b=document.createElement("button");
+  b.type="button";
+  b.textContent=text;
+  b.setAttribute("aria-label",label);
+  b.onclick=action;
+  return b;
+}
+function render() {
+  $("copy-notes").disabled=notes.length===0;
+  $("note-export").hidden=true;
+  const list=$("note-list");
+  list.replaceChildren();
+  for (const note of notes) {
+    const time=stamp(note.t);
+    const li=document.createElement("li");
+    li.append(button(time,"Go to "+time,()=>seek(note.t)),
+      button(note.text,"Edit note at "+time,()=>{
+        seek(note.t);
+        editing=note;
+        at=note.t;
+        field.value=note.text;
+        update();
+        field.focus();
+      }),
+      button("×","Remove note at "+time,()=>{
+        if (note===editing) clear();
+        notes=notes.filter(n=>n!==note);
+        save();
+      }));
+    list.append(li);
+  }
+}
+function save() {
+  notes.sort((a,b)=>a.t-b.t);
+  render();
+  try {
+    localStorage.setItem(key,JSON.stringify(notes));
+    status.textContent=notes.length ? "On this device only. Copy notes to share." : "No notes saved.";
+  } catch {
+    status.textContent="Storage unavailable. Copy your notes before leaving.";
+  }
+}
+$("film-form").onsubmit=e=>{
+  e.preventDefault();
+  const text=field.value.trim();
+  if (!text) return;
+  if (editing) editing.text=text;
+  else notes.push({t:at ?? film.currentTime,text});
+  clear();
+  save();
+};
+$("copy-notes").onclick=async()=>{
+  const text=["Wake words · Cut "+panel.dataset.cut,...notes.map(n=>stamp(n.t)+"  "+n.text)].join("\n");
+  try {
+    await navigator.clipboard.writeText(text);
+    status.textContent="Copied. Paste your notes into the chat.";
+  } catch {
+    const output=$("note-export");
+    output.hidden=false;
+    output.value=text;
+    output.select();
+    status.textContent="Select and copy the notes below.";
+  }
+};
+$("notes-back").onclick=()=>{
+  film.controls=true;
+  film.setAttribute("aria-keyshortcuts","Space");
+  film.onclick=null;
+  panel.hidden=true;
+  $("film-actions").hidden=false;
+  dialog.scrollTop=0;
+  if (dialog.open) $("film-feedback").focus({preventScroll:true});
+};
+export function review() {
+  if (!dialog.open) return;
+  film.pause();
+  film.controls=false;
+  film.removeAttribute("aria-keyshortcuts");
+  film.onclick=$("note-play").onclick;
+  panel.hidden=false;
+  $("film-actions").hidden=true;
+  render();
+  refresh();
+  dialog.scrollTop=0;
+}

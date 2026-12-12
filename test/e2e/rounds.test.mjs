@@ -204,6 +204,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   await voice("computer");
   await visible("#judge");
   assert.equal(await page.getAttribute("#face","data-pose"),"heard");
+  assert.deepEqual(await page.locator("#judge button").allInnerTexts(),["Correct","Wrong"]);
   await voice("yay");
   assert.equal(await text("#cue"),"Say “OK, Computer”");
   await voice("computer");
@@ -222,6 +223,26 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   const labels=votes.slice(begin).filter(v=>v.label!=="wake");
   assert.deepEqual(labels.map(v=>v.label),["tp","fp","tp","fp"]);
   assert.ok(labels.every(v=>!("method" in v)));
+  assert.equal(uploads.length,2);
+  // Two good detections, one wrong word, one miss and two quiet checks.
+  await page.goto(origin+"/?test=mix&words=computer,ok_computer");
+  await tap("#mic-btn:enabled");
+  await page.waitForFunction(()=>!!window.feed);
+  await fill(650);
+  for(let i=0;i<6;i++){
+    assert.equal(await page.getAttribute("#progress","aria-valuenow"),String(i+1));
+    const prefixed=(await text("#cue")).includes("OK, Computer");
+    if (i===2 || i>=4) await page.evaluate(()=>window.readLine());
+    else {
+      await fill(550);
+      await voice((i===3 ? !prefixed : prefixed) ? "ok_computer" : "computer");
+      await visible("#judge");
+      await tap(i===3?"#incorrect":"#correct");
+    }
+  }
+  await visible("#round-end");
+  assert.equal(await text("#hint"),"“Computer” 1/2 · “OK, Computer” 1/2");
+  await shot("match","#hint","#opt-in","#play-local-only");
   assert.equal(uploads.length,2);
   // Older Studio invitations use the same turns, including a pause
   // between the wake and a spoken response. Replay the actual upload.

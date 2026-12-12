@@ -52,7 +52,6 @@ function draw(node,points,color,large=false) {
   const target = node.querySelector(".picture");
   const low = Math.floor(Math.min(...points.map(p=>p.score))-.15);
   const high = Math.ceil(Math.max(...points.map(p=>p.score))+.15);
-  const height = large ? 115 : 47;
   node.dataset.low=low;
   node.dataset.high=high;
   node.style.setProperty("--line",color);
@@ -60,7 +59,7 @@ function draw(node,points,color,large=false) {
   void graphic.then(charts=>{
     if (!charts || !target.isConnected) return;
     target.host?.destroy();
-    target.host = charts.plot(target,points,{height:target.clientHeight || height,low,high,color,selected:points.length-1});
+    target.host = charts.plot(target,points,{large,low,high,color,selected:points.length-1});
   }).catch(()=>{ target.hidden=true; });
   return [low,high];
 }
@@ -98,6 +97,8 @@ function details(model,initial) {
   $("model-title").textContent = name;
   $("try-one").textContent = "Try "+name;
   $("try-one").href = quickPath([word]);
+  const bare=word.replace(/^ok_/,"");
+  $("try-pair").href=quickPath([bare,"ok_"+bare],"mix");
   $("difficult").href="/open?word="+word+"#practice";
   $("word-release").href="/open?word="+word;
   $("ratings-link").href = "/dashboard?words="+word;
