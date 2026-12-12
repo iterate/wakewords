@@ -31,14 +31,15 @@ test("The fixed Analytics SQL query can replay trials, but never accepts an infl
   const points=[];
   publishBenchmarks({writeDataPoint:p=>points.push(p)});
   assert.equal(points.length,66);
+  assert.equal(new Set(points.map(p=>p.indexes[0])).size,66);
   const data=points.map(({blobs:[protocol,phrase,model],doubles})=>{
     assert.equal(protocol,"timely-synthetic-v1");
     return {phrase,model,...Object.fromEntries(doubles.map((n,i)=>["n"+i,String(n)]))};
   }).reverse();
   const sql={query:async({query,params})=>{
     assert.match(query,/FROM events.analyticsEngine."wakewords_progress_v1"/);
-    assert.deepEqual(Object.keys(params).sort(),["protocol","start"]);
-    assert.doesNotMatch(query,/receipt|speaker|session|window|audio|\*/i);
+    assert.deepEqual(Object.keys(params).sort(),["end","protocol","start"]);
+    assert.doesNotMatch(query,/receipt|speaker|session|window|audio|max\(|\*/i);
     return {data};
   }};
   const expected=await benchmarks();

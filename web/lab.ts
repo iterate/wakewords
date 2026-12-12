@@ -99,11 +99,13 @@ export class WordLab extends DurableObject<Env> {
   private async history() {
     if (this.chart && this.expires>Date.now()) return this.chart;
     const kv = this.ctx.storage.kv;
-    if (this.env.METRICS && (kv.get<number>("published")||0)<Date.now()-day) {
+    let published = kv.get<number>("published-per-model") || 0;
+    if (this.env.METRICS && published<Date.now()-day) {
+      published=Date.now();
       publishBenchmarks(this.env.METRICS);
-      kv.put("published",Date.now());
+      kv.put("published-per-model",published);
     }
-    this.chart = benchmarks(this.env.ANALYTICS);
+    this.chart = benchmarks(this.env.ANALYTICS,published);
     this.expires = Date.now()+15000;
     const result = await this.chart;
     if (result.source==="analytics") this.expires=Date.now()+300000;
@@ -130,5 +132,6 @@ export class WordLab extends DurableObject<Env> {
     this.ctx.acceptWebSocket(server);
     return new Response(null,{ status:101, webSocket:client });
   }
+  webSocketClose(ws:WebSocket) { ws.close(); }
   webSocketMessage(ws:WebSocket) { ws.close(1008,"Read only"); }
 }
