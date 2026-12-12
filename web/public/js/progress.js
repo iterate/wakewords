@@ -99,6 +99,7 @@ function details(model,initial) {
   $("try-one").textContent = "Try "+name;
   $("try-one").href = quickPath([word]);
   $("ratings-link").href = "/dashboard?words="+word;
+  $("contribute-quiet").href = quickPath([word],"quiet");
   $("comparison").innerHTML = [ [current,"In use"],[best,"Best score"] ].map(([p,title])=>
     `<button type="button" data-jump="${p.index}">${title} <strong>${pct(p.score,2)}</strong></button>`).join("");
   const [low,high] = draw(graph,points,color,true);
@@ -123,7 +124,7 @@ function details(model,initial) {
   for(const button of $("comparison").children) button.onclick=()=>select(Number(button.dataset.jump));
   $("before").onclick=()=>select(Number(graph.dataset.index)-1);
   $("next").onclick=()=>select(Number(graph.dataset.index)+1);
-  $("protocol-info").open=false;
+  for (const details of dialog.querySelectorAll("details")) details.open=false;
   select(initial);
   community();
   dialog.showModal();
@@ -144,14 +145,16 @@ function community() {
   $("ratings-link").textContent = !snapshot.ratings ? "Community results ↗" : !total ? "No ratings in 30 days ↗"
     : good+" of "+total+" rated correct · 30 days"+(snapshot.truncated?" · partial":"")+" ↗";
   const lab = snapshot.training?.[word];
+  $("splits").hidden = !snapshot.training;
+  for (const group of ["train","validation","test"]) $("n-"+group).textContent = lab?.[group] ?? 0;
   $("samples").textContent = !snapshot.training ? "Training counts unavailable." : !lab
-    ? "No verified examples yet. Contribute a recording during a test to help."
-    : (lab.version ? "Candidate "+lab.version+" · " : "")+lab.train+" training · "+lab.validation+" validation · "+lab.test+" blind test";
+    ? "No verified clips yet. Contribute a recording during a test to help."
+    : lab.version ? "Candidate "+lab.version+" · "+lab.signals+" wake and "+lab.negatives+" quiet training clips." : "";
   const host = $("challengers");
   host.replaceChildren();
   if (!lab) return;
   if (!lab.scores.length) {
-    host.textContent = !lab.version ? "Training needs both wake words and negative examples." :
+    host.textContent = !lab.version ? "Training needs examples of both wakes and quiet." :
       "Scores unlock after 10 wake and 10 quiet examples from at least 3 validation browsers.";
     return;
   }

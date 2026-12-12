@@ -353,7 +353,11 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await page.evaluate(() => { window.speak(false); return window.finishedSpeaking; });
       await visible("#correct");
       await tap("#contribute");
+      // Deliberately exceed the 8 s free-listening timeout, as a tester
+      // reading the contribution details might do.
+      await page.waitForTimeout(8200);
       await tap("#give");
+      assert.ok(await page.isVisible("#correct"),"guided verdict expired behind the dialog");
       assert.equal(requests.length, 2);
       await tap("#correct");
       await page.getByText("Contributed. Thank you!", { exact:true }).waitFor();

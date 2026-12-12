@@ -879,7 +879,7 @@ bus.on("detector.activated", (evt) => {
   $("quietBtn").hidden = true;
   setCardState(evt.model, "fired");
   const c = cardRefs.get(evt.model);
-  if (c && !guided && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (c && !evt.promptId && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     c.anim = c.countdown.animate(
       [{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }],
       { duration: evt.countdownMs || 8000, easing: "linear", fill: "forwards" },

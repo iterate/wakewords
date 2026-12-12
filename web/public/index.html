@@ -164,10 +164,21 @@
     <details id="protocol-info">
       <summary>How we score</summary><div id="method"></div>
     </details>
-    <section id="volunteers"><h3>From real tests</h3>
-      <a id="ratings-link"></a>
+    <section id="volunteers">
+      <div class="row"><h3>Community</h3><a id="ratings-link"></a></div>
+      <div id="splits" hidden>
+        <span><b id="n-train">0</b> Training</span>
+        <span><b id="n-validation">0</b> Validation</span>
+        <span><b id="n-test">0</b> Blind test</span>
+      </div>
       <p id="samples"></p>
       <div id="challengers"></div>
+      <details><summary>How recordings help</summary>
+        Only contributed, rated clips count. A browser stays in one group across words.
+        Training fits new models. Validation compares them on the same clips.
+        Blind tests stay sealed for a future release.
+        <a id="contribute-quiet">Try a near miss</a> to help with false wakes.
+      </details>
     </section>
     <a id="try-one" class="btn primary"></a>
   </dialog>

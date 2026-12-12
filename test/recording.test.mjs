@@ -29,20 +29,36 @@ function setup() {
   });
   prompts.loadFromUrlParams("?prompts=Computer.|Read%3A+commuter");
   prompts.start();
-  const activate = (ms, countdownMs = 8000) => {
+  const activate = (ms, countdownMs = 8000, promptId = prompts.activePromptId) => {
     clock = ms;
     return bus.emit("detector.activated", {
       model: "computer", modelIdx: 0, route: "voice", score: .93, threshold: .61,
-      countdownMs, promptId: prompts.activePromptId,
+      countdownMs, promptId,
     });
   };
   return { bus, sm, prompts, activate, at: t => { clock = t; } };
 }
 
+test("A prompt remains rateable across the contribution dialog but never across the next prompt",async()=>{
+  const { bus, sm, prompts, activate, at } = setup();
+  activate(300,3);
+  await new Promise(resolve=>setTimeout(resolve,20));
+  at(12300);
+  assert.equal(sm.rate("computer","tp"),true);
+  prompts.next();
+  assert.equal(sm.hasVoice(),false);
+  bus.emit("audio.chunk",{rms:.1});
+  at(25000);
+  assert.equal(sm.rate("computer","tn"),true);
+  assert.equal(sm.rate("computer","tn"),false);
+  sm.nextPrompt();
+  assert.equal(sm.hasVoice(),false);
+});
+
 test("Only explicit votes count, even on expiry, a repeated detection, next prompt or Stop", async () => {
   const { bus, sm, prompts, activate, at } = setup();
   assert.equal(sm.rate("computer", "fn"), false);
-  activate(200, 3);
+  activate(200, 3, null);
   await new Promise(done => setTimeout(done, 20));
   assert.equal(sm.rate("computer", "tp"), false);
   activate(1020);

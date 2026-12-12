@@ -6,6 +6,8 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { chromium, webkit } from "playwright-core";
 import { findChromium } from "../lib/browser-e2e.mjs";
+import { take } from "../lib/contribution.mjs";
+import { recordingType } from "../../web/public/js/recording.js";
 import { testWorker } from "../lib/worker.mjs";
 
 for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
@@ -50,6 +52,8 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
       assert.equal(await page.getAttribute("#trace","aria-valuenow"),"11");
       assert.match(await page.innerText("#ratings-link"),/No ratings/);
       assert.match(await page.innerText("#samples"),/No verified/);
+      assert.equal(await page.innerText("#n-train"),"0");
+      assert.equal(await page.getAttribute("#contribute-quiet","href"),"/?test=quiet&words=iterate");
       const release=(await (await mf.dispatchFetch(root+"/api/progress")).json()).release;
       const vote={ id:randomUUID(),round:randomUUID(),day:Math.floor(Date.now()/86400000),
         mode:"words", source:"quick",variant:"default",word:"iterate",target:"iterate" };
@@ -74,6 +78,19 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
       await page.waitForSelector("#scores svg");
       assert.equal(await page.locator(".point-card").count(),2);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+      // A private upload must update the rollout view without changing
+      // the independent public rating. Local Miniflare, no production URLs.
+      await page.goto(root+"/?test=1&words=computer");
+      await page.click(".point-card");
+      for(const [group,gain] of [["train",1],["validation",.94],["test",.97]]) {
+        const r=await mf.dispatchFetch(root+"/api/recordings",{method:"POST",
+          headers:{"Content-Type":recordingType},body:await take(group,gain)});
+        assert.equal(r.status,200);
+        await page.waitForFunction(group=>document.getElementById("n-"+group).textContent==="2",group);
+      }
+      assert.match(await page.innerText("#samples"),/Candidate 1/);
+      assert.match(await page.innerText("#ratings-link"),/No ratings/);
+      assert.match(await page.innerText("#challengers"),/Scores unlock/);
       assert.deepEqual(failures,[]);
     } finally { await browser.close(); }
   });

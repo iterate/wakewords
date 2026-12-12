@@ -375,7 +375,7 @@ $("target-miss").onclick = () => {
 };
 $("missed").onclick = () => {
   if (missed) return;
-  if (feedback.lastVoice === null || bus.nowMs() - feedback.lastVoice > 8000) {
+  if (!feedback.hasVoice()) {
     $("hint").textContent = "No new audio yet. Say the phrase, then tap Missed a word.";
     return;
   }

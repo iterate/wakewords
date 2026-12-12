@@ -62,8 +62,14 @@ body:not(.finished) main { padding-bottom:8px; }
 #model details,#challengers { color:var(--muted); }
 #model summary { padding:10px 0; }
 #volunteers { margin:10px 0 16px; padding-top:16px; border-top:1px solid var(--rule); }
-#volunteers h3 { margin:0 0 3px; font-size:17px; }
-#volunteers p { margin:5px 0; }
+#volunteers h3 { margin:0; font-size:17px; }
+#volunteers>.row { justify-content:space-between; flex-wrap:wrap; gap:4px; }
+#volunteers summary { padding:6px 0; }
+#splits { display:flex; justify-content:space-between; margin:10px 0; background:var(--soft); border-radius:13px; }
+#splits span { padding:7px 2px; flex:1; text-align:center; color:var(--muted); font-size:12px; }
+#splits b { font-size:16px; color:var(--ink); }
+#volunteers p { margin:4px 0; }
+#volunteers p:empty { display:none; }
 #try-one { width:100%; }
 @media(max-width:730px) {
   #scores { grid-template-columns:repeat(2,1fr); gap:11px; }

@@ -3,13 +3,11 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { setTimeout as pause } from "node:timers/promises";
 import { testWorker } from "./lib/worker.mjs";
-import { loadWasmModule, readPack, readWav } from "./lib/shipped-path.mjs";
+import { readPack } from "./lib/shipped-path.mjs";
 import { benchmarks,publishBenchmarks } from "../web/insights.ts";
-import { fit, measure, partition } from "../web/readout.ts";
-import { engineFrom } from "../web/replay.js";
-import { encodeWav16k } from "../web/public/js/processors.js";
-import { closeTimeline, markAt, reviewRows, revise, sha256, recordingType } from "../web/public/js/recording.js";
-import { recordingBody } from "../web/public/js/sessions.js";
+import { fit, measure } from "../web/readout.ts";
+import { sha256, recordingType } from "../web/public/js/recording.js";
+import { take } from "./lib/contribution.mjs";
 
 const site = "https://test.local";
 const api = site+"/api/";
@@ -91,31 +89,6 @@ test("Fit rejects any holdout row and cannot invent a classifier with one class"
   assert.deepEqual(measure(rows),{signals:2,correct:1,negatives:2,quiet:1});
 });
 
-async function take(engine,split,gain) {
-  let speaker_id;
-  do { speaker_id="web_"+randomUUID(); } while (partition(speaker_id)!==split);
-  const pack = readPack("computer.ikww");
-  const [m] = engine.detector.loadBundle(pack);
-  const bus = engine.bus;
-  bus.startClock(()=>0);
-  bus.emit("session.started",{
-    sessionId:randomUUID(), inputRate:48000,scriptId:"quick-words",participant:"do-not-echo",transcription:false,
-    models:[{name:m.name,route:m.route,window:m.window,threshold:m.threshold,originalThreshold:m.threshold}],
-    release_sha256:release,pack_sha256:await sha256(pack),
-  });
-  const pcm = new Int16Array(16*6000);
-  pcm.set(readWav("test/fixtures/computer.wav").samples);
-  pcm.set(readWav("test/fixtures/iterate.wav").samples,16*3200);
-  for (let i=0;i<pcm.length;i++) pcm[i]*=gain;
-  for (let i=0;i<pcm.length;i+=320) bus.emit("audio.chunk",{tMs:(i+320)/16,samples16k:pcm.subarray(i,i+320)});
-  let events = closeTimeline(bus.getPersistedEvents(),6000,"finished");
-  const [wake] = reviewRows(events);
-  assert.ok(wake && wake.anchorMs<3000);
-  events = revise(events,wake,"tp");
-  events = markAt(events,"computer",5260,"tn");
-  return recordingBody({events,speaker_id,audio:await encodeWav16k([pcm]).arrayBuffer()}).arrayBuffer();
-}
-
 test("Private recording → detector replay → fit → matched validation, with a sealed test set", {timeout:30000},async t=>{
   const mf = await testWorker({serviceBindings:{ASSETS:req=>{
     assert.equal(new URL(req.url).pathname,"/packs/iterate-pack.ikww");
@@ -138,8 +111,7 @@ test("Private recording → detector replay → fit → matched validation, with
     }
     assert.fail("Timeout. Training "+JSON.stringify(state.training));
   };
-  const net = engineFrom(await loadWasmModule());
-  const train = await take(net,"train",1);
+  const train = await take("train",1);
   const receipt=await post(train);
   assert.equal(await post(train),receipt);
   const first=await awaitProgress(r=>r.version===1);
@@ -155,17 +127,17 @@ test("Private recording → detector replay → fit → matched validation, with
   assert.ok(checkpoint.manifest.every(item=>item.key.endsWith(receipt+".iwr")));
   assert.ok(checkpoint.weights.some(v=>Math.abs(v)>.1));
   assert.equal((await mf.dispatchFetch(site+"/"+objects[0].key)).status,404);
-  await post(await take(net,"test",1)); // duplicate PCM, unrelated browser
-  await post(await take(net,"test",.83));
+  await post(await take("test",1)); // duplicate PCM, unrelated browser
+  await post(await take("test",.83));
   assert.equal((await awaitProgress(r=>r.test===2)).version,1);
-  for(let i=0;i<10;i++) await post(await take(net,"validation",.84+i*.011));
+  for(let i=0;i<10;i++) await post(await take("validation",.84+i*.011));
   const compared=await awaitProgress(r=>r.validation===20);
   assert.equal(compared.version,1);
   assert.equal(compared.scores.length,1);
   assert.equal(compared.baseline.signals,10);
   assert.equal(compared.scores[0].negatives,10);
   assert.equal((await list()).length,1);
-  await post(await take(net,"train",.96));
+  await post(await take("train",.96));
   const next=await awaitProgress(r=>r.version===2);
   assert.equal(next.scores.length,2);
   assert.equal(next.test,2);

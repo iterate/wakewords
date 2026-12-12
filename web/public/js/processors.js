@@ -314,7 +314,9 @@ export class FeedbackStateMachine {
   _onActivated(evt) {
     this.hadActivation = true;
     clearTimeout(this.pending.get(evt.model)?.timer);
-    const timer = setTimeout(() => {
+    // A prompt already has an explicit boundary. Reading the contribution
+    // dialog or pausing to think must not discard the answer.
+    const timer = evt.promptId ? null : setTimeout(() => {
       if (this.pending.get(evt.model)?.evt !== evt) return;
       this.pending.delete(evt.model);
       this.bus.emit("ui.expired", { model: evt.model });
@@ -322,9 +324,12 @@ export class FeedbackStateMachine {
     this.pending.set(evt.model, { evt, timer });
   }
 
+  hasVoice() {
+    return this.lastVoice !== null && (Boolean(this.getContext().promptId) || this.bus.nowMs()-this.lastVoice<=8000);
+  }
+
   rate(model, label) {
     if (!["tp", "fp", "fn", "tn"].includes(label)) return false;
-    const now = this.bus.nowMs();
     const pending = this.pending.get(model);
     let activation = null;
     let anchor;
@@ -335,7 +340,7 @@ export class FeedbackStateMachine {
       activation = pending.evt;
       anchor = activation.tMs;
     } else {
-      if (pending || this.lastVoice === null || now - this.lastVoice > 8000) return false;
+      if (pending || !this.hasVoice()) return false;
       if (label === "tn") {
         if (this.hadActivation || this.ratedQuiet) return false;
         this.ratedQuiet = true;
