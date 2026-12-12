@@ -38,6 +38,12 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   };
   await page.goto(origin+"/");
   const meta=name=>page.locator('meta[name="'+name+'"],meta[property="'+name+'"]').getAttribute("content");
+  const ending="We’ll share the model weights with the community.";
+  for (const key of ["description","og:description","twitter:description"]) {
+    const copy=await meta(key);
+    assert.ok(copy.endsWith(ending),key);
+    assert.doesNotMatch(copy,/for free/i);
+  }
   assert.equal(await meta("twitter:card"),"player");
   assert.equal(await meta("og:video"),await meta("twitter:player:stream"));
   const player=new URL(await meta("twitter:player"));
@@ -63,14 +69,37 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   assert.equal(await page.evaluate(()=>window.shared),origin+"/");
   assert.ok(!requests.some(p=>p.endsWith(".mp4")),"No video download before play");
   await page.locator("#home-film").evaluate(v=>v.muted=true);
+  const layout=()=>page.evaluate(()=>["cinema","welcome","mic-btn"].map(id=>{
+    const r=document.getElementById(id).getBoundingClientRect();
+    return [r.x,r.y,r.width,r.height];
+  }));
+  const initial=await layout();
   if (engine===webkit) await page.tap("#film-entry"); else await page.keyboard.press("f");
-  await page.waitForSelector("#cinema[open]");
+  await page.waitForSelector("#cinema #home-film:visible");
   const capable=await page.locator("#home-film").evaluate(v=>v.canPlayType("video/mp4"));
   if(capable) await page.waitForFunction(()=>document.querySelector("#home-film").currentTime>.1);
+  assert.equal(await page.locator("dialog[open]").count(),0);
+  assert.deepEqual(await layout(),initial);
+  for(const [width,height] of [[1236,694],[618,695],[320,390],[390,568]]) {
+    await page.setViewportSize({width,height});
+    const [frame,heading,action]=await layout();
+    assert.ok(action[1]+action[3]<=height);
+    assert.ok(width>=600 ? frame[0]+frame[2]<=heading[0] : frame[1]+frame[3]<=heading[1]+1);
+    assert.ok(await page.locator("#cinema").evaluate(el=>el.scrollHeight<=el.clientHeight+1 && el.scrollWidth<=el.clientWidth+1));
+    await shot("inline-"+width);
+  }
   await shot("embedded");
   if (capable) {
+    await page.tap("#pause-film");
+    await page.waitForFunction(()=>document.querySelector("#home-film").paused && document.querySelector("#home-film").controls);
+    const pausedAt=await page.locator("#home-film").evaluate(v=>v.currentTime);
+    await page.keyboard.press("Space");
+    await page.waitForFunction(t=>{
+      const v=document.querySelector("#home-film");
+      return v.currentTime>t+.1 && !v.controls && !v.paused;
+    },pausedAt);
     if (engine===chromium) await page.keyboard.press("n");
-    else await page.tap("#film-feedback");
+    else { await page.tap("#more-open"); await page.tap("#film-feedback"); }
     await page.waitForSelector("#film-comment");
     const home=page.locator("#home-film");
     assert.ok(await home.evaluate(v=>v.paused));
@@ -92,6 +121,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
     await home.evaluate(v=>v.muted=true);
     await page.tap("#film-entry");
     await page.waitForFunction(()=>document.querySelector("#home-film").currentTime>.1);
+    await page.tap("#more-open");
     await page.tap("#film-feedback");
     await page.tap("#note-list button:first-child");
     await page.waitForFunction(()=>Math.abs(document.querySelector("#home-film").currentTime-4.225)<.005);
@@ -104,8 +134,9 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
     await page.tap("#notes-back");
     await page.setViewportSize({width:390,height:568});
   }
-  if(engine===webkit) await page.tap("#close-film"); else await page.keyboard.press("Escape");
-  await page.waitForFunction(()=>!document.querySelector("#cinema").open && document.querySelector("#home-film").paused);
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#film-entry:visible");
+  assert.ok(await page.locator("#home-film").evaluate(v=>v.paused && v.hidden));
   // Simulate a card on a different origin without posting or contacting X.
   const body='<meta name="viewport" content="width=device-width,initial-scale=1">'+
     '<iframe name="card" sandbox="allow-scripts allow-same-origin" width="352" height="440" src="'+origin+player.pathname+player.search+'"></iframe>';
@@ -156,6 +187,8 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
     return !v.seeking && v.textTracks[0].activeCues?.[0]?.text.includes("what time");
   });
   await shot("captions");
+  const lastCaption=await video.evaluate(v=>Array.from(v.textTracks[0].cues).at(-1).text);
+  assert.equal(lastCaption.replace(/\s+/g," "),ending);
   await video.evaluate(v=>{v.currentTime=v.duration-.46;return v.play();});
   await page.waitForFunction(()=>document.querySelector("video").ended);
   await page.tap("a.play");
@@ -167,10 +200,10 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   await shot("blocked");
   await page.locator("#home-film").evaluate(v=>v.muted=true);
   await page.tap("#film-entry");
-  await page.waitForSelector("#cinema[open]");
-  assert.equal(await page.innerText("#film-test"),"Copy test link");
+  await page.waitForSelector("#home-film:visible");
+  assert.equal(await page.locator("dialog[open]").count(),0);
   if(capable) await page.waitForFunction(()=>document.querySelector("#home-film").currentTime>.1);
-  await page.tap("#film-test");
+  await page.tap("#copy-test");
   await page.waitForFunction(()=>!!window.copied);
   assert.equal(await page.evaluate(()=>window.copied),origin+"/");
   assert.deepEqual(errors,[]);

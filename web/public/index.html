@@ -11,19 +11,19 @@
   <meta name="theme-color" media="(prefers-color-scheme:dark)" content="#161715">
   <title>Can we call a computer “Computer”?</title>
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Help train “Computer”, “Jeeves” and “Iterate”. Does “OK, Computer” work better than “Computer”? We’ll share every model for free.">
+  <meta name="description" content="Help train “Computer”, “Jeeves” and “Iterate”. Does “OK, Computer” work better than “Computer”? We’ll share the model weights with the community.">
   <link rel="canonical" href="https://wakewords.iterate.com/">
   <meta property="og:url" content="https://wakewords.iterate.com/">
   <meta property="og:type" content="video.other">
   <meta property="og:title" content="Can we call a computer “Computer”?">
-  <meta property="og:description" content="Help train “Computer”, “Jeeves” and “Iterate”. Does “OK, Computer” work better than “Computer”? We’ll share every model for free.">
-  <meta property="og:image" content="https://wakewords.iterate.com/film-card.png?v=3">
+  <meta property="og:description" content="Help train “Computer”, “Jeeves” and “Iterate”. Does “OK, Computer” work better than “Computer”? We’ll share the model weights with the community.">
+  <meta property="og:image" content="https://wakewords.iterate.com/film-card.png?v=4">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="A baker rolls dough while a smart speaker listens for “Computer”.">
-  <meta property="og:video" content="https://wakewords.iterate.com/wakewords.mp4?v=3">
-  <meta property="og:video:secure_url" content="https://wakewords.iterate.com/wakewords.mp4?v=3">
+  <meta property="og:video" content="https://wakewords.iterate.com/wakewords.mp4?v=4">
+  <meta property="og:video:secure_url" content="https://wakewords.iterate.com/wakewords.mp4?v=4">
   <meta property="og:video:type" content="video/mp4">
   <meta property="og:video:width" content="1080">
   <meta property="og:video:height" content="1350">
@@ -31,13 +31,13 @@
   <meta name="twitter:card" content="player">
   <meta name="twitter:site" content="@iterate">
   <meta name="twitter:title" content="Can we call a computer “Computer”?">
-  <meta name="twitter:description" content="Help train “Computer”, “Jeeves” and “Iterate”. Does “OK, Computer” work better than “Computer”? We’ll share every model for free.">
-  <meta name="twitter:image" content="https://wakewords.iterate.com/film.jpg?v=3">
+  <meta name="twitter:description" content="Help train “Computer”, “Jeeves” and “Iterate”. Does “OK, Computer” work better than “Computer”? We’ll share the model weights with the community.">
+  <meta name="twitter:image" content="https://wakewords.iterate.com/film.jpg?v=4">
   <meta name="twitter:image:alt" content="A baker rolls dough while a smart speaker listens for “Computer”.">
   <meta name="twitter:player" content="https://wakewords.iterate.com/player">
   <meta name="twitter:player:width" content="540">
   <meta name="twitter:player:height" content="675">
-  <meta name="twitter:player:stream" content="https://wakewords.iterate.com/wakewords.mp4?v=3">
+  <meta name="twitter:player:stream" content="https://wakewords.iterate.com/wakewords.mp4?v=4">
   <meta name="twitter:player:stream:content_type" content="video/mp4">
   <script>
     // Keep old studio invitations usable alongside the short phone tests.
@@ -101,10 +101,41 @@
   </header>
   <main>
     <section class="stage" aria-label="Wake word test">
-      <button id="film-entry" type="button" aria-haspopup="dialog" aria-label="Watch the 29-second film" aria-keyshortcuts="F">
-        <img alt="" src="/film-hero.webp?v=3" width="636" height="430">
-        <span><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path fill="currentColor" d="M1 1Q1 0 2 .5L11 6Q12 7 11 8L2 13.5Q1 14 1 13Z"/></svg>0:29</span>
-      </button>
+      <div id="cinema">
+        <button id="film-entry" type="button" aria-controls="home-film" aria-label="Watch the 29-second film" aria-keyshortcuts="F">
+          <img alt="" src="/film-hero.webp?v=4" width="636" height="430">
+          <span><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path fill="currentColor" d="M1 1Q1 0 2 .5L11 6Q12 7 11 8L2 13.5Q1 14 1 13Z"/></svg>0:29</span>
+        </button>
+        <video id="home-film" hidden controls playsinline disablepictureinpicture preload="none" aria-label="Wake words film" aria-keyshortcuts="Space" width="1080" height="1350" data-src="/wakewords.mp4?v=4">
+          <track label="English" kind="captions" srclang="en" src="/wakewords.vtt?v=4">
+        </video>
+        <button id="pause-film" type="button" hidden aria-controls="home-film" aria-label="Pause film" aria-keyshortcuts="Space"></button>
+      </div>
+      <section id="film-notes" aria-label="Film notes" data-cut="4" hidden>
+        <div id="playhead">
+          <button type="button" id="note-play" aria-keyshortcuts="Space" aria-label="Play film">▶</button>
+          <input id="film-position" type="range" aria-label="Film position" min="0" max="28.8" step="any" value="0">
+        </div>
+        <div class="note-row">
+          <button type="button" id="notes-back" class="link" aria-keyshortcuts="B">← Back</button>
+          <div class="scrub">
+            <button type="button" id="prev-frame" aria-label="Previous frame" aria-keyshortcuts="J">‹</button>
+            <time id="frame-time">0:00.000</time>
+            <button type="button" id="next-frame" aria-label="Next frame" aria-keyshortcuts="K">›</button>
+          </div>
+        </div>
+        <form id="film-form">
+          <textarea rows="2" maxlength="1200" id="film-comment" aria-label="Feedback on this moment" aria-keyshortcuts="N" placeholder="What would you change here?"></textarea>
+          <div class="note-row">
+            <button id="copy-notes" class="link" type="button" aria-keyshortcuts="C" disabled>Copy notes</button>
+            <button id="save-note" class="btn primary" type="submit" disabled>Save note</button>
+          </div>
+        </form>
+        <p id="note-status" role="status">Notes stay on this device until you copy them.</p>
+        <textarea id="note-export" rows="4" readonly aria-label="Copy these notes" hidden></textarea>
+        <ol id="note-list" aria-label="Saved notes"></ol>
+        <a class="link" aria-keyshortcuts="D" href="/wakewords.mp4" download>Download MP4</a>
+      </section>
       <div id="face" class="listener" data-pose="sleep" aria-hidden="true"></div>
       <div id="welcome" class="intro">
         <h1>Can we call a computer <span>“Computer”?</span></h1>
@@ -184,41 +215,6 @@
     <div id="scores"></div>
     <a class="link" id="open-lab" href="/open">Models &amp; training data ↗</a>
   </section>
-  <dialog id="cinema" aria-label="Can we call a computer “Computer”?">
-    <button type="button" class="link" id="close-film" aria-keyshortcuts="Escape">Close</button>
-    <video id="home-film" controls playsinline preload="none" aria-label="Wake words film" aria-keyshortcuts="Space" width="1080" height="1350" data-src="/wakewords.mp4?v=3">
-      <track label="English" kind="captions" srclang="en" src="/wakewords.vtt?v=3">
-    </video>
-    <div id="film-actions" tabindex="-1" autofocus>
-      <button type="button" class="link" id="film-feedback" aria-keyshortcuts="N" aria-controls="film-notes">Film notes</button>
-      <button class="btn primary" type="button" id="film-test" aria-keyshortcuts="Enter">Try it now →</button>
-    </div>
-    <section id="film-notes" aria-label="Film notes" data-cut="3" hidden>
-      <div id="playhead">
-        <button type="button" id="note-play" aria-keyshortcuts="Space" aria-label="Play film">▶</button>
-        <input id="film-position" type="range" aria-label="Film position" min="0" max="28.8" step="any" value="0">
-      </div>
-      <div class="note-row">
-        <button type="button" id="notes-back" class="link" aria-keyshortcuts="B">← Back</button>
-        <div class="scrub">
-          <button type="button" id="prev-frame" aria-label="Previous frame" aria-keyshortcuts="J">‹</button>
-          <time id="frame-time">0:00.000</time>
-          <button type="button" id="next-frame" aria-label="Next frame" aria-keyshortcuts="K">›</button>
-        </div>
-      </div>
-      <form id="film-form">
-        <textarea rows="2" maxlength="1200" id="film-comment" aria-label="Feedback on this moment" aria-keyshortcuts="N" placeholder="What would you change here?"></textarea>
-        <div class="note-row">
-          <button id="copy-notes" class="link" type="button" aria-keyshortcuts="C" disabled>Copy notes</button>
-          <button id="save-note" class="btn primary" type="submit" disabled>Save note</button>
-        </div>
-      </form>
-      <p id="note-status" role="status">Notes stay on this device until you copy them.</p>
-      <textarea id="note-export" rows="4" readonly aria-label="Copy these notes" hidden></textarea>
-      <ol id="note-list" aria-label="Saved notes"></ol>
-      <a class="link" aria-keyshortcuts="D" href="/wakewords.mp4" download>Download MP4</a>
-    </section>
-  </dialog>
   <dialog id="model" aria-labelledby="model-title">
     <div class="row">
       <h2 id="model-title"></h2>
@@ -289,6 +285,7 @@
     <button type="button" class="link" id="pick-more" aria-keyshortcuts="W" aria-haspopup="dialog">Choose words</button>
     <nav class="studio-links" aria-label="Recording tools">
       <button id="film-menu" type="button" aria-keyshortcuts="F">Watch the 29-second film</button>
+      <button type="button" id="film-feedback" aria-keyshortcuts="N" aria-controls="film-notes">Film notes</button>
       <a href="/studio#share">Make a custom test</a>
       <a class="stats-link" href="/dashboard">Feedback dashboard</a>
       <a href="/open">Models &amp; training data</a>

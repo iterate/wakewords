@@ -1,7 +1,7 @@
 // A note is tied to the paused picture and this cut. No film feedback is
 // posted to the wake-word dataset or sent to another person by this page.
 const $=id=>document.getElementById(id);
-const dialog=$("cinema"), panel=$("film-notes"), film=$("home-film");
+const panel=$("film-notes"), film=$("home-film");
 const field=$("film-comment"), status=$("note-status");
 const key="wakewords.film.notes."+panel.dataset.cut;
 const fps=60;
@@ -122,23 +122,21 @@ $("copy-notes").onclick=async()=>{
   }
 };
 $("notes-back").onclick=()=>{
+  film.pause();
   film.controls=true;
   film.setAttribute("aria-keyshortcuts","Space");
   film.onclick=null;
   panel.hidden=true;
-  $("film-actions").hidden=false;
-  dialog.scrollTop=0;
-  if (dialog.open) $("film-feedback").focus({preventScroll:true});
+  film.focus({preventScroll:true});
 };
 export function review() {
-  if (!dialog.open) return;
+  if (film.hidden) return;
   film.pause();
   film.controls=false;
   film.removeAttribute("aria-keyshortcuts");
   film.onclick=$("note-play").onclick;
   panel.hidden=false;
-  $("film-actions").hidden=true;
   render();
   refresh();
-  dialog.scrollTop=0;
+  $("notes-back").focus({preventScroll:true});
 }

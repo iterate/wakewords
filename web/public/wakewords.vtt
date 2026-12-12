@@ -45,9 +45,6 @@ Let’s test it. Does “OK, Computer”
 work better than “Computer”?
 
 11
-00:00:24.990 --> 00:00:26.989
-We’ll share every model for free.
-
-12
-00:00:27.140 --> 00:00:28.351
-Lend us your voice.
+00:00:24.990 --> 00:00:27.448 line:29%
+We’ll share the model weights
+with the community.

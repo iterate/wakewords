@@ -92,7 +92,7 @@ for (const [url, file] of assets) {
   if (file === "wakewords.mp4") {
     assert.match(response.headers.get("content-type"), /^video\/mp4/);
     for (const [a,b] of [[0,1],[3028731,3030079]]) {
-      const part=await fetch(origin+url+"?v=3",{headers:{Range:"bytes="+a+"-"+b}});
+      const part=await fetch(origin+url+"?v=4",{headers:{Range:"bytes="+a+"-"+b}});
       assert.equal(part.status,206,"Inline video seeking");
       assert.equal(part.headers.get("content-range"),"bytes "+a+"-"+b+"/"+bytes.length);
       assert.equal(Number(part.headers.get("content-length")),b-a+1);
@@ -110,9 +110,9 @@ for (const [url, file] of assets) {
     const html=bytes.toString();
     for (const [key,value] of Object.entries({
       "twitter:card":"player","twitter:player":"https://wakewords.iterate.com/player",
-      "twitter:player:stream":"https://wakewords.iterate.com/wakewords.mp4?v=3",
-      "og:video":"https://wakewords.iterate.com/wakewords.mp4?v=3",
-      "og:image":"https://wakewords.iterate.com/film-card.png?v=3"
+      "twitter:player:stream":"https://wakewords.iterate.com/wakewords.mp4?v=4",
+      "og:video":"https://wakewords.iterate.com/wakewords.mp4?v=4",
+      "og:image":"https://wakewords.iterate.com/film-card.png?v=4"
     })) assert.ok(html.includes('"'+key+'" content="'+value+'"'),key);
   }
   if (["studio.html","dashboard.html"].includes(file)) {

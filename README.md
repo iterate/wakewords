@@ -12,7 +12,7 @@ Pause for about a second, then say a phrase on its own or start a request with i
 
 ## The film
 
-Tap the illustration on the homepage or press **F**. The 29-second film uses an animated introduction, synthetic voices and an actual browser run with a local test server. Watching never starts the microphone. **Film notes** pauses playback and lets you step through frames with **J** and **K**. Save a comment at a moment, tap its timestamp to return there, or tap the text to edit. **Copy notes** puts the cut number, times and comments on your clipboard for pasting into a chat. Notes stay in this browser, separate from test feedback.
+Tap the illustration on the homepage or press **F** to play the film in place. Tap again to pause and show playback controls. **Esc** restores the illustration. The 29-second film uses an animated introduction, synthetic voices and an actual browser run with a local test server. Watching never starts the microphone. Choose **… → Film notes** or press **N** during playback to step through frames with **J** and **K**. Save a comment at a moment, tap its timestamp to return there, or tap the text to edit. **Copy notes** puts the cut number, times and comments on your clipboard for pasting into a chat. Notes stay in this browser, separate from test feedback.
 
 The homepage serves the Open Graph video and X Player Card metadata. The isolated player at `/player` has only native playback controls and captions. Share the bare homepage for the full experience. Word invitations keep their specific test and selection.
 

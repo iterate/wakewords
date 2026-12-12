@@ -89,6 +89,7 @@ function closePlayer() {
 $("play-local").onclick = () => {
   if (!player.hidden) return closePlayer();
   if (!lastTake) return;
+  movie.pause();
   player.src = URL.createObjectURL(new Blob([lastTake.audio], {type:"audio/wav"}));
   player.hidden = false;
   $("play-local").textContent = "Close playback";
@@ -192,6 +193,7 @@ function guideLabel() {
 }
 
 function showDialog(id) {
+  movie.pause();
   $(id).showModal();
   $(id).scrollTop = 0;
 }
@@ -199,35 +201,54 @@ $("more-open").onclick = () => showDialog("more");
 
 // Leave the MP4 unloaded until the gesture. The player and the microphone
 // are mutually exclusive, even while permission is pending.
-const movie=$("home-film");
-const openFilm=()=>{
+const movie=$("home-film"), cover=$("film-entry");
+function showFilm() {
   $("more").close();
-  if (starting || running) return;
+  if (starting || running || !$("results").hidden) return false;
   closePlayer();
-  showDialog("cinema");
+  cover.hidden=true;
+  movie.hidden=false;
   if (!movie.src) movie.src=movie.dataset.src;
-  $("film-actions").focus({preventScroll:true});
-  movie.play().catch(()=>{}); // Keep native controls if autoplay is blocked.
-};
-$("film-menu").onclick=$("film-entry").onclick=openFilm;
-$("film-feedback").onclick=async()=>{
-  movie.pause();
-  try { (await import("./film-notes.js")).review(); }
-  catch { $("film-feedback").textContent="Retry film notes"; }
-};
-$("close-film").onclick=()=>$("cinema").close();
-$("cinema").onclose=()=>{
+  return true;
+}
+function stopFilm() {
+  if (movie.hidden) return;
   movie.pause();
   if (!$("film-notes").hidden) $("notes-back").click();
+  movie.hidden=pauseFilm.hidden=true;
+  cover.hidden=false;
   if (movie.readyState) movie.currentTime=0;
+}
+$("film-menu").onclick=cover.onclick=()=>{
+  if (showFilm()) movie.play().catch(()=>{}); // Native controls remain available.
 };
-$("film-test").onclick=()=>{
+// Keep browser controls clear of the drawings. A tap pauses the film
+// and reveals native seeking, volume, captions and fullscreen controls.
+const pauseFilm=$("pause-film");
+pauseFilm.onclick=()=>movie.pause();
+function filmControls() {
+  if (starting || running || movie.hidden) movie.pause();
+  const playing=!movie.paused && !movie.hidden && !document.fullscreenElement && !movie.webkitDisplayingFullscreen;
+  pauseFilm.hidden=!playing || !$("film-notes").hidden;
+  movie.controls=!playing && $("film-notes").hidden;
+}
+movie.onplay=movie.onpause=filmControls;
+document.addEventListener("fullscreenchange",filmControls);
+$("film-feedback").onclick=async()=>{
+  if (!showFilm()) return;
   movie.pause();
-  $("cinema").close();
-  if (document.body.classList.contains("blocked")) $("copy-test").click();
-  else if (starter) $("mic-btn").click();
-  else $("mic-btn").scrollIntoView({block:"center"});
+  try { (await import("./film-notes.js")).review(); }
+  catch { note("Couldn’t load film notes. Please try again."); }
 };
+document.addEventListener("keydown",event=>{
+  if (movie.hidden || event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey ||
+      event.metaKey || event.shiftKey || document.querySelector("dialog[open]") ||
+      event.target.closest("input,textarea,select")) return;
+  if (event.key==="Escape" && !document.fullscreenElement) {
+    if (!$("film-notes").hidden) $("notes-back").click();
+    else { stopFilm(); cover.focus({preventScroll:true}); }
+  } else if (event.key.toLowerCase()==="n" && $("film-notes").hidden) $("film-feedback").click();
+});
 $("compare").onchange = guideLabel;
 for (const dialog of document.querySelectorAll("dialog")) {
   dialog.addEventListener("click",event=>{
@@ -488,7 +509,7 @@ function render() {
   $("deck").hidden=!visible && !completed;
   $("extra-test").hidden=$("results").hidden=!completed || between;
   $("guide-toggle").disabled=running || starting;
-  $("film-menu").hidden=running || starting;
+  $("film-feedback").hidden=$("film-menu").hidden=running || starting || completed;
   $("signals").hidden=!visible || missed;
   $("signals").querySelector("summary").inert=checking || paused;
   $("word-tiles").hidden=checking || paused;
@@ -916,7 +937,6 @@ function micHelp(denied=false) {
   $("mic-help").hidden=false;
   const blocked=inApp || !canCapture();
   document.body.classList.toggle("blocked",blocked);
-  $("film-test").textContent=blocked ? "Copy test link" : "Try it now →";
   $("mic-instructions").textContent=blocked
     ? "This browser can’t use the mic. Paste the link in "+browser+" to play."
     : "If it’s blocked here, open this link in Safari or Chrome.";
@@ -932,6 +952,7 @@ async function start(mode) {
   if (running || starting || !starter) return;
   if (ending || donate.busy()) return note("Finishing the previous test…",1500);
   if (shelf.unsaved.size >= 3) return note("Storage unavailable. Save your recordings before starting another test.");
+  stopFilm();
   closePlayer();
   donate.clear();
   lastTake = null;
@@ -944,7 +965,6 @@ async function start(mode) {
   if (mode) changeTest(mode); else restartGuide();
   starting = true;
   document.body.classList.remove("blocked");
-  $("film-test").textContent="Try it now →";
   lastPause=0;
   signalFrames=probeFrames=0;
   $("mic-help").hidden = $("copy-url").hidden = true;
