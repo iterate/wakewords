@@ -33,7 +33,7 @@ The mic feeds the detector and one continuous local recording. **Recording local
 
 You can also opt in while the mic is on. Tap **Contribute to training** and confirm **Contribute when I finish** to send the whole recording, including earlier speech, when the test ends. Tap **Cancel sharing** to change your mind before then. An interruption cancels sharing. The choice resets for each test. Include only people who agreed. Optional details cover accent, distance, background sounds and the first T in Iterate.
 
-A contribution includes the 16 kHz WAV, background audio, test settings, prompts, ratings, any enabled transcript and tag, and a random browser ID. It permits listening, training, evaluation and publication of resulting models. The recording stays private. A retry reuses the same submission. Deleting a local copy leaves an already donated copy in place. Private Forge training runs in the browser. Optional word timing via OpenAI and sharing a correction are separate choices.
+A contribution includes the 16 kHz WAV, background audio, test settings, prompts, ratings, any enabled transcript and tag, and a random browser ID. It permits listening, training, evaluation and publication of resulting models. The recording stays private. A retry reuses the same submission. If another tab changes a test, **Review changes** opens the latest recording for a fresh decision. Deleting a local copy leaves an already donated copy in place. Private Forge training runs in the browser. Optional word timing via OpenAI and sharing a correction are separate choices.
 
 ## Scripts, invites and history
 

@@ -19,6 +19,20 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
     if (!executablePath || !existsSync(executablePath)) return t.skip("Install " + name + " to test mobile");
     const mf = await testWorker();
     const bucket = await mf.getR2Bucket("SESSIONS_R2");
+    const seen = new Set();
+    async function nextRecording() {
+      const {objects} = await bucket.list({prefix:"private-recordings/v2/"});
+      assert.equal(objects.length,seen.size+1);
+      const fresh = objects.filter(o=>!seen.has(o.key));
+      assert.equal(fresh.length,1);
+      seen.add(fresh[0].key);
+      const stored = Buffer.from(await (await bucket.get(fresh[0].key)).arrayBuffer());
+      const boundary = stored.indexOf(10);
+      const header = JSON.parse(stored.subarray(0,boundary).toString());
+      const audio = stored.subarray(boundary+1);
+      assert.equal(header.summary.duration_ms*32+44,audio.length);
+      return {header,stored,audio};
+    }
     const requests = [], failures = [], posts = [], activity = [];
     const server = await startStaticServer(path.join(ROOT, "web/public"), 0, async (req, res) => {
 
@@ -55,7 +69,8 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
     const browser = await engine.launch({ executablePath, headless: true,
       args: engine === chromium ? ["--renderer-process-limit=1", "--num-raster-threads=1", "--disable-gpu"] : [],
     });
-    const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
     page.on("pageerror", err => failures.push(err.message));
     page.setDefaultTimeout(9500);
     const tap = selector => page.locator(selector).tap();
@@ -136,10 +151,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       assert.deepEqual(requests, ["/api/recordings", "/api/recordings"]);
       assert.equal(posts[1].status, 200);
       assert.equal(posts[0].body.equals(posts[1].body), true);
-      const objects = (await bucket.list({ prefix: "private-recordings/v2/" })).objects;
-      assert.equal(objects.length, 1);
-      const stored = Buffer.from(await (await bucket.get(objects[0].key)).arrayBuffer());
-      const header = JSON.parse(stored.subarray(0, stored.indexOf(10)).toString());
+      const {header,stored} = await nextRecording();
       assert.equal(header.summary.counts.fp, 2);
       assert.equal(await page.evaluate(() => localStorage.getItem("iterate_ww_speaker_id")),header.speaker_id);
       assert.equal(header.consent, "full-session-training-evaluation-and-model-release-v1");
@@ -154,7 +166,6 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       assert.deepEqual(header.details, { distance: "far", first_t: "clear" });
       assert.equal(header.summary.pack_sha256, header.summary.release_sha256);
       assert.equal(header.summary.transcribed, false);
-      assert.equal(header.summary.duration_ms * 32 + 44, stored.length - stored.indexOf(10) - 1);
       await snap("received");
       await tap("#reviewClose");
       await page.reload();
@@ -362,15 +373,11 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await tap("#correct");
       await page.getByText("Recording sent. Thank you!", { exact:true }).waitFor();
       assert.equal(posts[2].status, 200);
-      const latest = (await bucket.list({ prefix: "private-recordings/v2/" })).objects;
-      assert.equal(latest.length, 2);
-      const key = latest.find(v => v.key !== objects[0].key).key;
-      const take = Buffer.from(await (await bucket.get(key)).arrayBuffer());
-      const doc = JSON.parse(take.subarray(0, take.indexOf(10)).toString());
+      const {header:doc,audio} = await nextRecording();
       assert.equal(doc.summary.counts.tp, 1);
       assert.equal(doc.speaker_id, header.speaker_id);
       assert.equal(doc.split, header.split);
-      assert.equal(await replay({ ...doc, audio: take.subarray(take.indexOf(10) + 1) }), "matched");
+      assert.equal(await replay({ ...doc, audio }), "matched");
       assert.equal(activity.at(-1).source,"quick");
       assert.equal(activity.at(-1).label,"tp");
 
@@ -424,14 +431,60 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       assert.equal(await page.isVisible("#contribute"),false);
       assert.equal(posts[3].status,200);
       assert.equal(activity.length,votes);
-      const submitted = (await bucket.list({prefix:"private-recordings/v2/"})).objects;
-      assert.equal(submitted.length,3);
-      const donation = submitted.find(o=>!latest.some(old=>old.key===o.key));
-      const bytes = Buffer.from(await (await bucket.get(donation.key)).arrayBuffer());
-      const boundary = bytes.indexOf(10);
-      const saved = JSON.parse(bytes.subarray(0,boundary).toString());
+      const {header:saved,audio:pcm} = await nextRecording();
       assert.deepEqual([saved.summary.counts.tp,saved.summary.counts.fn],[1,1]);
-      assert.equal(await replay({...saved,audio:bytes.subarray(boundary+1)}),"matched");
+      assert.equal(await replay({...saved,audio:pcm}),"matched");
+
+      // A second tab can edit or delete the recording behind an already
+      // open confirmation. Only a new decision on the latest copy can send it.
+      const history = await context.newPage();
+      history.setDefaultTimeout(9500);
+      history.on("pageerror",err=>failures.push(err.message));
+      for (const action of ["delete","edit"]) {
+        await page.goto(origin + "/?test=1&words=computer");
+        await tap("#mic-btn");
+        await visible("#live.on");
+        await page.evaluate(()=>{ window.speak(); return window.finishedSpeaking; });
+        await rate("#correct","tp");
+        await visible("body.finished #contribute");
+        await tap("#contribute");
+        await history.bringToFront();
+        await history.goto(origin+"/studio#sessions");
+        const latest = history.locator("#sessionList article").first();
+        await latest.locator("[data-id]").tap();
+        if (action === "delete") {
+          history.once("dialog",d=>d.accept());
+          await history.tap("#deleteTake");
+          await history.waitForSelector("#review[open]",{state:"hidden"});
+          await history.goto("about:blank");
+        } else {
+          await history.tap('#moments li:first-child [data-label="fp"]');
+          await latest.filter({hasText:"1 wrong"}).waitFor({state:"attached"});
+        }
+        await page.bringToFront();
+        await tap("#give");
+        await page.locator("#local-take").filter({hasText:action==="delete"? "Recording deleted" : "Review changes"}).waitFor();
+        assert.equal(await page.isVisible("#contribute"),false);
+        assert.equal(requests.length,4);
+      }
+      await tap("#local-take a");
+      await visible('#moments [data-label="fp"][aria-pressed="true"]');
+      await tap("#jumpToShare");
+      await tap("#consent");
+      await tap("#uploadCloudBtn");
+      await page.locator("#reviewStatus").filter({hasText:"Shared for training"}).waitFor();
+      assert.equal(posts[4].status,200);
+      const {header:corrected,audio:updatedAudio} = await nextRecording();
+      const {counts} = corrected.summary;
+      assert.deepEqual([counts.tp,counts.fp],[0,1]);
+      assert.equal(await replay({...corrected,audio:updatedAudio}),"matched");
+      await history.bringToFront();
+      await history.tap("#jumpToShare");
+      await history.tap("#consent");
+      await history.tap("#uploadCloudBtn");
+      await history.locator("#reviewStatus").filter({hasText:"Reopen it in History"}).waitFor();
+      assert.equal(await history.isVisible("#uploadCloudBtn"),false);
+      await history.close();
 
       // Storage is optional. Denial must still allow review and local export.
       await page.addInitScript(() => Object.defineProperty(window, "indexedDB", {
@@ -453,7 +506,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       page.once("dialog", d => d.accept());
       await tap("#deleteTake");
       await visible(".empty-takes");
-      assert.equal(requests.length, 4);
+      assert.equal(requests.length, 5);
       assert.deepEqual(failures, []);
     } finally {
       await browser.close();

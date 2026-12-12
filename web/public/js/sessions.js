@@ -50,12 +50,17 @@ export class SessionShelf {
     };
     rec.revision = snapshot.revision;
     this.queue = this.queue.then(async () => {
+      if (rec.stale) return false;
       try {
         await transaction("readwrite", (takes, index, tx) => {
           const compare = index.get(rec.id);
           compare.onsuccess = () => {
             const expected = this.unsaved.get(rec.id)?.baseRevision ?? version;
-            if ((compare.result?.revision || 0) !== expected) return tx.abort();
+            if ((compare.result?.revision || 0) !== expected) {
+              // A superseded copy must never shadow History or be uploaded.
+              rec.stale = compare.result ? "changed" : "deleted";
+              return tx.abort();
+            }
             takes.put(snapshot);
             index.put(card(snapshot));
           };
@@ -63,6 +68,10 @@ export class SessionShelf {
         this.unsaved.delete(rec.id);
         return true;
       } catch {
+        if (rec.stale) {
+          this.unsaved.delete(rec.id);
+          return false;
+        }
         // Quota errors or private mode. Keep review and file export usable.
         const baseRevision = this.unsaved.get(rec.id)?.baseRevision ?? version;
         this.unsaved.set(rec.id, { ...snapshot, baseRevision });

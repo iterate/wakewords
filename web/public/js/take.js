@@ -65,6 +65,7 @@ export async function donate(rec, shelf) {
   rec.speaker_id ??= speakerId();
   rec.pending = true;
   rec.saved = await shelf.save(rec);
+  if (rec.stale) { rec.pending = false; return; }
   rec.receipt = await shareRecording(rec);
   rec.pending = false;
   rec.saved = await shelf.save(rec);
@@ -89,6 +90,16 @@ export function contribution(root, shelf, resultEditor) {
   const action = root.querySelector("button");
   const state = root.querySelector("span");
   let rec, active, agreed, sending;
+  function reviewLink(label) {
+    const link = document.createElement("a");
+    link.href = "/studio#sessions";
+    link.textContent = label;
+    // Open just this take in the same tab. No private ID in the URL.
+    link.onclick = () => {
+      try { sessionStorage.setItem("review-take",rec.id); } catch { /* Open History. */ }
+    };
+    return link;
+  }
   function render() {
     root.hidden = !rec;
     resultEditor?.replaceChildren();
@@ -98,7 +109,7 @@ export function contribution(root, shelf, resultEditor) {
     root.dataset.live = String(active);
     root.dataset.sharing = String(cancel || Boolean(rec.receipt));
     root.classList.toggle("retry",Boolean(rec.pending && !sending));
-    action.hidden = Boolean(rec.receipt || sending || (!active && rec.audio.byteLength < 6444) ||
+    action.hidden = Boolean(rec.stale || rec.receipt || sending || (!active && rec.audio.byteLength < 6444) ||
       rec.events[0].models.some(m => !allModels.includes(m.name)));
     action.setAttribute("aria-haspopup", rec.pending || cancel ? "false" : "dialog");
     action.textContent = cancel ? "Cancel sharing" : rec.pending ? "Retry upload" :
@@ -106,20 +117,17 @@ export function contribution(root, shelf, resultEditor) {
     if (active) state.textContent = agreed ? "Sharing at the end" : "Recording locally";
     else if (sending) state.textContent = "Sending recording…";
     else if (rec.receipt) state.textContent = "Recording sent. Thank you!";
+    else if (rec.stale === "deleted") state.textContent = "Upload cancelled. Recording deleted.";
+    else if (rec.stale) state.replaceChildren("Test changed. Upload cancelled. ",reviewLink("Review changes"));
     else if (rec.pending) state.textContent = "We couldn’t confirm the upload.";
     else if (!rec.saved) state.textContent = "Recording only in this tab";
-    else {
-      state.textContent = finished && !action.hidden ? "Your voice can help me improve." : "Saved locally";
-      const link = document.createElement("a");
-      link.href = "/studio#sessions";
-      link.textContent = finished ? "Edit ratings" : "Saved locally";
-      if (!finished) link.setAttribute("aria-label","Saved locally. Review recording and ratings");
-      // The destination opens the same take in this tab only. Its private
-      // identifier must never appear in a URL, even in a copied link.
-      link.onclick = () => {
-        try { sessionStorage.setItem("review-take",rec.id); } catch { /* Open History. */ }
-      };
-      (finished ? resultEditor : state).replaceChildren(link);
+    else if (finished) {
+      state.textContent = action.hidden ? "Saved locally" : "Your voice can help me improve.";
+      resultEditor.append(reviewLink("Edit ratings"));
+    } else {
+      const link = reviewLink("Saved locally");
+      link.setAttribute("aria-label","Saved locally. Review recording and ratings");
+      state.replaceChildren(link);
     }
   }
   async function send() {
@@ -131,7 +139,7 @@ export function contribution(root, shelf, resultEditor) {
     if (current === rec) { sending = false; render(); }
   }
   action.onclick = () => {
-    if (!rec || sending || rec.receipt) return;
+    if (!rec || sending || rec.receipt || rec.stale) return;
     if (agreed && active) { agreed = false; rec.details = {}; render(); return; }
     if (rec.pending) return void send();
     const first = rec.events[0];

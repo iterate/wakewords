@@ -33,20 +33,25 @@ export function createReview({ shelf, phrase, esc, kb, downloadBlob, onUpdate })
   const player = $("playback");
   const seek = $("seek");
   let rec, rows, summary, url, clipEnd, uploading = false, closing = false;
-  const locked = () => Boolean(rec.receipt || rec.pending);
+  const locked = () => Boolean(rec.receipt || rec.pending || rec.stale);
   const file = () => new Blob([rec.audio], { type: "audio/wav" });
 
   function status() {
     const state = rec.receipt ? "Shared for training" : rec.pending ? "Upload unconfirmed" : "";
     $("reviewStatus").textContent = rec.saved ? state || "Private on this device" :
       [state, "Only in this tab · download before leaving"].filter(Boolean).join(" · ");
+    if (rec.stale && !rec.receipt) $("reviewStatus").textContent = rec.stale === "deleted"
+      ? "Recording deleted from History." : "Test changed. Reopen it in History.";
     $("reviewStatus").classList.toggle("warning", !rec.saved);
   }
 
   async function save() {
     const take = rec;
     take.saved = await shelf.save(take);
-    if (rec === take) status();
+    if (rec === take) {
+      if (take.stale) { drawRows(); renderShare(); }
+      else status();
+    }
     onUpdate(take);
   }
 
@@ -180,6 +185,8 @@ export function createReview({ shelf, phrase, esc, kb, downloadBlob, onUpdate })
 
   function renderShare() {
     const tooShort = summary.duration_ms < 200;
+    $("donate").hidden = Boolean(rec.stale && !rec.receipt);
+    if (rec.stale) $("timelineIntro").hidden = true;
     $("donate").querySelector("h3").textContent = rec.receipt ? "Thanks for helping" : "Help improve wake words";
     $("consentDetails").textContent = rec.receipt
       ? "The team received your full recording. Deleting the browser copy will leave the submitted copy in place."
@@ -187,11 +194,12 @@ export function createReview({ shelf, phrase, esc, kb, downloadBlob, onUpdate })
       : `The research team can listen to all ${kb(rec.audio.byteLength)} of audio, including background sounds. We also receive prompts, ratings, settings, optional details${summary.participant ? `, tag “${summary.participant}”` : ""}${summary.transcribed ? ", transcript" : ""} and a random browser ID. We keep recordings private.`;
     $("circumstances").hidden = locked() || tooShort;
     $("consentLabel").hidden = $("uploadCloudBtn").hidden = Boolean(rec.receipt || tooShort);
-    $("jumpToShare").hidden = Boolean(rec.receipt || tooShort || uploading);
+    $("jumpToShare").hidden = Boolean(rec.stale || rec.receipt || tooShort || uploading);
     $("consent").disabled = uploading;
     $("uploadCloudBtn").disabled = uploading || !$("consent").checked;
     $("uploadCloudBtn").textContent = uploading ? "Sending…" : rec.pending ? "Retry sharing" : "Share full session";
-    $("deleteTake").disabled = $("reviewClose").disabled = uploading;
+    $("deleteTake").disabled = uploading || Boolean(rec.stale);
+    $("reviewClose").disabled = uploading;
     if (rec.receipt) $("uploadResult").textContent = "Receipt · " + rec.receipt;
     status();
   }
