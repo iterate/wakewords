@@ -53,7 +53,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#pick-share");
       const invite = origin + "/?test=commands&words=iterate,ok_iterate";
       assert.equal(await page.evaluate(()=>window.shared),invite);
-      assert.equal(await page.getAttribute("#pick-studio","href"),origin+"/studio?words=iterate,ok_iterate&script=commands");
+      assert.equal(await page.locator("#pick-studio").count(),0);
       await snap("invite");
       await tap("#pick-play");
       await page.waitForURL(invite);
@@ -69,7 +69,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await snap("idle");
       await tap("#mic-btn");
       await page.waitForSelector("#live.on");
-      assert.equal(await page.isChecked("#contribute"),false);
+      assert.equal(await page.getAttribute("#local-take","data-sharing"),"false");
       assert.deepEqual(calls,["/packs/iterate-pack.ikww"],"multi-word tests download the shared networks once");
       assert.deepEqual(await page.locator(".word-card.active").evaluateAll(nodes=>nodes.map(n=>n.dataset.word)),
         ["iterate","ok_iterate"],"only the requested heads run");
@@ -105,28 +105,24 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#correct");
       await page.waitForFunction(()=>window.testTrack.readyState==="ended");
       assert.equal(events.at(-1).label,"tn");
-      // An unconfirmed optional clip must never swallow or double the
-      // verdict. Only this explicitly opted-in step can post any audio.
+      // A failed, optional recording never swallows or doubles a rating.
       let attempts = 0;
-      await page.route("**/api/models/iterate/clips", route => {
+      await page.route("**/api/recordings", route => {
         attempts++;
         return route.fulfill({ status:503 });
       });
       const ratings = events.length;
+      await page.getByText("Saved locally",{exact:true}).waitFor();
       await tap("#again");
       await page.waitForSelector("#live.on");
-      await tap("#audio-open");
       await tap("#contribute");
-      await tap("#audio-panel form button");
+      await tap("#give");
       await page.evaluate(()=>{window.speak(true); return window.finishedSpeaking;});
       await tap("#correct");
-      await page.waitForSelector("#discard");
+      await page.getByText("Upload unconfirmed",{exact:true}).waitFor();
       assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended","even a failed final upload closes the mic");
-      await tap("#discard");
       assert.equal(attempts,1);
       assert.match(await page.innerText("#hint"), /1 stayed quiet · 0 false wakes/);
-      assert.match(await page.innerText("#notice"), /rating still counts/);
-      await page.waitForFunction(()=>window.testTrack.readyState==="ended");
       assert.equal(events.length,ratings+1);
       assert.equal(events.at(-1).label,"tn");
       await page.goto(origin+"/?test=1&word=OK%20Computer&compare=1");

@@ -1,0 +1,168 @@
+// A test has one private timeline. Its public projection gets only a word,
+// outcome and short-lived edit tokens. It never sees the audio or take ID.
+import { allModels } from "./links.js";
+import { closeTimeline, labelOf } from "./recording.js";
+import { studioRating } from "./activity.js";
+import { shareRecording } from "./sessions.js";
+import { speakerId } from "./feedback.js";
+import { conditions, testConditions } from "./conditions.js";
+
+export function recorder(bus, mic, shelf, onSave = () => {}) {
+  let take, prompt, nextSave, saving;
+  const save = async (rec, reason) => {
+    const events = closeTimeline(bus.getPersistedEvents(), mic.durationMs(), reason);
+    const audio = await mic.exportWavBlob().arrayBuffer();
+    rec.events = events;
+    rec.audio = audio;
+    rec.saved = await shelf.save(rec);
+    if (take === rec) onSave(rec);
+  };
+  // The first three seconds are enough to recover a short test. Bound
+  // repeated WAV writes as the recording grows.
+  bus.on("audio.chunk", ({tMs}) => {
+    if (!take || saving || tMs < nextSave) return;
+    nextSave = tMs + Math.min(30000, Math.max(8000,tMs/6));
+    saving = save(take,"checkpoint").catch(() => {}).finally(() => { saving = null; });
+  });
+  bus.on("prompt.shown", evt => { prompt = evt; });
+  bus.on("prompt.completed", () => { prompt = null; });
+  for (const type of ["detector.activated", ...Object.keys(labelOf)]) {
+    bus.on(type, evt => {
+      if (!take || !allModels.includes(evt.model)) return;
+      const triggered = type === "detector.activated" || Boolean(evt.activationEventId);
+      studioRating(take, { id:evt.activationEventId || evt.id, model:evt.model, triggered, prompt }, labelOf[type]);
+      if (triggered && !evt.activationEventId) return;
+      const last = take.events.at(-1).durationMs || 0;
+      nextSave = Math.min(nextSave, Math.max(last + Math.min(15000, Math.max(3000, evt.tMs/8)),evt.tMs+1200));
+    });
+  }
+  return {
+    begin(settings, round = crypto.randomUUID()) {
+      nextSave = 3000;
+      prompt = null;
+      bus.startClock(() => mic.durationMs());
+      const id = crypto.randomUUID();
+      bus.emit("session.started", { sessionId:id, inputRate:mic.ctx.sampleRate, ...settings });
+      take = { id, round, details:{}, events:bus.getPersistedEvents() };
+      return take;
+    },
+    async finish(reason) {
+      const rec = take;
+      take = null;
+      if (!rec || !mic.totalSamples) return null;
+      if (saving) await saving;
+      await save(rec,reason);
+      mic.recordedChunks = [];
+      return rec;
+    },
+  };
+}
+
+// A retry reuses the exact bytes and receipt key. The pending flag also
+// locks edits after a lost acknowledgement, including after a reload.
+export async function donate(rec, shelf) {
+  if (rec.receipt) return;
+  rec.speaker_id ??= speakerId();
+  rec.pending = true;
+  rec.saved = await shelf.save(rec);
+  rec.receipt = await shareRecording(rec);
+  rec.pending = false;
+  rec.saved = await shelf.save(rec);
+}
+
+// One explicit choice per take, shared by short tests and custom scripts.
+// Until a normal stop, the choice is revocable and nothing has been sent.
+export function contribution(root, shelf) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "permission";
+  dialog.setAttribute("aria-labelledby","donation-title");
+  dialog.innerHTML = `<h2 id="donation-title">Help train wake words?</h2>
+    <p id="scope"></p>
+    <p>We may listen, train and test wake words, and publish models. Audio stays private. We include prompts, ratings, settings and a random browser ID.</p>
+    <details><summary>Accent and room (optional)</summary></details>
+    <p>Only share if everyone recorded agrees.</p>
+    <button type="button" id="give"></button>
+    <button type="button" id="keep">Keep it local</button>`;
+  document.body.append(dialog);
+  const find = id => dialog.querySelector(id);
+  const fields = find("details");
+  const action = root.querySelector("button");
+  const state = root.querySelector("span");
+  let rec, active, agreed, sending;
+  function render() {
+    root.hidden = !rec;
+    if (!rec) return;
+    root.dataset.live = String(active);
+    root.dataset.sharing = String(agreed || Boolean(rec.receipt));
+    state.textContent = active ? (agreed ? "Sharing at the end" : "Recording locally")
+      : sending ? "Sending recording…" : rec.receipt ? "Contributed. Thank you!"
+      : rec.pending ? "Upload unconfirmed" : rec.saved ? "Saved locally" : "In this tab";
+    action.hidden = Boolean(rec.receipt || sending || (!active && rec.audio.byteLength < 6444) ||
+      rec.events[0].models.some(m => !allModels.includes(m.name)));
+    action.textContent = agreed && active ? "Cancel sharing" : rec.pending ? "Retry upload" : "Contribute to training";
+  }
+  async function send() {
+    const current = rec;
+    sending = true;
+    render();
+    try { await donate(current, shelf); }
+    catch { /* The saved take remains available for a manual retry. */ }
+    if (current === rec) { sending = false; render(); }
+  }
+  action.onclick = () => {
+    if (!rec || sending || rec.receipt) return;
+    if (agreed && active) { agreed = false; rec.details = {}; render(); return; }
+    if (rec.pending) return void send();
+    const first = rec.events[0];
+    find("#scope").textContent = (active
+      ? "When this test ends, send the whole recording, including what you’ve said so far."
+      : "Send this test’s full recording for training and evaluation.") +
+      (first.participant ? " Your test tag will be included." : "") +
+      (first.transcription ? " Your transcript will be included." : "");
+    find("#give").textContent = active ? "Contribute when I finish" : "Contribute this recording";
+    fields.open = false;
+    for (const old of fields.querySelectorAll("label")) old.remove();
+    for (const [key,[name,choices]] of Object.entries(conditions)) {
+      if (key === "first_t" && !first.models.some(m => m.name.endsWith("iterate"))) continue;
+      const label = document.createElement("label"), input = document.createElement("select");
+      input.name = key;
+      input.add(new Option("Skip",""));
+      for (const [v,title] of Object.entries(choices)) input.add(new Option(title,v));
+      label.append(name,input);
+      fields.append(label);
+    }
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  };
+  find("#keep").onclick = () => dialog.close();
+  find("#give").onclick = () => {
+    if (!rec || !dialog.open || sending) return;
+    const answers = [...fields.querySelectorAll("select")].map(s => [s.name,s.value]);
+    const models = rec.events[0].models;
+    const target = models.find(m => m.name.endsWith("iterate")) || models[0];
+    rec.details = testConditions(Object.fromEntries(answers),target.name) || {};
+    agreed = true;
+    dialog.close();
+    if (active) render(); else void send();
+  };
+  return {
+    start(recording) {
+      rec = recording;
+      active = true;
+      sending = agreed = false;
+      render();
+    },
+    seal() { dialog.close(); root.hidden = true; },
+    async finish(recording, reason, review = false) {
+      active = false;
+      dialog.close();
+      if (!recording || !["finished","stopped","limit"].includes(reason)) agreed = false;
+      rec = recording;
+      if (agreed && rec.audio.byteLength >= 6444) await send();
+      if (review) rec = null;
+      render();
+    },
+    clear() { dialog.close(); rec = null; render(); },
+    busy() { return sending; },
+  };
+}

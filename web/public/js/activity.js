@@ -64,6 +64,10 @@ export function report(pack, previous, { round, source, mode, variant, word, tar
 // separate from the event IDs in the optional audio submission.
 export function studioSettings(first) {
   const adjusted = first.models.some(m => m.originalThreshold !== m.threshold);
+  const quick = /^quick-(words|commands|free|quiet)$/.exec(first.scriptId);
+  if (quick) return {
+    source:"quick", mode:quick[1], variant:first.pack_sha256 === first.release_sha256 ? "default" : "subset",
+  };
   return {
     source: "studio", mode: first.scriptId === "custom" ? "custom" : first.scriptId ? "guided" : "free",
     variant: adjusted ? "adjusted" : first.pack_sha256 === first.release_sha256 ? "default" : "subset",

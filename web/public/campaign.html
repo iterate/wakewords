@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
-  <title>Wake Word · iterate</title>
+  <title>Wake Word</title>
   <script src="/wakeword.js?v=2"></script>
   <style>
     :root {
@@ -257,6 +257,7 @@
   </div>
 
   <script type="module">
+    import { allModels, quickPath } from "/js/links.js";
     import { connectMic, micConstraints } from "/js/capture.js";
     import { loadDetector } from "/js/detector.js";
 
@@ -264,11 +265,12 @@
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const m = location.pathname.match(/^\/c\/([a-z0-9_]{2,24})\/?$/);
     const word = (m ? m[1] : "computer").toLowerCase();
+    if (allModels.includes(word)) location.replace(quickPath([word]));
     const pretty = word.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).replace(/^Ok /, "OK, ");
     const inviteLink = `${location.origin}/c/${encodeURIComponent(word)}/join`;
     const verLabel = (v) => (!v ? "live version" : v === "static" ? "Base" : v);
 
-    document.title = `${pretty} · iterate wake words`;
+    document.title = `${pretty} · Wake words`;
     $("title").textContent = pretty;
     $("subtitle").textContent = `Say “${pretty}” out loud to try it, then invite a few people to add their voices. It takes each of them about 90 seconds.`;
     $("join-btn").href = `/c/${encodeURIComponent(word)}/join`;
@@ -430,7 +432,7 @@
       const starter = idxRes.packs?.find((p) => p.id === "iterate-pack" && p.models.includes(word));
       if (starter) {
         $("feedback-links").hidden = false;
-        $("guided-link").href = "/studio?words=" + word + "&script=words";
+        $("guided-link").href = "/?test=1&words=" + word;
         $("stats-link").href = "/dashboard?words=" + word;
       }
       const live = stats.feedback_by_pack?.[starter?.sha256 || meta?.pack_sha256];

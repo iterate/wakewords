@@ -99,7 +99,7 @@ for (const engine of [webkit,chromium]) {
       await tap("#mic-btn");
       await visible("#live.on");
       assert.ok(await page.evaluate(()=>window.tones.every(t=>t.disconnected)));
-      await aboveFold("#mic-btn","#cue","#hint","#target-miss","#skip","#privacy");
+      await aboveFold("#mic-btn","#cue","#hint","#target-miss","#skip","#local-take","#contribute");
       assert.equal(await page.isVisible("#sound"),false);
       await resize(390,510);
       await aboveFold("#cue","#target-miss","#skip");
@@ -122,7 +122,7 @@ for (const engine of [webkit,chromium]) {
       await snap("score");
       await tap("#share-score");
       assert.equal(await page.evaluate(()=>window.shared),link);
-      assert.equal(await page.evaluate(()=>window.shareText),"I got 1/1 on the iterate voice test. How about you?");
+      assert.equal(await page.evaluate(()=>window.shareText),"I got 1/1 on the wake word test. How about you?");
       assert.deepEqual(ratings.map(r=>r.label),["wake","tp"]);
 
       await tap("#more-open");
@@ -168,9 +168,9 @@ for (const engine of [webkit,chromium]) {
         await resize(360,445);
         const quiet = i===3 || i===4;
         const controls = quiet ? ["#quietBtn"] : ['.ww-card[data-expected="true"] .ww-hit'];
-        await aboveFold("#teleInstr","#teleText",...controls,"#listenBtn","#nextPromptBtn");
+        await aboveFold("#teleInstr","#teleText",...controls,"#listenBtn","#nextPromptBtn","#contribute");
         await resize(320,390);
-        await aboveFold("#teleInstr","#teleText",...controls,"#listenBtn","#nextPromptBtn");
+        await aboveFold("#teleInstr","#teleText",...controls,"#listenBtn","#nextPromptBtn","#contribute");
         if (i===0) assert.match(await page.innerText("#teleInstr"), /normal accent/);
         if (i===2) await snap("prompt");
         await tap("#nextPromptBtn");
@@ -187,7 +187,7 @@ for (const engine of [webkit,chromium]) {
       await snap("studio");
       await tap("#listenBtn");
       await visible('.ww-card[data-model="computer"][data-state="listening"]');
-      await aboveFold("#cards","#listenBtn");
+      await aboveFold("#cards","#listenBtn","#contribute");
       await snap("all-words");
       await tap("#listenBtn");
       await visible("#review[open]");

@@ -45,21 +45,24 @@ export class AudioCaptureProcessor {
     this.running = false;
   }
 
-  async start(onStop = () => this.stop()) {
+  async start(onStop = () => this.stop(), ready) {
     this.recordedChunks = [];
     this.totalSamples = 0;
-    const ctx = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint:"interactive" });
     const interrupted = () => this.ctx !== ctx || globalThis.document?.hidden;
     try {
+      // Both permission and playback must originate in the tap. Wait for
+      // the detector before delivering the very first recorded audio block.
       prepareMic(ctx);
-      await ctx.resume?.();
+      const opened = navigator.mediaDevices.getUserMedia(micConstraints).then(stream => {
+        if (interrupted()) {
+          stream.getTracks().forEach(t => t.stop());
+          throw new Error("Recording cancelled");
+        }
+        return this.stream = stream;
+      });
+      const [stream] = await Promise.all([opened,ctx.resume?.(),ready]);
       if (interrupted()) throw new Error("Recording cancelled");
-      const stream = await navigator.mediaDevices.getUserMedia(micConstraints);
-      if (interrupted()) {
-        stream.getTracks().forEach(t => t.stop());
-        throw new Error("Recording cancelled");
-      }
-      this.stream = stream;
       const node = await connectMic(ctx, stream, (chunk) => {
         if (!this.running || this.ctx !== ctx) return;
         let sq = 0;
@@ -78,6 +81,9 @@ export class AudioCaptureProcessor {
         throw new Error("Recording cancelled");
       }
       this.node = node;
+      ctx.onstatechange = () => {
+        if (this.ctx === ctx && (ctx.state === "interrupted" || ctx.state === "suspended")) onStop("interrupted");
+      };
       for (const track of stream.getAudioTracks()) {
         track.addEventListener("ended", () => { if (this.ctx === ctx) onStop("interrupted"); }, { once: true });
       }
@@ -92,7 +98,7 @@ export class AudioCaptureProcessor {
     this.running = false;
     if (this.node) { try { this.node.disconnect(); } catch (e) {} this.node = null; }
     if (this.stream) { this.stream.getTracks().forEach((t) => t.stop()); this.stream = null; }
-    if (this.ctx) { try { this.ctx.close(); } catch (e) {} this.ctx = null; }
+    if (this.ctx) { this.ctx.onstatechange = null; try { this.ctx.close(); } catch (e) {} this.ctx = null; }
   }
 
   exportWavBlob() {

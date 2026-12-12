@@ -7,28 +7,28 @@
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Compare wake word tests. Pick a word and try it.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Community results · iterate">
+  <meta property="og:title" content="Community results">
   <meta property="og:description" content="Compare wake word tests. Pick a word and try it.">
   <meta property="og:image" content="https://wakewords.iterate.com/wake-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="A sleeping orange sound wave. Can you wake me up?">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Community results · iterate">
+  <meta name="twitter:title" content="Community results">
   <meta name="twitter:description" content="Compare wake word tests. Pick a word and try it.">
   <meta name="twitter:image" content="https://wakewords.iterate.com/wake-card.png">
   <link rel="icon" type="image/svg+xml" href="/voice.svg">
   <meta name="theme-color" media="(prefers-color-scheme:light)" content="#faf9f5">
   <meta name="theme-color" media="(prefers-color-scheme:dark)" content="#161715">
-  <title>Wake word feedback · iterate</title>
+  <title>Wake word feedback</title>
   <link href="/dashboard.css" rel="stylesheet">
   <link rel="modulepreload" href="/js/links.js">
   <script src="/js/dashboard.js" type="module"></script>
 </head>
 <body>
   <header>
-    <a class="brand" href="/"><svg width="25" height="24" viewBox="0 0 25 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.1" aria-hidden="true"><path d="M2 10v4m5-8v12m5-16v20m5-15v10m5-7v4"/></svg>iterate <span>/ wake words</span></a>
-    <nav aria-label="Test modes"><a id="quick-link" href="/?test=1">Quick test</a><a id="studio-link" href="/studio">Studio</a></nav>
+    <a class="brand" href="/">Wake words</a>
+    <nav aria-label="Tests"><a id="quick-link" href="/?test=1">Play</a><a href="/studio#sessions">History</a></nav>
   </header>
   <main>
     <div class="row heading">
@@ -53,17 +53,11 @@
       <div class="invite">
         <label><span>Send a test for <strong id="selection">all six</strong></span>
           <select id="script">
-            <optgroup label="Quick test · no saved session">
-              <option value="quick-1" selected>Quick test · names</option>
-              <option value="quick-commands">Quick test · commands</option>
-              <option value="quick-quiet">Quick test · near misses</option>
-            </optgroup>
-            <optgroup label="Studio · replay and edit">
-              <option value="words">Studio · names</option>
-              <option value="commands">Studio · commands</option>
-              <option value="full-suite">Studio · mixed test</option>
-              <option value="">Studio · free listening</option>
-            </optgroup>
+            <option value="quick-1" selected>Names</option>
+            <option value="quick-commands">Commands</option>
+            <option value="quick-quiet">Near misses</option>
+            <option value="quick-free">Free listening</option>
+            <option value="full-suite">Commands &amp; near misses</option>
           </select>
         </label>
         <div class="actions">
@@ -83,7 +77,7 @@
           <option value="1">Today</option><option value="7" selected>7 days</option><option value="30">30 days</option>
         </select></label>
         <label>Test source<select id="source" aria-label="Test source">
-          <option value="">All tests</option><option value="quick">Quick test</option><option value="studio">Studio</option>
+          <option value="">All tests</option><option value="quick">Short tests</option><option value="studio">Custom tests</option>
         </select></label>
         <label>Detector settings<select id="variant" aria-label="Detector settings">
           <option value="">All settings</option><option value="default">Default six</option><option value="subset">Subset</option><option value="adjusted">Tuned</option>
@@ -135,7 +129,7 @@
       <details>
         <summary>How these counts work</summary>
         <p>Detector <span id="pack"></span></p>
-        <p>Quick test and Studio send button ratings and detections automatically for the current release. Changing a rating replaces it. Unrated wakes never count as successes. Misses and correct silence need a tap.</p>
+        <p>Every test sends ratings and detections automatically. Changing a rating replaces it. Unrated wakes never count as successes. Misses and correct silence need a tap.</p>
         <p>If a different card fires, its rating counts against that card. The CSV includes the intended prompt word where known. The dashboard uses UTC days and refreshes every 30 seconds while visible.</p>
         <p>Default six uses the complete pack with its original thresholds. Subset uses selected words. Tuned includes changes to thresholds. The report can mix test conditions and doesn’t measure lab accuracy.</p>
         <p>A new random code groups ratings for each test. Public session summaries show the day, test mode, settings and per-word counts. Automatic reports have no voice, transcript, participant name or persistent tester ID. Recordings can be contributed separately. <a href="/studio#sessions">Review recordings on this device</a>.</p>

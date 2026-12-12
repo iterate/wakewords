@@ -1,8 +1,7 @@
 import { conditions, testConditions } from "./conditions.js";
 import { reviewRows, summarize, revise, markAt } from "./recording.js";
 import { compareSessions, studioRating, studioSettings } from "./activity.js";
-import { speakerId } from "./feedback.js";
-import { shareRecording } from "./sessions.js";
+import { donate } from "./take.js";
 
 const $ = id => document.getElementById(id);
 const labels = { tp: "Right", fp: "Wrong", fn: "Missed", tn: "Quiet" };
@@ -185,7 +184,7 @@ export function createReview({ shelf, phrase, esc, kb, downloadBlob, onUpdate })
     $("consentDetails").textContent = rec.receipt
       ? "The team received your full recording. Deleting the browser copy will leave the submitted copy in place."
       : tooShort ? "This take is too short to share."
-      : `iterate can listen to all ${kb(rec.audio.byteLength)} of audio, including background sounds. We also receive prompts, ratings, settings, optional details${summary.participant ? `, tag “${summary.participant}”` : ""}${summary.transcribed ? ", transcript" : ""} and a random browser ID. We keep recordings private.`;
+      : `The research team can listen to all ${kb(rec.audio.byteLength)} of audio, including background sounds. We also receive prompts, ratings, settings, optional details${summary.participant ? `, tag “${summary.participant}”` : ""}${summary.transcribed ? ", transcript" : ""} and a random browser ID. We keep recordings private.`;
     $("circumstances").hidden = locked() || tooShort;
     $("consentLabel").hidden = $("uploadCloudBtn").hidden = Boolean(rec.receipt || tooShort);
     $("jumpToShare").hidden = Boolean(rec.receipt || tooShort || uploading);
@@ -222,22 +221,19 @@ export function createReview({ shelf, phrase, esc, kb, downloadBlob, onUpdate })
   $("uploadCloudBtn").onclick = async () => {
     if (uploading || rec.receipt || !$("consent").checked) return;
     uploading = true;
-    rec.speaker_id ??= speakerId();
     rec.pending = true;
     player.pause();
     drawRows();
     renderShare();
     $("uploadResult").textContent = "Keep this window open until you see a receipt.";
-    await save();
     try {
-      rec.receipt = await shareRecording(rec);
-      rec.pending = false;
+      await donate(rec,shelf);
     } catch (e) {
       $("uploadResult").textContent = /^A different version|^This session/.test(e.message)
         ? e.message : "No confirmation. Check your connection and retry. Retrying sends the same take only once.";
     } finally {
-      await save();
       uploading = false;
+      onUpdate(rec,false);
       $("consent").checked = false;
       renderShare();
     }
@@ -250,7 +246,7 @@ export function createReview({ shelf, phrase, esc, kb, downloadBlob, onUpdate })
     JSON.stringify({ ...summary, details: rec.details, receipt: rec.receipt }, null, 2),
   ], { type: "application/json" }), rec.id + ".summary.json");
   $("deleteTake").onclick = async () => {
-    if (uploading || !confirm("Delete this recording and labels from this browser? Any copy already sent stays with iterate.")) return;
+    if (uploading || !confirm("Delete this recording and labels from this browser? Any copy already sent will remain with the team.")) return;
     try {
       closing = true;
       await shelf.remove(rec.id);

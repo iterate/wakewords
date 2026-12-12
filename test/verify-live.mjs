@@ -36,7 +36,7 @@ for (const name of [
   "wakeword_train.js", "wakeword_train.wasm", "js/mic-worklet.js", "js/demo.js",
   "js/feedback.js", "js/detector.js", "js/capture.js", "js/bundle.js", "js/forge-worker.js",
   "voice.svg", "wake-card.png", "character.css", "js/character.js", "quick.css", "guided.css",
-  "dashboard.css", "js/dashboard.js", "js/links.js", "js/activity.js",
+  "dashboard.css", "js/dashboard.js", "js/links.js", "js/activity.js", "js/take.js",
   "styles.css", "studio.css", "js/events.js", "js/recording.js", "js/sessions.js", "js/review.js",
   "js/processors.js", "js/app.js", "js/conditions.js",
   "legacy/iterate-pack.ikww", "legacy/computer.ikww", "legacy/iterate.ikww", "legacy/ok_iterate.ikww",

@@ -80,6 +80,11 @@ async function createDetector(pack, expectedNames, expectedHash) {
   if (!pcmPtr) throw new Error("Insufficient memory for audio.");
   return {
     names, sha256,
+    models: names.map((name,i) => ({
+      name, route: mod.UTF8ToString(mod._ww_model_route(i)) || "(default)",
+      threshold: mod._ww_model_threshold(i), originalThreshold: mod._ww_model_threshold(i),
+      window: mod._ww_model_window(i),
+    })),
     reset() {
       mod.HEAPU8.fill(0, pcmPtr, pcmPtr + 320 * 2);
       mod._ww_reset();

@@ -1,6 +1,6 @@
-# iterate wake words
+# Wake words
 
-[Record a test](https://wakewords.iterate.com/studio?script=full-suite) · [Public feedback](https://wakewords.iterate.com/dashboard) · [Test all six on a phone](https://wakewords.iterate.com/?test=1) · [Download the starter pack](https://wakewords.iterate.com/packs/iterate-pack.ikww) · [Catalog and hashes](packs/index.json)
+[Test a wake word](https://wakewords.iterate.com/) · [Public feedback](https://wakewords.iterate.com/dashboard) · [Test all six on a phone](https://wakewords.iterate.com/?test=1) · [Download the starter pack](https://wakewords.iterate.com/packs/iterate-pack.ikww) · [Catalog and hashes](packs/index.json)
 
 Pause for about a second, then say a phrase on its own or start a request with it. Try “Computer, set a timer for five minutes.” Say “We need to iterate on this” in conversation to check that the detector stays quiet. The page detects wake words locally. It does not execute commands.
 
@@ -23,19 +23,19 @@ Open [the test](https://wakewords.iterate.com/), tap **Start test** and allow th
 
 [Compare the releases](https://wakewords.iterate.com/?test=1&compare=1) or add `&compare=1` to a guided link. The same frames feed both versions. Rate the current release. **Review this test** lists up to four detections per prompt for each version, including accidental wakes. Comparison results stay local unless copied. “Previous” refers to the original five IKWW1 models, which did not include OK, Computer.
 
-Both tests feed audio to the detector from the first sample and wait for 200 ms of real mic input before showing the first prompt. If the microphone level stays very low, check the input. If it says **Too loud**, move back a little. Calls and app switches can interrupt capture. Return and start again to resume.
+Tests feed audio to the detector from the first sample and wait for 200 ms of real mic input before showing the first prompt. If the microphone level stays very low, check the input. If it says **Too loud**, move back a little. Calls and app switches can interrupt capture. Return and start again to resume.
 
-### Optional audio
+### One local recording per test
 
-Detections and ratings count automatically. Audio stays local by default. To donate clips, tap **Audio stays here** and check **Share my clips for training and model release**. Turning this on clears the previous audio buffer. Say the phrase again before rating. **Skip** never sends audio.
+The mic feeds the detector and one continuous local recording. **Recording locally** appears while the mic is on. Detections and ratings count automatically. **Listen back** plays the recording. Open [History](https://wakewords.iterate.com/studio#sessions) to review or remove it.
 
-Each rating can then send up to 2.5 seconds of mono audio, a random browser ID, the phrase, pack hash and available prompt and detection details. **Add test details** lets you include accent, microphone distance and background sound. For Iterate and OK, Iterate you can mark a clear or tapped first T. These details stay out of the public scores. Stopping or turning off sharing clears these choices.
+**Contribute to training** is optional. Confirm during a test to send the whole recording, including earlier speech, when you finish. **Cancel sharing** until then. An interruption cancels sharing. You can also choose to contribute after you finish. The choice resets for each test. Include only people who agreed. Optional details cover accent, distance, background sounds and the first T in Iterate.
 
-Only share your own voice. A failed clip can be retried or discarded without repeating the rating. The last rating closes the mic before any retry. The permission covers training, evaluation and possible publication of resulting models. Private Forge training stays in the browser. Optional OpenAI word timing and sharing a correction are separate controls. Downloading a personal checkpoint leaves it on your device.
+A contribution includes the 16 kHz WAV, background audio, test settings, prompts, ratings, any enabled transcript and tag, and a random browser ID. It permits listening, training, evaluation and publication of resulting models. The recording stays private. A retry reuses the same submission. Deleting a local copy leaves an already donated copy in place. Private Forge training runs in the browser. Optional word timing via OpenAI and sharing a correction are separate choices.
 
-## Invite testers and review sessions
+## Scripts, invites and history
 
-Use [Studio](https://wakewords.iterate.com/studio) for a continuous recording. To invite someone, open **Words & links** on the [dashboard](https://wakewords.iterate.com/dashboard). Select one or more words, choose a Studio mode and tap **Play**, **Copy link** or **Share**.
+[Custom scripts](https://wakewords.iterate.com/studio) use the same recorder. To invite someone, open **Words & links** on the [dashboard](https://wakewords.iterate.com/dashboard). Select one or more words, choose a test and tap **Play**, **Copy link** or **Share**.
 
 | Test | Invitation |
 | --- | --- |
@@ -48,13 +48,13 @@ Use [Studio](https://wakewords.iterate.com/studio) for a continuous recording. T
 
 Use the six IDs above. `word`, `words` and the original `models` parameter accept comma-separated or repeated values. A selection restricts the active detectors and the preset prompts. Unknown words are skipped with a warning. An entirely unknown list does not open a microphone test. The original links starting with `/?script=` or `/?models=` still work. [Share](https://wakewords.iterate.com/studio#share) supports custom prompts, optional tags and QR codes for standard scripts. A link can be copied and logged. Keep private material out of tags and prompt text.
 
-1. Tap **Start recording**. Wait for a line to appear. Read it aloud, then tap **Right**, **Wrong** or **It missed me**. Use **It stayed quiet** for a correctly ignored line. Rating a guided line advances the test once all activations have a verdict. **Skip** or **Finish** leaves unanswered detections unrated. In free listening you can tap any word to report a miss.
-2. The final answer or **Stop** opens the recording. Play back the waveform and jump to a detection or prompt. Change a verdict, remove it, or add a missed phrase or correct silence using the playhead. [Sessions](https://wakewords.iterate.com/studio#sessions) lets you reopen, download and delete local takes. They are capped at five minutes each and autosaved in IndexedDB. If browser storage is blocked they can be lost on navigation. Live transcription is off by default. Turning it on sends utterances to OpenAI via iterate during the take.
-3. Optionally review the **entire** take and check the permission box, then tap **Share full session**. This sends the 16 kHz WAV including background audio, timeline, optional transcript, tag, settings and a random browser ID. Include only people who agreed. The team can listen, train and evaluate and may release resulting models. A receipt confirms private storage. Retrying a lost response uses the same take. Deleting a local copy leaves any donated copy in place.
+1. Tap **Start test**. Wait for a line to appear. Read it aloud, then tap **Right**, **Wrong** or **It missed me**. Use **It stayed quiet** for a correctly ignored line. Rating a guided line advances the test once all activations have a verdict. **Skip** or **Finish** leaves unanswered detections unrated. In free listening you can tap any word to report a miss.
+2. The final answer or **Stop** opens the recording. Play back the waveform and jump to a detection or prompt. Change a verdict, remove it, or add a missed phrase or correct silence using the playhead. [History](https://wakewords.iterate.com/studio#sessions) lets you reopen, download and delete local takes. They are capped at five minutes each and autosaved in IndexedDB. If browser storage is blocked they can be lost on navigation. Live transcription is off by default. Turning it on sends utterances to OpenAI via iterate during the take.
+3. If you kept a recording local, you can still choose **Share audio**, check permission and tap **Share full session**. A receipt confirms private storage.
 
 ## Read the public feedback
 
-The [dashboard](https://wakewords.iterate.com/dashboard) covers Quick Test and Studio for the current six-word release. **Filters** selects today, seven or thirty UTC days, the source, and default, subset or adjusted thresholds. **Export CSV** exports the filtered counts. The page refreshes every 30 seconds while visible. Each recent session displays only day, mode, settings and per-word totals. The same tester can contribute more than once. Quick Test counts a fresh guide as a new run. Comparisons omit the current run and use the same source, mode and settings category. Different rooms and voices can make results vary.
+The [dashboard](https://wakewords.iterate.com/dashboard) covers every test for the current six-word release. **Filters** selects today, seven or thirty UTC days, the source, and default, subset or adjusted thresholds. **Export CSV** exports the filtered counts. The page refreshes every 30 seconds while visible. Each recent session displays only day, mode, settings and per-word totals. The same tester can contribute more than once. The short test counts a fresh guide as a new run. Comparisons omit the current run and use the same source, mode and settings category. Different rooms and voices can make results vary.
 
 - Success is (correct wakes + correct silence) / all explicit ratings. Unrated detections, skips and recording donations do not increase the denominator. If another phrase fires, the public event identifies the fired card and, when available, the intended word. A session appears once it has a rating.
 - `POST /api/events/<release SHA-256>` accepts only a UTC day, two fresh random tokens (one test and one editable interaction), revision, source, mode, settings category, word, target and outcome. No persistent browser ID, cookie, name, free text, voice, transcript or recording identifier is needed. Retries use the same revision. The latest edit wins even if it arrives first. Retries are best effort with a bounded queue in memory. Disconnecting and closing the tab can lose an event.

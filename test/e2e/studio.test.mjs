@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { chromium, webkit } from "playwright-core";
+import { replay } from "../../tools/replay.mjs";
 import { ROOT } from "../lib/shipped-path.mjs";
 import { findChromium } from "../lib/browser-e2e.mjs";
 import { fakeInput } from "../lib/fake-input.mjs";
@@ -67,7 +68,9 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
     try {
       await fakeInput(page);
       await page.goto(origin + "/");
-      await page.getByRole("link", { name: "Record a session", exact: true }).tap();
+      await page.getByRole("link", { name: "History", exact: true }).tap();
+      await visible("#view-sessions");
+      await tap('a.tab[data-view="listen"]');
       await visible("#listenBtn:enabled");
       assert.equal(await page.locator(".ww-card").count(), 6);
       assert.equal(await page.locator("#transcribeChk").isChecked(), false);
@@ -292,13 +295,13 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await page.selectOption("#script","quick-commands");
       await tap("#copy");
       assert.equal(await page.evaluate(() => window.copied), origin + "/?test=commands&words=iterate,ok_iterate");
-      await page.selectOption("#script","commands");
+      await page.selectOption("#script","full-suite");
       assert.equal(await page.locator("#byWord .word").count(), 2);
       assert.equal(await page.innerText("#ratio"), "1 of 1 ratings");
       assert.equal(await page.innerText("#roundCount"),"1 rated session");
       assert.equal(await page.innerText("#rate"), "100%");
       await tap("#copy");
-      const link = origin + "/studio?words=iterate,ok_iterate&script=commands";
+      const link = origin + "/studio?words=iterate,ok_iterate&script=full-suite";
       assert.equal(await page.evaluate(() => window.copied), link);
       await tap("#share");
       assert.equal(await page.evaluate(() => window.shared), link);
@@ -320,10 +323,10 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await tap("#exitGuidedBtn");
       await tap('.tab[href="#share"]');
       await tap("#copyDeepLinkBtn");
-      assert.equal(await page.evaluate(() => window.copied), origin + "/studio?models=iterate,ok_iterate&script=commands");
+      assert.equal(await page.evaluate(() => window.copied), origin + "/studio?models=iterate,ok_iterate&script=full-suite");
       await tap('#shareModels [data-name="ok_iterate"]');
       await tap("#copyDeepLinkBtn");
-      assert.equal(await page.evaluate(() => window.copied), origin + "/studio?models=iterate&script=commands");
+      assert.equal(await page.evaluate(() => window.copied), origin + "/studio?models=iterate&script=full-suite");
 
       await page.goto(origin + "/?word=iterate&script=words");
       await visible("#listenBtn:enabled");
@@ -341,6 +344,31 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await visible(".cards-error");
       assert.equal(await page.locator(".ww-card").count(), 0);
       assert.equal(await page.isDisabled("#listenBtn"), true);
+
+      // A short test uses the same Worker, training format and detector
+      // replay as a custom script. Opt in *after* speaking.
+      await page.goto(origin + "/?test=1&words=computer");
+      await tap("#mic-btn");
+      await visible("#live.on");
+      await page.evaluate(() => { window.speak(false); return window.finishedSpeaking; });
+      await visible("#correct");
+      await tap("#contribute");
+      await tap("#give");
+      assert.equal(requests.length, 2);
+      await tap("#correct");
+      await page.getByText("Contributed. Thank you!", { exact:true }).waitFor();
+      assert.equal(posts[2].status, 200);
+      const latest = (await bucket.list({ prefix: "private-recordings/v2/" })).objects;
+      assert.equal(latest.length, 2);
+      const key = latest.find(v => v.key !== objects[0].key).key;
+      const take = Buffer.from(await (await bucket.get(key)).arrayBuffer());
+      const doc = JSON.parse(take.subarray(0, take.indexOf(10)).toString());
+      assert.equal(doc.summary.counts.tp, 1);
+      assert.equal(doc.speaker_id, header.speaker_id);
+      assert.equal(doc.split, header.split);
+      assert.equal(await replay({ ...doc, audio: take.subarray(take.indexOf(10) + 1) }), "matched");
+      assert.equal(activity.at(-1).source,"quick");
+      assert.equal(activity.at(-1).label,"tp");
 
       // Storage is optional. Denial must still allow review and local export.
       await page.addInitScript(() => Object.defineProperty(window, "indexedDB", {
@@ -362,7 +390,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       page.once("dialog", d => d.accept());
       await tap("#deleteTake");
       await visible(".empty-takes");
-      assert.equal(requests.length, 2);
+      assert.equal(requests.length, 3);
       assert.deepEqual(failures, []);
     } finally {
       await browser.close();

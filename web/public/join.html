@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
-  <title>Contribute Your Voice · iterate wake words</title>
+  <title>Contribute Your Voice · Wake words</title>
   <style>
     :root {
       --bg: #f5f3ee;
@@ -142,14 +142,14 @@
 </head>
 <body>
   <div class="topbar">
-    <span>iterate / wake words</span>
+    <span>Wake words</span>
     <span id="word-pill">Loading…</span>
   </div>
 
   <main class="view" id="view-intro">
     <h1 id="intro-title">Lend your voice to “Computer”</h1>
     <p class="sub">
-      Help a device recognise this phrase. Each recording sends up to 2.5 seconds of audio and a random browser ID to iterate for training and evaluation. The resulting models may be published.
+      Help a device recognise this phrase. Each recording sends up to 2.5 seconds of audio and a random browser ID to the research team for training and evaluation. The resulting models may be published.
     </p>
     <ul class="facts">
       <li><span class="k">90s</span><span>About a minute and a half, start to finish.</span></li>
@@ -205,12 +205,14 @@
   </main>
 
   <script type="module">
+    import { allModels, quickPath } from "/js/links.js";
     import { clipConsent } from "/js/conditions.js";
     import { connectMic, micConstraints } from "/js/capture.js";
     import { speakerId, encodePCM, uploadClip } from "/js/feedback.js";
     const $ = (id) => document.getElementById(id);
     const m = location.pathname.match(/^\/c\/([a-z0-9_]{2,24})\/join\/?$/);
     const wordSlug = (m ? m[1] : new URLSearchParams(location.search).get("word") || "computer").toLowerCase();
+    if (allModels.includes(wordSlug)) location.replace(quickPath([wordSlug]));
     const wordPhrase = wordSlug.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).replace(/^Ok /, "OK, ");
 
     $("word-pill").textContent = wordPhrase;
@@ -238,7 +240,7 @@
     const contrasts = {
       computer: ["I use a computer.", "Where’s my computer?", "Commuter.", "Compute her average."],
       ok_computer: ["He said OK, computer.", "Is your computer OK?", "OK, commuter.", "OK, come here."],
-      iterate: ["Let’s iterate on it.", "I work for iterate.", "At a rate.", "Integrate."],
+      iterate: ["Let’s iterate on it.", "Please iterate on that.", "At a rate.", "Integrate."],
       ok_iterate: ["Try saying OK, iterate.", "We should iterate.", "OK, integrate.", "OK, it’s late."],
       jeeves: ["I asked Jeeves.", "Did Jeeves call?", "Sleeves.", "Cheese."],
       ok_jeeves: ["She said OK, Jeeves.", "Ask Jeeves later.", "OK, jeans.", "OK, please."],

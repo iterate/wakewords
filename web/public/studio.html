@@ -7,18 +7,18 @@
 <link rel="icon" type="image/svg+xml" href="/voice.svg">
 <meta name="theme-color" media="(prefers-color-scheme:light)" content="#faf9f5">
 <meta name="theme-color" media="(prefers-color-scheme:dark)" content="#161715">
-<title>Session studio · iterate Wake Words</title>
+<title>Wake words</title>
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Read a few lines aloud. Keep the recording private or share it to improve wake words.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Record a voice test · iterate">
+<meta property="og:title" content="Test wake words">
 <meta property="og:description" content="Read a few lines aloud. Keep the recording private or share it to improve wake words.">
 <meta property="og:image" content="https://wakewords.iterate.com/wake-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A sleeping orange sound wave. Can you wake me up?">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Record a voice test · iterate">
+<meta name="twitter:title" content="Test wake words">
 <meta name="twitter:description" content="Read a few lines aloud. Keep the recording private or share it to improve wake words.">
 <meta name="twitter:image" content="https://wakewords.iterate.com/wake-card.png">
   <script>
@@ -37,7 +37,8 @@
   <link rel="modulepreload" href="/js/bundle.js">
   <link rel="modulepreload" href="/js/recording.js">
   <link rel="modulepreload" href="/js/review.js">
-  <link rel="modulepreload" href="/js/sessions.js">
+  <link rel="modulepreload" href="/js/take.js">
+<link rel="modulepreload" href="/js/sessions.js">
   <link rel="modulepreload" href="/js/processors.js?studio=2">
   <link rel="modulepreload" href="/js/events.js?studio=2">
 <link rel="stylesheet" href="/styles.css" />
@@ -59,16 +60,13 @@
 
 <header class="topbar">
   <div class="topbar-inner">
-    <a class="brand" href="/" aria-label="Back to the quick wake-word test">
-      <svg width="25" height="24" viewBox="0 0 25 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.1" aria-hidden="true"><path d="M2 10v4m5-8v12m5-16v20m5-15v10m5-7v4"/></svg>
-      <span class="brand-name">iterate <span>wake words</span></span>
-    </a>
+    <a class="brand" href="/" aria-label="Wake words home"><span class="brand-name">Wake words</span></a>
 
     <nav class="tabs" aria-label="Primary">
       <a class="tab" href="#listen" data-view="listen">Listen<span class="tab-rec" aria-hidden="true"></span></a>
       <a class="tab" href="#library" data-view="library">Library</a>
       <a class="tab" href="#share" data-view="share">Share</a>
-      <a class="tab" href="#sessions" data-view="sessions">Sessions</a>
+      <a class="tab" href="#sessions" data-view="sessions">History</a>
       <a class="tab" href="/dashboard">Dashboard</a>
     </nav>
 
@@ -90,7 +88,7 @@
 
       <div class="listen-head full-only">
         <div>
-          <h1>Record a session</h1>
+          <h1>Test wake words</h1>
           <p class="lede">Rate what I hear. Tap a word if I miss it.</p>
         </div>
         <label class="select">
@@ -162,7 +160,8 @@
         </div>
       </div>
       <p class="dock-note" id="dockNote">Audio stays here until you share it. Up to 5 minutes.</p>
-      <p class="event-note"><span>Scores are <a href="/dashboard" target="_blank" rel="noreferrer">public</a>. <span class="guided-privacy">Recordings stay here until shared.</span></span><span data-event-status role="status"></span></p>
+      <div class="local-take" id="local-take" hidden><span role="status"></span><button id="contribute" type="button" aria-haspopup="dialog"></button></div>
+      <p class="event-note"><span>Audio stays on this device unless you share it.</span><span data-event-status role="status"></span></p>
       <p class="dock-error" id="micError" role="alert" hidden></p>
 
       <div id="copyHelp" hidden>
@@ -181,7 +180,7 @@
       </div>
 
       <p class="guided-foot">
-        <button class="link-btn" id="exitGuidedBtn" type="button">Open studio</button>
+        <button class="link-btn" id="exitGuidedBtn" type="button">More options</button>
       </p>
     </div>
   </section>
@@ -223,8 +222,8 @@
   <section class="view" id="view-share" data-view="share" hidden>
     <div class="page narrow">
       <header class="page-head">
-        <h1>Share a test session</h1>
-        <p class="lede">Make a link that opens a guided recording session for a tester. They review their recording and decide whether to contribute it.</p>
+        <h1>Make a custom test</h1>
+        <p class="lede">Choose phrases and send a link. Each tester chooses whether to contribute their take.</p>
       </header>
 
       <ol class="steps">
@@ -289,7 +288,7 @@
     <div class="page">
       <header class="page-head with-action">
         <div>
-          <h1>Sessions</h1>
+          <h1>History</h1>
           <p class="lede">Recordings saved in this browser. Review, share, download or delete a take. Clearing site data removes your local copies.</p>
         </div>
         <button class="btn sm" id="refreshSessionsBtn" type="button">

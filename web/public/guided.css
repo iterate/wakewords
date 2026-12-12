@@ -120,3 +120,10 @@ html.guided #cards .cards-error { padding:10px; }
 @media(prefers-reduced-motion:reduce) {
   html.guided #view-listen * { transition:none!important; animation:none!important; }
 }
+
+html.guided #local-take { order:7; margin:-4px auto 0; }
+html.guided.recording #view-listen .event-note:has([data-event-status]:empty) { display:none; }
+html.guided.recording #otherWords { margin-top:-11px; }
+html.guided.recording #dock .autosave:not([data-state=failed]) { display:none; }
+html.recording .event-note > span:first-child { display:none; }
+html:not(.guided) #local-take { order:8; }

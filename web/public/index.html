@@ -7,19 +7,19 @@
   <link rel="icon" type="image/svg+xml" href="/voice.svg">
   <meta name="theme-color" media="(prefers-color-scheme:light)" content="#faf9f5">
   <meta name="theme-color" media="(prefers-color-scheme:dark)" content="#161715">
-  <title>Can you wake me up? · iterate</title>
+  <title>Can you wake me up?</title>
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Can you wake me up? Try a wake word on your phone and see what I hear.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Can you wake me up?">
-  <meta property="og:description" content="Try a voice test by iterate. No app needed.">
+  <meta property="og:description" content="Try a quick voice test. No app needed.">
   <meta property="og:image" content="https://wakewords.iterate.com/wake-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="A sleeping orange sound wave. Can you wake me up?">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Can you wake me up?">
-  <meta name="twitter:description" content="Try a voice test by iterate. No app needed.">
+  <meta name="twitter:description" content="Try a quick voice test. No app needed.">
   <meta name="twitter:image" content="https://wakewords.iterate.com/wake-card.png">
   <script>
     // Keep old studio invitations usable alongside the short phone tests.
@@ -43,6 +43,11 @@
   <link rel="modulepreload" href="/js/feedback.js">
   <link rel="modulepreload" href="/js/conditions.js">
   <link rel="modulepreload" href="/js/bundle.js">
+  <link rel="modulepreload" href="/js/events.js?studio=2">
+  <link rel="modulepreload" href="/js/processors.js">
+  <link rel="modulepreload" href="/js/sessions.js">
+  <link rel="modulepreload" href="/js/recording.js">
+  <link rel="modulepreload" href="/js/take.js">
   <link rel="stylesheet" href="/character.css">
   <link rel="stylesheet" href="/quick.css">
   <script defer src="/wakeword.js?v=2"></script>
@@ -50,7 +55,7 @@
 </head>
 <body>
   <header class="brand">
-    <a href="/" aria-label="iterate wake words"><svg width="25" height="24" viewBox="0 0 25 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.1" aria-hidden="true"><path d="M2 10v4m5-8v12m5-16v20m5-15v10m5-7v4"/></svg>iterate</a>
+    <a href="/" aria-label="Wake words home">Wake words</a>
     <nav id="controls" aria-label="Test controls">
       <button type="button" id="sound" title="Sound on completion" aria-label="Completion sound" aria-pressed="false"></button>
       <button type="button" id="share" title="Share test" aria-label="Share test"><span data-icon="share"></span></button>
@@ -77,10 +82,6 @@
           <button class="btn" type="button" id="incorrect">Incorrect</button>
         </div>
         <div id="choices" class="choices" hidden></div>
-        <div class="actions" id="retry-row" hidden>
-          <button class="btn primary" id="retry" type="button">Retry clip</button>
-          <button class="btn" id="discard" type="button">Discard</button>
-        </div>
         <div id="prompt-options" class="row">
           <button class="btn" id="target-miss" type="button" hidden>It missed me</button>
           <button class="link" id="missed" type="button">Missed a word?</button>
@@ -108,17 +109,17 @@
         <button class="btn" type="button" id="copy-test">Copy test link</button>
       </div>
       <input id="copy-url" aria-label="Test URL" readonly hidden>
-      <div id="privacy">
-        <span>Scores are <a class="stats-link" href="/dashboard">public</a>.</span>
-        <button class="link" id="audio-open" type="button" aria-haspopup="dialog"><span id="voice-state">Audio stays here</span><span aria-hidden="true">⌄</span></button>
-      </div>
-      <div id="status" role="status"><span id="saved-count"></span><span data-event-status></span></div>
+      <p id="privacy">Audio stays on this device unless you share it.</p>
+      <div class="local-take" id="local-take" hidden><span role="status"></span><button id="contribute" type="button" aria-haspopup="dialog"></button></div>
+      <div id="status" role="status"><span data-event-status></span></div>
     </section>
     <div class="after">
+      <button hidden id="play-local" class="link" type="button">Listen back</button>
+      <audio id="listen-back" controls hidden preload="none" aria-label="This test"></audio>
       <nav id="paths" aria-label="Other tests">
         <button type="button" class="link" id="pick-open" aria-haspopup="dialog">Choose words</button>
         <span aria-hidden="true">·</span>
-        <a class="link" id="studio-link" href="/studio">Record a session</a>
+        <a class="link" id="history-link" href="/studio#sessions">History</a>
       </nav>
       <div class="score-tools">
         <details id="results" hidden>
@@ -136,22 +137,10 @@
     </div>
   </main>
 
-  <dialog id="audio-panel" aria-labelledby="audio-heading">
-    <div class="row"><h2 id="audio-heading">Share voice clips</h2>
-      <form method="dialog"><button type="submit" class="link">Done</button></form></div>
-    <p class="create-help">Only share your own voice. Each rating can send up to 2.5 seconds of private audio and a random browser ID to iterate. We may train, evaluate and publish models using those clips.</p>
-      <label class="contribute"><input id="contribute" type="checkbox" autocomplete="off" aria-describedby="feedback-note" /> Share my clips for training and model release</label>
-      <p class="create-help" id="feedback-note">Sharing turns off when the test ends.</p>
-      <details id="conditions" hidden>
-        <summary>Add test details (optional)</summary>
-        <div class="create-help">These choices go with each clip you share until you stop. Leave any blank.</div>
-      </details>
-
-  </dialog>
-    <dialog id="word-picker" aria-labelledby="pick-title">
+  <dialog id="word-picker" aria-labelledby="pick-title">
       <div class="row"><h2 id="pick-title">Choose words</h2>
         <form method="dialog"><button type="submit" class="link">Close</button></form></div>
-      <p id="pick-info">Choose one or more names. Ratings are public. Audio stays here unless you share it.</p>
+      <p id="pick-info">Pick one or more phrases.</p>
       <div id="pick-words" class="choices" role="group" aria-label="Wake words"></div>
       <select id="pick-mode" aria-label="Test type">
         <option value="1">Names</option><option value="commands">Commands</option>
@@ -161,7 +150,6 @@
       <div class="row">
         <button type="button" class="link" id="pick-copy">Copy link</button>
         <button type="button" class="link" id="pick-share">Share</button>
-        <a class="link" id="pick-studio" href="/studio">Record instead</a>
       </div>
       <input hidden type="text" readonly id="pick-url" aria-label="Test URL">
       <div id="pick-status" role="status"></div>
@@ -171,7 +159,7 @@
       <form method="dialog"><button type="submit" class="link">Close</button></form></div>
     <button type="button" class="link" id="pick-more" aria-haspopup="dialog">Choose words</button>
     <nav class="studio-links" aria-label="Recording tools">
-      <a id="menu-record" href="/studio">Record a session</a>
+      <a href="/studio#share">Make a custom test</a>
       <a class="stats-link" href="/dashboard">Feedback dashboard</a>
       <a href="/studio#sessions">My recordings</a>
     </nav>
@@ -180,6 +168,8 @@
       <label class="contribute"><input id="compare" type="checkbox" autocomplete="off" aria-describedby="compare-help"> Compare versions</label>
       <p id="compare-help" class="create-help">Both listen locally. The old version had no “OK, Computer”.</p>
     </div>
+    <details><summary>What gets shared?</summary>
+      <p class="create-help">Detections and ratings update public scores. Each test gets a random code. Voice stays in this browser unless you contribute a recording. You can listen, edit ratings or delete your local copy in History.</p></details>
     <div class="label"><span id="pack-title">Starter pack</span><span id="word-count"></span></div>
     <div class="grid" id="word-grid"></div>
 
@@ -194,7 +184,7 @@
       <h2 id="invite-title">Scan to try the test</h2>
       <p class="create-help" id="invite-mode"></p>
       <a id="invite-link"><img id="invite-code" alt="Open this test at wakewords.iterate.com" /></a>
-      <p class="create-help">Opens wakewords.iterate.com. Clip sharing starts off for each tester.</p>
+      <p class="create-help">Opens wakewords.iterate.com. Each recording starts out local.</p>
       <form method="dialog"><button class="link" type="submit" autofocus>Close</button></form>
     </dialog>
     <details id="community" hidden>

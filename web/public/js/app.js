@@ -1,5 +1,5 @@
 /**
- * iterate Wake Words: app shell.
+ * Wake words app shell.
  *
  * Four views behind hash routes (deep-link query params stay untouched):
  *   #listen   — live cards, teleprompter, transcript, record and review
@@ -13,9 +13,9 @@
 import { listener } from "./character.js";
 import { selectedPack } from "./detector.js";
 import { promptLeadSamples } from "./capture.js";
-import { studioRating } from "./activity.js";
+import { recorder, contribution } from "./take.js";
 import { SessionShelf } from "./sessions.js";
-import { closeTimeline, sha256, summarize } from "./recording.js";
+import { sha256, summarize } from "./recording.js";
 import { createReview } from "./review.js";
 import { EventBus, EVENT_SCHEMA_VERSION } from "/js/events.js?studio=2";
 import {
@@ -616,7 +616,7 @@ function renderDock() {
   $("quietBtn").disabled = feedbackSM.ratedQuiet;
   $("quietBtn").textContent = feedbackSM.ratedQuiet ? "Marked quiet ✓" : "It stayed quiet";
   $("listenBtnLabel").textContent = starting ? "Opening mic…" : sessionActive
-    ? "Stop" : ending ? "Saving…" : last ? "Record again" : "Start recording";
+    ? "Stop" : ending ? "Saving…" : last ? "Again" : "Start test";
   const frozen = sessionActive || starting || ending;
   $("listenBtn").disabled = starting || ending || loading || !wwProc?.models.length;
   $("scriptSelect").disabled = frozen || loading;
@@ -627,8 +627,8 @@ function renderDock() {
   root.classList.toggle("is-finished", guided && !sessionActive && Boolean(last));
   $("dockNote").textContent = $("transcribeChk").checked
     ? "Live transcription sends speech to OpenAI. Review your recording before sharing it."
-    : sessionActive ? "Stop to review the recording. Ends at 5 minutes."
-    : "Audio stays here until shared. Up to 5 minutes.";
+    : sessionActive ? "Ends at five minutes."
+    : "Up to five minutes.";
   $("transcript").hidden = !(sessionActive && $("transcribeChk").checked);
 }
 
@@ -644,6 +644,11 @@ function showSummary() {
 }
 
 const shelf = new SessionShelf();
+const donate = contribution($("local-take"),shelf);
+const takes = recorder(bus,audioProc,shelf,rec => {
+  $("autosaveState").textContent = rec.saved ? "Saved here" : "Tab only";
+  $("autosaveState").dataset.state = rec.saved ? "saved" : "failed";
+});
 const review = createReview({
   shelf, phrase, esc, kb, downloadBlob,
   onUpdate(rec, deleted = false) {
@@ -684,9 +689,7 @@ function micErrorMessage(err) {
   return `Microphone error: ${err?.message || err}`;
 }
 
-let take, checkpointing;
 let startSerial = 0;
-let nextSaveAt = 0;
 
 function micError(message) {
   $("micError").textContent = message;
@@ -712,7 +715,6 @@ async function startSession() {
     feedbackSM.reset();
     await audioProc.start(stopSession);
     if (serial !== startSerial) return;
-    take = { id: crypto.randomUUID(), details: {} };
   } catch (err) {
     if (serial !== startSerial) return;
     audioProc.stop();
@@ -724,22 +726,20 @@ async function startSession() {
     return;
   }
 
-  bus.startClock(() => audioProc.durationMs());
   sessionActive = true;
   awaitingAudio = true;
   starting = false;
   last = null;
   scriptCompleted = false;
-  bus.emit("session.started", {
-    sessionId: take.id, pack_sha256: packDigest, release_sha256: release.sha256,
-    inputRate: audioProc.ctx.sampleRate, transcription: vadProc.enabled,
+  const take = takes.begin({
+    pack_sha256: packDigest, release_sha256: release.sha256, transcription: vadProc.enabled,
     models: wwProc.models.map(m => ({
       name: m.name, route: m.route, threshold: m.threshold,
       originalThreshold: defaultThresholds.get(m.name), window: m.window,
     })),
     scriptId: promptProc.scriptId, participant: $("participantInput").value.trim().slice(0, 48),
   });
-  take.events = bus.getPersistedEvents();
+  donate.start(take);
   promptProc.start();
   $("summary").hidden = true;
   $("recTime").textContent = "00:00";
@@ -750,39 +750,8 @@ async function startSession() {
   for (const m of wwProc.models) setCardState(m.name, "waiting");
   renderTele();
   if (window.scrollY) window.scrollTo(0,0);
-  nextSaveAt = 3000;
-  timerId = setInterval(() => {
-    const duration = audioProc.durationMs();
-    $("recTime").textContent = fmtClock(duration);
-    if (duration >= nextSaveAt && !checkpointing) {
-      nextSaveAt = duration + Math.min(30000, Math.max(8000, duration / 6));
-      checkpointing = checkpoint(take, "checkpoint").finally(() => { checkpointing = null; });
-    }
-  }, 250);
+  timerId = setInterval(() => { $("recTime").textContent = fmtClock(audioProc.durationMs()); },250);
   if (document.hidden) stopSession("interrupted");
-}
-
-// Bound local autosave I/O. The final Stop always commits after a pending snapshot.
-async function checkpoint(rec, reason) {
-  const events = closeTimeline(bus.getPersistedEvents(), audioProc.durationMs(), reason);
-  const audio = await audioProc.exportWavBlob().arrayBuffer();
-  rec.events = events;
-  rec.audio = audio;
-  rec.saved = await shelf.save(rec);
-  if (sessionActive && rec === take) {
-    $("autosaveState").textContent = rec.saved ? "Saved here" : "Tab only";
-    $("autosaveState").dataset.state = rec.saved ? "saved" : "failed";
-  }
-}
-
-for (const type of ["prompt.completed", "feedback.confirmed_tp", "feedback.false_positive", "feedback.missed", "feedback.correct_rejection"]) {
-  bus.on(type, () => {
-    if (!sessionActive) return;
-    const now = audioProc.durationMs();
-    const lastSaved = take.events?.at(-1).durationMs || 0;
-    const interval = Math.min(15000, Math.max(3000, now / 8));
-    nextSaveAt = Math.min(nextSaveAt, Math.max(lastSaved + interval, now + 1200));
-  });
 }
 
 async function stopSession(reason = "stopped") {
@@ -798,6 +767,7 @@ async function stopSession(reason = "stopped") {
   sessionActive = false;
   awaitingAudio = false;
   audioProc.stop();
+  donate.seal();
   clearInterval(timerId);
   feedbackSM.nextPrompt();
   vadProc.reset();
@@ -810,19 +780,17 @@ async function stopSession(reason = "stopped") {
   renderTele();
   if (drawerOpen) setDrawer(false);
   try {
-    if (!audioProc.totalSamples) return micError("No audio received. Check the microphone and try again.");
-    if (checkpointing) await checkpointing;
-    await checkpoint(take, scriptCompleted ? "finished" : reason);
-    last = take;
-    log(`Session ended · ${fmtClock(audioProc.durationMs())} · ${take.saved ? "on device" : "in tab"}`);
-    audioProc.recordedChunks = [];
+    const why = scriptCompleted ? "finished" : reason;
+    last = await takes.finish(why);
+    await donate.finish(last,why,true);
+    if (!last) return micError("No audio received. Check the microphone and try again.");
+    log(`Session ended · ${fmtClock(audioProc.durationMs())} · ${last.saved ? "on device" : "in tab"}`);
     if (currentView() === "listen" && !document.hidden) review(last);
     if (currentView() === "sessions") loadSessions();
   } catch (e) {
     micError("Could not finish this take. Check Sessions for the last autosave.");
   } finally {
     ending = false;
-    take = null;
     showSummary();
   }
 }
@@ -907,18 +875,7 @@ bus.on("detector.frame", (evt) => {
   }
 });
 
-// Only a phrase and a verdict (or an unanswered detection). The capture
-// timeline, cut points, tag, script text and browser ID never enter this path.
-function liveRating(evt, label) {
-  if (!sessionActive || !take) return;
-  studioRating(take, {
-    id: evt.activationEventId || evt.id, model: evt.model,
-    triggered: evt.type === "detector.activated" || Boolean(evt.activationEventId),
-    prompt: promptProc.current(),
-  }, label);
-}
 bus.on("detector.activated", (evt) => {
-  liveRating(evt, null);
   $("quietBtn").hidden = true;
   setCardState(evt.model, "fired");
   const c = cardRefs.get(evt.model);
@@ -935,11 +892,9 @@ bus.on("ui.expired", evt => {
   if (sessionActive) setCardState(evt.model, "listening");
 });
 bus.on("feedback.correct_rejection", evt => {
-  liveRating(evt, "tn");
   log(`Marked quiet · ${evt.model}`, "ok");
 });
 bus.on("feedback.confirmed_tp", (evt) => {
-  liveRating(evt, "tp");
   updateCounters();
   if (sessionActive) setCardState(evt.model, "tp", 1100);
   else setCardState(evt.model, "idle");
@@ -947,13 +902,11 @@ bus.on("feedback.confirmed_tp", (evt) => {
 });
 
 bus.on("feedback.false_positive", (evt) => {
-  liveRating(evt, "fp");
   updateCounters();
   log(`feedback.false_positive model=${evt.model} at=${evt.anchorMs}ms`, "bad");
 });
 
 bus.on("feedback.missed", (evt) => {
-  liveRating(evt, "fn");
   updateCounters();
   log(`feedback.missed model=${evt.model} at=${evt.anchorMs}ms`, "warn");
 });
@@ -975,6 +928,7 @@ const ICON_DOWNLOAD = `<svg class="i" viewBox="0 0 16 16" aria-hidden="true"><pa
 function renderLibrary() {
   const byName = Object.fromEntries((CATALOG.models || []).map((m) => [m.name, m]));
   $("packList").innerHTML = (CATALOG.packs || []).map((p) => {
+    const title = p.filename === DEFAULT_PACK ? "Starter pack" : p.title;
     const single = p.models.length === 1 ? byName[p.models[0]] : null;
     const metrics = [];
     if (single) {
@@ -994,12 +948,12 @@ function renderLibrary() {
         <div class="pack-top">
           <div>
             <div class="pack-title">
-              <h2>${esc(p.title)}</h2>
+              <h2>${esc(title)}</h2>
               <span class="tag">${esc(p.filename)}</span>
             </div>
             <p class="pack-desc">${esc(p.description)}</p>
           </div>
-          <button class="btn" type="button" data-action="test" data-file="${esc(p.filename)}" data-title="${esc(p.title)}">Test in Listen</button>
+          <button class="btn" type="button" data-action="test" data-file="${esc(p.filename)}" data-title="${esc(title)}">Test in Listen</button>
         </div>
         <dl class="metrics">
           ${metrics.map(([k, v, cls]) => `<div class="metric"><dt>${esc(k)}</dt><dd class="${cls || ""}">${esc(v)}</dd></div>`).join("")}
@@ -1141,7 +1095,9 @@ async function loadSessions() {
   const { rows, available } = await shelf.list();
   if (serial !== historyLoad) return;
   const panel = $("sessionList");
-  const title = row => PRESET_SCRIPTS[row.script]?.title || (row.script === "custom" ? "Custom prompts" : "Free listening");
+  const title = row => row.script?.startsWith("quick-") ?
+    (row.models.length <= 2 ? row.models.map(m => phrase(m.name)).join(" · ") : "All six words") :
+    PRESET_SCRIPTS[row.script]?.title || (row.script === "custom" ? "Custom prompts" : "Free listening");
   const warning = available ? "" : "<p>Storage unavailable. Only takes kept in this tab are shown.</p>";
   panel.innerHTML = warning + (rows.length ? rows.map(row => {
     const date = new Date(row.started).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -1159,7 +1115,7 @@ async function loadSessions() {
   }).join("") : `<div class="empty-takes">
     <h2>Your first session will appear here</h2>
     <p>Record a few words, then play them back and check what the cards heard.</p>
-    <a class="btn primary" href="#listen">Record a session</a>
+    <a class="btn primary" href="/">Start test</a>
   </div>`);
 }
 
@@ -1189,7 +1145,7 @@ function route() {
     if (el.dataset.view === view) el.setAttribute("aria-current", "page");
     else el.removeAttribute("aria-current");
   });
-  document.title = view === "listen" ? "iterate Wake Words" : `${VIEW_TITLES[view]} · iterate Wake Words`;
+  document.title = view === "listen" ? "Wake words" : `${VIEW_TITLES[view]} · Wake words`;
   if (view !== "listen" && drawerOpen) setDrawer(false);
   if (view === "sessions") loadSessions();
   if (view === "share") updateShare();

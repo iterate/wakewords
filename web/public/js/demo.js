@@ -1,15 +1,22 @@
 import { listener, soundSwitch } from "./character.js";
-import { compareSessions, report } from "./activity.js";
-import { connectMic, prepareMic, micConstraints, promptLeadSamples } from "./capture.js";
-import { allModels, displayName, selection, quickPath, testLink } from "./links.js";
+import { compareSessions } from "./activity.js";
+import { promptLeadSamples } from "./capture.js";
+import { allModels, displayName, selection, quickPath } from "./links.js";
 import { loadDetector, loadPreviousDetector, loadSelection } from "./detector.js";
-import { RecentAudio, encodePCM, speakerId, uploadClip } from "./feedback.js";
-import { clipConsent, conditions, testConditions } from "./conditions.js";
+import { EventBus } from "./events.js?studio=2";
+import { AudioCaptureProcessor, FeedbackStateMachine } from "./processors.js";
+import { SessionShelf } from "./sessions.js";
+import { recorder, contribution } from "./take.js";
 
 const $ = (id) => document.getElementById(id);
 const cards = new Map();
-const audio = new RecentAudio();
-let speaker;
+const bus = new EventBus();
+const mic = new AudioCaptureProcessor(bus);
+const shelf = new SessionShelf();
+const takes = recorder(bus,mic,shelf);
+const donate = contribution($("local-take"),shelf);
+let promptId = null;
+const feedback = new FeedbackStateMachine(bus, () => ({promptId}));
 const face = listener($("face"));
 const sounds = soundSwitch($("sound"));
 const startLabel = $("mic-label").textContent;
@@ -20,7 +27,6 @@ const words = requested.models || allModels;
 const subset = words.length !== allModels.length;
 const variant = subset ? "subset" : "default";
 const canCompare = words.some(w => w !== "ok_computer");
-// Each sentence is short enough to fit in the live feedback buffer.
 // A quiet result is attached to its reference word. A false alarm is
 // attached to the word that fired, with the reference kept as the prompt.
 const quietPrompts = [
@@ -48,13 +54,29 @@ let currentWakes = [], previousWakes = [];
 const targetWord = () => !guide ? undefined : quiet ? quietPrompts[step]?.[0] : words[step];
 const promptCount = () => quiet ? quietPrompts.length : words.length;
 let starter, mainEngine, optionalEngines;
-let capture, stream, ctx, session = 0, running = false, starting = false;
+let session = 0, running = false, starting = false, ending = false;
+let lastTake, engines = [], clippedUntil = 0;
+const player = $("listen-back");
+function closePlayer() {
+  player.pause();
+  if (player.src) { URL.revokeObjectURL(player.src); player.removeAttribute("src"); player.load(); }
+  player.hidden = true;
+  $("play-local").textContent = "Listen back";
+}
+$("play-local").onclick = () => {
+  if (!player.hidden) return closePlayer();
+  if (!lastTake) return;
+  player.src = URL.createObjectURL(new Blob([lastTake.audio], {type:"audio/wav"}));
+  player.hidden = false;
+  $("play-local").textContent = "Close playback";
+  player.play().catch(() => {});
+};
 let round, tally;
 let leadRemaining = 0;
-let step = 0, saved = 0, uploading = false;
+let step = 0;
 let right = 0, misses = 0, falseWakes = 0;
 let responses = [], extraWakes = 0, resultsText = "";
-let heard, missed, pending, dismissTimer, noteTimer, lastSignal;
+let heard, missed, noteTimer, lastSignal;
 let active = [];
 
 function note(message, duration = 0) {
@@ -70,30 +92,12 @@ function el(tag, className, text = "") {
   return node;
 }
 
-const settings = Object.entries(conditions).map(([key, [title, choices]]) => {
-  const label = el("label", "", title);
-  const input = el("select", "");
-  input.id = "test-" + key;
-  input.autocomplete = "off";
-  input.add(new Option("Leave blank", ""));
-  for (const [value, text] of Object.entries(choices)) input.add(new Option(text, value));
-  label.append(input);
-  $("conditions").append(label);
-  return { key, input };
-});
-
-function clearSettings() {
-  $("conditions").open = false;
-  $("conditions").hidden = true;
-  for (const { input } of settings) input.value = "";
-}
-
 function makeCard(model) {
   const included = starter.models.includes(model.name);
   const title = (model.title || model.name.replaceAll("_", " ")).split(" (")[0];
   const card = el("a", "word-card");
   card.dataset.word = model.name;
-  card.href = "/c/" + encodeURIComponent(model.name);
+  card.href = included ? quickPath([model.name]) : "/c/" + encodeURIComponent(model.name);
   const meta = el("div", "word-meta");
   const hits = el("span", "hits");
   const status = el("span", "acc", included ? "Ready" : "Optional");
@@ -140,30 +144,14 @@ function guideLabel() {
     intro.append(".");
   }
   if (first && guide && $("compare").checked) intro.append(" Compare old and new.");
-  if (subset) $("studio-link").href = $("menu-record").href =
-    testLink(words, guide && !quiet ? commands ? "commands" : "words" : "");
   $("show-code").hidden = subset || !guide;
   $("mic-label").textContent = guide ? startLabel : "Start listening";
-}
-
-function privacy() {
-  const sharing = $("contribute").checked;
-  $("conditions").hidden = !sharing;
-  $("voice-state").textContent = sharing ? "Sharing clips" : "Audio stays here";
-  $("privacy").classList.toggle("active",sharing);
-  $("feedback-note").textContent = sharing ?
-    "Sharing is on until the test ends. Skip never sends a clip." :
-    "Audio stays here until you opt in. Ratings are always public.";
-  $("contribute").disabled = uploading || Boolean(pending);
-  $("audio-open").disabled = $("contribute").disabled;
-  for (const { input } of settings) input.disabled = Boolean(pending);
 }
 
 function showDialog(id) {
   $(id).showModal();
   $(id).scrollTop = 0;
 }
-$("audio-open").onclick = () => showDialog("audio-panel");
 $("more-open").onclick = () => showDialog("more");
 $("compare").onchange = guideLabel;
 for (const panel of document.querySelectorAll("dialog")) {
@@ -195,6 +183,16 @@ function describeWakes(wakes) {
   return wakes.slice(0, 4).map((w) => cards.get(w).title).join(" → ") + (wakes.length > 4 ? " …" : "");
 }
 
+function showPrompt() {
+  const target = targetWord();
+  if (!target) return;
+  promptId = bus.emit("prompt.shown", {
+    index:step, total:promptCount(), expectedModel:target,
+    text:quiet ? quietPrompts[step][1] : commands ? requests[target] : cards.get(target).title,
+    kind:quiet ? (quietPrompts[step][2] === "neg_mid" ? "mid_sentence" : "negative") : "positive",
+  }).id;
+}
+
 function advance(label, word) {
   const target = targetWord();
   if (!target) return;
@@ -212,8 +210,10 @@ function advance(label, word) {
   responses.push({ prompt, outcome, pass, comparison, label });
   currentWakes = [];
   previousWakes = [];
+  bus.emit("prompt.completed", { promptId, index:step });
+  promptId = null;
   ++step;
-  if (step < promptCount()) return;
+  if (step < promptCount()) return showPrompt();
 
   // Keep the finished scorecard on screen after stopping the mic. No IDs,
   // audio or time stamps belong in a result someone may choose to copy.
@@ -244,32 +244,17 @@ $("copy-results").onclick = async () => {
   }
 };
 
-function resetChoice() {
-  clearTimeout(dismissTimer);
-  heard = missed = null;
-  $("choices").replaceChildren();
-}
-
 function clearFeedback() {
-  resetChoice();
-  audio.clear();
-  lastSignal = 0;
+  heard = missed = null;
+  feedback.nextPrompt();
+  $("choices").replaceChildren();
 }
 
 function render() {
   guideLabel();
-  privacy();
-  const completed = guide && Boolean(resultsText) && !pending && !uploading;
-  if (running && resultsText && pending) {
-    // The final clip is frozen. A slow or failed upload must not extend capture.
-    disconnectMic();
-    $("mic-label").textContent = "Finish";
-    $("live-note").textContent = "";
-  }
-  // Once the last response has settled there is no reason to leave a
-  // microphone open on a scorecard or while the native share sheet is up.
+  const completed = guide && Boolean(resultsText);
   if (running && completed) {
-    stop();
+    stop("finished");
     if (right || misses || falseWakes || extraWakes) sounds.finish();
     return;
   }
@@ -280,7 +265,7 @@ function render() {
   $("welcome").hidden = running || completed;
   $("share").hidden = completed;
   $("controls").hidden = running || starting;
-  $("privacy").hidden = starting;
+  $("privacy").hidden = running || starting || completed;
   $("deck").hidden = !showDeck;
   $("done-panel").hidden = $("extra-test").hidden = $("stats-after").hidden = !completed;
   $("results").hidden = !completed;
@@ -296,27 +281,25 @@ function render() {
     const pieces = Array.from({ length:size }, (_,i) => el("i",responses[i]?.label || (i === step ? "now" : "")));
     $("progress").replaceChildren(...pieces);
   }
-  const sharing = $("contribute").checked;
   const label = check ? "False wake check" : commands ? "Command" : "Phrase";
   $("step").textContent = completed ? "Complete · Mic off" :
-    pending ? (resultsText ? "Voice clip · Mic off" : "Voice clip") : !guide ? "Listening" : label + " " + (step + 1) + " / " + size;
+    !guide ? "Listening" : label + " " + (step + 1) + " / " + size;
   $("test-next").textContent = quiet ? "Try names" : "Check false wakes";
   $("test-commands").textContent = commands ? "Try names" : "Try commands";
-  $("judge").hidden = completed || !(heard || check) || Boolean(missed || pending);
+  $("judge").hidden = completed || !(heard || check) || Boolean(missed);
   $("correct").hidden = Boolean(check && heard);
   $("correct").textContent = check ? "It stayed quiet" : "Correct";
   $("incorrect").hidden = check && !heard;
   $("incorrect").textContent = check ? "Report false wake" : "Incorrect";
-  $("retry-row").hidden = !pending || uploading;
-  $("choices").hidden = !missed || Boolean(pending);
-  $("prompt-options").hidden = completed || Boolean(pending);
+  $("choices").hidden = !missed;
+  $("prompt-options").hidden = completed;
   $("skip").hidden = !(guide || heard || missed);
   $("skip").textContent = missed ? "Cancel" : heard && !target ? "Dismiss" : "Skip";
   $("target-miss").hidden = !target || check || Boolean(missed || heard);
   $("missed").hidden = Boolean(check || missed || (target && (!heard || heard.word === target)));
   $("missed").textContent = "Missed a word?";
-  const waiting = !heard && !check && !missed && !pending;
-  face.pose(completed ? "finish" : pending ? "wait" : missed ? "think" : heard ?
+  const waiting = !heard && !check && !missed;
+  face.pose(completed ? "finish" : missed ? "think" : heard ?
     (check || (target && heard.word !== target) ? "think" : "heard") : "listen");
 
   let cue, hint;
@@ -327,12 +310,9 @@ function render() {
     cue = rated ? right + " / " + rated : "All skipped";
     hint = (quiet ? right + " stayed quiet" : right + " correct · " + misses + " missed") +
       (errors || quiet ? " · " + errors + (errors === 1 ? " false wake" : " false wakes") : "") + " · " + skipped + " skipped";
-  } else if (pending) {
-    cue = uploading ? "Sending clip…" : "Clip unconfirmed";
-    hint = uploading ? "Your rating counts either way." : "Retry or discard the local clip. Your rating still counts.";
   } else if (missed) {
     cue = "What did you say?";
-    hint = sharing ? "Pick a word to send the last clip as a miss." : "Pick the word I missed.";
+    hint = "Pick the word I missed.";
   } else if (check) {
     cue = "Say “" + quietPrompts[step][1] + "”";
     hint = heard ? "I heard “" + cards.get(heard.word).title + "”. Was that a false wake?" : "I should stay quiet.";
@@ -349,7 +329,7 @@ function render() {
     cue = "Say a wake word";
     hint = "Try “" + (cards.get(words[0])?.title || "Computer") + "”.";
   }
-  if (heard && !missed && !check && !pending && target) {
+  if (heard && !missed && !check && target) {
     if (heard.count > 1 && commands) {
       hint = "Heard " + heard.count + " wakes. Last was “" + cards.get(heard.word).title + "”. Late wake? Tap Incorrect.";
     } else if (heard.word !== target) {
@@ -365,15 +345,6 @@ function render() {
 }
 
 
-function eventFor(word, label, token) {
-  if (!starter.models.includes(word)) return;
-  if (label !== "wake") tally[label]++;
-  return report(starter.sha256, token, {
-    round, source: "quick", mode: !targetWord() ? "free" : quiet ? "quiet" : commands ? "commands" : "words",
-    variant, word, label, target: targetWord(),
-  });
-}
-
 function scoreRating(word, label) {
   if (!targetWord()) return;
   // An incorrect wake anywhere in a command is the outcome for that prompt.
@@ -382,132 +353,39 @@ function scoreRating(word, label) {
   else if (label === "fp") ++extraWakes;
 }
 
-async function send(item) {
-  if (uploading || !item || item !== pending) return;
-  uploading = true;
-  render();
-  try {
-    await uploadClip(item.word, item.record);
-    if (item !== pending) return;
-    saved++;
-    $("saved-count").textContent = saved + (saved === 1 ? " clip saved" : " clips saved");
-    note("Saved · " + cards.get(item.word).title + " · " + ({ tp: "Correct", fp: "Incorrect", fn: "Missed", tn: "Stayed quiet" })[item.record.label], 2600);
-    pending = null;
-    clearFeedback();
-  } catch {
-    if (item === pending) note("Your rating still counts. Retry or discard the local clip.");
-  } finally {
-    if (item.session === session) {
-      uploading = false;
-      render();
-    }
-  }
-}
-
-function audible(pcm) {
-  return pcm.length >= 3200 && pcm.some((v) => Math.abs(v) > 4);
-}
-
-function submit(word, label, pcm) {
-  if (!running || pending || !pcm) return;
-  if (!audible(pcm)) {
-    note("No sound in that clip. Try speaking again.", 3500);
+function submit(word, label) {
+  if (!running || !feedback.rate(word,label)) {
+    $("hint").textContent = label === "tn" ? "Say the sentence first, then tap It stayed quiet." : "No new audio. Say the phrase first.";
     return;
   }
-  const info = cards.get(word);
-  const verdict = label === "tp" || label === "fp";
-  eventFor(word, label, verdict ? heard?.vote : null);
-  if (!$("contribute").checked) {
-    scoreRating(word, label);
-    clearFeedback();
-    note("");
-    render();
-    return;
-  }
-  const activation = label === "fn" ? null : heard;
-  const check = quiet && quietPrompts[step];
-  const request = commands && targetWord() === word && label !== "fp" && requests[word];
-  pending = {
-    word, session,
-    record: {
-      client_id: crypto.randomUUID(),
-      pcm16_b64: encodePCM(pcm),
-      label, is_pos: label === "tp" || label === "fn", word_end_ms: -1,
-      consent: clipConsent,
-      // An accidental wake says nothing about which words were actually spoken.
-      text: check ? check[1] : label === "fp" ? "" : request || info.title,
-      category: check ? check[2] : label === "fp" ? "neg" : request ? "pos_cmd" : "pos_solo",
-      speaker_id: speaker ??= speakerId(),
-      pack_sha256: info.sha256,
-      conditions: testConditions(Object.fromEntries(settings.map(({ key, input }) => [key, input.value])), word),
-      prompt: targetWord(),
-      detected_word: heard?.word,
-      activation_ms: activation ? Math.round(pcm.length / 16 - (activation.tail === 15 ? 300 : 0)) : null,
-      score: activation?.score, guided: guide, sample_rate: 16000,
-    },
-  };
-  // A verdict is independent of the optional clip. Keep the score even
-  // if the upload fails, is discarded, or is retried on a poor connection.
-  scoreRating(word, label);
-  resetChoice();
+  tally[label]++;
+  scoreRating(word,label);
+  clearFeedback();
   note("");
-  void send(pending);
-}
-
-$("contribute").onchange = () => {
-  if ($("contribute").checked) {
-    // The old ring and any waiting decision predate the speaker's choice.
-    const repeat = heard || missed || audio.lastSpeech;
-    clearFeedback();
-    currentWakes = [];
-    previousWakes = [];
-    note(repeat ? "Sharing starts now. Say the prompt again before rating." : "", 5000);
-  } else {
-    clearSettings();
-    note("");
-  }
   render();
-};
+}
 $("correct").onclick = () => {
-  if (quiet && targetWord()) {
-    if (heard) return;
-    if (!audio.lastSpeech || audio.frames - audio.lastSpeech > 400) {
-      $("hint").textContent = "Say the sentence first, then tap It stayed quiet.";
-      return;
-    }
-    submit(targetWord(), "tn", audio.recent());
-  } else if (heard) submit(heard.word, "tp", heard.pcm);
+  if (quiet && targetWord() && !heard) submit(targetWord(),"tn");
+  else if (heard) submit(heard.word,"tp");
 };
-$("incorrect").onclick = () => { if (heard) submit(heard.word, "fp", heard.pcm); };
-$("retry").onclick = () => { note(""); void send(pending); };
-$("discard").onclick = () => { pending = null; clearFeedback(); note("Clip discarded. Your rating still counts.", 3000); render(); };
+$("incorrect").onclick = () => { if (heard) submit(heard.word,"fp"); };
 $("target-miss").onclick = () => {
-  const target = targetWord();
-  if (!target || quiet || heard || pending || !running) return;
-  const clip = audio.recent();
-  if (!audible(clip) || !audio.lastSpeech || audio.frames - audio.lastSpeech > 400) {
-    $("hint").textContent = "No new audio. Say the phrase first.";
-    return;
-  }
-  submit(target, "fn", clip);
+  if (targetWord() && !quiet && !heard) submit(targetWord(),"fn");
 };
 $("missed").onclick = () => {
-  if (pending || missed) return;
-  // Freeze before presenting the choices. Reading the list cannot move the clip.
-  const clip = heard?.pcm || audio.recent();
-  if (!audible(clip)) {
+  if (missed) return;
+  if (feedback.lastVoice === null || bus.nowMs() - feedback.lastVoice > 8000) {
     $("hint").textContent = "No new audio yet. Say the phrase, then tap Missed a word.";
     return;
   }
-  missed = clip;
-  clearTimeout(dismissTimer);
+  missed = true;
   const choices = $("choices");
   choices.replaceChildren();
   for (const word of active) {
     const btn = el("button", "btn", cards.get(word).title);
     btn.dataset.missed = word;
     btn.type = "button";
-    btn.onclick = () => submit(word, "fn", missed);
+    btn.onclick = () => submit(word, "fn");
     choices.append(btn);
   }
   render();
@@ -547,7 +425,6 @@ function updatePick() {
   $("pick-url").value = $("pick-play").href = url;
   $("pick-url").hidden = true;
   $("pick-status").textContent = "";
-  $("pick-studio").href = testLink(picked, mode === "1" ? "words" : mode === "commands" ? "commands" : "");
 }
 for (const name of ["", ...allModels]) {
   const chip = el("button","btn",name ? displayName(name) : "All words");
@@ -624,7 +501,7 @@ $("share").onclick = $("share-score").onclick = async event => {
   const url = location.origin + invite.path;
   const total = right + misses + falseWakes + extraWakes;
   const score = event.currentTarget.id === "share-score" && total ?
-    "I got " + right + "/" + total + " on the iterate voice test. How about you?" : "";
+    "I got " + right + "/" + total + " on the wake word test. How about you?" : "";
   const message = score ? score + " " + url : url;
   try {
     if (navigator.share) await navigator.share({ title: invite.title, url, ...(score ? { text:score } : {}) });
@@ -640,50 +517,47 @@ $("share").onclick = $("share-score").onclick = async event => {
   }
 };
 
-function activate(word, score) {
+bus.on("detector.activated", ({model:word}) => {
   const c = cards.get(word);
   c.hits.textContent = String(++c.count) + "×";
   c.card.classList.add("hit");
   clearTimeout(c.timer);
   c.timer = setTimeout(() => c.card.classList.remove("hit"), 1000);
-  const vote = eventFor(word, "wake");
-  if (missed || pending) return;
-  clearTimeout(dismissTimer);
-  heard = { word, score, vote, pcm: audio.snapshot(), tail: 0, count: (heard?.count || 0) + 1 };
-  if (!(quiet && targetWord())) dismissTimer = setTimeout(() => { resetChoice(); render(); }, 9500);
+  if (missed) return;
+  heard = {word, count:(heard?.count || 0)+1};
   render();
-}
+});
+bus.on("ui.expired", ({model}) => {
+  if (heard?.word === model && !missed) { heard = null; render(); }
+});
 
-function listen(frame, engines) {
-  const level = audio.push(frame, commands && Boolean(targetWord()));
+bus.on("audio.chunk", ({samples16k:frame, rms:level, tMs}) => {
+  if (!running) return;
   face.level(level);
-  if (level > .0025) lastSignal = audio.frames;
+  if (level > .0025) lastSignal = tMs;
+  let clipped = 0;
+  for (const v of frame) if (v === 32767 || v === -32768) clipped++;
+  if (clipped >= 8) clippedUntil = tMs+2000;
   const firstPrompt = leadRemaining > 0 && leadRemaining <= frame.length;
   if (leadRemaining > 0) {
     leadRemaining = Math.max(0, leadRemaining - frame.length);
     if (leadRemaining === 0) {
+      showPrompt();
       $("live").classList.replace("warming", "on");
       for (const word of active) cards.get(word).status.textContent = "Listening";
       render();
     }
   }
-  if (!leadRemaining && (firstPrompt || audio.frames % 3 === 0)) {
+  if (!leadRemaining && (firstPrompt || tMs % 60 === 0)) {
     $("level").style.transform = "scaleX(" + Math.min(1, Math.sqrt(level * 9)) + ")";
-    const status = audio.clipping ? "Too loud. Move back a little." :
-      audio.frames - lastSignal > 240 ? "Very quiet. Check your mic." : "Listening for " + active.length + (active.length === 1 ? " word" : " words");
+    const status = tMs < clippedUntil ? "Too loud. Move back a little." :
+      tMs - lastSignal > 4800 ? "Very quiet. Check your mic." : "Listening for " + active.length + (active.length === 1 ? " word" : " words");
     if ($("live-note").textContent !== status) {
-      $("live-note").classList.toggle("warn", audio.clipping || audio.frames - lastSignal > 240);
+      $("live-note").classList.toggle("warn", tMs < clippedUntil || tMs - lastSignal > 4800);
       $("live-note").textContent = status;
     }
   }
-  // Retain consonants and a small amount of speech following a detection.
-  if (heard && !missed && heard.tail < 15) {
-    ++heard.tail;
-    if (heard.tail === 15) heard.pcm = audio.snapshot();
-  }
-  // Both versions get the same continuous frames, even when ratings are
-  // pending. Compare only within each prompt. No legacy events are uploaded.
-  const compareNow = previous && targetWord() && !pending && !missed;
+  const compareNow = previous && targetWord() && !missed;
   if (previous) {
     previous.feed(frame);
     if (compareNow && previousWakes.length < 5) {
@@ -699,39 +573,38 @@ function listen(frame, engines) {
       if (fill.style.width !== width) fill.style.width = width;
       if (engine.triggered(i)) {
         if (compareNow && engine === mainEngine && currentWakes.length < 5) currentWakes.push(word);
-        activate(word, score);
+        const model = engine.models[i];
+        bus.emit("detector.activated", {
+          modelIdx:active.indexOf(word), model:word, threshold:Number(model.threshold.toFixed(3)),
+          route:model.route, score:Number(score.toFixed(4)), promptId, countdownMs:8000,
+        });
       }
     });
   }
+});
+
+async function finish(reason) {
+  ending = true;
+  donate.seal();
+  try {
+    lastTake = await takes.finish(reason);
+    if (!lastTake) return donate.clear();
+    $("play-local").hidden = false;
+    await donate.finish(lastTake,reason);
+  } catch { note("Check History for the last local copy."); }
+  finally { ending = false; }
 }
 
-function disconnectMic() {
-  capture?.disconnect();
-  capture = null;
-  if (stream) stream.getTracks().forEach((track) => track.stop());
-  stream = null;
-  if (ctx) {
-    ctx.onstatechange = null;
-    ctx.close().catch(() => {});
-  }
-  ctx = null;
-}
-
-function stop() {
+function stop(reason = "stopped") {
   ++session;
-  $("contribute").checked = false;
-  clearSettings();
-  starting = running = uploading = false;
-  $("audio-panel").close();
-  // The module stays loaded across sessions. Drop its audio and history
-  // at stop time, including when the page goes into the back/forward cache.
+  mic.stop();
+  if (running) void finish(reason);
+  starting = running = false;
   mainEngine?.reset();
   previous?.reset();
   for (const engine of optionalEngines || []) engine.reset();
   previous = null;
   $("compare").disabled = false;
-  disconnectMic();
-  pending = null;
   clearFeedback();
   document.body.classList.remove("listening");
   leadRemaining = 0;
@@ -754,12 +627,18 @@ function stop() {
 
 async function start() {
   if (running || starting || !starter) return;
+  if (ending || donate.busy()) return note("Finishing the previous test…",1500);
+  if (shelf.unsaved.size >= 3) return note("Storage unavailable. Save your recordings before starting another test.");
+  closePlayer();
+  donate.clear();
+  lastTake = null;
+  $("play-local").hidden = true;
+  promptId = null;
+  feedback.reset();
   const id = ++session;
   sounds.quiet();
   restartGuide();
   starting = true;
-  saved = 0;
-  $("saved-count").textContent = "";
   $("mic-help").hidden = $("copy-url").hidden = true;
   if (window.scrollY) window.scrollTo(0,0);
   $("copy-test").textContent = "Copy test link";
@@ -771,15 +650,6 @@ async function start() {
   note("");
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error("Open this link in Safari or Chrome to use the microphone.");
-    // Both calls start directly in the tap handler for mobile browser permission policies.
-    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
-    const local = ctx;
-    const resume = ctx.resume();
-    prepareMic(ctx);
-    const permission = navigator.mediaDevices.getUserMedia(micConstraints).then((source) => {
-      if (id !== session) { source.getTracks().forEach((t) => t.stop()); return; }
-      stream = source;
-    });
     const loadMain = mainEngine || (subset ? loadSelection(words.map(word => cards.get(word).model), starter) :
       loadDetector("/packs/iterate-pack.ikww", starter.models, starter.sha256));
     const useExtra = !subset && $("include-extras").checked;
@@ -787,7 +657,13 @@ async function start() {
       .map(({ model }) => loadDetector("/packs/" + encodeURIComponent(model.name) + ".ikww", [model.name]))) : optionalEngines;
     const compare = guide && $("compare").checked;
     const reference = compare ? previousEngine || loadPreviousDetector(words).catch(() => null) : null;
-    const [, , engine, other, old] = await Promise.all([resume, permission, loadMain, loadOther, reference]);
+    const ready = Promise.all([loadMain,loadOther,reference]);
+    await mic.start(reason => {
+      if (id !== session) return;
+      stop(reason);
+      note(reason === "limit" ? "Five-minute test saved." : "Microphone interrupted. Tap Start to try again.");
+    },ready);
+    const [engine,other,old] = await ready;
     if (id !== session) return;
     mainEngine = engine;
     previous = old;
@@ -798,7 +674,7 @@ async function start() {
       note("The previous version couldn’t load. Testing the current pack only.");
     }
     optionalEngines = other;
-    const engines = useExtra ? [engine, ...other] : [engine];
+    engines = useExtra ? [engine, ...other] : [engine];
     active = engines.flatMap((e) => e.names);
     for (const e of engines) e.reset();
     for (const word of active) {
@@ -810,22 +686,14 @@ async function start() {
       c.bar.classList.add("show");
       c.status.textContent = "Getting ready…";
     }
-    const interrupted = () => {
-      if (id !== session) return;
-      stop();
-      note("Microphone interrupted. Tap Start to try again.");
-    };
-    stream.getTracks().forEach((track) => track.addEventListener("ended", interrupted, { once: true }));
-    const node = await connectMic(local, stream, (frame) => {
-      if (id === session && running) listen(frame, engines);
-    }, 320, interrupted);
-    if (id !== session) { node.disconnect(); return; }
-    capture = node;
-    local.onstatechange = () => {
-      if (local.state === "interrupted" || local.state === "suspended") interrupted();
-    };
+    const mode = quiet ? "quiet" : commands ? "commands" : guide ? "words" : "free";
+    const rec = takes.begin({
+      models:engines.flatMap(e => e.models), transcription:false, participant:"",
+      scriptId:"quick-"+mode, pack_sha256:mainEngine.sha256, release_sha256:starter.sha256,
+    },round);
+    donate.start(rec);
     starting = false;
-    lastSignal = 0;
+    lastSignal = clippedUntil = 0;
     running = true;
     document.body.classList.add("listening");
     leadRemaining = promptLeadSamples;
@@ -847,10 +715,11 @@ async function start() {
 }
 
 $("mic-btn").onclick = () => { if (running) stop(); else void start(); };
-window.addEventListener("pagehide", stop);
+window.addEventListener("pagehide", () => { if (running || starting) stop("interrupted"); });
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && ctx) {
-    stop();
+  if (document.hidden) player.pause();
+  if (document.hidden && (running || starting)) {
+    stop("interrupted");
     note("Listening stopped while this tab was away.");
   }
 });
