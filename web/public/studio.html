@@ -94,7 +94,7 @@
       <div class="listen-head full-only">
         <div>
           <h1>Test wake words</h1>
-          <p class="lede">Rate what I hear. Tap a word if I miss it.</p>
+          <p class="lede">Say “yay” or “nay” when I wake. Tap a word if I miss it.</p>
         </div>
         <label class="select">
           <span class="sr-only">Script</span>
@@ -114,7 +114,6 @@
         <p class="tele-instr" id="teleInstr"></p>
         <p class="tele-text" id="teleText" aria-live="polite"></p>
         <p class="tele-cue" id="teleCue"></p>
-        <button type="button" hidden class="btn sm" id="quietBtn">It stayed quiet</button>
       </section>
 
       <section class="take-saved" id="summary" aria-live="polite" hidden>
@@ -157,10 +156,10 @@
           <button class="btn primary lg" id="listenBtn" type="button" disabled>
             <span class="btn-glyph" aria-hidden="true"></span><span id="listenBtnLabel">Start</span>
           </button>
-          <button class="btn primary lg" id="nextPromptBtn" type="button" hidden>
+          <button class="btn primary lg" id="nextPromptBtn" aria-keyshortcuts="J" type="button" hidden>
             <span id="nextPromptLabel">Next</span>
             <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10m0 0L9 4m4 4l-4 4" /></svg>
-            <kbd>Space</kbd>
+            <kbd>J</kbd>
           </button>
         </div>
       </div>
@@ -168,7 +167,7 @@
       <div class="local-take" id="local-take" hidden>
         <span role="status"></span>
         <button id="contribute" type="button" aria-haspopup="dialog"></button>
-        <button id="mute-studio" type="button" hidden>Mute</button>
+        <button id="mute-studio" aria-keyshortcuts="Space" type="button" hidden>Mute</button>
       </div>
       <p class="event-note"><span>Audio stays on this device unless you share it.</span><span data-event-status role="status"></span></p>
       <p class="dock-error" id="micError" role="alert" hidden></p>

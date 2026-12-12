@@ -4,7 +4,6 @@
 .ww-note { min-width: 0; }
 .ww-head, .select, .opts, .step-body, .share-result { min-width: 0; }
 .tele-text, .prompt-preview, .guided-tag, .take-saved { overflow-wrap: anywhere; }
-#quietBtn { margin: 8px auto 0; }
 #inviteWarning, .autosave[data-state="failed"], #reviewStatus.warning { color: var(--amber); }
 #previewLinkBtn:not([href]) { pointer-events: none; opacity: .45; }
 #summary { order: 1; border-color: var(--accent); }

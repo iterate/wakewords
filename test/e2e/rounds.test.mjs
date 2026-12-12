@@ -223,6 +223,42 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   assert.deepEqual(labels.map(v=>v.label),["tp","fp","tp","fp"]);
   assert.ok(labels.every(v=>!("method" in v)));
   assert.equal(uploads.length,2);
+  // Older Studio invitations use the same turns, including a pause
+  // between the wake and a spoken response. Replay the actual upload.
+  await page.goto(origin+"/studio?script=full-suite&words=computer,iterate");
+  const studioReply=page.waitForResponse(r=>r.url().endsWith("replies-v1.json"));
+  await tap("#listenBtn:enabled");
+  await page.waitForFunction(()=>!!window.feed);
+  await (await studioReply).finished();
+  await fill(560);
+  await voice("computer");
+  await visible('.ww-card[data-state=fired] .right');
+  assert.equal(await page.getAttribute('.ww-card[data-state=fired] .right','aria-keyshortcuts'),"Y");
+  await key("Space");
+  assert.equal(await enabled(),false);
+  await fill(1800);
+  await key("Space");
+  await fill(560);
+  await voice("yay");
+  assert.equal(await text("#teleStep"),"Phrase 2 of 3");
+  await page.evaluate(()=>window.readLine());
+  assert.equal(await text("#teleStep"),"Phrase 3 of 3");
+  await page.evaluate(()=>window.readLine());
+  await visible("#review[open]");
+  assert.equal(uploads.length,2);
+  await tap("#jumpToShare");
+  await tap("#consent");
+  const studioPosted=page.waitForResponse(r=>r.url().endsWith("/api/recordings"));
+  await tap("#uploadCloudBtn");
+  const submission=await studioPosted;
+  assert.equal(submission.status(),200);
+  const studioId=(await submission.json()).receipt;
+  const studio=decodeStored(new Uint8Array(await (await bucket.get("private-recordings/v2/"+studioId+".iwr")).arrayBuffer()));
+  assert.deepEqual(studio.events.filter(e=>e.method).map(e=>e.method),["voice","automatic","automatic"]);
+  assert.equal(studio.events.filter(e=>e.type==="capture.paused").length,1);
+  assert.equal(await replay(studio),"matched");
+  assert.equal(uploads.length,3);
+
   await page.goto(entry);
   await page.evaluate(()=>{window.denied=true;});
   await tap("#mic-btn:enabled");

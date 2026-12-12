@@ -67,8 +67,7 @@ function checkEvents(events: any[], duration: number, allowed: Set<string>) {
     all.add(id);
     if (event === start) {
       if (!has("sessionId models scriptId participant transcription inputRate pack_sha256 release_sha256 capture") ||
-          ("capture" in start && !((held || live) && /^quick-(mix|commands|quiet|words)$/.test(start.scriptId)) &&
-            !(live && start.scriptId==="quick-free"))) return false;
+          ("capture" in start && !live && !(held && /^quick-(mix|commands|quiet|words)$/.test(start.scriptId)))) return false;
     } else if (event === end) {
       if (!has("sessionId durationMs reason")) return false;
     } else if (type === "capture.paused") {
@@ -114,6 +113,10 @@ function checkEvents(events: any[], duration: number, allowed: Set<string>) {
           !models.has(model) || !time(anchorMs) || tMs < anchorMs ||
           (event.reviewed !== undefined && event.reviewed !== true) ||
           (promptId !== null && (!prompts.has(promptId) || prompts.get(promptId).tMs > anchorMs))) return false;
+      if (event.method==="automatic") {
+        const target=prompts.get(promptId);
+        if (!target || target.expectedModel!==model || labelOf[type] !== (target.kind==="positive" ? "fn" : "tn")) return false;
+      }
       const window = bounds(anchorMs,promptId);
       if (event.windowStartMs !== window.windowStartMs || event.windowEndMs !== window.windowEndMs) return false;
       if (["tp", "fp"].includes(labelOf[type])) {

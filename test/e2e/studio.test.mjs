@@ -256,10 +256,11 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await tap("#nextPromptBtn"); // no answer
       assert.ok(await promptVisible(), "advancing keeps the next line in view");
       for (let i = 0; i < 5; i++) await tap("#nextPromptBtn");
-      await visible("#quietBtn");
+      await visible('#tele[data-state="negative"]');
+      assert.equal(await page.locator("#quietBtn").count(),0);
       await page.evaluate(() => window.speak(true));
       await page.evaluate(() => window.finishedSpeaking);
-      await tap("#quietBtn");
+      await page.waitForFunction(()=>document.getElementById("teleStep").innerText==="Phrase 8 of 9");
       assert.equal(await page.innerText("#teleStep"), "Phrase 8 of 9");
       await tap("#nextPromptBtn");
       await tap("#nextPromptBtn");

@@ -10,6 +10,8 @@
  * All audio, detection, feedback, prompt and storage logic lives in events.js and
  * processors.js. This file only renders UI from the EventBus and wires controls.
  */
+import { speechTurn } from "./turn.js";
+import { prepareReplies,reply } from "./reaction.js";
 import { listener } from "./character.js";
 import { displayName as phrase, displayPrompt, quote, splitPrompt } from "./links.js";
 import { selectedPack } from "./detector.js";
@@ -31,6 +33,8 @@ import {
 /* ───────────────────────── Processors (same wiring order as before) ───────────────────────── */
 
 const bus = new EventBus();
+const turn = speechTurn(reply);
+let lastPause = 0;
 const audioProc = new AudioCaptureProcessor(bus);
 const vadProc = new VadTranscribeProcessor(bus);
 const promptProc = new PromptTeleprompterProcessor(bus);
@@ -297,8 +301,8 @@ function renderCards() {
       <div class="ww-foot">
         <span class="ww-note"></span>
         <div class="ww-verdict" role="group" aria-label="Was that right?">
-          <button class="ww-btn right" type="button" data-verdict="right">${ICON_CHECK}Right</button>
-          <button class="ww-btn wrong" type="button" data-verdict="wrong">${ICON_X}Wrong</button>
+          <button class="ww-btn right" type="button" data-verdict="right">${ICON_CHECK}Yay</button>
+          <button class="ww-btn wrong" type="button" data-verdict="wrong">${ICON_X}Nay</button>
         </div>
       </div>
       <span class="ww-countdown" aria-hidden="true"></span>`;
@@ -366,22 +370,44 @@ function onCardMiss(model, e) {
   advanceRated();
 }
 
-function onCardVerdict(model, verdict) {
+function onCardVerdict(model, verdict, method) {
   const c = cardRefs.get(model);
   if (!sessionActive || !c || c.root.dataset.state !== "fired") return;
   c.lastTap = performance.now();
-  if (!feedbackSM.rate(model, verdict === "right" ? "tp" : "fp")) return;
+  if (!feedbackSM.rate(model, verdict === "right" ? "tp" : "fp",false,null,method)) return;
   if (verdict === "wrong") setCardState(model, "fp", 1600);
   advanceRated();
 }
 
-$("quietBtn").addEventListener("click", () => {
+// Share the main test’s 20 ms turn clock. Run this listener after the
+// detector so a wake at the end of a sentence always wins over silence.
+function finishTurn({samples16k,rms}) {
+  if (!sessionActive || awaitingAudio) return;
   const p = promptProc.current();
-  if (!sessionActive || !p?.expectedModel || !isNegative(p)) return;
-  if (!feedbackSM.rate(p.expectedModel, "tn")) toast("Read the line out loud first.");
-  else advanceRated();
-  renderDock();
-});
+  const first = feedbackSM.pending.keys().next().value;
+  if (!p && !first) return;
+  const end = turn.push(samples16k,rms,feedbackSM.floor);
+  if (end === "quiet" && p?.expectedModel && cardRefs.has(p.expectedModel) && !feedbackSM.hadActivation) {
+    // Free-form invitations have no target. In the manual editor leave
+    // positive labels to the tester and only infer scripted rejections.
+    if (guided || isNegative(p)) {
+      const label = isNegative(p) ? "tn" : "fn";
+      if (feedbackSM.rate(p.expectedModel,label,false,null,"automatic")) advanceRated();
+    }
+  } else if (first && (end === "tp" || end === "fp")) {
+    onCardVerdict(first,end === "tp" ? "right" : "wrong","voice");
+  }
+}
+
+function replyKeys() {
+  const first = feedbackSM.pending.keys().next().value;
+  for (const [name,c] of cardRefs) {
+    for (const b of c.root.querySelectorAll(".ww-btn")) {
+      if (name === first) b.setAttribute("aria-keyshortcuts",b.dataset.verdict === "right" ? "Y" : "N");
+      else b.removeAttribute("aria-keyshortcuts");
+    }
+  }
+}
 
 const isNegative = (p) => p.kind === "negative" || p.kind === "mid_sentence";
 
@@ -428,9 +454,9 @@ function renderTele() {
     text = quote;
     if (guided) {
       $("teleCue").textContent = neg ? "I should stay quiet." : "";
-      $("nextPromptLabel").textContent = p.index + 1 >= total ? "Finish" : "Skip";
+      $("nextPromptLabel").textContent = p.index + 1 >= total ? "Finish" : "Next";
     } else {
-      $("teleCue").textContent = neg ? "I should stay quiet. Mark any wake as Wrong." :
+      $("teleCue").textContent = neg ? "I should stay quiet. Say “nay” if I wake." :
         p.expectedModel ? `${phrase(p.expectedModel)} should light up` : "A word should light up";
       $("nextPromptLabel").textContent = p.index + 1 >= total ? "Finish" : "Next";
     }
@@ -451,7 +477,7 @@ function renderTele() {
       const first = promptProc.prompts[0].expectedModel;
       const names = new Set(promptProc.prompts.map(p => p.expectedModel?.replace(/^ok_/,"")));
       text = first && names.size === 1 ? `Test ${phrase(first.replace(/^ok_/,""))}` : "Can you wake me up?";
-      $("teleCue").textContent = `Read ${total === 1 ? "one short line" : total + " short lines"} aloud.`;
+      $("teleCue").textContent = `Read aloud. Say “yay” or “nay” when I wake.`;
     } else {
       text = scriptTitle();
       $("teleCue").textContent = "Read each line when it appears.";
@@ -488,7 +514,9 @@ function markExpected(model) {
 function advancePrompt() {
   if (!sessionActive || awaitingAudio || !promptProc.prompts.length || promptProc.index >= promptProc.prompts.length) return;
   for (const name of cardRefs.keys()) setCardState(name, "listening");
+  turn.advance();
   promptProc.next();
+  replyKeys();
   if (promptProc.index >= promptProc.prompts.length) {
     stopSession();
     return;
@@ -603,9 +631,7 @@ function renderDock() {
   $("mute-studio").textContent=audioProc.muted ? "Unmute" : "Mute";
   $("dock").toggleAttribute("data-muted",sessionActive && audioProc.muted);
   $("nextPromptBtn").hidden = !p;
-  $("quietBtn").hidden = !p || !isNegative(p) || !p.expectedModel || feedbackSM.hadActivation;
-  $("quietBtn").disabled = feedbackSM.ratedQuiet;
-  $("quietBtn").textContent = feedbackSM.ratedQuiet ? "Marked quiet ✓" : "It stayed quiet";
+  $("listenBtn").setAttribute("aria-keyshortcuts",sessionActive ? "T" : "Enter");
   $("listenBtnLabel").textContent = starting ? "Opening mic…" : sessionActive
     ? "Stop" : ending ? "Saving…" : last ? "Again" : "Start test";
   const frozen = sessionActive || starting || ending;
@@ -639,7 +665,17 @@ const donate = contribution($("local-take"),shelf);
 $("mute-studio").onclick=()=>{
   if (!sessionActive) return;
   audioProc.mute(!audioProc.muted);
-  if (audioProc.muted) { vadProc.reset(); setLevel(0); }
+  turn.reset(feedbackSM.pending.size>0);
+  if (audioProc.muted) {
+    const time = audioProc.durationMs();
+    if (time > lastPause) {
+      bus.emit("capture.paused");
+      lastPause = time;
+    }
+    wwProc.reset();
+    vadProc.reset();
+    setLevel(0);
+  }
   donate.mute(audioProc.muted);
   renderDock();
 };
@@ -711,6 +747,9 @@ async function startSession() {
     vadProc.reset();
     vadProc.enabled = $("transcribeChk").checked;
     feedbackSM.reset();
+    lastPause = 0;
+    turn.reset();
+    prepareReplies();
     await audioProc.start(stopSession);
     if (serial !== startSerial) return;
   } catch (err) {
@@ -725,12 +764,13 @@ async function startSession() {
   }
 
   sessionActive = true;
+  if (document.activeElement === $("listenBtn")) $("listenBtn").blur();
   awaitingAudio = true;
   starting = false;
   last = null;
   scriptCompleted = false;
   const take = takes.begin({
-    pack_sha256: packDigest, release_sha256: release.sha256, transcription: vadProc.enabled,
+    capture:"live", pack_sha256: packDigest, release_sha256: release.sha256, transcription: vadProc.enabled,
     models: wwProc.models.map(m => ({
       name: m.name, route: m.route, threshold: m.threshold,
       originalThreshold: defaultThresholds.get(m.name), window: m.window,
@@ -768,6 +808,8 @@ async function stopSession(reason = "stopped") {
   donate.seal();
   clearInterval(timerId);
   feedbackSM.nextPrompt();
+  replyKeys();
+  turn.reset();
   vadProc.reset();
   vadProc.enabled = false;
   $("transcribeChk").checked = false;
@@ -874,7 +916,8 @@ bus.on("detector.frame", (evt) => {
 });
 
 bus.on("detector.activated", (evt) => {
-  $("quietBtn").hidden = true;
+  turn.wake();
+  replyKeys();
   setCardState(evt.model, "fired");
   const c = cardRefs.get(evt.model);
   if (c && !evt.promptId && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -887,12 +930,15 @@ bus.on("detector.activated", (evt) => {
 });
 
 bus.on("ui.expired", evt => {
+  replyKeys();
+  turn.reset(feedbackSM.pending.size>0);
   if (sessionActive) setCardState(evt.model, "listening");
 });
 bus.on("feedback.correct_rejection", evt => {
   log(`Marked quiet · ${evt.model}`, "ok");
 });
 bus.on("feedback.confirmed_tp", (evt) => {
+  replyKeys();
   updateCounters();
   if (sessionActive) setCardState(evt.model, "tp", 1100);
   else setCardState(evt.model, "idle");
@@ -900,6 +946,7 @@ bus.on("feedback.confirmed_tp", (evt) => {
 });
 
 bus.on("feedback.false_positive", (evt) => {
+  replyKeys();
   updateCounters();
   log(`feedback.false_positive model=${evt.model} at=${evt.anchorMs}ms`, "bad");
 });
@@ -1176,18 +1223,9 @@ $("transcribeChk").addEventListener("change", (e) => {
 });
 $("participantInput").addEventListener("input", () => { if (!sessionActive) renderTele(); });
 
-/* Space advances the teleprompter (never while typing or choosing from a control). */
-const spaceIsForPrompts = (e) =>
-  e.code === "Space" && sessionActive && promptProc.prompts.length > 0 &&
-  !["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(document.activeElement?.tagName);
-window.addEventListener("keydown", (e) => {
-  if (document.querySelector("dialog[open]")) return;
-  if (e.key === "Escape" && drawerOpen) return setDrawer(false);
-  if (!spaceIsForPrompts(e)) return;
-  e.preventDefault();
-  if (!e.repeat) advancePrompt();
+window.addEventListener("keydown", e => {
+  if (e.key === "Escape" && drawerOpen && !document.querySelector("dialog[open]")) setDrawer(false);
 });
-window.addEventListener("keyup", (e) => { if (spaceIsForPrompts(e)) e.preventDefault(); });
 
 window.addEventListener("beforeunload", (e) => {
   if (sessionActive || ending || shelf.unsaved.size || $("reviewClose").disabled) { e.preventDefault(); e.returnValue = ""; }
@@ -1316,6 +1354,7 @@ async function boot() {
       packs: catalog.packs.filter(p => p.format === "IKWW2" && p.models.every(name => release.models.includes(name))),
     };
     wwProc = new WakeWordWasmProcessor(bus, mod, () => promptProc.activePromptId);
+    bus.on("audio.chunk",finishTurn);
   } catch (e) {
     $("cards").innerHTML = `<div class="cards-error">The wake-word engine could not start. Reload to try again.<br /><span class="mono">${esc(e.message)}</span></div>`;
     return;

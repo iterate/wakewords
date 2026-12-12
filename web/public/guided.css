@@ -42,9 +42,8 @@ html.guided #teleInstr, html.guided #teleCue { color:var(--muted); font-size:16p
   line-height:1.35; padding:0; font-weight:440; overflow-wrap:anywhere; }
 html.guided #teleCue::before { content:none; }
 html.guided #tele[data-state=ready] #teleText { margin-top:clamp(8px,2.7svh,22px); }
-html.guided #quietBtn, html.guided #copyTest { background:var(--soft); border:0; border-radius:30px;
+html.guided #copyTest { background:var(--soft); border:0; border-radius:30px;
   color:var(--ink); min-height:46px; padding:0 20px; font-size:16px; }
-html.guided #quietBtn { background:var(--green); color:var(--paper); width:min(100%,340px); }
 html.guided .dock-note, html.guided #cardsCaption, html.guided .ww-status, html.guided .ww-meter,
 html.guided #cards:not(:has(> :not([hidden]))) { display:none; }
 html.guided #cards { display:flex; flex-direction:column; gap:9px; width:min(100%,360px); margin:auto; }
