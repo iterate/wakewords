@@ -1,5 +1,5 @@
 import { compareSessions, report } from "./activity.js";
-import { connectMic, micConstraints } from "./capture.js";
+import { connectMic, micConstraints, promptLeadSamples } from "./capture.js";
 import { allModels, displayName, selection, quickPath, testLink } from "./links.js";
 import { loadDetector, loadPreviousDetector, loadSelection } from "./detector.js";
 import { RecentAudio, encodePCM, speakerId, uploadClip } from "./feedback.js";
@@ -48,6 +48,7 @@ const promptCount = () => quiet ? quietPrompts.length : words.length;
 let starter, mainEngine, optionalEngines;
 let capture, stream, ctx, session = 0, running = false;
 let round, tally;
+let leadRemaining = 0;
 let step = 0, saved = 0, uploading = false;
 let right = 0, misses = 0, falseWakes = 0;
 let responses = [], extraWakes = 0, resultsText = "";
@@ -199,10 +200,10 @@ function clearFeedback() {
 
 function render() {
   guideLabel();
-  $("guide-toggle").disabled = uploading || Boolean(pending);
+  $("guide-toggle").disabled = leadRemaining > 0 || uploading || Boolean(pending);
   $("contribute").disabled = uploading || Boolean(pending);
-  $("deck").hidden = !running;
-  if (!running) return;
+  $("deck").hidden = !running || leadRemaining > 0;
+  if ($("deck").hidden) return;
   const target = targetWord();
   const done = guide && !target;
   const check = quiet && !done;
@@ -529,10 +530,19 @@ function activate(word, score) {
 function listen(frame, engines) {
   const level = audio.push(frame, commands && Boolean(targetWord()));
   if (level > .0025) lastSignal = audio.frames;
-  if (audio.frames % 3 === 0) {
+  const firstPrompt = leadRemaining > 0 && leadRemaining <= frame.length;
+  if (leadRemaining > 0) {
+    leadRemaining = Math.max(0, leadRemaining - frame.length);
+    if (leadRemaining === 0) {
+      $("live").classList.replace("warming", "on");
+      for (const word of active) cards.get(word).status.textContent = "Listening";
+      render();
+    }
+  }
+  if (!leadRemaining && (firstPrompt || audio.frames % 3 === 0)) {
     $("level").style.transform = "scaleX(" + Math.min(1, Math.sqrt(level * 9)) + ")";
     const status = audio.clipping ? "Too loud. Move back a little." :
-      audio.frames - lastSignal > 240 ? "Very quiet. Check your mic." : "Listening for " + active.length + " words";
+      audio.frames - lastSignal > 240 ? "Very quiet. Check your mic." : "Listening for " + active.length + (active.length === 1 ? " word" : " words");
     if ($("live-note").textContent !== status) $("live-note").textContent = status;
   }
   // Retain consonants and a small amount of speech following a detection.
@@ -585,7 +595,8 @@ function stop() {
   pending = null;
   clearFeedback();
   document.body.classList.remove("listening");
-  $("live").classList.remove("on");
+  leadRemaining = 0;
+  $("live").classList.remove("on", "warming");
   $("mic-label").textContent = startLabel;
   $("mic-btn").disabled = !starter;
   $("include-extras").disabled = false;
@@ -644,7 +655,7 @@ async function start() {
       c.hits.textContent = "";
       c.card.classList.add("active");
       c.bar.classList.add("show");
-      c.status.textContent = "Listening";
+      c.status.textContent = "Getting ready…";
     }
     const interrupted = () => {
       if (id !== session) return;
@@ -664,9 +675,10 @@ async function start() {
     lastSignal = 0;
     running = true;
     document.body.classList.add("listening");
-    $("live").classList.add("on");
+    leadRemaining = promptLeadSamples;
+    $("live").classList.add("warming");
     $("mic-label").textContent = "Stop listening";
-    $("live-note").textContent = "Listening for " + active.length + " words";
+    $("live-note").textContent = "Waiting for microphone audio…";
     render();
   } catch (err) {
     if (id !== session) return;

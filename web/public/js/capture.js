@@ -4,6 +4,9 @@ export const micConstraints = {
 };
 
 const RATE = 16000;
+// Feed the detector from sample one. Wait for 200 ms of real capture before
+// asking anyone to speak. Wall time can elapse while a phone mic is stalled.
+export const promptLeadSamples = RATE / 5;
 const TAPS = 64;
 const clamp16 = (x) => Math.max(-32768, Math.min(32767, Math.round(32768 * x)));
 

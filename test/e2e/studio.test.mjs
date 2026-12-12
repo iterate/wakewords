@@ -171,10 +171,21 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       assert.equal(new URL(page.url()).pathname, "/studio");
       await tap("#listenBtn");
       await visible('#tele[data-state="positive"]');
+      const promptVisible = () => page.evaluate(async () => {
+        const line = document.querySelector("#teleText");
+        await Promise.all(line.getAnimations().map(a => a.finished));
+        const r = line.getBoundingClientRect();
+        const header = document.querySelector(".topbar").getBoundingClientRect();
+        const controls = document.querySelector("#dock").getBoundingClientRect();
+        return r.top >= header.bottom && r.bottom <= Math.min(innerHeight, controls.top) &&
+          r.height > 15 && line.scrollWidth <= line.clientWidth + 1 && getComputedStyle(line).opacity === "1";
+      });
+      assert.ok(await promptVisible(), "the entire first line must be visible above the controls");
       await snap("guided");
       await page.evaluate(() => window.speak());
       await visible('[data-model="computer"][data-state="fired"] .right');
       await tap("#nextPromptBtn"); // no answer
+      assert.ok(await promptVisible(), "advancing keeps the next line in view");
       for (let i = 0; i < 5; i++) await tap("#nextPromptBtn");
       await visible("#quietBtn");
       await page.evaluate(() => window.speak(true));

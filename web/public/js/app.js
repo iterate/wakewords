@@ -11,6 +11,7 @@
  * processors.js. This file only renders UI from the EventBus and wires controls.
  */
 import { assemble } from "/js/bundle.js";
+import { promptLeadSamples } from "./capture.js";
 import { studioRating } from "./activity.js";
 import { SessionShelf } from "./sessions.js";
 import { closeTimeline, sha256, summarize } from "./recording.js";
@@ -46,6 +47,7 @@ let CATALOG = { models: [], packs: [] };
 let guided = false;
 let customPrompts = []; // prompts that arrived via ?prompts=
 let sessionActive = false;
+let awaitingAudio = false;
 let starting = false;
 let scriptCompleted = false; // the last session ran every prompt, so the teleprompter says so
 let loading = false, ending = false, release, packDigest;
@@ -236,13 +238,14 @@ const ICON_X = `<svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M
 /** Per state: the status line under the phrase, and the note in the card footer. */
 const CARD_COPY = {
   idle: { status: "Ready", note: "" },
+  waiting: { status: "Getting ready…", note: "" },
   listening: { status: "Listening", note: "Tap if it missed you" },
   fired: { status: "Heard it", note: "" },
   tp: { status: "Right", note: `${ICON_CHECK}Saved as right` },
   fp: { status: "Wrong", note: `${ICON_CHECK}Saved as wrong` },
   fn: { status: "Missed", note: `${ICON_CHECK}Saved as missed` },
 };
-const restingState = () => (sessionActive ? "listening" : "idle");
+const restingState = () => awaitingAudio ? "waiting" : sessionActive ? "listening" : "idle";
 
 function renderCards() {
   const wrap = $("cards");
@@ -372,7 +375,7 @@ function renderTele() {
   renderDock();
   if (!total) return markExpected(null);
 
-  const p = sessionActive ? promptProc.current() : null;
+  const p = sessionActive && !awaitingAudio ? promptProc.current() : null;
   const finished = !sessionActive && scriptCompleted;
   const idx = p ? p.index : finished ? total : -1;
   const noun = guided ? "phrase" : "prompt";
@@ -383,7 +386,14 @@ function renderTele() {
   segs.innerHTML = Array.from({ length: total }, (_, i) => `<i class="${i < idx ? "done" : i === idx ? "now" : ""}"></i>`).join("");
 
   let text;
-  if (p) {
+  if (awaitingAudio) {
+    tele.dataset.state = "waiting";
+    $("teleStep").textContent = "Recording";
+    $("teleInstr").textContent = "";
+    text = "Getting ready…";
+    $("teleCue").textContent = "Wait for the first prompt before speaking.";
+    markExpected(null);
+  } else if (p) {
     const neg = isNegative(p);
     const { instr, quote } = splitPrompt(p.text);
     tele.dataset.state = neg ? "negative" : "positive";
@@ -423,6 +433,9 @@ function renderTele() {
     void el.offsetWidth;
     el.style.animation = "";
   }
+  // Switching from the invitation to the recorder can anchor a short phone
+  // viewport on the Start button and leave the first line above the screen.
+  if (p) tele.scrollIntoView({ block: "nearest" });
 }
 
 function markExpected(model) {
@@ -436,7 +449,7 @@ function markExpected(model) {
 
 /** Next prompt; after the last one the session ends and saves itself, so nobody has to remember to stop. */
 function advancePrompt() {
-  if (!sessionActive || !promptProc.prompts.length || promptProc.index >= promptProc.prompts.length) return;
+  if (!sessionActive || awaitingAudio || !promptProc.prompts.length || promptProc.index >= promptProc.prompts.length) return;
   for (const name of cardRefs.keys()) setCardState(name, "listening");
   promptProc.next();
   if (promptProc.index >= promptProc.prompts.length) {
@@ -545,7 +558,7 @@ function setLevel(rms) {
  * both run after their own DOM updates.
  */
 function renderDock() {
-  const p = sessionActive ? promptProc.current() : null;
+  const p = sessionActive && !awaitingAudio ? promptProc.current() : null;
   $("dock").dataset.mode = promptProc.prompts.length ? "script" : "free";
   $("dock").dataset.state = sessionActive ? "active" : "idle";
   $("nextPromptBtn").hidden = !p;
@@ -639,6 +652,7 @@ async function startSession() {
 
   bus.startClock(() => audioProc.durationMs());
   sessionActive = true;
+  awaitingAudio = true;
   starting = false;
   last = null;
   scriptCompleted = false;
@@ -659,7 +673,7 @@ async function startSession() {
   $("autosaveState").dataset.state = "on";
   updateCounters();
   setTranscript(idleTranscriptText(), true);
-  for (const m of wwProc.models) setCardState(m.name, "listening");
+  for (const m of wwProc.models) setCardState(m.name, "waiting");
   renderTele();
   nextSaveAt = 3000;
   timerId = setInterval(() => {
@@ -707,6 +721,7 @@ async function stopSession(reason = "stopped") {
   if (!sessionActive || ending) return;
   ending = true;
   sessionActive = false;
+  awaitingAudio = false;
   audioProc.stop();
   clearInterval(timerId);
   feedbackSM.nextPrompt();
@@ -795,7 +810,16 @@ function setDrawer(open) {
 
 /* ───────────────────────── EventBus -> UI ───────────────────────── */
 
-bus.on("audio.chunk", (evt) => setLevel(evt.rms));
+bus.on("audio.chunk", (evt) => {
+  setLevel(evt.rms);
+  if (awaitingAudio && audioProc.totalSamples >= promptLeadSamples) {
+    awaitingAudio = false;
+    for (const [name, c] of cardRefs) {
+      if (c.root.dataset.state === "waiting") setCardState(name, "listening");
+    }
+    renderTele();
+  }
+});
 
 bus.on("detector.frame", (evt) => {
   const c = cardRefs.get(evt.model);
