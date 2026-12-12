@@ -50,6 +50,7 @@
   <link rel="modulepreload" href="/js/take.js">
   <link rel="stylesheet" href="/character.css">
   <link rel="stylesheet" href="/quick.css">
+  <link rel="stylesheet" href="/progress.css">
   <script defer src="/wakeword.js?v=2"></script>
   <script type="module" src="/js/demo.js"></script>
 </head>
@@ -136,6 +137,40 @@
       </div>
     </div>
   </main>
+  <section id="bench" aria-label="Model scores" hidden>
+    <div class="bench-title">
+      <div><h2>Model scores</h2><p id="protocol"></p></div>
+      <a class="link stats-link" href="/dashboard">Community ↗</a>
+    </div>
+    <div id="scores"></div>
+  </section>
+  <dialog id="model" aria-labelledby="model-title">
+    <div class="row">
+      <h2 id="model-title"></h2>
+      <form method="dialog"><button class="link" type="submit">Close</button></form>
+    </div>
+    <div id="comparison"></div>
+    <div id="trace" role="slider" tabindex="0" aria-label="Model run" aria-valuemin="1">
+      <div class="picture" inert aria-hidden="true"></div>
+      <span class="cross"></span>
+      <output class="bubble"></output>
+    </div>
+    <div class="seek-model">
+      <button id="before" type="button" aria-label="Previous model">‹</button>
+      <p id="which"></p>
+      <button id="next" type="button" aria-label="Next model">›</button>
+    </div>
+    <div id="metrics"></div>
+    <details id="protocol-info">
+      <summary>How we score</summary><div id="method"></div>
+    </details>
+    <section id="volunteers"><h3>From real tests</h3>
+      <a id="ratings-link"></a>
+      <p id="samples"></p>
+      <div id="challengers"></div>
+    </section>
+    <a id="try-one" class="btn primary"></a>
+  </dialog>
 
   <dialog id="word-picker" aria-labelledby="pick-title">
       <div class="row"><h2 id="pick-title">Choose words</h2>

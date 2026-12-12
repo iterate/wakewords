@@ -6,6 +6,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 import { decodeStored, sharedCohort, SHARED_WORDS } from "../web/recordings.ts";
+import { partition } from "../web/readout.ts";
 import { replay, validQuickPack } from "./replay.mjs";
 import { reviewRows, consent } from "../web/public/js/recording.js";
 import { clipConsent, testConditions } from "../web/public/js/conditions.js";
@@ -19,7 +20,10 @@ const DIR = { recursive: true, mode: 0o700 };
 export async function extract(bytes, receipt) {
   if (bytes.length > MAX_SIZE) throw new Error("Recording exceeds limit");
   const rec = decodeStored(bytes);
-  const { summary, audio, events, details, split, speaker_id } = rec;
+  const { summary, audio, events, details, speaker_id } = rec;
+  // Keep "eval" for the established Kit test set. Kit excludes any other
+  // split, so browsers in live validation cannot enter offline training.
+  const split = partition(speaker_id)==="validation" ? "validation" : rec.split;
   if (receipt !== digest(speaker_id + "/" + summary.id)) throw new Error("Mismatched session ID");
   const adjusted = summary.models.some(m => m.originalThreshold !== m.threshold);
   const verification = await replay(rec);
@@ -47,7 +51,7 @@ export async function extract(bytes, receipt) {
   }
   return {
     audio, events, clips,
-    meta: { ...summary, consent, receipt, split, details, adjusted, verification, moments, source_sha256: digest(bytes) },
+    meta: { ...summary, schema:3, consent, receipt, split, details, adjusted, verification, moments, source_sha256: digest(bytes) },
   };
 }
 
@@ -188,7 +192,7 @@ for (const row of data) {
 // training material for that campaign, never evidence of a live detection.
 // Only import reviewed-permission live donations with a release fingerprint.
 async function quickClips(folder, budget) {
-  const out = { train: 0, eval: 0, new_clips: 0, excluded: 0 };
+  const out = { train: 0, eval: 0, validation:0, new_clips: 0, excluded: 0 };
   for (const word of SHARED_WORDS) {
     const prefix = "clips/" + word + "/";
     for await (const item of objects(prefix)) {
@@ -198,10 +202,13 @@ async function quickClips(folder, budget) {
         out.excluded++;
         continue;
       }
-      const file = path.join(folder,"feedback",word + "-" + filename);
-      const have = await exists(file);
+      const name = word+"-"+filename;
+      const file = path.join(folder,"feedback",name);
+      const validation = path.join(folder,"validation",name);
+      const saved = await exists(file) ? file : validation;
+      const have = await exists(saved);
       if (!have && item.size > budget.left) throw new Error("Clip exceeds remaining export budget");
-      const bytes = have ? await readFile(file) : await item.read();
+      const bytes = have ? await readFile(saved) : await item.read();
       if (!have && bytes.length !== item.size) throw new Error("Incomplete clip download");
       const clip = JSON.parse(bytes);
       if (clip.word !== word || clip.id + ".json" !== filename) throw new Error("Unexpected clip identity");
@@ -219,11 +226,13 @@ async function quickClips(folder, budget) {
         out.excluded++;
         continue;
       }
+      const held = partition(clip.speaker_id)==="validation";
+      if (have && saved!==(held ? validation:file)) throw Error("Older split. Export to a fresh private directory");
       if (!have) {
-        await save(file, bytes, budget);
+        await save(held ? validation:file, bytes, budget);
         out.new_clips++;
       }
-      out[clip.split]++;
+      out[held ? "validation":clip.split]++;
     }
   }
   return out;
@@ -277,12 +286,12 @@ export async function exportTakes({ destination, input, legacy = false, includeC
     if (input) throw new Error("Historical export requires authenticated storage");
     return archive(folder, budget);
   }
-  for (const subdir of ["studio", "feedback"]) {
+  for (const subdir of ["studio", "feedback", "validation"]) {
     const dest = path.join(folder, subdir);
     await mkdir(dest, DIR);
     if (await realpath(dest) !== dest) throw new Error("Refusing redirected destination");
   }
-  const summary = { sessions: 0, new_sessions: 0, train_clips: 0, eval_clips: 0, adjusted: 0, unmatched: 0, unrated: 0 };
+  const summary = { sessions: 0, new_sessions: 0, train_clips: 0, eval_clips: 0, validation_clips:0, adjusted: 0, unmatched: 0, unrated: 0 };
   if (includeClips) summary.quick = await quickClips(folder, budget);
   const takes = [];
   for await (const { receipt, size, read } of input ? localFiles(input) : remoteFiles()) {
@@ -291,7 +300,8 @@ export async function exportTakes({ destination, input, legacy = false, includeC
     let meta;
     if (await exists(file)) {
       meta = JSON.parse(await readFile(file, "utf8"));
-      if (meta.receipt !== receipt || !["train", "eval"].includes(meta.split)) throw new Error("Invalid cache");
+      if (meta.schema!==3) throw Error("Older split. Export to a fresh private directory");
+      if (meta.receipt !== receipt || !["train", "validation", "eval"].includes(meta.split)) throw new Error("Invalid cache");
       if (input && digest(await read()) !== meta.source_sha256) throw new Error("Local source changed");
     } else {
       const bytes = await read();

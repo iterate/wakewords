@@ -207,7 +207,7 @@ export function decodeStored(bytes: Uint8Array) {
   return { ...parsed, split: doc.split };
 }
 
-export async function receiveRecording(request: Request, r2: R2Bucket) {
+export async function receiveRecording(request: Request, r2: R2Bucket, committed?:(key:string, release:string)=>Promise<void>) {
   if (request.method !== "POST") return answer(405, { error: "POST only" });
   const origin = request.headers.get("Origin");
   if (origin && origin !== new URL(request.url).origin) return answer(403, { error: "Origin" });
@@ -240,5 +240,6 @@ export async function receiveRecording(request: Request, r2: R2Bucket) {
   if (!saved && (await r2.head(key))?.customMetadata?.digest !== digest) {
     return answer(409, { error: "Already submitted" });
   }
+  await committed?.(key,data.summary.release_sha256);
   return answer(200, { ok: true, receipt });
 }

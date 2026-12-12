@@ -7,6 +7,7 @@ import path from "node:path";
 import { exportTakes, extract } from "../tools/recordings.mjs";
 import { validQuickPack } from "../tools/replay.mjs";
 import { assemble } from "../web/public/js/bundle.js";
+import { partition } from "../web/readout.ts";
 import { sharedCohort } from "../web/recordings.ts";
 import { testWorker } from "./lib/worker.mjs";
 import { installFakeWebAudio, readWav, readPack, loadWasmModule, ROOT } from "./lib/shipped-path.mjs";
@@ -193,7 +194,7 @@ test("Operator export keeps the full timeline, crops votes once and keeps evalua
     const fixture = readWav(path.join(ROOT, "test/fixtures/computer.wav")).samples;
     const wasm = await loadWasmModule();
     const length = 6400;
-    for (const kind of ["eval", "train", "tuned", "inconsistent"]) {
+    for (const kind of ["eval", "train", "validation", "tuned", "inconsistent"]) {
       const bus = new EventBus();
       const ww = new WakeWordWasmProcessor(bus, wasm);
       const [model] = ww.loadBundle(pack);
@@ -208,7 +209,7 @@ test("Operator export keeps the full timeline, crops votes once and keeps evalua
         release_sha256: await sha256(readPack()), pack_sha256: await sha256(pack),
       });
       const pcm = new Int16Array(length * 16);
-      pcm.set(fixture, kind === "eval" ? 3200 : 0);
+      pcm.set(fixture, kind === "eval" ? 3200 : kind==="validation" ? 1280 : 0);
       pcm.set(fixture, 3200 * 16);
       for (let i = 0; i < pcm.length; i += 320) {
         t += 20;
@@ -223,7 +224,7 @@ test("Operator export keeps the full timeline, crops votes once and keeps evalua
       }
       if (kind === "inconsistent") pcm.fill(0);
       let speaker_id;
-      do { speaker_id = "web_" + randomUUID(); } while (sharedCohort(speaker_id) !== (kind === "eval" ? "eval" : "train"));
+      do { speaker_id = "web_" + randomUUID(); } while (partition(speaker_id) !== (kind === "eval" ? "test" : kind === "validation" ? "validation" : "train"));
       const audio = await encodeWav16k([pcm]).arrayBuffer();
       const resp = await mf.dispatchFetch("https://test.local/api/recordings", {
         method: "POST", headers: { "Content-Type": recordingType },
@@ -253,12 +254,12 @@ test("Operator export keeps the full timeline, crops votes once and keeps evalua
     }
     const out = await exportTakes({ destination, input, reserveGiB: 0 });
     assert.deepEqual({ ...out, index: "" }, {
-      index: "", sessions: 4, new_sessions: 4, train_clips: 1, eval_clips: 1, adjusted: 1, unmatched: 1, unrated: 4,
+      index: "", sessions: 5, new_sessions: 5, train_clips: 1, eval_clips: 1, validation_clips:1, adjusted: 1, unmatched: 1, unrated: 5,
     });
     const page = await readFile(out.index, "utf8");
-    assert.ok(page.includes(ids.train) && !page.includes(ids.eval));
+    assert.ok(page.includes(ids.train) && !page.includes(ids.eval) && !page.includes(ids.validation));
     assert.ok(!page.includes("onerror") && !page.includes("speaker_id"));
-    assert.equal((await readdir(path.join(destination, "feedback"))).length, 2);
+    assert.equal((await readdir(path.join(destination, "feedback"))).length, 3);
     assert.equal((await readFile(path.join(destination, "studio", ids.train, "audio.wav"))).length, 44 + length * 32);
     const again = await exportTakes({ destination, input, reserveGiB: 0 });
     assert.deepEqual(again, { ...out, new_sessions: 0 });
@@ -411,7 +412,7 @@ test("Authenticated Quick Test export only offers consented live clips and verif
     }
   });
   let speaker_id;
-  do { speaker_id = "web_" + randomUUID(); } while (sharedCohort(speaker_id) !== "train");
+  do { speaker_id = "web_" + randomUUID(); } while (partition(speaker_id) !== "train");
   const clip = {
     consent:"clip-training-evaluation-and-model-release-v1", label:"fp", is_pos:false,
     client_id:randomUUID(), speaker_id, pack_sha256:await sha256(readPack("iterate.ikww")),
@@ -450,9 +451,9 @@ test("Authenticated Quick Test export only offers consented live clips and verif
     return new Response(bytes);
   });
   const run = () => exportTakes({destination,includeClips:true,reserveGiB:0});
-  assert.deepEqual((await run()).quick,{train:1,eval:0,new_clips:1,excluded:8});
+  assert.deepEqual((await run()).quick,{train:1,eval:0,validation:0,new_clips:1,excluded:8});
   assert.equal(new Set(visited).size,7);
-  assert.deepEqual((await run()).quick,{train:1,eval:0,new_clips:0,excluded:8});
+  assert.deepEqual((await run()).quick,{train:1,eval:0,validation:0,new_clips:0,excluded:8});
   assert.deepEqual(await readdir(path.join(destination,"feedback")),["iterate-" + id + ".json"]);
   assert.deepEqual(JSON.parse(await readFile(path.join(destination,"feedback","iterate-" + id + ".json"))),original);
 });

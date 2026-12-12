@@ -4,6 +4,17 @@ import path from "node:path";
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".ikww": "application/octet-stream", ".h": "text/plain" };
 
+export async function staticAssets(req) {
+  const { pathname } = new URL(req.url);
+  const name = pathname==="/" ? "/index.html" : ["/dashboard","/studio"].includes(pathname) ? pathname+".html" : pathname;
+  if (!/^\/[\w.\-\/]+$/.test(name) || name.includes("..")) return new Response(null,{status:404});
+  try {
+    return new Response(await readFile(path.join("web/public",name)),{
+      headers:{"Content-Type":TYPES[path.extname(name)] || "application/octet-stream"},
+    });
+  } catch { return new Response(null,{status:404}); }
+}
+
 /** Serves web/public like the Worker's static assets; /api/* returns 503 (transcription/R2 are not needed for detection). */
 export function startStaticServer(root, port = 8788, onApi) {
   const server = createServer(async (req, res) => {
@@ -25,5 +36,8 @@ export function startStaticServer(root, port = 8788, onApi) {
       res.writeHead(404).end();
     }
   });
+  // Static fixtures have no live bus. Exercise the HTTP fallback without
+  // handing upgrade requests to the recording upload fixture.
+  server.on("upgrade",(_req,socket)=>socket.end("HTTP/1.1 426 Upgrade Required\r\nConnection: close\r\n\r\n"));
   return new Promise((resolve) => server.listen(port, "127.0.0.1", () => resolve(server)));
 }

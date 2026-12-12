@@ -1,3 +1,4 @@
+import { liveQuery } from "./live.js";
 import { allModels, displayName, selection, testLink } from "./links.js";
 
 const $ = id => document.getElementById(id);
@@ -301,7 +302,4 @@ async function refresh() {
   }
 }
 render();
-$("refresh").onclick = refresh;
-document.addEventListener("visibilitychange", () => { if (!document.hidden) void refresh(); });
-setInterval(() => { if (!document.hidden) void refresh(); }, 30000);
-void refresh();
+$("refresh").onclick = liveQuery(["ratings"],refresh).refresh;

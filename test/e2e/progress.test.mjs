@@ -1,0 +1,80 @@
+// Use a real browser, disposable Worker and hibernatable WebSocket. Never
+// write test events to production, even when other tests use WAKEWORDS_URL.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import { chromium, webkit } from "playwright-core";
+import { findChromium } from "../lib/browser-e2e.mjs";
+import { testWorker } from "../lib/worker.mjs";
+
+for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
+  test(engine.name()+" · scores, drill-down and live rating correction", {timeout:30000},async t=>{
+    const executablePath=engine===webkit?process.env.WEBKIT_PATH || webkit.executablePath():findChromium();
+    if (!executablePath || !existsSync(executablePath)) return t.skip("Install "+engine.name());
+    const mf=await testWorker();
+    t.after(()=>mf.dispose());
+    const root=(await mf.ready).origin;
+    const browser=await engine.launch({executablePath,headless:true,
+      args:engine===chromium?["--renderer-process-limit=1","--num-raster-threads=1","--disable-gpu"]:[]});
+    try {
+      const page=await browser.newPage({viewport:{width,height},hasTouch:width<500,isMobile:width<500});
+      const failures=[], messages=[];
+      page.setDefaultTimeout(6000);
+      page.on("pageerror",err=>failures.push(err.message));
+      page.on("websocket",ws=>ws.on("framereceived",e=>messages.push(e.payload)));
+      await page.goto(root);
+      await page.waitForFunction(()=>document.querySelectorAll("#scores .picture svg").length===6);
+      const card=page.locator('.point-card[data-model="iterate"]');
+      assert.match(await card.innerText(),/95.6%/);
+      assert.ok(await card.locator("path").first().getAttribute("d").then(d=>d.includes("C")));
+      await card.focus();
+      await page.keyboard.press("ArrowLeft");
+      assert.match(await card.locator(".bubble").innerText(),/Model 10/);
+      await page.keyboard.press("Escape");
+      assert.ok(await card.locator(".bubble").isHidden());
+      if(engine===webkit) await card.tap();
+      else {
+        await card.locator(".picture").hover({force:true});
+        await card.locator(".bubble").waitFor({state:"visible"});
+        await card.click({position:{x:32,y:15}});
+      }
+      assert.match(await page.innerText("#which"),/Model 11.*In use/);
+      assert.match(await page.innerText("#metrics"),/1523.*1654/);
+      await page.click("#before");
+      assert.match(await page.innerText("#which"),/Model 10/);
+      await page.click("#comparison button:last-child");
+      assert.match(await page.innerText("#which"),/Model 1 .*Best/);
+      await page.locator("#trace").focus();
+      await page.keyboard.press("End");
+      assert.equal(await page.getAttribute("#trace","aria-valuenow"),"11");
+      assert.match(await page.innerText("#ratings-link"),/No ratings/);
+      assert.match(await page.innerText("#samples"),/No verified/);
+      const release=(await (await mf.dispatchFetch(root+"/api/progress")).json()).release;
+      const vote={ id:randomUUID(),round:randomUUID(),day:Math.floor(Date.now()/86400000),
+        mode:"words", source:"quick",variant:"default",word:"iterate",target:"iterate" };
+      const rate=async (revision,label)=>{
+        const r=await mf.dispatchFetch(root+"/api/events/"+release,{method:"POST",
+          body:JSON.stringify({...vote,label,revision}),headers:{"Content-Type":"application/json"}});
+        assert.equal(r.status,200);
+      };
+      await rate(0,"tp");
+      await page.waitForFunction(()=>document.querySelector("#ratings-link").textContent.includes("1 of 1"));
+      await rate(1,"fp");
+      await page.waitForFunction(()=>document.querySelector("#ratings-link").textContent.includes("0 of 1"));
+      assert.deepEqual(messages,["ratings","ratings"]);
+      assert.equal(await page.locator("#try-one").getAttribute("href"),"/?test=1&words=iterate");
+      await page.click("#ratings-link");
+      await page.waitForSelector("#report:not([hidden])");
+      assert.equal(await page.innerText("#rate"),"0%");
+      await rate(2,"tp");
+      await page.waitForFunction(()=>document.querySelector("#rate").textContent==="100%");
+      assert.equal(await page.innerText("#roundCount"),"1 rated session");
+      await page.goto(root+"/?test=1&words=iterate,ok_iterate");
+      await page.waitForSelector("#scores svg");
+      assert.equal(await page.locator(".point-card").count(),2);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+      assert.deepEqual(failures,[]);
+    } finally { await browser.close(); }
+  });
+}

@@ -24,7 +24,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
 
       const chunks = [];
       for await (const chunk of req) chunks.push(chunk);
-      if (/^\/api\/(dashboard|events)\//.test(req.url)) {
+      if (req.url === "/api/progress" || /^\/api\/(dashboard|events)\//.test(req.url)) {
         const data = req.method === "POST" ? Buffer.concat(chunks) : undefined;
         const result = await mf.dispatchFetch(origin + req.url, {
           method: req.method, body: data,

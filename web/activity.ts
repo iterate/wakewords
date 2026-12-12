@@ -32,7 +32,7 @@ function valid(v: Input, today: number) {
     LABELS.includes(v.label) && !(v.label === "removed" && v.revision === 0);
 }
 
-export async function submitEvent(request: Request, r2: R2Bucket, pack: string) {
+export async function submitEvent(request: Request, r2: R2Bucket, pack: string, committed?:()=>Promise<void>) {
   if (request.method !== "POST") return response({ error: "POST only" }, 405);
   const origin = request.headers.get("Origin");
   if (origin && origin !== new URL(request.url).origin) return response({ error: "Origin" }, 403);
@@ -57,17 +57,22 @@ export async function submitEvent(request: Request, r2: R2Bucket, pack: string) 
   if (!stored && (await r2.head(key))?.customMetadata?.vote !== encoded) {
     return response({ error: "Conflicting revision" }, 409);
   }
+  await committed?.();
   return response({ ok: true });
 }
 
 export async function dashboard(request: Request, r2: R2Bucket, pack: string) {
   if (request.method !== "GET") return response({ error: "GET only" }, 405);
-  const today = Math.floor(Date.now() / DAY);
-  const prefix = `activity/v1/${pack}/`;
-  const cutoff = datePrefix(today - 29);
   const omit = request.headers.get("X-Exclude-Round");
   if (omit !== null && !uuid(omit)) return invalid();
   const exclude = omit ? await digest(pack + omit) : "";
+  return response(await readActivity(r2,pack,exclude));
+}
+
+export async function readActivity(r2:R2Bucket, pack:string, exclude="") {
+  const today = Math.floor(Date.now() / DAY);
+  const prefix = `activity/v1/${pack}/`;
+  const cutoff = datePrefix(today - 29);
   // R2 lists newest days first and revisions in ascending order within
   // an interaction. Only a completed group can contribute to public totals.
   const rows = new Map<string, Group>();
@@ -126,5 +131,5 @@ export async function dashboard(request: Request, r2: R2Bucket, pack: string) {
     .map(({ words, day, source, mode, variant }) => ({
       day, source, mode, variant, words: [...words.values()].sort((a,b) => a.word.localeCompare(b.word)),
     }));
-  return response({ pack_sha256: pack, today, truncated, rows: [...rows.values()], sessions });
+  return { pack_sha256:pack, today, truncated, rows:[...rows.values()], sessions };
 }

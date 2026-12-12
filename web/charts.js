@@ -1,0 +1,23 @@
+// Only this lazy chunk depends on the chart library. The test, scores,
+// keyboard navigation and table all work without the SVG renderer.
+import { curveMonotoneX } from "d3-shape";
+import { d3Curve, defineChart, mountChart, areaY, lineY, dot } from "@tanstack/charts";
+import { scaleLinear } from "@tanstack/charts/scales/linear";
+
+export function plot(container, points, {height,low,high,color,selected}) {
+  const line = {x:"index", y:"score",curve:d3Curve(curveMonotoneX)};
+  const definition = defineChart({
+    margin:{ top:5,bottom:1,left:5,right:5 },
+    scales:{
+      x:{ scale:scaleLinear().domain([0,Math.max(1,points.length-1)]),axis:false },
+      y:{ scale:scaleLinear().domain([low,high]),axis:false },
+    },
+    marks:[
+      areaY(points,{...line,y1:low,fill:color,fillOpacity:.13}),
+      lineY(points,{...line,stroke:color,strokeWidth:height>80?3:2.4,lineJoin:"round",lineCap:"round"}),
+      dot(points.slice(selected,selected+1),{x:"index",y:"score",r:height>80?4.2:3.4,fill:color}),
+    ],
+    svgAnimation:{duration:280,easing:"ease-out"},
+  });
+  return mountChart(container,{definition,height,ariaLabel:"Balanced accuracy by model",tabIndex:-1});
+}

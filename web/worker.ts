@@ -2,6 +2,9 @@ import { Container, getContainer } from "@cloudflare/containers";
 import { clipConsent, testConditions } from "./public/js/conditions.js";
 import { countSessionRatings, fnv1a32, receiveRecording, SHARED_WORDS, sharedCohort } from "./recordings";
 import { dashboard, submitEvent } from "./activity";
+import { WordLab } from "./lab";
+import { release } from "./insights";
+export { WordLab };
 import { countRatings, submitRatings } from "./ratings";
 
 export class TrainerContainer extends Container {
@@ -11,6 +14,9 @@ export class TrainerContainer extends Container {
 
 export interface Env {
   ASSETS: Fetcher;
+  LAB: DurableObjectNamespace<WordLab>;
+  ANALYTICS: AnalyticsSQLBinding;
+  METRICS: AnalyticsEngineDataset;
   SESSIONS_R2: R2Bucket;
   TRAINER_CONTAINER: DurableObjectNamespace<TrainerContainer>;
   OPENAI_API_KEY?: string;
@@ -158,18 +164,33 @@ export default {
 
     // Historical donations stay in R2. No public listing, reads or writes,
     // even for someone holding an old audio URL. Operators use R2 directly.
-    if (/^\/(?:api\/sessions|sessions|private-recordings|activity|clips)(?:\/|$)/.test(url.pathname) ||
+    if (/^\/(?:api\/sessions|sessions|private-recordings|private-lab|activity|clips)(?:\/|$)/.test(url.pathname) ||
         url.pathname.startsWith("/api/recordings/")) {
       return new Response("Not found", { status: 404, headers: { "Cache-Control":"private, no-store" } });
+    }
+    const lab = () => env.LAB.getByName(release);
+    if (url.pathname === "/api/progress" || url.pathname === "/api/progress/live") {
+      if (request.method!=="GET") return new Response(null,{status:405});
+      if (url.pathname.endsWith("/live")) {
+        const origin = request.headers.get("Origin");
+        if (origin && origin!==url.origin) return new Response(null,{status:403});
+        if (request.headers.get("Upgrade")?.toLowerCase()!=="websocket") return new Response(null,{status:426});
+        return lab().fetch(request);
+      }
+      return Response.json(await lab().progress(),{headers:{"Cache-Control":"no-store"}});
     }
     const activity = url.pathname.match(/^\/api\/(events|dashboard)\/([0-9a-f]{64})$/);
     if (activity) {
       return activity[1] === "events"
-        ? submitEvent(request, env.SESSIONS_R2, activity[2])
+        ? submitEvent(request, env.SESSIONS_R2, activity[2],async()=>{
+          if (activity[2]===release) await lab().append({type:"rating"});
+        })
         : dashboard(request, env.SESSIONS_R2, activity[2]);
     }
     if (url.pathname === "/api/recordings") {
-      return receiveRecording(request, env.SESSIONS_R2);
+      return receiveRecording(request, env.SESSIONS_R2,async(key,pack)=>{
+        if (pack===release) await lab().append({type:"contribution",key});
+      });
     }
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS_HEADERS });

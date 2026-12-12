@@ -262,6 +262,7 @@ function render() {
   const check = quiet && Boolean(target);
   const showDeck = (running && !leadRemaining) || completed;
   document.body.classList.toggle("finished",completed);
+  scores?.pause(running || starting || completed);
   $("welcome").hidden = running || completed;
   $("share").hidden = completed;
   $("controls").hidden = running || starting;
@@ -779,6 +780,7 @@ $("create-form").onsubmit = (event) => {
   location.href = "/c/" + encodeURIComponent(slug) + "?created=1";
 };
 
+let scores;
 render();
 window.wakeCatalog.then((idx) => {
   starter = idx.packs.find((p) => p.id === "iterate-pack");
@@ -798,6 +800,10 @@ window.wakeCatalog.then((idx) => {
   }
   $("community").hidden = false;
   $("mic-btn").disabled = false;
+  import("./progress.js").then(({home})=>{
+    scores = home(words,starter.sha256);
+    scores.pause(running || starting || document.body.classList.contains("finished"));
+  }).catch(()=>{ /* A chart failure must never disable the mic. */ });
 }).catch(() => {
   starter = null;
   note("Couldn’t load wake words. Refresh this page to try again.");

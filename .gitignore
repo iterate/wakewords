@@ -6,3 +6,5 @@ __pycache__/
 .DS_Store
 lab/data/
 lab/runs/
+web/generated/
+web/public/js/plot.js

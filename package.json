@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "node tools/build.mjs",
+    "pretest": "npm run build",
+    "pretest:e2e": "npm run build",
+    "preverify:live": "npm run build",
     "build:wasm": "./runtime/build_wasm.sh",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
@@ -20,6 +24,7 @@
   },
   "dependencies": {
     "@cloudflare/containers": "^0.3.7",
-    "@tanstack/charts": "1.5.0"
+    "@tanstack/charts": "1.5.0",
+    "d3-shape": "3.2.0"
   }
 }

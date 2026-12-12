@@ -36,6 +36,7 @@ for (const name of [
   "wakeword_train.js", "wakeword_train.wasm", "js/mic-worklet.js", "js/demo.js",
   "js/feedback.js", "js/detector.js", "js/capture.js", "js/bundle.js", "js/forge-worker.js",
   "voice.svg", "wake-card.png", "character.css", "js/character.js", "quick.css", "guided.css",
+  "progress.css","js/live.js","js/plot.js","js/progress.js","packs/history.json",
   "dashboard.css", "js/dashboard.js", "js/links.js", "js/activity.js", "js/take.js",
   "styles.css", "studio.css", "js/events.js", "js/recording.js", "js/sessions.js", "js/review.js",
   "js/processors.js", "js/app.js", "js/conditions.js",
@@ -101,6 +102,15 @@ for (const [word, totals] of Object.entries(ratings.by_word)) {
 assert.equal(votes, ratings.ratings);
 console.log("Live release", aggregate.sha256, "at", origin, assets.size, "assets,", aggregate.models.length, "campaigns and ratings");
 
+const chart = await (await get("/api/progress")).json();
+const archive = JSON.parse(await local("packs/history.json"));
+assert.equal(chart.release,aggregate.sha256);
+for (const [key,value] of Object.entries(archive)) assert.deepEqual(chart[key],value);
+assert.doesNotMatch(JSON.stringify(chart),/speaker_id|receipt|weights|manifest|private-|participant|transcript|sessionId/);
+assert.ok(["analytics","archive"].includes(chart.source));
+if (process.env.REQUIRE_ANALYTICS) assert.equal(chart.source,"analytics");
+console.log("Verified",chart.runs.length,"models from",chart.source,"across",Object.keys(chart.tests).length,"words");
+
 const report = await (await get("/api/dashboard/" + aggregate.sha256)).json();
 assert.equal(report.pack_sha256, aggregate.sha256);
 assert.ok(Array.isArray(report.rows) && Number.isInteger(report.today));
@@ -121,10 +131,10 @@ for (const session of report.sessions) {
 console.log("Verified public session summaries", report.sessions.length);
 
 for (const path of ["/api/sessions","/api/sessions/legacy/audio.wav","/api/sessions/legacy/events.jsonl",
-    "/api/sessions/legacy/summary.json","/sessions/legacy/audio.wav","/private-recordings/v2/test.iwr"]) {
+    "/api/sessions/legacy/summary.json","/sessions/legacy/audio.wav","/private-recordings/v2/test.iwr","/private-lab/test.json"]) {
   const r = await fetch(origin + path, { cache: "no-store", signal: AbortSignal.timeout(10000) });
   assert.equal(r.status, 404, "Unexpectedly reachable: " + path);
   assert.match(r.headers.get("cache-control"), /no-store/);
   await r.body?.cancel();
 }
-console.log("Verified closure of historical recording endpoints");
+console.log("Verified closure of private recording and candidate endpoints");

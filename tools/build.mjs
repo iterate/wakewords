@@ -1,0 +1,16 @@
+import { build } from "esbuild";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+
+// Emscripten emits a classic script for the browser. Export exactly that
+// factory for use with the Worker's precompiled WebAssembly binding.
+await mkdir("web/generated", { recursive:true });
+const loader = await readFile("web/public/wakeword.js","utf8");
+if (!loader.includes(";if(typeof exports")) throw Error("Unexpected WASM loader");
+await writeFile("web/generated/engine.mjs",
+  loader.slice(0,loader.lastIndexOf(";if(typeof exports")) + ";export default createWakeWordModule;\n");
+
+await build({
+  entryPoints:["web/charts.js"], outfile:"web/public/js/plot.js", bundle:true,
+  format:"esm", target:["safari16","chrome110"], minify:true,
+  define:{"process.env.NODE_ENV":'"production"'},
+});

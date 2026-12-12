@@ -5,8 +5,8 @@ body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.4 var(--
   padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px,env(safe-area-inset-left)); }
 button,a,input,select,summary { color:inherit; font:inherit; border:0; -webkit-tap-highlight-color:transparent; }
 button,a,summary,select,input[type=checkbox] { cursor:pointer; touch-action:manipulation; }
-button { padding:0; background:none; }
-button,a { transition:background .15s ease,transform .14s ease; }
+button { appearance:none; -webkit-appearance:none; padding:0; background:none; }
+button,a { transition:transform .14s ease; }
 button:disabled { cursor:default; opacity:.6; }
 :focus-visible { outline:3px solid var(--voice); outline-offset:3px; }
 button:active:not(:disabled), .btn:active { transform:scale(.97); }
