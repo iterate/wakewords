@@ -1,4 +1,5 @@
 import { conditions, testConditions } from "./conditions.js";
+import { displayName as phrase, displayPrompt, quote } from "./links.js";
 import { reviewRows, summarize, revise, markAt, wantsPublic, publicConsent } from "./recording.js";
 import { compareSessions, studioRating, studioSettings } from "./activity.js";
 import { donate } from "./take.js";
@@ -30,7 +31,7 @@ function waveform(buffer) {
   $("waveform").innerHTML = `<path d="${path}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />`;
 }
 
-export function createReview({ shelf, phrase, esc, downloadBlob, onUpdate }) {
+export function createReview({ shelf, esc, downloadBlob, onUpdate }) {
   const modal = $("review");
   const player = $("playback");
   const seek = $("seek");
@@ -120,7 +121,7 @@ export function createReview({ shelf, phrase, esc, downloadBlob, onUpdate }) {
           <strong>${esc(phrase(row.model))}</strong>
           <small>${row.triggered ? Math.round(row.score * 100) + "% score" : "No wake"}</small>
         </div>
-        ${row.prompt ? `<p class="review-note">${esc(row.prompt.text)}</p>` : ""}
+        ${row.prompt ? `<p class="review-note">${esc(displayPrompt(row.prompt.text))}</p>` : ""}
         ${decision}
       </li>`;
     }).join("");
@@ -177,7 +178,7 @@ export function createReview({ shelf, phrase, esc, downloadBlob, onUpdate }) {
       const end = e.endMs ?? rec.events.find(x => x.type === "prompt.completed" && x.promptId === e.id)?.tMs ?? summary.duration_ms;
       const kind = e.type === "transcript.segment" ? "Transcript" : e.kind === "positive" ? "Say" : "Stay quiet";
       return `<li><button class="replay" type="button" data-start="${start}" data-end="${end}" aria-label="Play segment ${i+1}">▶ ${clock(start)}</button>
-        <span>${kind} · ${esc(e.text)}</span></li>`;
+        <span>${kind} · ${esc(e.type === "transcript.segment" ? quote(e.text) : displayPrompt(e.text))}</span></li>`;
     }).join("");
   }
   $("scriptMoments").onclick = e => {

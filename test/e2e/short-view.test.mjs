@@ -83,7 +83,8 @@ for (const engine of [webkit,chromium]) {
       await aboveFold("#welcome","#mic-btn","#privacy","#paths");
       await snap("start");
       await resize(320,390);
-      await aboveFold("#mic-btn","#privacy","#paths");
+      await aboveFold(".brand img","#sound","#share","#more-open","#mic-btn","#privacy","#paths");
+      assert.ok(await page.locator(".brand img").evaluate(img=>img.naturalWidth>0));
       await page.evaluate(()=>{
         // Use a silent oscillator stub: observe the scheduling, never emit sound.
         window.tones = [];
@@ -133,7 +134,7 @@ for (const engine of [webkit,chromium]) {
       await aboveFold("#preview-title",".recording-preview .done",".recording-preview .preview-take audio",".recording-preview .continue");
       await snap("preview-tall");
       await tap(".recording-preview .preview-body > details > summary");
-      assert.match(await page.innerText(".recording-preview dl"),/Computer · Correct wake/);
+      assert.match(await page.innerText(".recording-preview dl"),/“Computer” · Correct wake/);
       await snap("preview-data");
       await tap(".recording-preview .continue");
       await resize(320,390);

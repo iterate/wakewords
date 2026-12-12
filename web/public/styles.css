@@ -183,7 +183,6 @@ textarea { resize: vertical; min-height: 110px; font-family: var(--mono); font-s
 }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; font-size: 14.5px; letter-spacing: -0.01em; flex: none; }
 .brand:hover { text-decoration: none; }
-.brand-mark { width: 22px; height: 22px; fill: var(--text); }
 .brand-name span { color: var(--text-3); font-weight: 500; }
 
 .tabs { display: flex; align-items: center; gap: 2px; margin: 0 auto; }

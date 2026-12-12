@@ -11,6 +11,7 @@
  * processors.js. This file only renders UI from the EventBus and wires controls.
  */
 import { listener } from "./character.js";
+import { displayName as phrase, displayPrompt, quote, splitPrompt } from "./links.js";
 import { selectedPack } from "./detector.js";
 import { promptLeadSamples } from "./capture.js";
 import { recorder, contribution } from "./take.js";
@@ -68,13 +69,6 @@ const root = document.documentElement;
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-/** "ok_iterate" -> "OK, Iterate" */
-function phrase(name) {
-  return String(name)
-    .split("_")
-    .map((w) => (w === "ok" ? "OK" : w === "tldraw" ? "tldraw" : w.charAt(0).toUpperCase() + w.slice(1)))
-    .join(", ");
-}
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 const pct = (x) => `${(x * 100).toFixed(1)}%`;
 function fmtTh(v) {
@@ -246,7 +240,7 @@ function focusCards() {
     }
     c.root.hidden = guided && (!p || !(expanded || active || name === target));
     if (guided && c.root.dataset.state === "listening") {
-      c.note.textContent = expanded ? "Missed “" + phrase(name) + "”" : "It missed me";
+      c.note.textContent = expanded ? "Missed " + phrase(name) : "It missed me";
     }
   }
   const more = $("otherWords");
@@ -391,12 +385,6 @@ $("quietBtn").addEventListener("click", () => {
 
 const isNegative = (p) => p.kind === "negative" || p.kind === "mid_sentence";
 
-/** 'Say clearly: "Iterate, stop."' -> { instr: "Say clearly", quote: "Iterate, stop." } (display only) */
-function splitPrompt(text) {
-  const m = text.match(/^([^"“]{1,80}?)\s*[:：]\s*["“]([\s\S]+)["”]\s*$/);
-  return m ? { instr: m[1].trim(), quote: `“${m[2].trim()}”` } : { instr: "", quote: text };
-}
-
 function scriptTitle() {
   if (promptProc.scriptId === "custom") return "Custom prompts";
   return PRESET_SCRIPTS[promptProc.scriptId]?.title || "Guided script";
@@ -462,7 +450,7 @@ function renderTele() {
     if (guided) {
       const first = promptProc.prompts[0].expectedModel;
       const names = new Set(promptProc.prompts.map(p => p.expectedModel?.replace(/^ok_/,"")));
-      text = first && names.size === 1 ? `Test “${phrase(first.replace(/^ok_/,""))}”` : "Can you wake me up?";
+      text = first && names.size === 1 ? `Test ${phrase(first.replace(/^ok_/,""))}` : "Can you wake me up?";
       $("teleCue").textContent = `Read ${total === 1 ? "one short line" : total + " short lines"} aloud.`;
     } else {
       text = scriptTitle();
@@ -660,7 +648,7 @@ const takes = recorder(bus,audioProc,shelf,rec => {
   $("autosaveState").dataset.state = rec.saved ? "saved" : "failed";
 });
 const review = createReview({
-  shelf, phrase, esc, downloadBlob,
+  shelf, esc, downloadBlob,
   onUpdate(rec, deleted = false) {
     if (last?.id === rec.id) {
       last = deleted ? null : rec;
@@ -922,7 +910,7 @@ bus.on("feedback.missed", (evt) => {
 });
 
 bus.on("transcript.segment", (evt) => {
-  setTranscript(`“${evt.text}”`);
+  setTranscript(quote(evt.text));
   log(`transcript.segment [${(evt.startMs / 1000).toFixed(1)}s]: "${evt.text}"`);
 });
 
@@ -938,7 +926,7 @@ const ICON_DOWNLOAD = `<svg class="i" viewBox="0 0 16 16" aria-hidden="true"><pa
 function renderLibrary() {
   const byName = Object.fromEntries((CATALOG.models || []).map((m) => [m.name, m]));
   $("packList").innerHTML = (CATALOG.packs || []).map((p) => {
-    const title = p.filename === DEFAULT_PACK ? "Starter pack" : p.title;
+    const title = p.filename === DEFAULT_PACK ? "Starter pack" : quote(p.title);
     const single = p.models.length === 1 ? byName[p.models[0]] : null;
     const metrics = [];
     if (single) {
@@ -1063,7 +1051,7 @@ function updateShare() {
   $("customPromptsWrap").hidden = share.script !== "custom";
   if (share.script === "custom") {
     $("promptPreview").innerHTML = classifyPrompts(sharePromptLines()).map((p) => `
-      <li><span class="kind ${isNegative(p) ? "negative" : "positive"}">${isNegative(p) ? "Do not trigger" : "Should trigger"}</span><span>${esc(p.text)}</span></li>`).join("");
+      <li><span class="kind ${isNegative(p) ? "negative" : "positive"}">${isNegative(p) ? "Do not trigger" : "Should trigger"}</span><span>${esc(displayPrompt(p.text))}</span></li>`).join("");
   }
   const url = buildShareUrl();
   $("deepLinkPreview").textContent = url;

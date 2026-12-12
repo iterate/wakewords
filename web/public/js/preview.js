@@ -3,7 +3,7 @@
 import { partition } from "./cohort.js";
 import { conditions } from "./conditions.js";
 import { speakerId } from "./feedback.js";
-import { displayName } from "./links.js";
+import { displayName, displayPrompt, quote } from "./links.js";
 import { reviewRows, labelledClips, clipWav, publicConsent, wantsPublic } from "./recording.js";
 import { recordingHeader } from "./sessions.js";
 
@@ -26,8 +26,8 @@ function benefit(rows, models, locked) {
       (locked ? "" : " You can add them in History before sharing.");
   const miss = rows?.find(r => r.label === "fn");
   const falseWake = rows?.find(r => r.label === "fp");
-  if (miss) return "I missed “" + displayName(miss.model) + "”. Your example can help future versions catch it the first time you say it.";
-  if (falseWake) return "I heard “" + displayName(falseWake.model) + "” by mistake. Your example can help future versions ignore sounds like that.";
+  if (miss) return "I missed " + displayName(miss.model) + ". Your example can help future versions catch it the first time you say it.";
+  if (falseWake) return "I heard " + displayName(falseWake.model) + " by mistake. Your example can help future versions ignore sounds like that.";
   if (rows?.some(r => r.label === "tn")) return "Sounds like these help us check that similar words don’t wake me by mistake.";
   return "Hearing real voices in different rooms can help future versions catch your wake words and ignore similar sounds.";
 }
@@ -55,8 +55,8 @@ function showData(data, header, rows) {
   }
   const outcomes = {tp:"Correct wake", fp:"False wake", fn:"Missed", tn:"Stayed quiet"};
   for (const e of header.events) {
-    if (e.type === "prompt.shown") add("Prompt", e.text);
-    if (e.type === "transcript.segment") add("Transcript", e.text);
+    if (e.type === "prompt.shown") add("Prompt", displayPrompt(e.text));
+    if (e.type === "transcript.segment") add("Transcript", quote(e.text));
   }
   for (const row of rows) {
     add((row.anchorMs / 1000).toFixed(2) + " s", displayName(row.model) + " · " + (outcomes[row.label] || "Unrated"));

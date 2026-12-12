@@ -1,5 +1,5 @@
 import { endingWords, endings } from "./phrases.js";
-import { allModels, displayName, selection } from "./links.js";
+import { allModels, spokenName, selection } from "./links.js";
 import { connectMic, prepareMic, micConstraints } from "./capture.js";
 
 import { feedbackTypes, maxDurationMs } from "./recording.js";
@@ -404,7 +404,7 @@ export const PRESET_SCRIPTS = {
     ],
   },
   "british-t": {
-    title: "Iterate · clear T and a quick tap",
+    title: "“Iterate” · clear T and a quick tap",
     models: ["iterate", "ok_iterate"],
     prompts: [
       command("iterate", 'In your normal accent: "Iterate."'),
@@ -417,13 +417,13 @@ export const PRESET_SCRIPTS = {
     ],
   },
   endings: {
-    title: "Iterate · similar endings",
+    title: "“Iterate” · similar endings",
     models: endingWords,
     linkOnly: true,
     prompts: endings.map(({word:expectedModel,kind,text})=>({expectedModel,kind,text})),
   },
   "computer": {
-    title: "Computer · near and far",
+    title: "“Computer” · near and far",
     models: ["computer", "ok_computer"],
     prompts: [
       command("computer", "Computer."),
@@ -435,7 +435,7 @@ export const PRESET_SCRIPTS = {
     ],
   },
   "jeeves": {
-    title: "Jeeves · names and soundalikes",
+    title: "“Jeeves” · names and soundalikes",
     models: ["jeeves", "ok_jeeves"],
     prompts: [
       command("jeeves", "Jeeves."),
@@ -451,7 +451,7 @@ export const PRESET_SCRIPTS = {
 PRESET_SCRIPTS.words = {
   title: "Wake words only",
   models: allModels,
-  prompts: allModels.map(m => command(m, displayName(m).replace("OK,", "Okay,") + ".")),
+  prompts: allModels.map(m => command(m, spokenName(m).replace("OK,", "Okay,") + ".")),
 };
 PRESET_SCRIPTS.commands = {
   title: "Commands only",

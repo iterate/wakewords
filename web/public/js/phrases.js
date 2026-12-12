@@ -1,6 +1,6 @@
 // Each line has a stable safe ID. Activity events contain that ID and a
 // judgement, never user-written prompt text. The seed deck works offline.
-import { allModels, displayName } from "./links.js";
+import { allModels, spokenName } from "./links.js";
 
 const contrasts = {
   computer: ["the computer","a commuter","the new computer","a calculator","the composter","a cucumber","a scooter","the compiler","a tutor","a computer desk"],
@@ -70,7 +70,7 @@ export function phrase(word,kind,body) {
   if (!/^[a-z0-9_]{2,24}$/.test(word) || !["positive","negative"].includes(kind) || typeof body!=="string") return;
   const line=body.trim().replace(/ +/g," ");
   if (!/^[a-zA-Z][a-zA-Z ,’']+[.?!]?$/.test(line) || !words(line).every(w=>lexicon.has(w))) return;
-  const text=kind==="positive" ? displayName(word)+", "+line[0].toLowerCase()+line.slice(1) : capital(line);
+  const text=kind==="positive" ? spokenName(word)+", "+line[0].toLowerCase()+line.slice(1) : capital(line);
   if (text.length>40 || words(line).length<2 || words(line).length>8 ||
       /^(ok(?:ay)?[, ]+)?(jeeves|computer|iterate)\b/i.test(line)) return;
   return lineId(word,kind,text);

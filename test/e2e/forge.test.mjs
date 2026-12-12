@@ -43,7 +43,10 @@ test("Personal training works with both audio permissions off, resets on pause a
     const ended = () => page.evaluate(() => window.testTrack.readyState === "ended");
     const level = n => page.waitForFunction(n => document.querySelector("#hudLevel").innerText.endsWith(" " + n),n,{timeout:30000});
     await page.goto(origin + "/forge");
+    assert.equal(await page.innerText('[data-word="Computer"]'),"“Computer”");
+    assert.equal(await page.inputValue("#wordInput"),"Computer");
     await tap("#startForgeBtn");
+    assert.equal(await page.innerText("#takePhrase"),"“Computer”");
     await tap("#recTakeBtn");
     await page.waitForSelector("#recTakeBtn.rec");
     await tap("#backNameBtn");

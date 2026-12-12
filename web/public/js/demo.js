@@ -1,7 +1,7 @@
 import { listener, soundSwitch } from "./character.js";
 import { compareSessions } from "./activity.js";
 import { promptLeadSamples } from "./capture.js";
-import { allModels, displayName, selection, quickPath } from "./links.js";
+import { allModels, displayName, quote, selection, quickPath, spokenName } from "./links.js";
 import { loadDetector, loadPreviousDetector, loadSelection } from "./detector.js";
 import { EventBus } from "./events.js?studio=2";
 import { AudioCaptureProcessor, FeedbackStateMachine } from "./processors.js";
@@ -54,7 +54,7 @@ let quiet = query === "quiet", commands = query === "commands", mixed = !query |
 const deck=practice(words,paired ? null : args.get("phrase"),paired);
 const currentMode=()=>mixed ? "mix" : quiet ? "quiet" : commands ? "commands" : guide ? "words" : "free";
 const negative=()=>quiet || mixed && deck.line(step)?.kind==="negative";
-const line=target=>mixed ? deck.line(step).text : quiet ? quietPrompts[step][1] : commands ? requests[target] : cards.get(target).title;
+const line=target=>mixed ? deck.line(step).text : quiet ? quietPrompts[step][1] : commands ? requests[target] : spokenName(target);
 let guide = query !== "free";
 $("compare").checked = guide && canCompare && args.get("compare") === "1";
 let previous, previousEngine;
@@ -114,7 +114,7 @@ function el(tag, className, text = "") {
 
 function makeCard(model) {
   const included = starter.models.includes(model.name);
-  const title = (model.title || model.name.replaceAll("_", " ")).split(" (")[0];
+  const title = model.title ? quote(model.title.split(" (")[0]) : displayName(model.name);
   const card = el("a", "word-card");
   card.dataset.word = model.name;
   card.href = included ? quickPath([model.name]) : "/c/" + encodeURIComponent(model.name);
@@ -136,12 +136,12 @@ function guideLabel() {
   $("guide-toggle").setAttribute("aria-pressed", String(guide));
   $("guide-toggle").textContent = guide ? "Switch to free listening" : subset ? "Test in order" : "Test all six in order";
   if (running) return;
-  const first = words[0] ? displayName(words[0]) : "";
+  const first = words[0];
   const n = promptCount();
   const title = document.querySelector(".intro h1");
   title.textContent = !first ? "Choose a wake word" : quiet ? "Can you fool me?" : "Can you wake me up?";
   const intro = $("intro");
-  const name = word => el("strong","","“" + displayName(word) + "”");
+  const name = word => el("strong","",displayName(word));
   // Put the actual invitation on screen before the permission prompt.
   // A longer list would crowd out the start button on a short phone.
   const names = () => {
@@ -233,7 +233,7 @@ function showPrompt() {
 function advance(label, word, ratings=[]) {
   const target = targetWord();
   if (!target) return;
-  const prompt = line(target);
+  const prompt = quote(line(target));
   const outcome = { tp: "Correct", tn: "Stayed quiet", fn: "Missed", fp: "False wake", skip: "Skipped" }[label];
   const pass = label === "tp" || label === "tn";
   if (pass) ++right;
@@ -243,7 +243,7 @@ function advance(label, word, ratings=[]) {
     "Current · " + describeWakes(currentWakes),
     "Previous · " + describeWakes(previousWakes) + (target === "ok_computer" && !negative() ? " (no model for this phrase)" : ""),
   ] : [];
-  if (label === "fp" && !previous) comparison.push("Heard “" + cards.get(word).title + "”");
+  if (label === "fp" && !previous) comparison.push("Heard " + cards.get(word).title);
   if (ratings.length>1) for (const [name,verdict] of ratings) {
     comparison.push(cards.get(name).title+" · "+({tp:"Correct wake",fp:"False wake",tn:"Stayed quiet",fn:"Missed"})[verdict]);
   }
@@ -440,40 +440,40 @@ function render() {
     cue = "What did you say?";
     hint = "Pick the word I missed.";
   } else if (check) {
-    cue = "Say “" + line(target) + "”";
-    hint = heard ? "I heard “" + cards.get(heard.word).title + "”. Was that a false wake?" : "I should stay quiet.";
+    cue = "Say " + quote(line(target));
+    hint = heard ? "I heard " + cards.get(heard.word).title + ". Was that a false wake?" : "I should stay quiet.";
   } else if ((commands || mixed) && target) {
-    cue = "Say “" + line(target) + "”";
-    hint = heard ? "Heard “" + cards.get(heard.word).title + "”. Did I wake at the start?" : "Read the whole line in one go.";
+    cue = "Say " + quote(line(target));
+    hint = heard ? "Heard " + cards.get(heard.word).title + ". Did I wake at the start?" : "Read the whole line in one go.";
   } else if (heard) {
-    cue = "Heard “" + cards.get(heard.word).title + "”";
+    cue = "Heard " + cards.get(heard.word).title;
     hint = "Did I get it right?";
   } else if (target) {
-    cue = "Say “" + cards.get(target).title + "”";
+    cue = "Say " + cards.get(target).title;
     hint = "Pause for a second, then speak.";
   } else {
     cue = "Say a wake word";
-    hint = "Try “" + (cards.get(words[0])?.title || "Computer") + "”.";
+    hint = "Try " + (cards.get(words[0])?.title || displayName("computer")) + ".";
   }
   if (heard && !missed && !check && target) {
     if (heard.count > 1 && (commands || mixed)) {
-      hint = "Heard " + heard.count + " wakes. Last was “" + cards.get(heard.word).title + "”. Late wake? Tap Incorrect.";
+      hint = "Heard " + heard.count + " wakes. Last was " + cards.get(heard.word).title + ". Late wake? Tap Incorrect.";
     } else if (heard.word !== target) {
-      hint = (commands || mixed ? "Heard “" + cards.get(heard.word).title + "”. " : "") +
-        "If you said “" + cards.get(target).title + "”, tap Missed a word.";
+      hint = (commands || mixed ? "Heard " + cards.get(heard.word).title + ". " : "") +
+        "If you said " + cards.get(target).title + ", tap Missed a word.";
     }
   }
   if (checking) {
     cue="Say “hello!”";
     hint=woke ? "Release to start." : quietTap ? "Too quiet. Try moving closer." : "Just a warm-up. This won’t be saved.";
   } else if (waitingToRate) {
-    cue="“"+line(target)+"”";
+    cue=quote(line(target));
     hint=quietTap ? "I didn’t hear you. Hold as you speak." :
       !mic.muted ? "Release when you finish." : check ? "I should stay quiet." : "I should wake up.";
   } else if (running && hold && target && !missed) {
-    cue=heard ? "I heard “"+cards.get(heard.word).title+"”" : "I stayed quiet";
+    cue=heard ? "I heard "+cards.get(heard.word).title : "I stayed quiet";
     hint=check ? (heard ? "I should have stayed quiet." : "Did you say the line?") :
-      heard ? "Did I get it right?" : "Did you say “"+cards.get(target).title+"”?";
+      heard ? "Did I get it right?" : "Did you say "+cards.get(target).title+"?";
     if (active.length>1) hint=staged ? "Tap another word or save." :
       check ? "I should stay quiet. Tap a word to rate it." : "Tap a word to rate it separately.";
   }
@@ -976,7 +976,7 @@ window.wakeCatalog.then(async (idx) => {
   if (subset) {
     $("pack-title").textContent = "Selected words";
     if (!words.includes("ok_computer")) $("compare-help").textContent = "Both listen locally. Review the results at the end.";
-    $("say-example").textContent = "Try “" + requests[words[0]] + "” Pause before the wake word.";
+    $("say-example").textContent = "Try " + quote(requests[words[0]]) + " Pause before the wake word.";
     $("show-code").hidden = $("extras").hidden = true;
     for (const a of document.querySelectorAll(".stats-link")) a.href = "/dashboard?words=" + words.join(",");
     for (const a of document.querySelectorAll(".more-tests a")) a.href = quickPath(words, new URL(a.href).searchParams.get("test"));

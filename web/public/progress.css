@@ -80,6 +80,8 @@ body:not(.finished) main { padding-bottom:8px; }
   .point-card .picture { margin-top:1px; }
 }
 @media(max-width:360px) {
+  .card-top { font-size:14px; letter-spacing:-.035em; }
+  .card-top span { font-size:13px; }
   .card-score strong { font-size:19px; }
   .point-card { padding:9px 9px 5px; }
   .card-score small { font-size:10px; }

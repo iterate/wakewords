@@ -3,11 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
   <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="no-referrer">
   <title>How wake words work</title>
   <meta name="description" content="Hear a tiny neural net decide when to wake up. Try open-source wake words, help train them or propose one of your own.">
-  <link rel="icon" href="/voice.svg">
   <link rel="stylesheet" href="/character.css">
   <link rel="stylesheet" href="/lab.css">
   <link rel="stylesheet" href="/signals.css">
@@ -28,10 +30,10 @@
         <div id="what" role="status">Play a clip to see the detector work.</div>
         <div class="examples">
           <button type="button" data-sample="iterate" aria-pressed="false">
-            <span><b>Iterate,</b> stop.</span>
+            <span>“<b>Iterate,</b> stop.”</span>
           </button>
           <button type="button" data-sample="neg_mid_sentence" aria-pressed="false">
-            <span>We need to <b>iterate</b> on this design before Friday.</span>
+            <span>“We need to <b>iterate</b> on this design before Friday.”</span>
           </button>
         </div>
         <small>Synthetic voice · Your mic stays off</small>
@@ -68,7 +70,7 @@
         <p>Anyone can propose a wake word. Try saying it out loud. Two or three distinct syllables are a good start.</p>
         <form id="proposal">
           <label for="word">Your wake word</label>
-          <div class="entry"><input id="word" placeholder="Hey Mango" minlength="2" maxlength="40" required autocomplete="off" dir="auto">
+          <div class="entry"><input id="word" placeholder="“Hey Mango”" minlength="2" maxlength="40" required autocomplete="off" dir="auto">
             <button class="primary" type="submit">Propose</button></div>
           <p role="status" id="sent">Just the phrase goes to the team for review.</p>
         </form>

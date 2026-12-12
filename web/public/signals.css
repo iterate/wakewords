@@ -15,7 +15,7 @@ body.holding.checking #face { width:clamp(112px,30svh,242px); }
 #pickup svg:last-child { height:36px; width:min(65vw,230px); stroke:var(--rule); fill:none; stroke-width:3.6; stroke-linecap:round; }
 #deck:has(#talk[aria-pressed=true]) #pickup svg:last-child { stroke:var(--voice); }
 #deck:has(#talk[data-hit]) #pickup svg:last-child { stroke:#2ab476; }
-#word-tiles { width:min(100%,452px); margin:0 auto; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+#word-tiles { width:min(100%,452px); margin:0 auto; display:grid; grid-template-columns:repeat(3,auto); gap:7px; }
 #word-tiles[data-count="1"] { grid-template-columns:1fr; width:min(100%,240px); }
 #word-tiles[data-count="2"],#word-tiles[data-count="4"] { grid-template-columns:repeat(2,minmax(0,1fr)); width:min(100%,350px); }
 #word-tiles.many { max-height:clamp(96px,20svh,172px); overflow-y:auto; overscroll-behavior:contain; padding:3px; }
@@ -37,8 +37,17 @@ body.holding.checking #face { width:clamp(112px,30svh,242px); }
 .word-tile[data-hit],.word-tile:is([data-label=tp],[data-label=tn]) { background:var(--good); border-color:#47b981; color:var(--green); }
 .word-tile[data-hit] b { background:#27b36b; }
 .word-tile[data-hit] .track { background:color-mix(in srgb,var(--green) 18%,var(--paper)); }
-.word-tile:is([data-label=fp],[data-label=fn]) { color:var(--bad); background:color-mix(in srgb,var(--voice) 12%,var(--paper)); border-color:var(--voice); }
+.word-tile:is([data-label=fp],[data-label=fn]) { color:var(--bad); --badge:var(--bad); background:color-mix(in srgb,var(--voice) 12%,var(--paper)); border-color:var(--voice); }
 .word-tile:is([data-label=fp],[data-label=fn]) i { color:var(--bad); }
+/* The check never moves a quoted name or the meter as a word fires. */
+#word-tiles:is([data-count="3"],[data-count="5"],[data-count="6"]) .word-tile {
+  position:relative; padding-inline:clamp(5px,calc(5vw - 11px),10px); padding-top:10px;
+}
+#word-tiles:is([data-count="3"],[data-count="5"],[data-count="6"]) .tile-top i:not(:empty) {
+  position:absolute; right:-2px; top:-6px; background:var(--badge,var(--green)); color:var(--paper);
+  min-width:15px; padding:0 4px; border-radius:20px; font-size:11px; line-height:15px;
+}
+.tile-top i:empty { display:none; }
 #tile-dialog { width:min(350px,calc(100vw - 28px)); text-align:center; }
 #tile-dialog .btn { width:100%; margin-top:10px; }
 #tile-title:focus { outline:none; }
@@ -72,9 +81,9 @@ body.holding.checking #face { width:clamp(112px,30svh,242px); }
   .word-tile { padding:8px 7px; gap:7px; }
   #word-tiles { gap:5px; }
   .tile-top { letter-spacing:-.035em; }
-  .word-tile[data-label]:not([data-label=""]) i { font-size:0; }
-  .word-tile[data-label]:not([data-label=""]) i::after { content:"✓"; font-size:13px; }
-  .word-tile:is([data-label=fn],[data-label=fp]) i::after { content:"×"!important; }
+  :is([data-count="2"],[data-count="4"]) .word-tile[data-label]:not([data-label=""]) i { font-size:0; }
+  :is([data-count="2"],[data-count="4"]) .word-tile[data-label]:not([data-label=""]) i::after { content:"✓"; font-size:13px; }
+  :is([data-count="2"],[data-count="4"]) .word-tile:is([data-label=fn],[data-label=fp]) i::after { content:"×"!important; }
 }
 @media (max-height:680px) {
   .holding #face { width:clamp(82px,20svh,132px); }

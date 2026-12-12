@@ -23,9 +23,14 @@ input[type=checkbox] { width:21px; height:21px; margin:0; flex:none; accent-colo
   height:clamp(58px,10svh,90px); margin:0 auto; }
 .brand>a { display:inline-flex; align-items:center; gap:7px; text-decoration:none;
   letter-spacing:-.04em; font-size:20px; font-weight:730; min-height:44px; }
-.brand>a svg { width:22px; }
+.brand>a img { width:clamp(30px,9.6vw,39px); height:auto; }
 #controls { display:flex; margin-right:-7px; }
 #controls button { color:var(--muted); width:44px; height:44px; border-radius:50%; display:grid; place-items:center; }
+#controls button:active { transform:none; }
+@media (prefers-reduced-motion:no-preference) {
+  #controls svg { transition:transform .14s ease; }
+  #controls button:active svg { transform:scale(.9); }
+}
 #controls button[aria-pressed=true] { color:var(--ink); }
 #stop-slot:not(:has(#mic-btn)) { display:none; }
 #stop-slot { display:flex; align-items:center; gap:12px; }

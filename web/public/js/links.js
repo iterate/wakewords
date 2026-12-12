@@ -1,7 +1,24 @@
 // Public vocabulary in the same order as the starter pack. Invitation text
 // never becomes a filename, a detector slug or an arbitrary test prompt.
 export const allModels = ["computer", "ok_computer", "iterate", "ok_iterate", "jeeves", "ok_jeeves"];
-export const displayName = name => name.split("_").filter(Boolean).map(s => s === "ok" ? "OK" : s[0].toUpperCase() + s.slice(1)).join(", ");
+
+// Keep typography out of spoken prompts, recordings and training data.
+export const spokenName = name => name.split("_").filter(Boolean)
+  .map(s => s === "ok" ? "OK" : s[0].toUpperCase() + s.slice(1)).join(", ");
+export const campaignName = name => name.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()).replace(/^Ok /, "OK, ");
+export const quote = text => "“" + text.trim().replace(/^["“](.*)["”]$/s, "$1") + "”";
+export const displayName = name => quote(campaignName(name).replace(/\bTldraw\b/, "tldraw"));
+
+// Only the part to speak belongs inside the quotation marks.
+export function splitPrompt(text) {
+  const m = text.match(/^([^"“]{1,80}?)\s*[:：]\s*["“]([\s\S]+)["”]\s*$/)
+    || text.match(/^(Say|Read)(?:\s*[:：]\s*|\s+(?=["“]))(.+)$/i);
+  return { instr: m ? m[1].trim() : "", quote: quote(m ? m[2] : text) };
+}
+export function displayPrompt(text) {
+  const line = splitPrompt(text);
+  return line.instr ? line.instr + " " + line.quote : line.quote;
+}
 
 export function selection(params) {
   const values = ["word", "words", "models"].flatMap(key => params.getAll(key));

@@ -28,6 +28,8 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
       await page.goto(root);
       await page.waitForFunction(()=>document.querySelectorAll("#scores .picture svg").length===6);
       const card=page.locator('.point-card[data-model="iterate"]');
+      assert.deepEqual(await page.locator("#scores .card-top").evaluateAll(nodes=>nodes.map(n=>n.firstChild.textContent)),
+        ["“Computer”","“OK, Computer”","“Iterate”","“OK, Iterate”","“Jeeves”","“OK, Jeeves”"]);
       assert.match(await card.innerText(),/95.6%/);
       assert.ok(await card.locator("path").first().getAttribute("d").then(d=>d.includes("C")));
       await card.focus();
@@ -41,6 +43,8 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
         await card.locator(".bubble").waitFor({state:"visible"});
         await card.click({position:{x:32,y:15}});
       }
+      assert.equal(await page.innerText("#model-title"),"“Iterate”");
+      assert.equal(await page.innerText("#try-one"),"Try “Iterate”");
       assert.match(await page.innerText("#which"),/Model 11.*In use/);
       assert.match(await page.innerText("#metrics"),/1523.*1654/);
       await page.click("#before");

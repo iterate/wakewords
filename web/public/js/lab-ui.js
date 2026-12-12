@@ -1,4 +1,4 @@
-import { displayName } from "./links.js";
+import { displayName, quote } from "./links.js";
 export const $=id=>document.getElementById(id);
 export const labels={tp:"Correct wake",fp:"False wake",fn:"Missed",tn:"Stayed quiet"};
 export const durations=c=>(c.durationMs/1000).toFixed(2)+" s · "+c.split;
@@ -46,7 +46,7 @@ export function troubleRow(line) {
   const result=line.trials ? [fails+" of "+line.trials+" failed",line.misses && line.misses+" missed",
     line.falseWakes && line.falseWakes+" false "+(line.falseWakes===1?"wake":"wakes")].filter(Boolean).join(" · ") :
     (line.kind==="positive"?"Should wake":"Should stay quiet");
-  title.append(el("b","“"+line.text+"”"),el("p",result));
+  title.append(el("b",quote(line.text)),el("p",result));
   row.append(title,link("Try","/?test=mix&words="+line.word+"&phrase="+line.id,"button good"));
   return row;
 }

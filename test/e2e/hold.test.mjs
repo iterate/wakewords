@@ -134,6 +134,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · mic check, live m
   await page.tap("#mic-btn:enabled");
   await page.tap("#skip");
   assert.equal(await page.locator(".word-tile").count(),6);
+  assert.equal(await page.innerText('[data-word="ok_computer"].word-tile strong'),"“OK, Computer”");
   await shot("six","#talk","#contribute","#word-tiles");
   await page.setViewportSize({width:320,height:390});
   await shot("six-short","#talk","#contribute","#word-tiles");
@@ -147,6 +148,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · mic check, live m
   await page.evaluate(()=>{ window.speak(); });
   await page.waitForFunction(()=>document.querySelector('.word-tile[data-word="computer"]').dataset.percent>5);
   await page.waitForSelector('.word-tile[data-word=computer][data-hit]');
+  assert.equal(await page.innerText("#talk-live"),"✓ “Computer”");
   await shot("six-hit","#talk","#contribute","#word-tiles");
   assert.equal(await page.evaluate(()=>window.tones.length),0);
   if (touch) await touch.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
@@ -156,6 +158,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · mic check, live m
   const rate=async(word,label)=>{
     await page.tap('.word-tile[data-word="'+word+'"]');
     await page.waitForSelector("#tile-dialog[open]");
+    assert.equal(await page.innerText("#tile-dialog h2"),await page.innerText('.word-tile[data-word="'+word+'"] strong'));
     if(label==="tp") await shot("tile-dialog","#tile-dialog [data-rating=tp]");
     await page.tap('[data-rating="'+label+'"]');
   };

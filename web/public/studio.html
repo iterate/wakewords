@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
 <meta name="color-scheme" content="dark" />
-<link rel="icon" type="image/svg+xml" href="/voice.svg">
 <meta name="theme-color" media="(prefers-color-scheme:light)" content="#faf9f5">
 <meta name="theme-color" media="(prefers-color-scheme:dark)" content="#161715">
 <title>Wake words</title>
@@ -61,7 +63,7 @@
 
 <header class="topbar">
   <div class="topbar-inner">
-    <a class="brand" href="/" aria-label="Wake words home"><span class="brand-name">Wake words</span></a>
+    <a class="brand" href="/" aria-label="Wake words home"><img src="/voice.svg" width="33" height="22" alt=""><span class="brand-name">Wake words</span></a>
 
     <nav class="tabs" aria-label="Primary">
       <a class="tab" href="#listen" data-view="listen">Listen<span class="tab-rec" aria-hidden="true"></span></a>
@@ -248,7 +250,7 @@
             <div class="opts" id="shareScripts" role="radiogroup" aria-label="Script"></div>
             <div class="custom-prompts" id="customPromptsWrap" hidden>
               <textarea id="customPromptsInput" rows="5" maxlength="4000" spellcheck="false" aria-label="Custom prompts, one per line"
-                placeholder='Say "Okay, Jeeves, dim the lights"&#10;Read: "We asked Jeeves about it yesterday"'></textarea>
+                placeholder='Say “Okay, Jeeves, dim the lights”&#10;Read: “We asked Jeeves about it yesterday”'></textarea>
               <p class="step-help">Up to 40 lines, each under 201 characters. Begin a line with “Read:” for a phrase that should stay quiet. The prompts are visible in the link.</p>
               <ul class="prompt-preview" id="promptPreview"></ul>
             </div>

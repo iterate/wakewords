@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
   <meta name="color-scheme" content="light dark">
-  <link rel="icon" type="image/svg+xml" href="/voice.svg">
   <meta name="theme-color" media="(prefers-color-scheme:light)" content="#faf9f5">
   <meta name="theme-color" media="(prefers-color-scheme:dark)" content="#161715">
   <title>Can you wake me up?</title>
@@ -58,7 +60,7 @@
 </head>
 <body>
   <header class="brand">
-    <a href="/" aria-label="Wake words home">Wake words</a>
+    <a href="/" aria-label="Wake words home"><img src="/voice.svg" width="39" height="26" alt="">Wake words</a>
     <nav id="controls" aria-label="Test controls">
       <button type="button" id="sound" title="Sound effects" aria-label="Sound effects" aria-pressed="true"></button>
       <button type="button" id="share" title="Share test" aria-label="Share test"><span data-icon="share"></span></button>
@@ -285,7 +287,7 @@
     <section class="create">
       <div class="label"><span>New wake word</span></div>
       <form class="create-row" id="create-form">
-        <input id="word-input" placeholder="Hey Nova" maxlength="24" autocomplete="off" aria-label="New wake word" />
+        <input id="word-input" placeholder="“Hey Nova”" maxlength="24" autocomplete="off" aria-label="New wake word" />
         <button class="btn" type="submit">Create</button>
       </form>
       <p class="create-help">You'll get a link to send to a few people. Each records for about 90 seconds.</p>

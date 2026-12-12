@@ -41,7 +41,7 @@ for (const name of [
   "packs/index.json", "packs/benchmark.json", "packs/neg_bank.bin", "wakeword.wasm", "wakeword.js",
   "wakeword_train.js", "wakeword_train.wasm", "js/mic-worklet.js", "js/demo.js",
   "js/feedback.js", "js/detector.js", "js/capture.js", "js/bundle.js", "js/forge-worker.js",
-  "voice.svg", "wake-card.png", "character.css", "js/character.js", "quick.css", "guided.css", "signals.css","js/signals.js",
+  "voice.svg", "favicon.ico", "favicon.svg", "apple-touch-icon.png", "wake-card.png", "character.css", "js/character.js", "quick.css", "guided.css", "signals.css","js/signals.js",
   "js/open.js","js/phrases.js","js/lab-ui.js","js/manage.js","js/cohort.js","js/hold.js","lab.css","packs/models.json",
   "progress.css","js/live.js","js/plot.js","js/progress.js","packs/history.json",
   "about.css","js/about.js","examples/iterate.wav","examples/neg_mid_sentence.wav",
@@ -76,10 +76,16 @@ for (const [url, file] of assets) {
   const response = await get(url);
   const bytes = Buffer.from(await response.arrayBuffer());
   assert.equal(digest(bytes), digest(await local(file)), "Stale or modified " + url);
-  if (file === "wake-card.png") {
+  if (file.endsWith(".html")) {
+    for (const icon of ["favicon.svg","favicon.ico","apple-touch-icon.png"])
+      assert.ok(bytes.includes('href="/'+icon+'"'),file+" missing "+icon);
+    assert.ok(bytes.includes('src="/voice.svg"'),file+" missing logo");
+  }
+  if (file.endsWith(".svg")) assert.match(response.headers.get("content-type"), /^image\/svg\+xml/);
+  if (file === "apple-touch-icon.png" || file === "wake-card.png") {
     assert.match(response.headers.get("content-type"), /^image\/png/);
-    assert.equal(bytes.readUInt32BE(16),1200);
-    assert.equal(bytes.readUInt32BE(20),630);
+    assert.equal(bytes.readUInt32BE(16),file === "wake-card.png" ? 1200 : 180);
+    assert.equal(bytes.readUInt32BE(20),file === "wake-card.png" ? 630 : 180);
   }
   if (["index.html","studio.html","dashboard.html"].includes(file)) {
     assert.match(bytes.toString(), /name="twitter:card" content="summary_large_image"/);

@@ -15,7 +15,7 @@ html.guided .topbar { position:static; background:none; border:0; backdrop-filte
   height:clamp(52px,10svh,90px); font-family:var(--ui); }
 html.guided .topbar-inner { max-width:1000px; padding:0; }
 html.guided .brand { gap:7px; color:var(--ink); font-size:20px; font-weight:730; letter-spacing:-.04em; }
-html.guided .brand svg { width:22px; }
+html.guided .brand img { width:39px; height:26px; }
 html.guided .brand-name span { display:none; }
 html.guided .guided-tag { color:var(--muted); }
 html.guided.recording .topbar, html.guided.recording .guided-foot { display:none; }
@@ -53,8 +53,7 @@ html.guided #cards .ww-card { padding:0; border:0; color:var(--ink); background:
 html.guided #cards .ww-card[data-state=fired] { order:-1; }
 html.guided #cards .ww-card:not([data-state=fired]) .ww-head { display:none; }
 html.guided #cards .ww-phrase { color:var(--ink); font-size:16px; font-weight:550; margin-bottom:9px; }
-html.guided #cards .ww-phrase::before { content:"Heard “"; }
-html.guided #cards .ww-phrase::after { content:"”"; }
+html.guided #cards .ww-phrase::before { content:"Heard "; }
 html.guided #cards .ww-foot { margin:0; min-height:46px; justify-content:center; }
 html.guided #cards .ww-card:not([data-state=fired]) { border-radius:99px; background:var(--soft); }
 html.guided #cards .ww-note { color:var(--ink); font-size:16px; font-weight:610; }

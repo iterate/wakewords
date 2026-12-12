@@ -1,5 +1,6 @@
-/** Render the link preview using exactly the site's character and type. */
+/** Render the link preview and browser icons from the site's own artwork. */
 import path from "node:path";
+import { writeFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import { findChromium } from "../test/lib/browser-e2e.mjs";
 import { startStaticServer } from "../test/lib/static-server.mjs";
@@ -17,8 +18,43 @@ try {
   });
   await page.goto("http://127.0.0.1:" + server.address().port);
   await page.waitForSelector("#face svg");
+  const images = await page.evaluate(async () => {
+    const face = new Image(), logo = new Image();
+    face.src = "/favicon.svg";
+    logo.src = "/voice.svg";
+    await Promise.all([face.decode(), logo.decode()]);
+    return [16,32,48,180].map(size => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      if (size === 180) {
+        ctx.fillStyle = "#faf9f5";
+        ctx.fillRect(0,0,size,size);
+        ctx.drawImage(logo,12,38,156,104);
+      } else ctx.drawImage(face,0,0,size,size);
+      return canvas.toDataURL().split(",")[1];
+    });
+  });
+  const pngs = images.map(data => Buffer.from(data,"base64"));
+  await writeFile(path.join(dest,"apple-touch-icon.png"),pngs.pop());
+  // ICO directory followed by one transparent PNG for each tab size.
+  const directory = Buffer.alloc(6 + 16 * pngs.length);
+  directory.writeUInt16LE(1,2);
+  directory.writeUInt16LE(pngs.length,4);
+  let offset = directory.length;
+  pngs.forEach((png,i) => {
+    const at = 6 + 16 * i;
+    directory[at] = directory[at+1] = png.readUInt32BE(16);
+    directory.writeUInt16LE(1,at+4);
+    directory.writeUInt16LE(32,at+6);
+    directory.writeUInt32LE(png.length,at+8);
+    directory.writeUInt32LE(offset,at+12);
+    offset += png.length;
+  });
+  await writeFile(path.join(dest,"favicon.ico"),Buffer.concat([directory,...pngs]));
   await page.evaluate(() => {
     const face = document.getElementById("face");
+    face.style.width = "500px"; // Ignore responsive sizing on the landing page.
     const title = document.createElement("h1");
     title.append("Can you",document.createElement("br"),"wake me up?");
     document.body.replaceChildren(title,face);
@@ -26,7 +62,7 @@ try {
   await page.addStyleTag({ content: `
     body { width:1200px; height:630px; position:relative; padding:0; }
     h1 { position:absolute; left:84px; top:205px; font:720 94px/1.08 var(--ui); letter-spacing:-.038em; word-spacing:.045em; }
-    #face { position:absolute; right:42px; top:165px; width:500px; }
+    #face { position:absolute; right:42px; top:165px; }
   ` });
   await page.screenshot({ path:path.join(dest,"wake-card.png") });
 } finally {

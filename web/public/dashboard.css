@@ -32,7 +32,6 @@ header { min-height:76px; border-bottom:1px solid var(--line); }
 nav,footer { gap:20px; font-size:14px; }
 nav a,footer a,.brand { padding:10px 0; text-decoration:none; }
 .brand { font-weight:700; font-size:16px; letter-spacing:-.04em; gap:6px; }
-.brand svg { color:var(--ink); margin-right:3px; }
 .brand span,footer,.context,.status,.invite label>span,p,details { color:var(--muted); }
 .brand span { font-weight:400; }
 footer { border-top:1px solid var(--line); padding-top:16px; justify-content:flex-start; }

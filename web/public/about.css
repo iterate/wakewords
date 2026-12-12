@@ -57,7 +57,6 @@
   .about { padding-inline:13px; }
   .about header { gap:4px; }
   .about header .button { padding-inline:10px; font-size:13px; }
-  .about header img { width:23px; }
   #demo .examples button { gap:6px; font-size:14px; }
   .entry button { padding-inline:11px; }
 }

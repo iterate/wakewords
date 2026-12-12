@@ -172,7 +172,7 @@ function render(changed = false) {
   const confusions = new Map();
   for (const row of rows) {
     if (!row.target || row.target === row.word || !row.fp) continue;
-    const key = displayName(row.word) + " fired on the “" + displayName(row.target) + "” prompt";
+    const key = displayName(row.word) + " fired on the " + displayName(row.target) + " prompt";
     confusions.set(key, (confusions.get(key) || 0) + row.fp);
   }
   $("confusion").hidden = !confusions.size;

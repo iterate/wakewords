@@ -44,6 +44,8 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · About plays real
   await page.goto(root+"/about");
   await shot("first");
   const play=page.locator("[data-sample=iterate]");
+  assert.equal((await play.textContent()).trim(),"“Iterate, stop.”");
+  assert.equal(await page.innerText(".tile-top strong"),"“Iterate”");
   await play.tap();
   await page.waitForSelector(".word-tile[data-hit]");
   assert.match(await page.innerText("#what"),/woke up/);
@@ -71,7 +73,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · About plays real
   });
   await page.goto(root+"/manage");
   await page.tap("#proposals summary");
-  await page.getByText("Hey Nova",{exact:true}).waitFor();
+  await page.locator("#inbox").getByText("“Hey Nova”",{exact:true}).waitFor();
   await page.tap("#inbox button");
   await page.waitForFunction(()=>document.querySelector("#proposal-count").textContent==="0");
   assert.equal((await (await mf.dispatchFetch(app+"/api/owner/proposals",{headers:auth})).json()).total,0);

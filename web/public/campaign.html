@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
   <meta name="color-scheme" content="light dark" />
   <title>Wake Word</title>
   <script src="/wakeword.js?v=2"></script>
@@ -176,12 +179,12 @@
 <body>
   <div class="wrap">
     <a class="back" href="/">
-      <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 3.5 5 8l4.5 4.5"/></svg>
+      <img src="/voice.svg" width="33" height="22" alt="">
       All wake words
     </a>
 
     <div class="hero">
-      <h1 id="title">Computer</h1>
+      <h1 id="title">“Computer”</h1>
       <p class="sub" id="subtitle">Try it out loud, then invite a few people to add their voices.</p>
     </div>
 
@@ -257,7 +260,7 @@
   </div>
 
   <script type="module">
-    import { allModels, quickPath } from "/js/links.js";
+    import { allModels, displayName, quickPath } from "/js/links.js";
     import { connectMic, micConstraints } from "/js/capture.js";
     import { loadDetector } from "/js/detector.js";
 
@@ -266,13 +269,13 @@
     const m = location.pathname.match(/^\/c\/([a-z0-9_]{2,24})\/?$/);
     const word = (m ? m[1] : "computer").toLowerCase();
     if (allModels.includes(word)) location.replace(quickPath([word]));
-    const pretty = word.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).replace(/^Ok /, "OK, ");
+    const pretty = displayName(word);
     const inviteLink = `${location.origin}/c/${encodeURIComponent(word)}/join`;
     const verLabel = (v) => (!v ? "live version" : v === "static" ? "Base" : v);
 
     document.title = `${pretty} · Wake words`;
     $("title").textContent = pretty;
-    $("subtitle").textContent = `Say “${pretty}” out loud to try it, then invite a few people to add their voices. It takes each of them about 90 seconds.`;
+    $("subtitle").textContent = `Say ${pretty} out loud to try it, then invite a few people to add their voices. It takes each of them about 90 seconds.`;
     $("join-btn").href = `/c/${encodeURIComponent(word)}/join`;
     $("dl-btn").href = `/packs/${encodeURIComponent(word)}.ikww`;
     $("invite-url").textContent = inviteLink.replace(/^https?:\/\//, "");
@@ -376,7 +379,7 @@
           if (trig > 0) {
             hits++;
             $("test-hits").textContent = `${hits} detected`;
-            $("test-label").textContent = `Detected “${pretty}”`;
+            $("test-label").textContent = `Detected ${pretty}`;
             $("test-box").classList.add("hit");
             clearTimeout(window._h);
             window._h = setTimeout(() => {
@@ -395,7 +398,7 @@
         $("test-box").classList.add("on");
         $("test-btn-label").textContent = "Stop";
         $("test-label").textContent = listeningText;
-        $("test-hint").textContent = `Say “${pretty}” out loud.`;
+        $("test-hint").textContent = `Say ${pretty} out loud.`;
         syncTestButtons();
       } catch (e) {
         if (id !== generation) return;

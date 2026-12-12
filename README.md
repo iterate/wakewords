@@ -6,9 +6,9 @@ Pause for about a second, then say a phrase on its own or start a request with i
 
 | Say | IDs | Default route |
 | --- | --- | --- |
-| Computer · OK, Computer | `computer` · `ok_computer` | `/agents/computer` |
-| Iterate · OK, Iterate | `iterate` · `ok_iterate` | `/agents/main` |
-| Jeeves · OK, Jeeves | `jeeves` · `ok_jeeves` | `/agents/butler` |
+| “Computer” · “OK, Computer” | `computer` · `ok_computer` | `/agents/computer` |
+| “Iterate” · “OK, Iterate” | `iterate` · `ok_iterate` | `/agents/main` |
+| “Jeeves” · “OK, Jeeves” | `jeeves` · `ok_jeeves` | `/agents/butler` |
 
 ## Testing and contributing from a phone
 
@@ -17,17 +17,17 @@ Open [the test](https://wakewords.iterate.com/), tap **Start test** and allow th
 Read the line or explain it to someone, then hold while they speak. The waveform shows mic level. Each word has a live smoothed score, a lighter peak and a threshold mark. The check, green flash and rising chime fire as soon as the verifier accepts a wake, even mid-command. Release to mute and rate it. Space leaves forms and dialogs alone. If an in-app browser blocks the mic, tap **Copy test link** and open it in Safari or Chrome.
 
 - **Mixed practice.** The default test draws short requests and similar-sounding lines. Try [two words](https://wakewords.iterate.com/?test=mix&words=iterate,jeeves) or pick a line from [Tricky lines](https://wakewords.iterate.com/open?word=iterate#practice). Each **Try** link opens just that line.
-- **One phrase.** Try [Iterate](https://wakewords.iterate.com/?test=1&words=iterate). Wait for the prompt, pause for a second, then speak. Tap **Correct** or **Incorrect** when the detector wakes. Tap **It missed me** if it stayed quiet.
+- **One phrase.** Try [“Iterate”](https://wakewords.iterate.com/?test=1&words=iterate). Wait for the prompt, pause for a second, then speak. Tap **Correct** or **Incorrect** when the detector wakes. Tap **It missed me** if it stayed quiet.
 - **Several words.** Try [all six](https://wakewords.iterate.com/?test=1). After releasing, tap any word to rate it separately. You can report a false wake on one word and a miss on another. Save the ratings together. Each gets its own event and labelled example. The line counts once in practice. History lets you review earlier wakes of the same word.
-- **Commands.** Try [Iterate and OK, Iterate](https://wakewords.iterate.com/?test=commands&words=iterate,ok_iterate). Read the whole line in one go. If the detector wakes on a later word like “minutes”, tap **Incorrect**. The score includes a false wake for the last phrase detected. The demo never runs the command.
+- **Commands.** Try [“Iterate” and “OK, Iterate”](https://wakewords.iterate.com/?test=commands&words=iterate,ok_iterate). Read the whole line in one go. If the detector wakes on a later word like “minutes”, tap **Incorrect**. The score includes a false wake for the last phrase detected. The demo never runs the command.
 - **False wakes.** Read the [near misses](https://wakewords.iterate.com/?test=quiet) aloud. Tap **It stayed quiet** for correct silence or **Report false wake** if the detector fired.
-- **Similar endings.** [Try eight short lines](https://wakewords.iterate.com/?test=endings) in your usual accent, or try just [Iterate](https://wakewords.iterate.com/?test=endings&words=iterate) or [OK, Iterate](https://wakewords.iterate.com/?test=endings&words=ok_iterate). “Iterates” and “iterated” should stay quiet. The exact name and the command should wake it. The same phrases work [one line at a time](https://wakewords.iterate.com/?test=mix&words=iterate&phrase=p7ca339b5) and in [Studio](https://wakewords.iterate.com/studio?script=endings).
+- **Similar endings.** [Try eight short lines](https://wakewords.iterate.com/?test=endings) in your usual accent, or try just [“Iterate”](https://wakewords.iterate.com/?test=endings&words=iterate) or [“OK, Iterate”](https://wakewords.iterate.com/?test=endings&words=ok_iterate). “Iterates” and “iterated” should stay quiet. The exact name and the command should wake it. The same phrases work [one line at a time](https://wakewords.iterate.com/?test=mix&words=iterate&phrase=p7ca339b5) and in [Studio](https://wakewords.iterate.com/studio?script=endings).
 - **Results.** The last answer turns off the mic. The score counts the detector’s correct and incorrect decisions. Skipped prompts don’t count. Tap **Contribute recording** to help train and test the models. Only **Share test & publish clips** confirms a new upload. **Keep it local** leaves the recording on your device.
 - **Review this test.** Listen back, check each phrase or **Edit ratings** before contributing. **Share score** includes the result and a link to the same test. **Copy results** copies each outcome and the short pack hash without audio. **See all scores** opens the community dashboard for those words. The top-right menu has **Test again** and the other modes.
 - **Invite someone.** Tap **Choose words**, choose one or more names and select a mode. Tap **Try these words**, **Copy link** or **Share**. Direct links support `test=mix`, `test=1`, `test=commands`, `test=quiet` and `test=free`. Only the selected detectors run. Multiple names need just one shared download. Each selected model is checked against the standalone hash before assembly.
 - **Other options.** The menu at the top right has free listening, community counts, optional models, downloads, training campaigns and a QR code for standard tests. Sound starts on. The speaker button remembers your choice. The mic check, a wake and a completed round have different sounds. Hands-free capture stays silent. Reduced motion turns off the character animations.
 
-[Compare the releases](https://wakewords.iterate.com/?test=1&compare=1) or add `&compare=1` to a guided link. The same frames feed both versions. Rate the current release. **Review this test** lists up to four detections per prompt for each version, including accidental wakes. Comparison results stay local unless copied. “Previous” refers to the original five IKWW1 models, which did not include OK, Computer.
+[Compare the releases](https://wakewords.iterate.com/?test=1&compare=1) or add `&compare=1` to a guided link. The same frames feed both versions. Rate the current release. **Review this test** lists up to four detections per prompt for each version, including accidental wakes. Comparison results stay local unless copied. “Previous” refers to the original five IKWW1 models, which did not include “OK, Computer”.
 
 The microphone track is disabled between turns. The browser can still show a permission indicator until **Stop** releases the stream. Muted time is omitted from the detector and local WAV. Each turn gets 200 ms of generated silence at the end for the verifier. Replay resets the detector at the same boundaries. A hold times out after 12 seconds. The clip preview and server both cap each clip at the current line’s boundaries. The full WAV may contain speaker sounds. Public windows stop at the wake chime or start after a short gap to reduce feedback in training data.
 
@@ -39,7 +39,7 @@ The mic feeds the detector and one local recording of all unmuted turns. **Recor
 
 Tap **What would I share?** below the score, or **Preview audio and data** in the confirmation or History. Play the entire WAV, then play the exact short clips that qualify for public sharing. Check your prompts, detections, ratings and optional answers. **See the exact data** shows the timeline and **All fields as JSON** shows the full upload header. Previewing stays local. To listen before deciding, wait until the mic is off. After sending, open **What did I share?** in History to check your local copy.
 
-You can also opt in while the mic is on. Tap **Contribute to training** and confirm **Publish clips when I finish** to send the whole recording, including earlier speech, when the test ends. Tap **Cancel sharing** to change your mind before then. An interruption cancels sharing. The choice resets for each test. Include only people who agreed. Optional details cover accent, distance, background sounds and the first T in Iterate.
+You can also opt in while the mic is on. Tap **Contribute to training** and confirm **Publish clips when I finish** to send the whole recording, including earlier speech, when the test ends. Tap **Cancel sharing** to change your mind before then. An interruption cancels sharing. The choice resets for each test. Include only people who agreed. Optional details cover accent, distance, background sounds and the first T in “Iterate”.
 
 A contribution includes the 16 kHz WAV, background audio, test settings, prompts, ratings, any enabled transcript and tag, and a random browser ID. The team uses the full submission privately to review and replay the test. New contributions authorize publication of the resulting models and the **rated voice clips and labels**. Anyone can copy, train on or redistribute these clips, including commercially, under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Windows can overlap or cover most of a short test. Other people can keep copies even if a clip leaves the list. The full session file, transcripts, tags, browser ID and optional answers stay private. Previous private permissions remain private. A retry reuses the same submission. If another tab changes a test, **Review changes** opens the latest recording for a fresh decision. Deleting a local copy leaves an already donated copy in place. Private Forge training runs in the browser. Optional word timing via OpenAI and sharing a correction are separate choices.
 
@@ -53,12 +53,12 @@ A contribution includes the 16 kHz WAV, background audio, test settings, prompts
 
 | Test | Invitation |
 | --- | --- |
-| One name | [Iterate](https://wakewords.iterate.com/studio?words=iterate&script=words) |
-| Two commands | [Iterate and OK, Iterate](https://wakewords.iterate.com/studio?words=iterate,ok_iterate&script=commands) |
-| Multiple words, free listening | [Computer, Iterate and Jeeves](https://wakewords.iterate.com/studio?words=computer,iterate,jeeves) |
+| One name | [“Iterate”](https://wakewords.iterate.com/studio?words=iterate&script=words) |
+| Two commands | [“Iterate” and “OK, Iterate”](https://wakewords.iterate.com/studio?words=iterate,ok_iterate&script=commands) |
+| Multiple words, free listening | [“Computer”, “Iterate” and “Jeeves”](https://wakewords.iterate.com/studio?words=computer,iterate,jeeves) |
 | Six commands and three near misses | [Full script](https://wakewords.iterate.com/studio?script=full-suite) |
-| Clear and tapped T | [Iterate pronunciation](https://wakewords.iterate.com/studio?script=british-t) |
-| Follow two words on the dashboard | [Iterate results](https://wakewords.iterate.com/dashboard?words=iterate,ok_iterate) |
+| Clear and tapped T | [“Iterate” pronunciation](https://wakewords.iterate.com/studio?script=british-t) |
+| Follow two words on the dashboard | [“Iterate” results](https://wakewords.iterate.com/dashboard?words=iterate,ok_iterate) |
 
 Use the six IDs above. `word`, `words` and the original `models` parameter accept comma-separated or repeated values. A selection restricts the active detectors and the preset prompts. Unknown words are skipped with a warning. An entirely unknown list does not open a microphone test. The original links starting with `/?script=` or `/?models=` still work. [Share](https://wakewords.iterate.com/studio#share) supports custom prompts, optional tags and QR codes for standard scripts. A link can be copied and logged. Keep private material out of tags and prompt text.
 
@@ -180,7 +180,7 @@ Training, over-the-air tests, speaker separation, calibration and ESP32-S3 simul
 
 After deployment, `npm run verify:live` verifies the live pages, microphone modules, WASM, downloadable bundles, benchmark and six campaign endpoints against the local release. It also verifies the signed-out owner boundary, phrase bank, public datasets and every distinct archived network download. It submits no votes or recordings. Fetching the phrase bank can seed its first run. Set `REQUIRE_ANALYTICS=1` to require a live SQL result after ingestion.
 
-The mobile checks resize the viewport down to 320 × 390 during the test, on the results screen and at upload confirmation. They check the layout before any automatic scrolling by the test harness. They use synthetic audio and silent oscillators. A real phone and the host app still control mic permissions. Use `node tools/social-card.mjs` with Chrome to regenerate the 1200 × 630 link preview from the local site.
+The mobile checks resize the viewport down to 320 × 390 during the test, on the results screen and at upload confirmation. They check the layout before any automatic scrolling by the test harness. They use synthetic audio and silent oscillators. A real phone and the host app still control mic permissions. Use `node tools/social-card.mjs` with Chrome to regenerate the 1200 × 630 link preview, the home-screen icon from `voice.svg` and the 16, 32 and 48 px tab icons from `favicon.svg`.
 
 The [invitation codes](web/public/invite) contain only public test URLs. Recreate a code with `qrencode -l Q -s 12 -m 4 -o web/public/invite/1-compare.png 'https://wakewords.iterate.com/?test=1&compare=1'` and verify with `zbarimg -q --raw web/public/invite/1-compare.png`. The modes are `1`, `commands` and `quiet`. Omit `-compare` from the filename and `&compare=1` from the URL for a single-version test. Studio codes use `studio-<script>.png` and `/studio?script=<script>` with `words`, `commands`, `full-suite`, `british-t`, `computer` or `jeeves`. The free-listening code opens `/studio`.
 

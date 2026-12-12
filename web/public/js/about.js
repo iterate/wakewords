@@ -2,6 +2,7 @@ import { listener } from "./character.js";
 import { wordTile, microphone } from "./signals.js";
 import { loadDetector } from "./detector.js";
 import { $ } from "./lab-ui.js";
+import { quote } from "./links.js";
 
 const face=listener($("face")), wave=microphone($("pickup"),"sound");
 let context, pending, playing, tile;
@@ -131,7 +132,7 @@ $("proposal").onsubmit=async event=>{
       status.textContent=data.error || "Please try again.";
       return;
     }
-    status.textContent="Thanks! “"+phrase+"” is in the review inbox.";
+    status.textContent="Thanks! "+quote(phrase)+" is in the review inbox.";
     field.value="";
     face.pose("finish");
   } catch {

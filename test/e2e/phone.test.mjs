@@ -218,7 +218,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#copy-results");
       await visible("#results #notice");
       const copied = await page.evaluate(() => window.copied);
-      assert.match(copied, /Computer — Correct\nCurrent · Jeeves → Computer\nPrevious · .+\nOK, Computer — Missed/);
+      assert.match(copied, /“Computer” — Correct\nCurrent · “Jeeves” → “Computer”\nPrevious · .+\n“OK, Computer” — Missed/);
       assert.match(copied, /no model for this phrase/);
       assert.match(copied, /Previous cf8e6b5826/);
       assert.equal(await page.locator("#results-list .comparison").count(), 4);
@@ -409,7 +409,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.equal(await rows.count(), 6);
       for (const [i, [, title]] of prompts.entries()) {
         const comparison = await rows.nth(i).locator(".comparison").allTextContents();
-        assert.equal(comparison[0], "Current · " + title);
+        assert.equal(comparison[0], "Current · “" + title + "”");
         assert.match(comparison[1], /^Previous · /);
       }
       await capture("six");
