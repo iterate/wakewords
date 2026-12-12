@@ -50,7 +50,9 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   assert.equal(player.origin,"https://wakewords.iterate.com");
   await page.waitForSelector("#mic-btn:enabled");
   assert.equal(await meta("og:url"),"https://wakewords.iterate.com/");
-  assert.equal(await page.innerText("#mic-label"),"Try it with your voice");
+  assert.equal(await page.innerText("#mic-label"),"Start training");
+  assert.equal(await page.isVisible("#keyboard-help"),false);
+  assert.equal(await page.isVisible("#film-entry kbd"),false);
   assert.equal(await page.locator("#privacy,#paths,#bench .stats-link").count(),0);
   for(const [width,height] of [[1280,720],[320,390],[390,568]]) {
     await page.setViewportSize({width,height});

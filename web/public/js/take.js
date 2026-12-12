@@ -10,9 +10,12 @@ import { previewRecording, previewChanged } from "./preview.js";
 
 export function recorder(bus, mic, shelf, onSave = () => {}) {
   let take, prompt, nextSave, saving;
-  const save = async (rec, reason) => {
+  // Snapshot both streams before the first await. Another take can start
+  // immediately, even if a checkpoint is still being written to IndexedDB.
+  const save = async (rec, reason, prior) => {
     const events = closeTimeline(bus.getPersistedEvents(), mic.durationMs(), reason);
     const audio = await mic.exportWavBlob().arrayBuffer();
+    if (prior) await prior;
     rec.events = events;
     rec.audio = audio;
     rec.saved = await shelf.save(rec);
@@ -52,9 +55,9 @@ export function recorder(bus, mic, shelf, onSave = () => {}) {
       const rec = take;
       take = null;
       if (!rec || !mic.totalSamples) return null;
-      if (saving) await saving;
-      await save(rec,reason);
+      const done = save(rec, reason, saving);
       mic.recordedChunks = [];
+      await done;
       return rec;
     },
   };

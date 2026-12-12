@@ -148,14 +148,15 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#incorrect");
       assert.equal(await page.innerText("#cue"), "Say “Iterate”");
       for (let i=0;i<4;i++) {
+        const cue=await page.innerText("#cue");
         await say();
-        if (i<3) await visible('#progress[aria-valuenow="'+(4+i)+'"]');
+        await page.waitForFunction(previous=>document.querySelector("#cue").textContent!==previous,cue);
       }
       await visible("#play-local-only");
-      assert.equal(await page.innerText("#cue"),"Well done!");
+      assert.equal(await page.innerText("#cue"),"Help train these words?");
       assert.equal(await page.evaluate(()=>window.testTrack.enabled),false);
       await tap("#mic-btn");
-      assert.equal(await page.innerText("#cue"),"I got 1 of 6 right");
+      assert.equal(await page.innerText("#cue"),"Thanks for helping!");
       assert.equal(uploads.length,0);
       await tap("#contribute");
       await tap("#keep");
@@ -217,7 +218,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#test-next");
       await visible("#live.on");
       assert.equal(await page.isVisible("#results"), false);
-      assert.match(await page.getAttribute("#progress","aria-valuetext"), /False wake check 1/);
+      assert.match(await page.innerText("#cue"), /My computer froze/);
       await tap("#mic-btn");
       assert.equal(await page.evaluate(() => window.testTrack.readyState), "ended");
       assert.equal(uploads.length,2);
@@ -243,7 +244,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.equal(await page.isVisible("#judge"),false);
       await capture("quiet");
       assert.equal(uploads.length,2);
-      await visible('#progress[aria-valuenow="2"]');
+      await page.locator("#cue").filter({hasText:"Okay, commuter."}).waitFor();
       assert.equal(decisions().at(-1).label,"tn");
       await say("computer");
       await visible("#incorrect");
@@ -255,12 +256,13 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.deepEqual([wrong.label,wrong.target,wrong.word],["fp","ok_computer","computer"]);
       assert.equal(uploads.length,2);
       for (let i=0;i<4;i++) {
+        const cue=await page.innerText("#cue");
         await say();
-        if (i<3) await visible('#progress[aria-valuenow="'+(4+i)+'"]');
+        await page.waitForFunction(previous=>document.querySelector("#cue").textContent!==previous,cue);
       }
       await visible("#play-local-only");
       await tap("#mic-btn");
-      assert.equal(await page.innerText("#cue"),"I got 5 of 6 right");
+      assert.equal(await page.innerText("#cue"),"Thanks for helping!");
       await tap("#results summary");
       assert.deepEqual(await page.locator("#results-list li > span:last-child").allTextContents(),
         ["Stayed quiet","False wake",...Array(4).fill("Stayed quiet")]);
@@ -281,7 +283,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#correct");
       assert.equal(await page.innerText("#mic-status"),"Recording locally");
       await say();
-      await visible('#progress[aria-valuenow="3"]');
+      await page.locator("#cue").filter({hasText:"Iterate"}).waitFor();
       await tap("#mic-btn");
       await visible("#play-local");
       assert.equal(uploads.length,3,"an earlier contribution cannot opt in another test");
@@ -300,7 +302,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.equal(await page.evaluate(() => window.shared), origin + "/?test=commands");
       await tap("#mic-btn");
       await visible("#live.on");
-      assert.match(await page.getAttribute("#progress","aria-valuetext"),/Command 1/);
+      assert.equal(await page.isVisible("#progress"),false);
       const prompt=await page.innerText("#cue");
       assert.match(prompt,/Computer, set a timer for five minutes/);
       await page.evaluate(()=>window.speak());
@@ -316,7 +318,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.equal(await repeated.count(),2);
       await repeated.first().locator("[data-rating=tp]").tap();
       await repeated.last().locator("[data-rating=fp]").tap();
-      assert.match(await page.getAttribute("#progress","aria-valuetext"),/Command 2/);
+      assert.match(await page.innerText("#cue"),/OK, Computer, play music/);
       const pair=decisions().slice(-2);
       assert.deepEqual(pair.map(v=>v.label),["tp","fp"]);
       assert.notEqual(pair[0].id,pair[1].id);
@@ -373,7 +375,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       }
       await visible("#play-local-only");
       await tap("#mic-btn");
-      assert.equal(await page.innerText("#cue"),"I got 6 of 6 right");
+      assert.equal(await page.innerText("#cue"),"Thanks for helping!");
       assert.equal(await page.evaluate(() => window.testTrack.readyState), "ended");
       await tap("#results summary");
       const rows = page.locator("#results-list li");
@@ -401,7 +403,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await visible("#responses");
       await choose("computer","tp");
       await choose("jeeves","fp");
-      assert.match(await page.getAttribute("#progress","aria-valuetext"),/Command 2/);
+      assert.match(await page.innerText("#cue"),/OK, Computer, play music/);
       await tap("#mic-btn");
       assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended");
       const final = decisions().at(-1);

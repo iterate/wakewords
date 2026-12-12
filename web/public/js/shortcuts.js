@@ -9,7 +9,7 @@ help.id="keyboard-help";
 help.title="Keyboard shortcuts (?)";
 help.setAttribute("aria-label","Show keyboard shortcuts");
 help.setAttribute("aria-keyshortcuts","?");
-help.textContent="?";
+help.textContent="Shortcuts";
 const layer=document.createElement("div");
 layer.id="key-hints";
 layer.setAttribute("aria-hidden","true");
@@ -135,7 +135,7 @@ addEventListener("keydown",e=>{
   e.stopPropagation();
   if (e.repeat) return;
   // Leave the final Enter to the user for publication and destructive actions.
-  if (node.matches("#give,#allow-rounds,#deleteTake,#uploadCloudBtn,.retry button,#workspace button:not(#prev,#next,#refresh)")) {
+  if (node.matches("#give,#opt-in,#allow-rounds,#deleteTake,#uploadCloudBtn,.retry button,#workspace button:not(#prev,#next,#refresh)")) {
     node.focus();
     return;
   }

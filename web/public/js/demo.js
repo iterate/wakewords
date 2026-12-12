@@ -73,7 +73,7 @@ let session = 0, running = false, starting = false, ending = false;
 let checking=false,checkedMic=false,signalFrames=0,probeFrames=0;
 let between=false, stayMuted=false;
 const series=rounds(shelf,{
-  resume:nextRound,current:takes.current,note,
+  resume() { nextRound(); render(); $("cue").focus({preventScroll:true}); },current:takes.current,note,
   hold() { if (!running || mic.muted) return false; mute(); return true; },
   release() { if (running && mic.muted) mute(); },
 });
@@ -319,10 +319,19 @@ function advance(label, word, ratings=[]) {
   promptId = null;
   ++step;
   if (step < promptCount()) return showPrompt();
+  if (mixed && !args.has("phrase")) void deck.refresh(starter.sha256);
+  // Keep bounded, replayable recordings without breaking the flow of
+  // prompts or turning the mic off at a file boundary.
+  if (looping() && series.decided) {
+    const id=session, share=series.sharing;
+    takes.finish("finished").then(rec=>{
+      if (rec && share && id===session && series.sharing && !document.hidden) return series.publish(rec);
+    }).catch(()=>{ if (id===session) note("Check History for the last recording.",3500); });
+    return nextRound();
+  }
 
   // Keep the finished scorecard on screen after stopping the mic. No IDs,
   // audio or time stamps belong in a result someone may choose to copy.
-  if (mixed && !args.has("phrase")) void deck.refresh(starter.sha256);
   const heading = mixed ? (paired ? "Similar endings" : "Mixed practice") : quiet ? "False wake checks" : commands ? "Commands" : "Wake words";
   const footer = "Pack " + mainEngine.sha256.slice(0, 10) +
     (previous ? " · Previous " + previous.sha256.slice(0, 10) : "");
@@ -484,7 +493,7 @@ function render() {
   document.body.classList.toggle("checking",checking);
   document.body.classList.toggle("finished",completed && !between);
   document.body.classList.toggle("between",between);
-  $("giving").hidden=!(playing || between) || !looping();
+  $("giving").hidden=!playing || !looping();
   $("mic-btn").setAttribute("aria-keyshortcuts",running ? "T" : "Enter");
   document.body.classList.toggle("paused",paused);
   document.body.classList.toggle("woke",running && hit);
@@ -514,7 +523,7 @@ function render() {
   $("signals").querySelector("summary").inert=checking || paused;
   $("word-tiles").hidden=checking || paused;
   $("focus-track").hidden=checking;
-  showProgress(playing);
+  showProgress(playing && !looping());
   if (!visible && !completed) {
     face.pose(running && !paused ? "wait" : "sleep");
     return;
@@ -533,14 +542,14 @@ function render() {
 
   let cue, hint="";
   if (between) {
-    cue="Well done!";
-    hint=mixed && match ? words.map(w=>{
+    cue="Help train these words?";
+    if (mixed && match) hint=words.map(w=>{
       const calls=responses.filter(r=>r.call===w);
       return displayName(w)+" "+calls.filter(r=>r.heard).length+"/"+calls.length;
-    }).join(" · ") : "I got "+right+" of "+step+" right.";
+    }).join(" · ");
   } else if (completed) {
     const rated=right+misses+falseWakes;
-    cue=rated>1 ? "I got "+right+" of "+rated+" right" :
+    cue=looping() ? "Thanks for helping!" : rated>1 ? "I got "+right+" of "+rated+" right" :
       right ? "I got it right!" : misses ? "I missed it" : "I woke up by mistake";
   } else if (checking) {
     cue=hit ? "Mic works!" : "Say “hello!”";
@@ -831,7 +840,6 @@ async function checkpoint() {
   between=true;
   stayMuted=mic.muted;
   mic.mute(true);
-  series.pause();
   ending=true;
   render();
   try {
@@ -846,25 +854,25 @@ async function checkpoint() {
     }
     if (!rec) throw Error("Missing recording");
     lastTake=rec;
-    series.complete(rec);
+    series.offer(rec);
     $("cue").focus({preventScroll:true});
   } catch {
     if (id===session) { stop(); note("Recording interrupted. Check History."); }
   } finally { ending=false; }
 }
 function nextRound() {
-  if (!between || !running || document.hidden) return;
+  if (!running || document.hidden) return;
   if (shelf.unsaved.size>=3) {
     stop();
     note("Storage unavailable. Save the local copies in History.");
     return;
   }
   lastTake=null;
+  if (between && !stayMuted) mic.mute(false);
   between=false;
   lastPause=lastSignal=clippedUntil=0;
   mic.resetRecording();
   feedback.reset();
-  clearFeedback();
   for (const engine of engines) engine.reset();
   previous?.reset();
   if (!mixed) {
@@ -874,10 +882,7 @@ function nextRound() {
   }
   restartGuide();
   beginRecording();
-  if (stayMuted) showPrompt();
-  else { leadRemaining=promptLeadSamples; mic.mute(false); }
-  render();
-  $("cue").focus({preventScroll:true});
+  showPrompt();
 }
 
 async function finish(reason) {

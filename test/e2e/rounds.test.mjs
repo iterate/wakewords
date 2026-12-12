@@ -78,23 +78,31 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   await key("Enter");
   await fill(1800);
   await visible("#live.on");
-  await shot("first","#giving","#mute","#cue","#pickup","#progress");
+  await shot("first","#giving","#mute","#cue","#pickup");
   assert.equal(votes.length,0);
   await fill(6600);
   await page.evaluate(()=>window.readLine(60));
   await fill(1500);
   assert.equal(votes.length,0);
-  const cycle=async(start=0)=>{
+  const cycle=async(invite=true)=>{
     const lines=[];
-    for (let i=start;i<6;i++) {
-      assert.equal(await page.getAttribute("#progress","aria-valuenow"),String(i+1));
+    for (let i=0;i<6;i++) {
+      assert.equal(await page.isVisible("#progress"),false);
       lines.push(await text("#cue"));
       await page.evaluate(i=>window.readLine(620,245+i*9),i);
       assert.equal(await page.isVisible("#judge"),false);
     }
-    await visible("#round-end");
-    assert.equal(await enabled(),false);
-    assert.equal(await text("#cue"),"Well done!");
+    if (invite) {
+      await visible("#round-end");
+      assert.equal(await enabled(),false);
+      assert.equal(await text("#cue"),"Help train these words?");
+      assert.match(await text("#offer"),/future.*public.*CC0/);
+      assert.equal(await page.isVisible("#share-rounds"),false);
+    } else {
+      assert.equal(await enabled(),true);
+      assert.equal(await page.isVisible("#round-end"),false);
+      assert.match(await text("#cue"),/^Say /);
+    }
     return lines;
   };
   const first=await cycle();
@@ -131,11 +139,10 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   await fill(800);
   assert.equal(await enabled(),true,await page.evaluate(()=>[document.activeElement.id,document.querySelector("dialog[open]")?.id,document.querySelector("#mute").title,window.testTrack.readyState].join("/")));
   assert.equal(await page.isVisible("#round-end"),false);
-  await shot("on","#giving","#progress","#mic-btn","#mute");
+  await shot("on","#giving","#mic-btn","#mute");
   const received=page.waitForResponse(r=>r.url().endsWith("/api/recordings"));
-  const second=await cycle();
+  const second=await cycle(false);
   assert.equal(new Set([...first,...second]).size,12);
-  await tap("#play-local-only");
   await fill(500);
   const result=await received;
   assert.equal(result.status(),200);
@@ -152,16 +159,16 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
     return session.points();
   },receipt);
   assert.equal(double,6,"checking a receipt again never pays twice");
-  await shot("reward","#giving","#points","#mic-btn","#mute","#progress");
+  await shot("reward","#giving","#points","#mic-btn","#mute");
   await key("Space");
   assert.equal(await enabled(),false);
-  await shot("paused","#giving","#points","#mic-btn","#mute","#progress");
+  await shot("paused","#giving","#points","#mic-btn","#mute");
   await key("Space");
   await fill(500);
   await tap("#share-rounds");
   assert.equal(await page.getAttribute("#share-rounds","aria-checked"),"false");
-  await shot("off","#points","#share-rounds","#progress","#mic-btn");
-  await cycle();
+  await shot("off","#points","#share-rounds","#mic-btn");
+  await cycle(false);
   await page.waitForFunction(()=>window.testTrack.enabled);
   await fill(500);
   assert.equal(uploads.length,1);
@@ -175,11 +182,11 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   await page.waitForFunction(()=>!!window.feed);
   await fill(500);
   await cycle();
-  await tap("#opt-in");
-  await visible("#round-permission");
   assert.equal(uploads.length,1);
   const accepted=page.waitForResponse(r=>r.url().endsWith("/api/recordings"));
-  await tap("#allow-rounds");
+  await tap("#opt-in");
+  assert.equal(await page.isVisible("dialog[open]"),false);
+  assert.equal(await page.isVisible("#round-end"),false);
   await fill(500);
   assert.equal(await enabled(),true);
   assert.equal(await page.getAttribute("#share-rounds","aria-checked"),"true");
@@ -230,7 +237,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   await page.waitForFunction(()=>!!window.feed);
   await fill(650);
   for(let i=0;i<6;i++){
-    assert.equal(await page.getAttribute("#progress","aria-valuenow"),String(i+1));
+    assert.equal(await page.isVisible("#progress"),false);
     const prefixed=(await text("#cue")).includes("OK, Computer");
     if (i===2 || i>=4) await page.evaluate(()=>window.readLine());
     else {

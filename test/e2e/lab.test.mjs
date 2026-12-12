@@ -43,13 +43,15 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mixed practice, 
   await page.evaluate(()=>{window.speak();return window.finishedSpeaking;});
   await page.tap("#correct");
   for(let i=1;i<6;i++) {
-    await page.waitForSelector('#progress[aria-valuenow="'+(i+1)+'"]');
-    if ((await page.getAttribute("#progress","aria-valuetext")).includes("False wake check")) await shot("quiet");
+    const cue=await page.innerText("#cue");
+    assert.ok(cue.startsWith("Say "));
+    if (!cue.includes("“Computer")) await shot("quiet");
     await page.evaluate(()=>{window.speak(true);return window.finishedSpeaking;});
+    await page.waitForFunction(previous=>document.querySelector("#cue").textContent!==previous,cue);
     assert.equal(await page.isVisible("#judge"),false);
   }
   await page.waitForSelector("#round-preview");
-  assert.equal(await page.innerText("#cue"),"Well done!");
+  assert.equal(await page.innerText("#cue"),"Help train these words?");
   await page.tap("#round-preview");
   assert.equal(await page.locator(".clip-list audio").count(),6);
   assert.ok(votes.some(v=>v.mode==="mix" && v.label==="tp" && seeds("computer").some(p=>p.id===v.phrase)));
@@ -57,9 +59,9 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mixed practice, 
   const phrase=votes.find(v=>v.label==="tp").phrase;
   await shot("preview");
   await page.tap(".recording-preview .done");
-  await page.tap("#opt-in");
   await shot("license");
-  await page.tap("#allow-rounds");
+  await page.tap("#opt-in");
+  assert.equal(await page.isVisible("#round-permission"),false);
   await page.waitForSelector("#live.on");
   await page.waitForSelector("#points");
   assert.equal(await page.getAttribute("#share-rounds","aria-checked"),"true");

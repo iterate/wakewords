@@ -153,7 +153,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · mic check, hands-
   await shot("six","#mute","#cue","#word-tiles");
   await page.tap("#signals summary");
   await page.setViewportSize({width:320,height:390});
-  await shot("six-short","#mute","#cue","#progress");
+  await shot("six-short","#mute","#cue","#pickup");
   await page.tap("#sound");
   await speak();
   await page.waitForSelector("#correct");
@@ -175,7 +175,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · mic check, hands-
   await shot("staged","#responses","#mute");
   await choose("ok_computer","fp");
   assert.equal(await enabled(),false,"Mute stays on until Unmute");
-  assert.equal(await page.getAttribute("#progress","aria-valuenow"),"2");
+  assert.equal(await page.innerText("#cue"),"Say “OK, Computer”");
   await page.tap("#mic-btn");
   await page.tap("#contribute");
   const pair=await submit();

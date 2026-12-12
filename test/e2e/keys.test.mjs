@@ -44,7 +44,20 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · Space toggles mut
     assert.equal(tail,0);
   }
   assert.ok(tones[1][1]>tones[0][1]);
-  await page.click("#mic-btn:enabled");
+  await page.waitForSelector("#mic-btn:enabled");
+  assert.equal(await page.innerText("#mic-label"),"Start training");
+  const hint=async (selector,key)=>{
+    const target=page.locator(selector);
+    assert.equal(await target.getAttribute("aria-keyshortcuts"),key);
+    assert.ok(await target.evaluate(el=>{
+      const style=getComputedStyle(el,"::after");
+      return style.display!=="none" && style.content!=="none";
+    }));
+  };
+  assert.ok(await page.isVisible("#keyboard-help"));
+  assert.equal(await page.innerText("#keyboard-help"),"Shortcuts");
+  await hint("#mic-btn","Enter");
+  await page.keyboard.press("Enter");
   await page.waitForSelector("#live.on");
   const snap=async tag=>{
     if(process.env.WAKEWORDS_SCREENSHOTS) await page.screenshot({path:path.join(
@@ -90,6 +103,8 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · Space toggles mut
   await page.waitForSelector("#correct");
   await page.evaluate(()=>window.finishedSpeaking);
   await snap("hit");
+  for(const [control,key] of [["#correct","Y"],["#incorrect","N"],["#mute","Space"],["#mic-btn","T"]])
+    await hint(control,key);
   assert.equal(await page.evaluate(()=>window.tones.length),0);
   await page.keyboard.press("Space");
   assert.equal(await enabled(),false);

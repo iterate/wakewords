@@ -20,10 +20,12 @@
 #points { position:relative; color:var(--green); font-size:15px; white-space:nowrap; font-variant-numeric:tabular-nums; }
 #points i { position:absolute; top:100%; left:50%; margin-left:-1em; font:700 17px/1.4 var(--ui); }
 #begin { min-height:53px; width:min(100%,260px); margin-top:clamp(14px,4svh,30px); font-size:18px; }
-#round-end { display:grid; gap:10px; width:min(100%,330px); margin:14px auto 0; }
+#round-end { display:grid; gap:10px; width:min(100%,360px); margin:14px auto 0; }
 #round-end .btn { font-size:17px; }
 #round-end .link { justify-self:center; color:var(--muted); text-decoration:underline; }
-#offer { text-wrap:balance; font-size:17px; margin:6px 0; }
+#offer { text-wrap:pretty; color:var(--muted); font-size:15px; margin:0 0 6px; }
+.between #cue { font-size:clamp(23px,6vw,34px); }
+.between #face { max-width:185px; }
 #round-permission #allow-rounds { border-radius:30px; min-height:50px; font-weight:640; background:var(--ink); color:var(--paper); }
 .listening.between .stage { padding-top:clamp(4px,calc(26svh - 138px),126px); }
 .listening.between #face { color:#33b678; }
@@ -70,10 +72,12 @@
   .listening.between #face { width:108px; }
   #round-end { gap:5px; margin-top:6px; }
   #round-end .btn { min-height:44px; font-size:16px; }
-  #offer { margin:3px 0; font-size:15px; }
+  #offer { margin:2px 0 5px; font-size:14px; }
 }
 @media(max-height:450px) {
-  .listening.between #face { width:72px; }
+  .listening.between #face { display:none; }
+  .listening.between #cue { margin-top:0; }
+  #offer { font-size:14px; line-height:1.3; }
   .between #hint { margin-top:2px; font-size:14px; }
 }
 /* Put the line and listener in one stable spot as feedback comes in. */

@@ -38,11 +38,11 @@ function scoring() {
 export function rounds(shelf,{resume,hold,release,current,note}) {
   scoring();
   const toggle=$("share-rounds"), permission=$("round-permission");
-  let share=null, saved, timer, asking=false, frozen=false, waiting=false;
+  let share=null, saved, frozen=false, asking=false;
   function state(value) {
     share=value;
     toggle.setAttribute("aria-checked",String(Boolean(share)));
-    toggle.title=share ? "Stop sharing recordings" : "Contribute recordings";
+    toggle.title=share ? "Stop sharing recordings (G)" : "Contribute recordings (G)";
     $("giving-label").textContent=share ? "Sharing" : "Share clips";
   }
   async function publish(rec) {
@@ -52,99 +52,74 @@ export function rounds(shelf,{resume,hold,release,current,note}) {
       if (!rec.receipt) throw Error("Missing receipt");
       const result=await verifiedClips(rec.receipt).catch(()=>null);
       if (!result || result.state!=="complete") note("Recording saved. Check clip status in History.",4500);
-      else if (!result.shared) note("No new clips this round.",3300);
+      else if (!result.shared) note("No new clips this time.",3300);
       return;
     } catch { /* The exact same recording can be retried from History. */ }
     note("Couldn’t confirm sharing. Check History.",4500);
   }
-  function leave() {
-    if (!waiting || !saved || document.hidden) return;
-    clearTimeout(timer);
-    waiting=false;
-    $("round-end").hidden=true;
+  // The first invitation already shows the terms. Either button resumes
+  // training. A preview is optional and never counts as permission.
+  function choose(value) {
+    if (!saved || document.hidden) return;
+    if (value && previewChanged(saved,saved.details)) return;
     const rec=saved;
     saved=null;
-    if (share) void publish(rec);
+    $("round-end").hidden=true;
+    state(value);
+    if (value) void publish(rec);
     resume();
   }
-  function decide(value) {
-    if (!asking) return;
-    if (value && saved && previewChanged(saved,saved.details)) return;
-    asking=false;
-    state(value);
-    permission.close();
-    if (waiting) leave();
-    else {
-      if (frozen) release();
-      $("cue").focus({preventScroll:true});
-    }
-    frozen=false;
-  }
-  function ask() {
-    if (asking || waiting && !saved) return;
-    clearTimeout(timer);
+  $("opt-in").onclick=()=>choose(true);
+  $("play-local-only").onclick=()=>choose(false);
+  $("round-preview").onclick=()=>{ if (saved) previewRecording(saved); };
+
+  // Turning sharing on from the toolbar is the other entry point. Pause
+  // the mic to show the same terms, preserving any manual mute on return.
+  toggle.onclick=()=>{
+    if (share) return state(false);
+    if (asking || saved) return;
     asking=true;
-    frozen=!waiting && hold();
+    frozen=hold();
     permission.showModal();
     permission.scrollTop=0;
-  }
-  function preview() {
-    if (saved) previewRecording(saved);
-    else if (current()) previewRecording(current(),{live:true,muted:true});
-  }
-  toggle.onclick=()=>{ if (share) state(false); else ask(); };
-  $("opt-in").onclick=ask;
-  $("round-preview").onclick=preview;
-  $("round-details").onclick=preview;
-  $("allow-rounds").onclick=()=>decide(true);
-  $("decline-rounds").onclick=()=>decide(false);
-  // Escape and a backdrop tap both dismiss the consent dialog. Neither
-  // changes a choice or leaves a paused microphone stuck in that state.
-  permission.oncancel=e=>{
-    e.preventDefault();
-    permission.close();
-    dismissed();
   };
-  permission.onclose=dismissed;
-  function dismissed() {
+  $("round-details").onclick=()=>{
+    if (current()) previewRecording(current(),{live:true,muted:true});
+  };
+  function close() {
     if (!asking || permission.open) return;
     asking=false;
     if (frozen) release();
     frozen=false;
-    if (waiting) offer();
-    else $("cue").focus({preventScroll:true});
+    $("cue").focus({preventScroll:true});
   }
-  $("play-local-only").onclick=()=>{
-    if (share===null) state(false);
-    leave();
+  function decide(value) {
+    if (!permission.open) return;
+    state(value);
+    permission.close();
+    close();
+  }
+  $("allow-rounds").onclick=()=>decide(true);
+  $("decline-rounds").onclick=()=>decide(false);
+  permission.oncancel=e=>{
+    e.preventDefault();
+    permission.close();
+    close();
   };
-  function offer() {
-    const choice=share===null;
-    $("offer").hidden=$("opt-in").hidden=$("round-preview").hidden=!choice;
-    $("play-local-only").textContent=choice ? "Play on without sharing" : "Keep playing";
-    $("play-local-only").classList.toggle("primary",!choice);
-    $("round-end").hidden=false;
-    if (!choice) timer=setTimeout(leave,1500);
-  }
+  permission.onclose=close;
   state(null);
   return {
-    pause() {
-      waiting=true;
-      toggle.disabled=true;
-      $("round-end").hidden=true;
-    },
-    complete(rec) {
-      if (!waiting) return;
+    get decided() { return share!==null; },
+    get sharing() { return share===true; },
+    publish,
+    offer(rec) {
       saved=rec;
-      toggle.disabled=false;
-      offer();
+      $("round-end").hidden=false;
     },
     end() {
-      clearTimeout(timer);
-      waiting=asking=frozen=false;
       saved=null;
+      asking=frozen=false;
       permission.close();
-      toggle.disabled=false;
       $("round-end").hidden=true;
       state(null);
     },

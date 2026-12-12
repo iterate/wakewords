@@ -633,7 +633,7 @@ function renderDock() {
   $("nextPromptBtn").hidden = !p;
   $("listenBtn").setAttribute("aria-keyshortcuts",sessionActive ? "T" : "Enter");
   $("listenBtnLabel").textContent = starting ? "Opening mic…" : sessionActive
-    ? "Stop" : ending ? "Saving…" : last ? "Again" : "Start test";
+    ? "Stop" : ending ? "Saving…" : last ? "Again" : "Start training";
   const frozen = sessionActive || starting || ending;
   $("listenBtn").disabled = starting || ending || loading || !wwProc?.models.length;
   $("scriptSelect").disabled = frozen || loading;
@@ -1160,7 +1160,7 @@ async function loadSessions() {
   }).join("") : `<div class="empty-takes">
     <h2>Your first session will appear here</h2>
     <p>Record a few words, then play them back and check what the cards heard.</p>
-    <a class="btn primary" href="/">Start test</a>
+    <a class="btn primary" href="/">Start training</a>
   </div>`);
 }
 
