@@ -8,3 +8,4 @@ lab/data/
 lab/runs/
 web/generated/
 web/public/js/plot.js
+web/public/examples/

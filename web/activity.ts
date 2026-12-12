@@ -2,7 +2,7 @@ import { SHARED_WORDS } from "./recordings.ts";
 import { sha256 } from "./public/js/recording.js";
 
 const DAY = 86400000;
-const SOURCES = ["studio", "quick"];
+const SOURCES = ["studio", "quick", "hold"];
 const MODES = ["mix", "free", "words", "commands", "quiet", "guided", "custom"];
 const VARIANTS = ["default", "subset", "adjusted"];
 const LABELS = ["wake", "tp", "fp", "fn", "tn", "removed"] as const;
@@ -22,7 +22,7 @@ const datePrefix = (day: number) => String(999999 - day).padStart(6, "0");
 
 function valid(v: Input, today: number) {
   return v && Object.keys(v).filter(k=>k!=="phrase").sort().join(" ") === allowed &&
-    (!Object.hasOwn(v,"phrase") || (v.mode==="mix" && v.source==="quick" && v.target!==null &&
+    (!Object.hasOwn(v,"phrase") || (v.mode==="mix" && ["quick","hold"].includes(v.source) && v.target!==null &&
       typeof v.phrase==="string" && /^p[a-f0-9]{8}$/.test(v.phrase))) &&
     uuid(v.id) && uuid(v.round) &&
     Number.isInteger(v.revision) && v.revision >= 0 && v.revision < 10000 &&

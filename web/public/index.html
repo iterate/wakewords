@@ -51,6 +51,7 @@
   <link rel="modulepreload" href="/js/preview.js">
   <link rel="stylesheet" href="/character.css">
   <link rel="stylesheet" href="/quick.css">
+  <link rel="stylesheet" href="/signals.css">
   <link rel="stylesheet" href="/progress.css">
   <script defer src="/wakeword.js?v=2"></script>
   <script type="module" src="/js/demo.js"></script>
@@ -59,7 +60,7 @@
   <header class="brand">
     <a href="/" aria-label="Wake words home">Wake words</a>
     <nav id="controls" aria-label="Test controls">
-      <button type="button" id="sound" title="Sound on completion" aria-label="Completion sound" aria-pressed="false"></button>
+      <button type="button" id="sound" title="Sound effects" aria-label="Sound effects" aria-pressed="true"></button>
       <button type="button" id="share" title="Share test" aria-label="Share test"><span data-icon="share"></span></button>
       <button type="button" id="more-open" aria-haspopup="dialog" title="More options" aria-label="More options"><span data-icon="menu"></span></button>
     </nav>
@@ -80,9 +81,13 @@
           <p id="hint"></p>
           <span id="complete">Test complete. Microphone off.</span>
         </div>
-        <button id="talk" class="btn primary" type="button" aria-pressed="false" hidden>
-          <span data-icon="mic"></span><span id="talk-label">Hold to talk</span>
+        <div id="pickup" role="meter" aria-label="Microphone level in dBFS" aria-valuemin="-80" aria-valuemax="0" aria-valuenow="-80" hidden></div>
+        <div id="word-tiles" role="group" aria-label="Wake word responses" hidden></div>
+        <button id="talk" class="btn primary" type="button" aria-pressed="false" aria-keyshortcuts="Space" hidden>
+          <span data-icon="mic"></span><span id="talk-label">Hold <kbd>Space</kbd> to talk</span>
+          <span id="talk-live" role="status">Listening…</span>
         </button>
+        <button id="save-ratings" class="btn primary" type="button" hidden></button>
         <div class="actions" id="judge" hidden>
           <button class="btn primary" type="button" id="correct">Correct</button>
           <button class="btn" type="button" id="incorrect">Incorrect</button>
@@ -124,6 +129,8 @@
         <button type="button" class="link" id="pick-open" aria-haspopup="dialog">Choose words</button>
         <span aria-hidden="true">·</span>
         <a class="link" id="history-link" href="/studio#sessions">History</a>
+        <span aria-hidden="true">·</span>
+        <a class="link" href="/about">About</a>
       </nav>
       <details id="results" hidden>
         <summary>Review this test</summary>
@@ -146,6 +153,18 @@
     <div id="scores"></div>
     <a class="link" id="open-lab" href="/open">Models &amp; training data ↗</a>
   </section>
+  <dialog id="tile-dialog" aria-labelledby="tile-title" aria-describedby="tile-detail">
+    <div class="row">
+      <h2 id="tile-title" tabindex="-1" autofocus></h2>
+      <form method="dialog"><button type="submit" class="link">Cancel</button></form>
+    </div>
+    <p id="tile-detail"></p>
+    <button type="button" class="btn primary" data-rating="tp">Yes, I said it</button>
+    <button type="button" class="btn" data-rating="fp">No, false wake</button>
+    <button type="button" class="btn primary" data-rating="fn">No, you missed it</button>
+    <button type="button" class="btn" data-rating="tn">Yes, I didn’t say it</button>
+    <button type="button" class="link" data-rating="clear">Clear rating</button>
+  </dialog>
   <dialog id="model" aria-labelledby="model-title">
     <div class="row">
       <h2 id="model-title"></h2>
@@ -217,6 +236,7 @@
       <a href="/studio#share">Make a custom test</a>
       <a class="stats-link" href="/dashboard">Feedback dashboard</a>
       <a href="/open">Models &amp; training data</a>
+      <a href="/about#propose">Propose a wake word</a>
       <a href="/studio#sessions">My recordings</a>
     </nav>
     <button type="button" id="guide-toggle" class="link" aria-pressed="false">Switch to free listening</button>

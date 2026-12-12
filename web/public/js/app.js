@@ -611,6 +611,9 @@ function renderDock() {
   const p = sessionActive && !awaitingAudio ? promptProc.current() : null;
   $("dock").dataset.mode = promptProc.prompts.length ? "script" : "free";
   $("dock").dataset.state = sessionActive ? "active" : "idle";
+  $("mute-studio").hidden=!sessionActive;
+  $("mute-studio").textContent=audioProc.muted ? "Unmute" : "Mute";
+  $("dock").toggleAttribute("data-muted",sessionActive && audioProc.muted);
   $("nextPromptBtn").hidden = !p;
   $("quietBtn").hidden = !p || !isNegative(p) || !p.expectedModel || feedbackSM.hadActivation;
   $("quietBtn").disabled = feedbackSM.ratedQuiet;
@@ -645,6 +648,13 @@ function showSummary() {
 
 const shelf = new SessionShelf();
 const donate = contribution($("local-take"),shelf);
+$("mute-studio").onclick=()=>{
+  if (!sessionActive) return;
+  audioProc.mute(!audioProc.muted);
+  if (audioProc.muted) { vadProc.reset(); setLevel(0); }
+  donate.mute(audioProc.muted);
+  renderDock();
+};
 const takes = recorder(bus,audioProc,shelf,rec => {
   $("autosaveState").textContent = rec.saved ? "Saved here" : "Tab only";
   $("autosaveState").dataset.state = rec.saved ? "saved" : "failed";

@@ -70,34 +70,42 @@ export function listener(node) {
   };
 }
 
-// A local, deliberately quiet acknowledgement. Off by default. Creating
-// the context inside a tap also respects mobile playback policies.
+// Soft major intervals share a timbre. Live cues use the already running
+// capture context so no permission, network or timer delays a wake.
 export function soundSwitch(button) {
-  let ctx, enabled = false;
+  let ctx, enabled = true;
+  try { enabled = localStorage.getItem("wake.sound") !== "off"; } catch {}
   const ringing = new Set();
   function update() {
     button.setAttribute("aria-pressed",String(enabled));
     button.innerHTML = icon(enabled ? "sound" : "muted");
   }
-  function chime(notes) {
-    if (!enabled || !ctx || ctx.state === "closed") return;
+  function prepare() {
+    if (!enabled || ctx) return;
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch { /* Live feedback can still use the mic context. */ }
+  }
+  function chime(notes, audio=ctx, gain=.042, gap=.085) {
+    if (!enabled || !audio || audio.state === "closed") return false;
     try {
-      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+      if (audio.state === "suspended") audio.resume().catch(() => {});
+      const start = audio.currentTime + .007;
       notes.forEach((freq,i) => {
-        const tone = ctx.createOscillator();
-        const env = ctx.createGain();
-        const t = ctx.currentTime + .015 + i * .085;
+        const tone = audio.createOscillator();
+        const env = audio.createGain();
+        const t = start + i * gap;
         tone.frequency.value = freq;
         env.gain.setValueAtTime(0,t);
-        env.gain.linearRampToValueAtTime(.042,t+.009);
-        env.gain.exponentialRampToValueAtTime(.0001,t+.20);
-        tone.connect(env).connect(ctx.destination);
+        env.gain.linearRampToValueAtTime(gain,t+.009);
+        env.gain.exponentialRampToValueAtTime(.0001,t+.16);
+        tone.connect(env).connect(audio.destination);
         ringing.add(tone);
         tone.onended = () => ringing.delete(tone);
         tone.start(t);
-        tone.stop(t+.21);
+        tone.stop(t+.17);
       });
-    } catch { /* Visual feedback always works. */ }
+      return true;
+    } catch { return false; }
   }
   function silence() {
     for (const tone of ringing) tone.disconnect();
@@ -111,20 +119,23 @@ export function soundSwitch(button) {
   }
   button.onclick = () => {
     enabled = !enabled;
+    try { localStorage.setItem("wake.sound",enabled ? "on" : "off"); } catch {}
     if (enabled) {
-      try { ctx = new (window.AudioContext || window.webkitAudioContext)(); }
-      catch { enabled = false; button.hidden = true; }
-      chime([659.25,880]);
+      prepare();
+      if (!document.body.classList.contains("listening")) chime([659.25,880]);
     } else release();
     update();
   };
   update();
-  window.addEventListener("pagehide", () => { enabled = false; release(); update(); });
+  window.addEventListener("pagehide",release);
   return {
-    quiet() {
+    silence,
+    prepare() {
       silence();
-      if (ctx?.state === "running") ctx.suspend().catch(() => {});
+      prepare();
     },
+    ready(audio) { return chime([523.25,659.25],audio,.032,.055); },
+    wake(audio) { return chime([783.99,1174.66],audio,.058,.058); },
     finish() { chime([523.25,659.25,880]); },
   };
 }

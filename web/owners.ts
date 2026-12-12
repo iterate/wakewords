@@ -57,7 +57,7 @@ export async function login(request:Request) {
   } catch { return fail(); }
 }
 
-export type Owner={sub:string; words:string[]};
+export type Owner={sub:string; words:string[]; reviewProposals?:boolean};
 export async function owner(request:Request,env:Env):Promise<Owner|Response> {
   const origin=request.headers.get("Origin");
   const bearer=request.headers.get("Authorization")?.match(/^Bearer (\S+)$/i)?.[1];
@@ -84,7 +84,7 @@ export async function owner(request:Request,env:Env):Promise<Owner|Response> {
     const url=new URL(request.url);
     const requested=url.searchParams.get("word") || url.pathname.split("/")[3] || "";
     if (requested!=="me" && slug(requested) && owns(requested) && !words.includes(requested)) words.push(requested);
-    return {sub:who.sub,words};
+    return {sub:who.sub,words,...(owns("*") ? {reviewProposals:true} : {})};
   } catch { return answer({error:"Sign-in unavailable"},503); }
 }
 

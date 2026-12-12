@@ -26,6 +26,11 @@
     <div id="workspace" hidden>
       <div class="word"><h1>Training</h1><select id="word" aria-label="Manage word"></select></div>
       <p id="state"></p>
+      <details id="proposals" hidden>
+        <summary>Proposed wake words <small id="proposal-count"></small></summary>
+        <p>From the About page. Only site owners see this list. Archiving marks a suggestion as reviewed.</p>
+        <div id="inbox"></div>
+      </details>
       <section class="box">
         <div class="row"><h2 id="agent"></h2><button type="button" id="refresh" class="link">Refresh</button></div>
         <small id="schedule"></small>

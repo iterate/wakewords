@@ -59,7 +59,7 @@ test("Revisions replace phrase failures, with no recording or phrase text in the
   t.after(()=>mf.dispose());
   const line=seeds("iterate")[0];
   const results=async()=>(await (await mf.dispatchFetch(api+"phrases?words=iterate")).json()).lines;
-  const event=vote("iterate",line);
+  const event={...vote("iterate",line),source:"hold"};
   const post=async e=>(await mf.dispatchFetch(api+"events/"+release,{method:"POST",headers,body:JSON.stringify(e)})).status;
   for (const update of [{phrase:"p12345678"},{phrase:"my name"},{mode:"quiet"},{target:"computer"},{text:"foo"}])
     assert.equal(await post({...event,...update}),400);
@@ -69,6 +69,11 @@ test("Revisions replace phrase failures, with no recording or phrase text in the
   assert.equal(top.id,line.id);
   assert.equal(top.trials,1);
   assert.equal(top.misses,1);
+  const other={...event,id:randomUUID(),word:"computer",label:"fp"};
+  assert.equal(await post(other),200);
+  const both=(await results()).find(l=>l.id===top.id);
+  assert.deepEqual([both.trials,both.misses,both.falseWakes],[1,1,1]);
+  assert.equal(await post({...other,revision:1,label:"removed"}),200);
   assert.equal(await post({...event,revision:1,label:"tn"}),200);
   const updated=(await results()).find(l=>l.id===top.id);
   assert.equal(updated.trials,1);

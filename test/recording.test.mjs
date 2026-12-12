@@ -14,7 +14,41 @@ import { installFakeWebAudio, readWav, readPack, loadWasmModule, ROOT } from "./
 import { EventBus } from "../web/public/js/events.js";
 import { AudioCaptureProcessor, WakeWordWasmProcessor, VadTranscribeProcessor, FeedbackStateMachine, PromptTeleprompterProcessor, encodeWav16k } from "../web/public/js/processors.js";
 import { recordingBody } from "../web/public/js/sessions.js";
-import { closeTimeline, markAt, revise, reviewRows, sha256, summarize, recordingType } from "../web/public/js/recording.js";
+import { closeTimeline, markAt, revise, reviewRows, sha256, summarize, recordingType, windowsFor } from "../web/public/js/recording.js";
+
+test("Private holds keep the mic audio. Shared windows exclude cue playback and adjacent turns.",()=>{
+  const events=[
+    {capture:"hold"},
+    {type:"prompt.shown",id:"one",tMs:0},
+    {type:"detector.activated",chime:true,promptId:"one",tMs:1260},
+    {type:"detector.activated",chime:true,promptId:"one",tMs:2800},
+    {type:"prompt.completed",promptId:"one",tMs:3100},
+    {type:"prompt.shown",id:"two",tMs:3100},
+    {type:"detector.activated",promptId:"two",tMs:3900},
+  ];
+  const crop=windowsFor(events,5100);
+  assert.deepEqual(crop(1260,"one"),{windowStartMs:0,windowEndMs:1260});
+  assert.deepEqual(crop(1350,"one"),{windowStartMs:0,windowEndMs:1260});
+  assert.deepEqual(crop(2800,"one"),{windowStartMs:1580,windowEndMs:2800});
+  assert.deepEqual(crop(3900,"two"),{windowStartMs:3100,windowEndMs:4300});
+  assert.throws(()=>crop(3000,"two"));
+});
+
+test("Mic check reports amplitude but bypasses detection, the event clock and storage",()=>{
+  const bus=new EventBus(), mic=new AudioCaptureProcessor(bus);
+  const amplitudes=[],audio=[];
+  bus.on("audio.chunk",e=>audio.push(e));
+  mic.monitor=rms=>amplitudes.push(rms);
+  mic.append(new Int16Array(320).fill(8192));
+  assert.deepEqual(amplitudes,[.25]);
+  assert.equal(audio.length,0);
+  assert.equal(mic.totalSamples,0);
+  assert.equal(mic.recordedChunks.length,0);
+  mic.stop();
+  mic.append(new Int16Array(320).fill(4096));
+  assert.equal(audio[0].rms,.125);
+  assert.equal(mic.durationMs(),20);
+});
 
 function setup() {
   let clock = 0;

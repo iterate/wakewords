@@ -92,10 +92,14 @@ export class AudioCaptureProcessor {
   append(chunk) {
     let sq = 0;
     for (const sample of chunk) sq += (sample / 32768) ** 2;
+    const rms=Math.sqrt(sq/chunk.length);
+    // Mic check is a level probe. Never put these samples on the recording
+    // clock, the event bus or a replay path.
+    if (this.monitor) return this.monitor(rms);
     this.recordedChunks.push(chunk);
     this.totalSamples += chunk.length;
     this.bus.emit("audio.chunk", {
-      tMs: this.durationMs(),rms:Math.sqrt(sq/chunk.length),samples16k:chunk,
+      tMs: this.durationMs(),rms,samples16k:chunk,
     });
   }
 
@@ -115,6 +119,7 @@ export class AudioCaptureProcessor {
 
   stop() {
     this.running = false;
+    this.monitor = null;
     if (this.node) { try { this.node.disconnect(); } catch (e) {} this.node = null; }
     if (this.stream) { this.stream.getTracks().forEach((t) => t.stop()); this.stream = null; }
     if (this.ctx) { this.ctx.onstatechange = null; try { this.ctx.close(); } catch (e) {} this.ctx = null; }
@@ -327,11 +332,13 @@ export class FeedbackStateMachine {
     this.pending.clear();
     this.firstVoice = this.lastVoice = null;
     this.hadActivation = false;
+    this.lastActivation = null;
     this.ratedQuiet = false;
   }
 
   _onActivated(evt) {
     this.hadActivation = true;
+    this.lastActivation = evt.tMs;
     clearTimeout(this.pending.get(evt.model)?.timer);
     // A prompt already has an explicit boundary. Reading the contribution
     // dialog or pausing to think must not discard the answer.
@@ -347,7 +354,7 @@ export class FeedbackStateMachine {
     return this.lastVoice !== null && (Boolean(this.getContext().promptId) || this.bus.nowMs()-this.lastVoice<=8000);
   }
 
-  rate(model, label) {
+  rate(model, label, perWord=false) {
     if (!["tp", "fp", "fn", "tn"].includes(label)) return false;
     const pending = this.pending.get(model);
     let activation = null;
@@ -359,13 +366,13 @@ export class FeedbackStateMachine {
       activation = pending.evt;
       anchor = activation.tMs;
     } else {
-      if (pending || !this.hasVoice()) return false;
-      if (label === "tn") {
+      if (pending || (!this.hasVoice() && !(perWord && this.hadActivation))) return false;
+      if (label === "tn" && !perWord) {
         if (this.hadActivation || this.ratedQuiet) return false;
         this.ratedQuiet = true;
       }
       // Include the beginning of longer commands instead of a tail such as "minutes".
-      anchor = Math.min(this.lastVoice, this.firstVoice + 1550);
+      anchor = this.hasVoice() ? Math.min(this.lastVoice, this.firstVoice + 1550) : this.lastActivation;
     }
     this.stats[label]++;
     this.bus.emit(feedbackTypes[label], {

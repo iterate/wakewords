@@ -16,6 +16,7 @@ const assets = new Map([
   ["/", "index.html"],
   ["/?test=mix&words=computer,iterate","index.html"],
   ["/open","open.html"],["/manage","manage.html"],
+  ["/about","about.html"],
   ["/?test=1", "index.html"],
   ["/?test=1&compare=1", "index.html"],
   ["/?test=commands", "index.html"],
@@ -39,9 +40,10 @@ for (const name of [
   "packs/index.json", "packs/benchmark.json", "packs/neg_bank.bin", "wakeword.wasm", "wakeword.js",
   "wakeword_train.js", "wakeword_train.wasm", "js/mic-worklet.js", "js/demo.js",
   "js/feedback.js", "js/detector.js", "js/capture.js", "js/bundle.js", "js/forge-worker.js",
-  "voice.svg", "wake-card.png", "character.css", "js/character.js", "quick.css", "guided.css",
+  "voice.svg", "wake-card.png", "character.css", "js/character.js", "quick.css", "guided.css", "signals.css","js/signals.js",
   "js/open.js","js/phrases.js","js/lab-ui.js","js/manage.js","js/cohort.js","js/hold.js","lab.css","packs/models.json",
   "progress.css","js/live.js","js/plot.js","js/progress.js","packs/history.json",
+  "about.css","js/about.js","examples/iterate.wav","examples/neg_mid_sentence.wav",
   "dashboard.css", "js/dashboard.js", "js/links.js", "js/activity.js", "js/take.js", "js/preview.js",
   "styles.css", "studio.css", "js/events.js", "js/recording.js", "js/sessions.js", "js/review.js",
   "js/processors.js", "js/app.js", "js/conditions.js",
@@ -146,7 +148,8 @@ console.log("Verified closure of private recording and candidate endpoints");
 
 const identity=await (await get("/.well-known/iterate-app")).json();
 assert.equal(identity.for,"members");
-for(const endpoint of ["/api/owner/me","/api/owner/computer","/api/container/health"]) {
+assert.equal((await fetch(origin+"/api/proposals")).status,405);
+for(const endpoint of ["/api/owner/me","/api/owner/computer","/api/owner/proposals","/api/container/health"]) {
   const r=await fetch(origin+endpoint,{redirect:"manual"});
   assert.equal(r.status,401);
   assert.match(r.headers.get("cache-control"),/no-store/);

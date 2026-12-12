@@ -125,6 +125,13 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await snap("idle");
       await tap("#listenBtn");
       await visible('#dock[data-state="active"]');
+      await tap("#mute-studio");
+      assert.equal(await page.evaluate(()=>window.testTrack.enabled),false);
+      await page.evaluate(()=>{window.speak(true);return window.finishedSpeaking;});
+      assert.equal(await page.innerText("#recTime"),"00:00");
+      await snap("muted");
+      await tap("#mute-studio");
+      assert.equal(await page.evaluate(()=>window.testTrack.enabled),true);
       await page.evaluate(() => window.speak());
       await visible('[data-model="computer"][data-state="fired"] .right');
       await snap("active");

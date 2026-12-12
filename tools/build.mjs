@@ -1,5 +1,10 @@
 import { build } from "esbuild";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+
+// Only these two synthetic test fixtures go to the interactive explanation.
+await mkdir("web/public/examples",{recursive:true});
+for (const sample of ["iterate.wav","neg_mid_sentence.wav"])
+  await copyFile("test/fixtures/"+sample,"web/public/examples/"+sample);
 
 // Emscripten emits a classic script for the browser. Export exactly that
 // factory for use with the Worker's precompiled WebAssembly binding.

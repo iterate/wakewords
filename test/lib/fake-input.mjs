@@ -12,7 +12,14 @@ export async function fakeInput(page,{handsFree=false}={}) {
   });
   await page.addInitScript((pcm) => {
     const RealContext = window.AudioContext || window.webkitAudioContext;
+    window.tones=[];
     window.AudioContext = class extends RealContext {
+      createOscillator() {
+        // Observe real scheduling without playing a sound on the host.
+        const tone={frequency:{},connect:gain=>gain,disconnect:()=>tone.disconnected=true,
+          start:at=>window.tones.push({enabled:window.testTrack?.enabled,at,hz:tone.frequency.value}),stop(){}};
+        return tone;
+      }
       constructor(options) {
         super(options);
         window.testContext = this;

@@ -124,6 +124,21 @@ $("ask").onsubmit=async event=>{
 function historyReplace(word) {
   window.history.replaceState(null,"","/manage?word="+encodeURIComponent(word));
 }
+async function inbox(id) {
+  const {items,total}=await get("/api/owner/proposals"+(id?"?archive="+id:""),id?{}:undefined);
+  $("proposal-count").textContent=String(total);
+  $("inbox").replaceChildren(...items.map(item=>{
+    const row=el("div","","row"),button=el("button","Archive","link");
+    const phrase=el("b",item.phrase);
+    phrase.dir="auto";
+    button.onclick=()=>{
+      button.disabled=true;
+      inbox(item.id).catch(e=>{ button.disabled=false; failed(e); });
+    };
+    row.append(phrase,button);
+    return row;
+  }));
+}
 async function start() {
   try {
     const picked=new URLSearchParams(location.search).get("word");
@@ -132,7 +147,7 @@ async function start() {
       if (picked) sessionStorage.setItem("manage-word",picked);
       else requested=sessionStorage.getItem("manage-word");
     } catch {}
-    const {words}=await get("/api/owner/me"+(requested ? "?word="+encodeURIComponent(requested) : ""));
+    const {words,reviewProposals}=await get("/api/owner/me"+(requested ? "?word="+encodeURIComponent(requested) : ""));
     if (!picked && words.includes(requested)) historyReplace(requested);
     $("logout").hidden=false;
     if (!words.length) return login("This account doesn’t own any wake words.");
@@ -140,6 +155,11 @@ async function start() {
     base="/api/owner/"+word;
     $("agent").textContent=displayName(word)+" agent";
     await refresh();
+    if (reviewProposals) {
+      $("proposals").hidden=false;
+      $("proposals").ontoggle=()=>{ if ($("proposals").open) inbox().catch(failed); };
+      await inbox();
+    }
   } catch(e) {
     if (e.status===401) login(location.search.includes("signin=failed") ? "Sign-in didn’t finish. Please try again." : "");
     else failed(e);

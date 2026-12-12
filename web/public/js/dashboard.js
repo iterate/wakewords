@@ -204,7 +204,7 @@ function renderSessions(sessions) {
     const article = el("article");
     const content = el("div");
     const names = allModels.filter(word => s.words.some(w => w.word === word));
-    content.append(el("small", [dayLabel(s.day), s.source === "quick" ? "Short test" : "Custom test", modeName[s.mode], settingName[s.variant]].join(" · ")));
+    content.append(el("small", [dayLabel(s.day), s.source === "hold" ? "Hold to talk" : s.source === "quick" ? "Short test" : "Custom test", modeName[s.mode], settingName[s.variant]].join(" · ")));
     content.append(el("div", names.length === 6 ? "All six words" : names.map(displayName).join(" · ")));
     const score = el("div", null, "session-score");
     score.append(el("strong", result.pass + " / " + result.rated), el("small","successful"));

@@ -50,14 +50,22 @@ export function windowsFor(events,duration) {
   if (events[0]?.capture!=="hold") return anchor=>crop(anchor,duration);
   const turns=new Map();
   for (const e of events) {
-    if (e.type==="prompt.shown") turns.set(e.id,{start:e.tMs,end:duration});
+    if (e.type==="prompt.shown") turns.set(e.id,{start:e.tMs,end:duration,chimes:[]});
     if (e.type==="prompt.completed" && turns.has(e.promptId)) turns.get(e.promptId).end=e.tMs;
+    if (e.type==="detector.activated" && e.chime) turns.get(e.promptId)?.chimes.push(e.tMs);
   }
   return (anchor,promptId)=>{
     const turn=turns.get(promptId);
     if (!turn || anchor<turn.start || anchor>turn.end) throw Error("Invalid recording turn");
-    const window=crop(anchor-turn.start,turn.end-turn.start);
-    return {windowStartMs:turn.start+window.windowStartMs,windowEndMs:turn.start+window.windowEndMs};
+    // Stop at the decision, before the speaker can play the cue back into
+    // this example. Give the 235 ms chime and room echo time to decay.
+    let {start,end}=turn;
+    for (const chime of turn.chimes) {
+      if (chime+400>=anchor) { end=Math.min(end,chime); break; }
+      start=chime+320;
+    }
+    const window=crop(anchor-start,end-start);
+    return {windowStartMs:start+window.windowStartMs,windowEndMs:start+window.windowEndMs};
   };
 }
 

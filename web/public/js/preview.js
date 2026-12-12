@@ -44,6 +44,9 @@ function showData(data, header, rows) {
   };
   const first = header.events[0];
   add("Audio", "WAV · mono · 16 kHz · 16 bit");
+  if (first.capture==="hold") add("Hold to talk",header.events.some(e=>e.chime) ?
+    "The full test can include wake sounds. The public clips are trimmed around those cues. The mic check and time between holds are omitted." :
+    "The mic check and time between holds are omitted.");
   add("Started", new Date(first.wallIso).toLocaleString());
   add("Words", first.models.map(m => displayName(m.name)).join(" · "));
   for (const [key, value] of Object.entries(header.details)) {

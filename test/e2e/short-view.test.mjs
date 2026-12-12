@@ -77,6 +77,8 @@ for (const engine of [webkit,chromium]) {
       await page.goto(link+"&utm_source=x");
       await visible("#mic-btn:enabled");
       assert.equal(await page.evaluate(()=>Boolean(window.testTrack)),false);
+      assert.equal(await page.getAttribute("#sound","aria-pressed"),"true");
+      await tap("#sound");
       assert.equal(await page.getAttribute("#sound","aria-pressed"),"false");
       await aboveFold("#welcome","#mic-btn","#privacy","#paths");
       await snap("start");

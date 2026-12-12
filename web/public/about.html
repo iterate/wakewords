@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" class="quick">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>How wake words work</title>
+  <meta name="description" content="Hear a tiny neural net decide when to wake up. Try open-source wake words, help train them or propose one of your own.">
+  <link rel="icon" href="/voice.svg">
+  <link rel="stylesheet" href="/character.css">
+  <link rel="stylesheet" href="/lab.css">
+  <link rel="stylesheet" href="/signals.css">
+  <link rel="stylesheet" href="/about.css">
+  <script defer src="/wakeword.js?v=2"></script>
+  <script type="module" src="/js/about.js"></script>
+</head>
+<body class="about">
+  <header><a href="/"><img src="/voice.svg" alt="">Wake words</a><a class="good button" href="#propose">Propose a word</a></header>
+  <main>
+    <article>
+      <h1>What wakes me up?</h1>
+      <p class="intro">We’re building open-source wake words together. A tiny neural net listens for its name. Can it tell when you’re talking to it?</p>
+      <section id="demo" aria-label="Try two example recordings">
+        <div id="face" class="listener" data-pose="sleep" aria-hidden="true"></div>
+        <div id="pickup" aria-hidden="true"></div>
+        <div id="response"></div>
+        <div id="what" role="status">Play a clip to see the detector work.</div>
+        <div class="examples">
+          <button type="button" data-sample="iterate" aria-pressed="false">
+            <span><b>Iterate,</b> stop.</span>
+          </button>
+          <button type="button" data-sample="neg_mid_sentence" aria-pressed="false">
+            <span>We need to <b>iterate</b> on this design before Friday.</span>
+          </button>
+        </div>
+        <small>Synthetic voice · Your mic stays off</small>
+      </section>
+      <section class="story">
+        <h2>From sound to a green light</h2>
+        <ol>
+          <li><b>Listen in tiny slices.</b> Every 20 milliseconds, the detector measures how much sound there is in 40 bands, from bass to treble. It also measures how each band has changed.</li>
+          <li><b>Look for the pattern.</b> Two neural nets compare the last couple of seconds with patterns they learned from speech. Each wake word gets its own moving score. Watch the bar as you play a clip.</li>
+          <li><b>Check the ending.</b> Crossing the little line is a possible match. A final network checks nearby sounds so “iterated” can stay quiet. Green means the detector actually fired.</li>
+        </ol>
+        <details>
+          <summary>What runs on my device?</summary>
+          <p>This page runs the same C detector as the voice boards, compiled to WebAssembly. The six-word pack fits in 253,408 bytes. It works on 16 kHz mono audio and produces scores without transcribing the conversation.</p>
+          <p>The two networks each use nine causal convolution blocks with 8-bit weights. They see 113 frames of history. Smoothing helps ignore brief spikes. A verifier can wait up to another 100 ms to resolve a possible wake.</p>
+          <p><a href="https://github.com/iterate/wakewords/tree/main/runtime">Read the detector code ↗</a></p>
+        </details>
+      </section>
+      <section class="story">
+        <h2>Teach it your accent</h2>
+        <p>A missed word on a quiet phone and a false wake in a noisy kitchen both teach us something. Try a line and tell us what happened. Ratings update the <a href="/dashboard">community scores</a> and help pick the next tricky phrases.</p>
+        <p>Audio stays on your device unless you contribute. You can listen first. Contributing sends the whole test privately for verification. Rated clips up to 2.5 seconds and their labels become public under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. Anyone can reuse them. Share only with everyone’s permission.</p>
+        <p>Each browser stays in one group. Training examples teach the model. Validation examples compare new versions. We keep the test group separate for a fresh score.</p>
+        <details>
+          <summary>When does a new model come out?</summary>
+          <p>A scheduled agent for each word reviews feedback and looks for useful practice lines. When there are examples of both when to wake and when to stay quiet in the training group, it can start a new fit.</p>
+          <p>Each successful new fit gets a public release. A release doesn’t automatically replace the detector on this page. You can download <a href="/open">model weights</a>, <a href="/open#clips">public clips</a> and the <a href="https://github.com/iterate/wakewords">source code</a> to try your own approach.</p>
+        </details>
+        <a class="button primary" href="/?test=mix">Try a voice test</a>
+      </section>
+      <section id="propose">
+        <h2>What should we listen for next?</h2>
+        <p>Anyone can propose a wake word. Try saying it out loud. Two or three distinct syllables are a good start.</p>
+        <form id="proposal">
+          <label for="word">Your wake word</label>
+          <div class="entry"><input id="word" placeholder="Hey Mango" minlength="2" maxlength="40" required autocomplete="off" dir="auto">
+            <button class="primary" type="submit">Propose</button></div>
+          <p role="status" id="sent">Just the phrase goes to the team for review.</p>
+        </form>
+      </section>
+      <footer><a href="/">Try a test</a><a href="/open">Open models &amp; clips</a><a href="/dashboard">Scores</a>
+        <small>Examples use the Piper Cori voice trained on <a href="https://www.openslr.org/109/">Hi-Fi TTS</a> by Bakhturina, Lavrukhin, Ginsburg and Zhang (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). We synthesized both lines and resampled them to 16 kHz.</small>
+      </footer>
+    </article>
+  </main>
+</body></html>

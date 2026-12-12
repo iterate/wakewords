@@ -66,7 +66,7 @@ export function studioSettings(first) {
   const adjusted = first.models.some(m => m.originalThreshold !== m.threshold);
   const quick = /^quick-(words|commands|free|quiet|mix)$/.exec(first.scriptId);
   if (quick) return {
-    source:"quick", mode:quick[1], variant:first.pack_sha256 === first.release_sha256 ? "default" : "subset",
+    source:first.capture==="hold"?"hold":"quick", mode:quick[1], variant:first.pack_sha256 === first.release_sha256 ? "default" : "subset",
   };
   return {
     source: "studio", mode: first.scriptId === "custom" ? "custom" : first.scriptId ? "guided" : "free",

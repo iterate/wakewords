@@ -54,6 +54,7 @@ textarea,input[type=search] { width:100%; border:1px solid var(--rule); border-r
 input[type=search] { margin-top:14px }
 textarea { resize:vertical; font-weight:450; min-height:72px }
 footer { display:flex; flex-wrap:wrap; gap:16px; border-top:1px solid var(--rule); margin:36px 0 0; padding-top:18px; font-size:14px }
+#inbox b { overflow-wrap:anywhere; }
 footer a { color:var(--muted); padding:8px 0 }
 .log { padding:10px 0 0; max-height:360px; overflow:auto }
 .log article { margin:10px 0; background:var(--soft); border-radius:18px 18px 18px 4px; padding:12px 16px; max-width:96%; overflow-wrap:anywhere }

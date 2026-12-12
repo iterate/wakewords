@@ -177,6 +177,20 @@ export default {
       return new Response("Not found", { status: 404, headers: { "Cache-Control":"private, no-store" } });
     }
     const lab = () => env.LAB.getByName(release);
+    // Proposals have no recording, account or detector attached. They stay
+    // in a review inbox across releases and cannot launch an agent or a fit.
+    if (url.pathname==="/api/proposals") {
+      if (request.method!=="POST") return answer({error:"POST only"},405);
+      if (request.headers.get("Origin")!==url.origin) return answer({error:"Origin"},403);
+      const size=Number(request.headers.get("Content-Length"));
+      if (!(size>0 && size<=160) || request.headers.get("Content-Type")?.split(";")[0]!=="text/plain")
+        return answer({error:"Expected a short phrase"},400);
+      const word=(await request.text()).normalize("NFC").trim().replace(/ +/g," ");
+      if (word.length<2 || word.length>40 || !/^[\p{L}][\p{L}\p{M} ’',-]*[\p{L}\p{M}]$/u.test(word))
+        return answer({error:"Try a word or short phrase, using letters and spaces."},400);
+      return await env.LAB.getByName("proposals").propose(word) ? answer({ok:true}) :
+        answer({error:"The inbox is full. Please try later."},429);
+    }
     // The contributor already holds a random-looking SHA-256 receipt.
     // Never put it in URLs or return identifiers, labels, prompts or audio.
     if (url.pathname==="/api/contribution-status") {
@@ -198,7 +212,15 @@ export default {
     if (url.pathname.startsWith("/api/owner/") || admin || url.pathname==="/api/container/health") {
       const member=await owner(request,env);
       if (member instanceof Response) return member;
-      if (url.pathname==="/api/owner/me") return answer({words:member.words});
+      if (url.pathname==="/api/owner/me") return answer({words:member.words,reviewProposals:member.reviewProposals});
+      if (url.pathname==="/api/owner/proposals") {
+        if (!member.reviewProposals) return answer({error:"Site owners only"},403);
+        const inbox=env.LAB.getByName("proposals");
+        if (request.method==="GET") return answer(await inbox.proposals());
+        const id=url.searchParams.get("archive");
+        if (request.method!=="POST" || !id || !/^[1-9]\d{0,9}$/.test(id)) return answer({error:"Expected proposal"},400);
+        return answer(await inbox.proposals(Number(id)));
+      }
       if (admin && !member.words.includes(admin[1]) || !member.words.length) return answer({error:"Owner only"},403);
       if (url.pathname.startsWith("/api/owner/")) return manage(request,env,member);
     }

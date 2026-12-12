@@ -32,9 +32,22 @@ input[type=checkbox] { width:21px; height:21px; margin:0; flex:none; accent-colo
 #mute { justify-content:center; min-width:48px; color:var(--muted); }
 #talk { margin:18px auto 0; gap:10px; width:min(100%,320px); min-height:64px; font-size:19px;
   touch-action:none; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
-  transition:background-color .13s ease,transform .13s ease; }
+  transition:transform .13s ease; }
 #talk * { pointer-events:none; }
-#talk[aria-pressed=true] { background:var(--green); color:var(--paper); }
+#talk kbd,#talk[aria-pressed=false] #talk-live,#talk[aria-pressed=true] #talk-label { display:none; }
+@media (pointer:fine) and (hover:hover) { #talk kbd { display:inline-block; } }
+#talk kbd { font:inherit; font-size:.87em; line-height:1.5; letter-spacing:.005em;
+  color:var(--ink); background:var(--paper); padding:0 14px; margin:0 3px 3px; border-radius:6px;
+  box-shadow:0 3px var(--muted); }
+@keyframes press-space {
+  0%,68%,100% { transform:translateY(0); box-shadow:0 3px var(--muted); }
+  28%,44% { transform:translateY(3px); box-shadow:0 0 var(--muted); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #talk:not([hidden])[aria-pressed=false] kbd { animation:press-space 1.25s ease-in-out 2.1s 2; }
+}
+#talk[aria-pressed=true] { background:var(--voice); color:#281910; }
+#talk[data-hit] { background:var(--green); color:var(--paper); }
 #talk[aria-pressed=true] ~ #prompt-options { visibility:hidden; }
 #local-take[data-muted=true] span::before { background:var(--muted); }
 @media (max-height:525px) {

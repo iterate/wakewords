@@ -32,12 +32,29 @@ export class WordLab extends DurableObject<Env> {
     this.contexts = new WordContexts(ctx.storage);
     this.curriculum = new Curriculum(ctx.storage);
     ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS job (key TEXT PRIMARY KEY, state TEXT DEFAULT 'pending')");
+    if (ctx.id.name==="proposals") ctx.storage.sql.exec(
+      "CREATE TABLE IF NOT EXISTS proposal(id INTEGER PRIMARY KEY, name TEXT UNIQUE, phrase TEXT, at INTEGER, archived INTEGER DEFAULT 0)");
   }
 
   private changed(view:"ratings"|"models") {
     for (const ws of this.ctx.getWebSockets()) {
       try { ws.send(view); } catch { ws.close(1011); }
     }
+  }
+
+  propose(phrase:string) {
+    const sql=this.ctx.storage.sql;
+    if (sql.exec("SELECT 1 FROM proposal WHERE at>? LIMIT 1 OFFSET 199",Date.now()-day).toArray().length ||
+        sql.exec("SELECT 1 FROM proposal WHERE archived=0 LIMIT 1 OFFSET 999").toArray().length) return false;
+    sql.exec("INSERT OR IGNORE INTO proposal(name,phrase,at) VALUES(?,?,?)",phrase.toLowerCase(),phrase,Date.now());
+    return true;
+  }
+
+  proposals(archive?:number) {
+    const sql=this.ctx.storage.sql;
+    if (archive) sql.exec("UPDATE proposal SET archived=1 WHERE id=?",archive);
+    const items=sql.exec("SELECT id,phrase,at FROM proposal WHERE archived=0 ORDER BY id LIMIT 50").toArray();
+    return {items,total:Number(sql.exec("SELECT count(*) AS n FROM proposal WHERE archived=0").one().n)};
   }
 
   recognizes(word:string,id:string) { return this.curriculum.has(word,id); }

@@ -122,6 +122,8 @@ html.guided #cards .cards-error { padding:10px; }
 }
 
 html.guided #local-take { order:7; margin:-4px auto 0; }
+#local-take[data-muted=true] span::before,#dock[data-muted] .rec-dot { background:currentColor; animation:none; }
+#mute-studio { order:-1; }
 html.guided.recording #view-listen .event-note:has([data-event-status]:empty) { display:none; }
 html.guided.recording #otherWords { margin-top:-11px; }
 html.guided.recording #dock .autosave:not([data-state=failed]) { display:none; }

@@ -26,11 +26,13 @@ export class Curriculum {
     return added;
   }
   bank(word:string) {
+    // Each line appears once per round. Rating two detectors on the same
+    // utterance gives two word verdicts but still only one practice trial.
     const counts=this.sql.exec<{id:string,trials:number,misses:number,falseWakes:number}>(
-      `SELECT phrase AS id,count(*) AS trials,sum(label='fn') AS misses,
-       sum(label='fp' OR (label='tp' AND word!=target)) AS falseWakes
+      `SELECT phrase AS id,count(*) AS trials,sum(miss) AS misses,sum(falseWake) AS falseWakes FROM (
+       SELECT phrase,max(label='fn') AS miss,max(label='fp' OR (label='tp' AND word!=target)) AS falseWake
        FROM verdict WHERE target=? AND phrase IS NOT NULL AND label IN ('tp','fp','fn','tn')
-       AND day BETWEEN ? AND ? GROUP BY phrase`,word,Math.floor(Date.now()/86400000)-29,Math.floor(Date.now()/86400000)).toArray();
+       AND day BETWEEN ? AND ? GROUP BY day,run,phrase) GROUP BY phrase`,word,Math.floor(Date.now()/86400000)-29,Math.floor(Date.now()/86400000)).toArray();
     const stats=new Map(counts.map(c=>[c.id,c]));
     const suggested=this.sql.exec<Line>("SELECT id,word,kind,text FROM phrase WHERE word=? ORDER BY at DESC,rowid DESC LIMIT 256",word).toArray();
     const lines=[...suggested,...seeds(word).filter((p):p is Line=>!!p)];
