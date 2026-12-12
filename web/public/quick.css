@@ -95,6 +95,10 @@ body.finished #sound, body.finished .more-tests a, body:not(.finished) #complete
   font:400 clamp(16px,4.3vw,18px)/1.4 var(--ui); text-wrap:balance; }
 .finished #contribute { width:100%; min-height:56px; border-radius:999px; background:var(--ink); color:var(--paper);
   text-decoration:none; font-weight:630; font-size:18px; letter-spacing:-.02em; }
+.finished #local-take:has(#preview-take:not([hidden])) { gap:6px; margin-top:clamp(18px,4svh,32px); }
+.finished #local-take span:empty { display:none; }
+.finished #preview-take { color:var(--muted); font-size:15px; font-weight:520; }
+.finished main:has(#preview-take:not([hidden])) #results { margin-top:0; }
 .finished #local-take[data-sharing=true] span { font-weight:600; }
 #local-take.retry span { color:var(--bad); }
 #peer-result { font-size:14px; margin:6px auto 0; max-width:360px; }

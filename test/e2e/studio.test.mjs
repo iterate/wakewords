@@ -1,6 +1,7 @@
 /** Real Web Audio, shipped WASM, IndexedDB and disposable Worker/R2.
  * Even with WAKEWORDS_URL set, a contribution goes only to the local Worker. */
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -75,6 +76,31 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
     page.setDefaultTimeout(9500);
     const tap = selector => page.locator(selector).tap();
     const visible = selector => page.locator(selector).waitFor({ state: "visible" });
+    async function inspectPreview(selector) {
+      const before = requests.length;
+      await tap(selector);
+      const player = page.locator(".recording-preview audio");
+      await player.waitFor({state:"visible"});
+      const hash = await player.evaluate(async audio => {
+        audio.muted = true;
+        await audio.play();
+        const wav = await (await fetch(audio.src)).arrayBuffer();
+        return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",wav)));
+      });
+      await page.waitForFunction(()=>document.querySelector(".recording-preview audio").currentTime > .01);
+      await tap(".recording-preview .preview-body > details > summary");
+      await tap(".recording-preview details details summary");
+      await visible(".recording-preview pre:not(:empty)");
+      const header = JSON.parse(await page.textContent(".recording-preview pre"));
+      await tap(".recording-preview .done");
+      await page.waitForSelector(".recording-preview",{state:"detached"});
+      assert.equal(requests.length,before,"previewing sends no recording");
+      return body => {
+        const end = body.indexOf(10);
+        assert.deepEqual(JSON.parse(body.subarray(0,end).toString()),header);
+        assert.deepEqual(createHash("sha256").update(body.subarray(end+1)).digest(),Buffer.from(hash));
+      };
+    }
     const snap = async state => {
       const dir = process.env.WAKEWORDS_SCREENSHOTS;
       if (dir) await page.screenshot({ path: path.join(dir, name + "-studio-" + state + ".png") });
@@ -138,12 +164,16 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       assert.equal(await page.locator('#reviewCounts [data-label="fp"] b').textContent(), "2");
       assert.deepEqual(requests, []);
       await tap("#jumpToShare");
+      const checkHistory = await inspectPreview("#previewShare");
+      assert.equal(await page.evaluate(()=>localStorage.getItem("iterate_ww_speaker_id")),null);
+      assert.equal(await page.isChecked("#consent"),false);
       await tap("#consent");
       await snap("opt-in");
       assert.deepEqual(requests, []);
       await tap("#uploadCloudBtn");
       await page.waitForFunction(() => document.querySelector("#uploadCloudBtn").textContent === "Retry sharing");
       assert.equal(posts[0]?.status, 200, "Session validation failed");
+      checkHistory(posts[0].body);
       assert.equal(await page.locator("#uploadCloudBtn").isDisabled(), true);
       await tap("#consent");
       await tap("#uploadCloudBtn");
@@ -173,6 +203,9 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await visible("#review[open]");
       assert.match(await page.locator("#reviewStatus").textContent(), /Shared for training/);
       assert.equal(await page.locator("#uploadCloudBtn").isVisible(), false);
+      assert.equal(await page.innerText("#previewShare"),"What did I share?");
+      const checkSent = await inspectPreview("#previewShare");
+      checkSent(posts[0].body);
       page.once("dialog", d => d.accept());
       await tap("#deleteTake");
       await visible(".empty-takes");
@@ -245,15 +278,36 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       assert.equal(url.searchParams.get("name"), "kitchen-1");
       assert.equal(url.searchParams.get("prompts"), "Computer, stop.|Read: the computer was off.");
       await snap("invite");
+      // No transcription leaves the test browser. The returned text is
+      // untrusted, like a contributor's tag or a custom prompt.
+      await page.route("**/api/transcribe",route=>route.fulfill({json:{text:"<b>local transcript</b>"}}));
       await page.goto(url.toString());
       await visible("#listenBtn:enabled");
+      await page.locator("#transcribeChk").evaluate(input=>input.click());
       await tap("#listenBtn");
       await visible('#dock[data-state="active"]');
+      await visible('#tele[data-state="positive"]');
+      const promptBefore = await page.textContent("#teleText");
+      await tap("#contribute");
+      await tap(".permission .preview-link");
+      await page.keyboard.press("Space");
+      await tap(".recording-preview .done");
+      await tap("#keep");
+      assert.equal(await page.textContent("#teleText"),promptBefore);
+      await page.evaluate(()=>window.speak(true));
+      await page.waitForFunction(()=>document.querySelector("#transcriptLine").textContent.includes("local transcript"));
       await page.waitForFunction(() => document.querySelector("#autosaveState").textContent === "Saved here");
       await page.evaluate(() => window.testTrack.dispatchEvent(new Event("ended")));
       await visible("#review[open]");
       assert.match(await page.locator("#reviewMeta").textContent(), /interrupted/);
       assert.equal(await page.evaluate(() => window.testTrack.readyState), "ended");
+      await tap("#previewShare");
+      assert.match(await page.innerText(".recording-preview .extra"),/kitchen-1/);
+      assert.match(await page.innerText(".recording-preview .transcription"),/OpenAI/);
+      await tap(".recording-preview .preview-body > details > summary");
+      assert.match(await page.innerText(".recording-preview dl"),/<b>local transcript<\/b>/);
+      assert.equal(await page.locator(".recording-preview dl b").count(),0);
+      await tap(".recording-preview .done");
       await tap("#reviewClose");
 
       // Denial, then backgrounding while a permission request is still open.
@@ -364,6 +418,10 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await page.evaluate(() => { window.speak(false); return window.finishedSpeaking; });
       await visible("#correct");
       await tap("#contribute");
+      await tap(".permission .preview-link");
+      assert.match(await page.innerText(".recording-preview .preview-take"),/microphone is still on/);
+      assert.equal(await page.isVisible(".recording-preview audio"),false);
+      await tap(".recording-preview .done");
       // Deliberately exceed the 8 s free-listening timeout, as a tester
       // reading the contribution details might do.
       await page.waitForTimeout(8200);
@@ -422,16 +480,29 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       assert.equal(await page.innerText("#cue"),"I got 1 of 2 right");
       assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended");
       const votes = activity.length;
+      await tap("#preview-take");
+      assert.match(await page.innerText(".recording-preview .benefit"),/missed “Iterate”/);
+      assert.match(await page.innerText(".recording-preview .included"),/2 prompts · 1 detection · 2 ratings/);
+      await page.waitForFunction(()=>document.querySelector(".recording-preview audio").readyState>=1);
+      await snap("preview");
+      await tap(".recording-preview .done");
       await tap("#contribute");
       await tap("#keep");
       await tap("#contribute");
+      await tap(".permission summary");
+      await page.selectOption(".permission select[name=distance]", "far");
+      const checkQuick = await inspectPreview(".permission .preview-link");
+      assert.equal(await page.inputValue(".permission select[name=distance]"),"far");
       assert.equal(requests.length,3);
       await tap("#give");
       await page.getByText("Recording sent. Thank you!", {exact:true}).waitFor();
       assert.equal(await page.isVisible("#contribute"),false);
       assert.equal(posts[3].status,200);
+      checkQuick(posts[3].body);
+      assert.equal(await page.isVisible("#preview-take"),false);
       assert.equal(activity.length,votes);
       const {header:saved,audio:pcm} = await nextRecording();
+      assert.deepEqual(saved.details,{distance:"far"});
       assert.deepEqual([saved.summary.counts.tp,saved.summary.counts.fn],[1,1]);
       assert.equal(await replay({...saved,audio:pcm}),"matched");
 
@@ -503,6 +574,9 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await tap("#listenBtn");
       await visible("#review[open]");
       assert.match(await page.locator("#reviewStatus").innerText(), /Only in this tab/);
+      await tap("#previewShare");
+      assert.match(await page.innerText(".recording-preview .benefit"),/no ratings/);
+      await tap(".recording-preview .done");
       await tap("#reviewClose");
       await tap('[href="#sessions"]');
       await visible("#sessionList [data-id]");

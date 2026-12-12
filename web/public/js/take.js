@@ -6,6 +6,7 @@ import { studioRating } from "./activity.js";
 import { shareRecording } from "./sessions.js";
 import { speakerId } from "./feedback.js";
 import { conditions, testConditions } from "./conditions.js";
+import { previewRecording, previewChanged } from "./preview.js";
 
 export function recorder(bus, mic, shelf, onSave = () => {}) {
   let take, prompt, nextSave, saving;
@@ -79,8 +80,8 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
   dialog.setAttribute("aria-labelledby","donation-title");
   dialog.innerHTML = `<h2 id="donation-title" tabindex="-1" autofocus>Help train wake words?</h2>
     <p id="scope"></p>
-    <p>We may listen to the audio, train and test models, and publish them. Your audio stays private.</p>
-    <p>We include prompts, ratings, settings and a random browser ID.</p>
+    <p>We can listen and use your audio, test data and random browser ID to train, test and publish models. Your recording stays private.</p>
+    <button type="button" class="preview-link" aria-haspopup="dialog"></button>
     <details><summary>Accent and room (optional)</summary></details>
     <button type="button" id="give"></button>
     <button type="button" id="keep">Keep it local</button>`;
@@ -89,6 +90,12 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
   const fields = find("details");
   const action = root.querySelector("button");
   const state = root.querySelector("span");
+  const learn = document.createElement("button");
+  learn.type = "button";
+  learn.id = "preview-take";
+  learn.setAttribute("aria-haspopup","dialog");
+  learn.textContent = "What would I share?";
+  root.append(learn);
   let rec, active, agreed, sending;
   function reviewLink(label) {
     const link = document.createElement("a");
@@ -111,6 +118,7 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
     root.classList.toggle("retry",Boolean(rec.pending && !sending));
     action.hidden = Boolean(rec.stale || rec.receipt || sending || (!active && rec.audio.byteLength < 6444) ||
       rec.events[0].models.some(m => !allModels.includes(m.name)));
+    learn.hidden = !finished || action.hidden || Boolean(rec.pending);
     action.setAttribute("aria-haspopup", rec.pending || cancel ? "false" : "dialog");
     action.textContent = cancel ? "Cancel sharing" : rec.pending ? "Retry upload" :
       finished ? "Contribute recording" : "Contribute to training";
@@ -124,7 +132,7 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
     } else if (rec.pending) state.textContent = "We couldn’t confirm the upload.";
     else if (!rec.saved) state.textContent = "Recording only in this tab";
     else if (finished) {
-      state.textContent = action.hidden ? "Saved locally" : "Your voice can help me improve.";
+      state.textContent = action.hidden ? "Saved locally" : "";
       resultEditor.append(reviewLink("Edit ratings"));
     } else {
       const link = reviewLink("Saved locally");
@@ -140,7 +148,7 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
     catch { /* The saved take remains available for a manual retry. */ }
     if (current === rec) { sending = false; render(); }
   }
-  action.onclick = () => {
+  function confirmSharing() {
     if (!rec || sending || rec.receipt || rec.stale) return;
     if (agreed && active) { agreed = false; rec.details = {}; render(); return; }
     if (rec.pending) return void send();
@@ -151,6 +159,7 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
       (first.participant ? " Your test tag will be included." : "") +
       (first.transcription ? " Your transcript will be included." : "");
     find("#give").textContent = active ? "Contribute when I finish" : "Send recording";
+    find(".preview-link").textContent = active ? "What would I share?" : "Preview audio and data";
     fields.open = false;
     for (const old of fields.querySelectorAll("label")) old.remove();
     for (const [key,[name,choices]] of Object.entries(conditions)) {
@@ -164,14 +173,22 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
     }
     dialog.showModal();
     dialog.scrollTop = 0;
-  };
-  find("#keep").onclick = () => dialog.close();
-  find("#give").onclick = () => {
-    if (!rec || !dialog.open || sending) return;
+  }
+  action.onclick = confirmSharing;
+  learn.onclick = () => previewRecording(rec, { proceed:confirmSharing });
+  function selectedDetails() {
     const answers = [...fields.querySelectorAll("select")].map(s => [s.name,s.value]);
     const models = rec.events[0].models;
     const target = models.find(m => m.name.endsWith("iterate")) || models[0];
-    rec.details = testConditions(Object.fromEntries(answers),target.name) || {};
+    return testConditions(Object.fromEntries(answers),target.name) || {};
+  }
+  find(".preview-link").onclick = () => previewRecording(rec,{live:active, details:selectedDetails()});
+  find("#keep").onclick = () => dialog.close();
+  find("#give").onclick = () => {
+    if (!rec || !dialog.open || sending) return;
+    const details = selectedDetails();
+    if (previewChanged(rec, details)) return;
+    rec.details = details;
     agreed = true;
     dialog.close();
     if (active) render(); else void send();
@@ -183,7 +200,7 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
       sending = agreed = false;
       render();
     },
-    seal() { dialog.close(); root.hidden = true; },
+    seal() { document.querySelector(".recording-preview[open]")?.close(); dialog.close(); root.hidden = true; },
     async finish(recording, reason, review = false) {
       active = false;
       dialog.close();

@@ -650,7 +650,7 @@ const takes = recorder(bus,audioProc,shelf,rec => {
   $("autosaveState").dataset.state = rec.saved ? "saved" : "failed";
 });
 const review = createReview({
-  shelf, phrase, esc, kb, downloadBlob,
+  shelf, phrase, esc, downloadBlob,
   onUpdate(rec, deleted = false) {
     if (last?.id === rec.id) {
       last = deleted ? null : rec;
@@ -1183,6 +1183,7 @@ const spaceIsForPrompts = (e) =>
   e.code === "Space" && sessionActive && promptProc.prompts.length > 0 &&
   !["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(document.activeElement?.tagName);
 window.addEventListener("keydown", (e) => {
+  if (document.querySelector("dialog[open]")) return;
   if (e.key === "Escape" && drawerOpen) return setDrawer(false);
   if (!spaceIsForPrompts(e)) return;
   e.preventDefault();

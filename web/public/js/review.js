@@ -2,6 +2,7 @@ import { conditions, testConditions } from "./conditions.js";
 import { reviewRows, summarize, revise, markAt } from "./recording.js";
 import { compareSessions, studioRating, studioSettings } from "./activity.js";
 import { donate } from "./take.js";
+import { previewRecording, previewChanged } from "./preview.js";
 
 const $ = id => document.getElementById(id);
 const labels = { tp: "Right", fp: "Wrong", fn: "Missed", tn: "Quiet" };
@@ -28,7 +29,7 @@ function waveform(buffer) {
   $("waveform").innerHTML = `<path d="${path}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />`;
 }
 
-export function createReview({ shelf, phrase, esc, kb, downloadBlob, onUpdate }) {
+export function createReview({ shelf, phrase, esc, downloadBlob, onUpdate }) {
   const modal = $("review");
   const player = $("playback");
   const seek = $("seek");
@@ -191,8 +192,10 @@ export function createReview({ shelf, phrase, esc, kb, downloadBlob, onUpdate })
     $("consentDetails").textContent = rec.receipt
       ? "The team received your full recording. Deleting the browser copy will leave the submitted copy in place."
       : tooShort ? "This take is too short to share."
-      : `The research team can listen to all ${kb(rec.audio.byteLength)} of audio, including background sounds. We also receive prompts, ratings, settings, optional details${summary.participant ? `, tag “${summary.participant}”` : ""}${summary.transcribed ? ", transcript" : ""} and a random browser ID. We keep recordings private.`;
+      : `Our team can hear the full recording, including background voices. It stays private. You’ll also send your test data${summary.participant ? `, tag “${summary.participant}”` : ""}${summary.transcribed ? ", transcript" : ""} and a random browser ID.`;
     $("circumstances").hidden = locked() || tooShort;
+    $("previewShare").hidden = tooShort || uploading;
+    $("previewShare").textContent = rec.receipt ? "What did I share?" : "Preview audio and data";
     $("consentLabel").hidden = $("uploadCloudBtn").hidden = Boolean(rec.receipt || tooShort);
     $("jumpToShare").hidden = Boolean(rec.stale || rec.receipt || tooShort || uploading);
     $("consent").disabled = uploading;
@@ -226,8 +229,13 @@ export function createReview({ shelf, phrase, esc, kb, downloadBlob, onUpdate })
     $("donate").scrollIntoView({ block: "start" });
   };
   $("consent").onchange = renderShare;
+  $("previewShare").onclick = () => previewRecording(rec);
   $("uploadCloudBtn").onclick = async () => {
     if (uploading || rec.receipt || !$("consent").checked) return;
+    if (previewChanged(rec)) {
+      $("consent").checked = false;
+      return renderShare();
+    }
     uploading = true;
     rec.pending = true;
     player.pause();

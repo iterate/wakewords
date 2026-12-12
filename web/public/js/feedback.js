@@ -62,14 +62,19 @@ export class RecentAudio {
   recent() { return this.commandClip || this.lastVoiceClip || this.snapshot(); }
 }
 
-export function speakerId() {
+// A preview can show the proposed ID without setting anything on the device.
+// Reuse it on confirmation, even if the browser blocks local storage.
+let provisional;
+export function speakerId({ persist = true } = {}) {
   const key = "iterate_ww_speaker_id";
-  const id = "web_" + crypto.randomUUID();
   try {
     const known = localStorage.getItem(key);
     if (known) return known;
-    localStorage.setItem(key, id);
   } catch { /* Private browsing may deny storage. */ }
+  const id = provisional ??= "web_" + crypto.randomUUID();
+  if (persist) {
+    try { localStorage.setItem(key, id); provisional = null; } catch { /* Use this tab only. */ }
+  }
   return id;
 }
 

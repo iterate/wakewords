@@ -57,15 +57,39 @@ dialog.permission h2 { font:720 22px/1.15 var(--ui); letter-spacing:-.03em; marg
 dialog.permission p { margin:12px 0; color:var(--muted); }
 dialog.permission h2:focus { outline:none; }
 dialog.permission #scope { color:var(--ink); }
-dialog.permission #give { border-radius:35px; background:var(--ink); color:var(--paper); font-weight:640; min-height:48px; }
+dialog.permission :is(#give,.continue) { border-radius:35px; background:var(--ink); color:var(--paper); font-weight:640; min-height:48px; }
 dialog.permission :is(button,select) { font:inherit; cursor:pointer; display:block; color:inherit; width:100%; min-height:44px;
   background:none; border:0; }
 dialog.permission select { padding:0 10px; font-size:16px; border:1px solid var(--rule); border-radius:12px; margin-top:4px; }
 dialog.permission label { display:block; margin:8px 0; }
 dialog.permission summary { cursor:pointer; padding:11px 0; color:var(--green); }
 dialog.permission details { margin:0 0 12px; }
+dialog.permission .preview-link { text-align:left; text-decoration:underline; text-underline-offset:3px;
+  font-weight:600; color:var(--green); padding:0; }
+dialog.recording-preview { width:min(430px,calc(100vw - 20px)); overflow:hidden; padding:0 0 12px;
+  max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+dialog.recording-preview[open] { display:flex; flex-direction:column; }
+.recording-preview header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 18px 5px; }
+dialog.recording-preview .done { width:auto; min-width:44px; color:var(--green); font-weight:650; padding:0; }
+.preview-body { overflow:auto; padding:0 18px; overscroll-behavior:contain; overflow-wrap:anywhere; }
+.recording-preview .preview-take { background:var(--soft); border-radius:16px; padding:13px; }
+.recording-preview audio { width:100%; display:block; margin-top:8px; }
+.recording-preview h3 { margin:18px 0 0; color:var(--ink); font:670 16px/1.3 var(--ui); letter-spacing:-.02em; }
+dialog.recording-preview p { margin:6px 0 10px; }
+dialog.recording-preview p:empty { display:none; }
+dialog.recording-preview .preview-take p { font-size:14px; margin-bottom:0; }
+dialog.recording-preview details { margin:0; }
+dialog.recording-preview .preview-body > details { margin:-5px 0 -9px; }
+.recording-preview dl { display:grid; grid-template-columns:auto 1fr; gap:8px 12px; margin:0;
+  font-size:14px; padding:10px 0; border-block:1px solid var(--rule); }
+.recording-preview dt { color:var(--muted); font-variant-numeric:tabular-nums; }
+.recording-preview dd { white-space:pre-wrap; margin:0; }
+.recording-preview pre { white-space:pre-wrap; word-break:break-all; font:12px/1.45 ui-monospace,monospace;
+  color:var(--ink); background:var(--soft); padding:10px; border-radius:12px; max-height:40dvh; overflow:auto; }
+dialog.recording-preview .continue { flex:none; margin:12px 16px 0; width:calc(100% - 32px); }
 @media(max-height:475px) {
-  dialog.permission { font-size:14px; padding:13px 17px 5px; }
+  dialog.permission { font-size:14px; }
+  dialog.permission:not(.recording-preview) { padding:13px 17px 5px; }
   dialog.permission h2 { font-size:20px; }
   dialog.permission p { margin:7px 0; }
   dialog.permission details { margin:0 0 5px; }

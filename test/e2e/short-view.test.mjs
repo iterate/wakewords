@@ -112,8 +112,8 @@ for (const engine of [webkit,chromium]) {
       await snap("heard");
       await tap("#correct");
       await visible("body.finished #contribute");
-      await aboveFold("#cue","#contribute","#results summary");
-      assert.deepEqual(await page.locator("main button:visible").allTextContents(),["Contribute recording"]);
+      await aboveFold("#cue","#contribute","#preview-take","#results summary");
+      assert.deepEqual(await page.locator("main button:visible").allTextContents(),["Contribute recording","What would I share?"]);
       for (const id of ["step","progress","hint","sound","again","play-local","share-score","stats-after","peer-result"]) {
         assert.equal(await page.isVisible("#"+id),false,id + " crowded the score");
       }
@@ -123,10 +123,39 @@ for (const engine of [webkit,chromium]) {
       assert.deepEqual(await page.evaluate(()=>window.tones.map(t=>t.mic)),["off","off","ended","ended","ended"]);
       assert.equal(await page.getAttribute("#face","data-pose"),"finish");
       await snap("score");
-      await tap("#contribute");
+      await tap("#preview-take");
+      await visible(".recording-preview[open]");
+      await aboveFold("#preview-title",".recording-preview .done",".recording-preview audio",".recording-preview .continue");
+      await snap("preview");
+      await resize(390,770);
+      await aboveFold("#preview-title",".recording-preview .done",".recording-preview audio",".recording-preview .continue");
+      await snap("preview-tall");
+      await tap(".recording-preview .preview-body > details > summary");
+      assert.match(await page.innerText(".recording-preview dl"),/Computer · Correct wake/);
+      await snap("preview-data");
+      await tap(".recording-preview .continue");
+      await resize(320,390);
       await visible(".permission[open]");
-      await aboveFold("#donation-title","#give","#keep");
+      await aboveFold("#donation-title",".permission .preview-link","#give","#keep");
       await snap("confirm");
+      await tap("#keep");
+      assert.equal(await page.evaluate(()=>localStorage.getItem("iterate_ww_speaker_id")),null);
+      // A first contribution in another tab can set the browser ID after
+      // we inspected the proposal. Never silently replace the reviewed ID.
+      const browserID = await page.evaluate(()=>{
+        const id = "web_" + crypto.randomUUID();
+        localStorage.setItem("iterate_ww_speaker_id",id);
+        return id;
+      });
+      await tap("#contribute");
+      await tap("#give");
+      await visible(".recording-preview[open]");
+      assert.match(await page.innerText("#preview-title"),/Browser ID changed/);
+      await tap(".recording-preview .preview-body > details > summary");
+      await tap(".recording-preview details details summary");
+      await visible(".recording-preview pre:not(:empty)");
+      assert.equal(JSON.parse(await page.textContent(".recording-preview pre")).speaker_id,browserID);
+      await tap(".recording-preview .done");
       await tap("#keep");
       await aboveFold("#contribute","#results summary");
       await tap("#results summary");

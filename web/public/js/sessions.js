@@ -116,13 +116,17 @@ export class SessionShelf {
   }
 }
 
-// One JSON line and a complete WAV. No half-written sessions on the server.
-// Sending a second time requires a second tap and uses the original session ID.
-export function recordingBody(rec) {
-  const header = {
+// The preview and the wire format share this allowlist. Local editing
+// tokens, history revisions and receipt state never enter the header.
+export function recordingHeader(rec) {
+  return {
     consent, speaker_id: rec.speaker_id, details: rec.details || {}, events: rec.events,
   };
-  return new Blob([JSON.stringify(header), "\n", rec.audio], { type: recordingType });
+}
+
+// One JSON line and a complete WAV. No half-written sessions on the server.
+export function recordingBody(rec) {
+  return new Blob([JSON.stringify(recordingHeader(rec)), "\n", rec.audio], { type: recordingType });
 }
 
 export async function shareRecording(rec) {
