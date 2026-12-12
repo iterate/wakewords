@@ -14,31 +14,65 @@ export function crc32Bytes(u8) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
+// The shared block includes the optional ending verifier. Inspect the
+// length before reading any settings. A pair of single-head files must
+// share the verifier as well as the underlying networks.
+function sharedBlock(bytes, view) {
+  const verifier = 32480;
+  for (const count of [1, 2]) {
+    const end = 32 + count * 109536;
+    const size = bytes.length - end - 96 - count * 104;
+    if (size !== 0 && size !== verifier) continue;
+    const group = bytes[end + size + 95];
+    if (size) {
+      if (group < 1 || group > 3 || bytes[end + 15] ||
+          bytes.subarray(end + 12, end + 15).some((ms) => ms > 150)) {
+        throw new Error("Unsupported IKWW2 verifier settings.");
+      }
+      for (let i = 0; i < 12; i += 2) {
+        if (Math.abs(view.getInt16(end + i, true)) > 1024) {
+          throw new Error("Unsupported IKWW2 verifier threshold.");
+        }
+      }
+    } else if (group) {
+      throw new Error("Unsupported IKWW2 group without a verifier.");
+    }
+    return bytes.subarray(32, end + size);
+  }
+  throw new Error("Unexpected IKWW2 length.");
+}
+
 /** Stitch complete IKWW1 records or compatible IKWW2 heads. Never duplicate a trunk. */
 export function assemble(parts) {
   if (!parts.length || parts.length > 16 || new Set(parts.map((p) => p.name)).size !== parts.length) {
     throw new Error("Choose 1–16 different wake words.");
   }
   const version = parts[0].bytes[8];
-  let trunk;
+  let trunk, noiseFilter;
   const records = parts.map(({ bytes, name, route }) => {
     const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
     if (bytes.length < 32 || ![1, 2].includes(version) ||
         String.fromCharCode(...bytes.subarray(0, 8)) !== "IKWW" + version + "\0\0\0" ||
         dv.getUint32(8, true) !== version || dv.getUint32(12, true) !== 1 ||
-        dv.getUint32(16, true) !== bytes.length || dv.getUint32(20, true) !== crc32Bytes(bytes.subarray(32))) {
+        dv.getUint32(16, true) !== bytes.length || dv.getUint32(20, true) !== crc32Bytes(bytes.subarray(32)) ||
+        (version === 2 && bytes.subarray(24, 32).some((v) => v !== 0))) {
       throw new Error("Choose compatible standalone files of the same IKWW version.");
     }
     if (version === 2) {
-      const members = (bytes.length - 32 - 96) / (109536 + 104);
-      if (members !== 1 && members !== 2) throw new Error("Unexpected IKWW2 length.");
-      const incoming = bytes.subarray(32, 32 + members * 109536);
+      const incoming = sharedBlock(bytes, dv);
       if (trunk && (trunk.length !== incoming.length || incoming.some((v, i) => v !== trunk[i]))) {
         throw new Error("All IKWW2 heads must come from the same release.");
       }
       trunk = incoming;
     }
     const rec = new Uint8Array(bytes.subarray(32 + (trunk?.length ?? 0)));
+    if (version === 2) {
+      if (rec[93] > 8 || rec[94] > 2) throw new Error("Unsupported IKWW2 feature settings.");
+      if (noiseFilter !== undefined && rec[94] !== noiseFilter) {
+        throw new Error("All IKWW2 heads must use the same noise filter.");
+      }
+      noiseFilter = rec[94];
+    }
     if (String.fromCharCode(...rec.subarray(0, 24)).split("\0")[0] !== name) {
       throw new Error("Unexpected model name.");
     }

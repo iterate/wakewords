@@ -190,7 +190,8 @@ test("catalog checksums, names, routes and thresholds match the actual binaries"
     const report = JSON.parse(new TextDecoder().decode(readPack("benchmark.json")));
     assert.deepEqual(report, JSON.parse(readFileSync(path.join(ROOT, "packs/benchmark.json"))));
     assert.equal(report.sha256, catalog.packs.find((pack) => pack.id === "iterate-pack").sha256);
-    const suites = [report.continuous, report.radio, report.interviews, report.panels, report.world];
+    const suites = [report.continuous, report.radio, report.interviews, report.panels, report.world, report.community];
+    assert.ok(report.community.hours >= 25);
     for (const suite of suites) {
       assert.ok(suite.hours >= 20 && suite.events_per_hour < .5);
       assert.equal(suite.events_per_hour, suite.events / suite.hours);
@@ -222,6 +223,24 @@ test("catalog checksums, names, routes and thresholds match the actual binaries"
     const aligned = Object.values(report.reading.printed_context);
     assert.equal(report.reading.events, aligned.reduce((total, row) => total + row.activated, report.reading.other_events));
     assert.equal(report.contexts.n, 98);
+    assert.equal(report.followup.n, 47);
+    assert.equal(report.stories.chapters, 15);
+    assert.equal(report.stories.readers, 8);
+    const roles = Object.values(report.stories.printed_context);
+    assert.ok(roles.every((row) => row.activated <= row.n && row.crop <= row.n));
+    assert.equal(report.stories.events, roles.reduce((total, row) => total + row.activated, report.stories.other_events));
+    for (const condition of ["clean", "room"]) {
+      assert.equal(report.lexicon[condition + "/positive/all"].n, 66);
+      assert.equal(report.lexicon[condition + "/near/all"].n, 26);
+      const totals = report.contrasts_test[condition + "/near/all"];
+      const contrasts = Object.entries(report.contrasts_detail.pairs)
+        .filter(([key]) => key.startsWith(condition + "/") && !key.endsWith("/complete"));
+      assert.ok(contrasts.every(([, item]) => item.n === report.contrasts_detail.voices));
+      assert.equal(totals.n, contrasts.reduce((total, [, item]) => total + item.n, 0));
+      assert.equal(totals.counts.false, contrasts.reduce((total, [, item]) => total + item.false, 0));
+      assert.ok(report.variety_test[condition + "/positive/all"].n > 0);
+    }
+    assert.equal(report.stress_test["recorded_4/positive/all"].n, 2 * report.mswc["isolated/positive/all"].n);
     for (const word of MODELS) {
       const published = catalog.models.find((m) => m.name === word);
       for (const condition of ["clean", "room"]) {
@@ -242,6 +261,11 @@ test("catalog checksums, names, routes and thresholds match the actual binaries"
       for (const m of heads) {
         const entry = catalog.models.find((item) => item.name === m.name);
         assert.equal(entry.network_count, 2);
+        const header = 32 + 2 * 109536 + 32480 + 304 * p.models.indexOf(m.name);
+        assert.equal(bytes[header + 93], entry.onset_profile);
+        assert.equal(bytes[header + 94], entry.noise_filter);
+        assert.equal(bytes[header + 95], entry.verification_group);
+        assert.equal(entry.verification_group, 1 + Math.floor(MODELS.indexOf(m.name) / 2));
         assert.equal(m.route, entry.route_context);
         assert.equal(m.threshold, entry.threshold);
         assert.equal(m.window, entry.window_frames);
@@ -254,8 +278,79 @@ test("catalog checksums, names, routes and thresholds match the actual binaries"
   assert.equal(detector.loadBundle(subset.bytes)[1].route, "/agents/custom");
   assert.throws(() => assemble([single("computer"), single("ok_tldraw")]), /compatible/);
   assert.throws(() => assemble([single("computer"), single("computer")]), /different/);
+  const changed = (byte, value) => {
+    const { name, bytes } = single("computer");
+    const copy = new Uint8Array(bytes);
+    copy[copy.length - 304 + byte] = value;
+    new DataView(copy.buffer).setUint32(20, crc32Bytes(copy.subarray(32)), true);
+    return { name, bytes: copy };
+  };
+  const mode = catalog.models.find((item) => item.name === "computer").noise_filter;
+  assert.equal(mode, 2);
+  assert.throws(() => assemble([single("jeeves"), changed(94, 0)]), /same noise filter/);
+  const verifier = -32480;
+  for (const [byte, value] of [[93, 9], [94, 3], [95, 0], [95, 4],
+    [verifier + 1, 127], [verifier + 13, 151], [verifier + 15, 1]]) {
+    assert.throws(() => assemble([changed(byte, value)]), /Unsupported/);
+    assert.throws(() => detector.loadBundle(changed(byte, value).bytes));
+  }
+  assert.equal(detector.loadBundle(assemble([changed(94, 0)]).bytes).length, 1);
+  const withCheck = single("computer").bytes;
+  const old = new Uint8Array(withCheck.length - 32480);
+  old.set(withCheck.subarray(0, old.length - 304));
+  old.set(withCheck.subarray(-304), old.length - 304);
+  old[old.length - 304 + 94] = 0;
+  old[old.length - 304 + 95] = 0;
+  const dv = new DataView(old.buffer);
+  dv.setUint32(16, old.length, true);
+  dv.setUint32(20, crc32Bytes(old.subarray(32)), true);
+  const earlier = {name: "computer", bytes: old};
+  assert.equal(detector.loadBundle(assemble([earlier]).bytes).length, 1);
+  assert.throws(() => assemble([earlier, single("jeeves")]), /same release/);
   assert.equal(detector.loadBundle(assemble([single("alfred"), single("ok_tldraw")]).bytes).length, 2);
   detector._unsub();
+});
+
+test("a verified activation can arrive later or be suppressed despite the same first-stage scores", async () => {
+  const { crc32Bytes } = await import("../web/public/js/bundle.js");
+  const bus = new mods.EventBus();
+  const detector = new mods.WakeWordWasmProcessor(bus, wasm);
+  const samples = readWav(path.join(FIX, "iterate.wav")).samples;
+  const verifier = 32 + 2 * 109536;
+  const trace = (deadline, cut) => {
+    // Use the real detector with a constant second-stage output so the
+    // verdict and additional wait are independent of the trained weights.
+    const bytes = new Uint8Array(readPack("iterate.ikww"));
+    const view = new DataView(bytes.buffer);
+    bytes.fill(0, verifier, verifier + 32480);
+    assert.equal(bytes[verifier + 32480 + 95], 2);
+    view.setInt16(verifier + 8, cut, true);
+    bytes[verifier + 13] = deadline;
+    view.setUint32(20, crc32Bytes(bytes.subarray(32)), true);
+    detector.loadBundle(bytes);
+    const hits = [], scores = [];
+    const stopHit = bus.on("detector.activated", (event) => hits.push(event.tMs));
+    const stopFrame = bus.on("detector.frame", (event) => scores.push(event.smooth));
+    for (let i = 0; i + 320 <= samples.length; i += 320) {
+      bus.emit("audio.chunk", { samples16k: samples.subarray(i, i + 320), tMs: i / 16 });
+    }
+    stopHit();
+    stopFrame();
+    return { hits, scores };
+  };
+  try {
+    const immediate = trace(0, 0);
+    const deferred = trace(140, 0);
+    const suppressed = trace(140, -1);
+    assert.equal(immediate.hits.length, 1);
+    assert.deepEqual(deferred.hits, [immediate.hits[0] + 100]);
+    assert.deepEqual(suppressed.hits, []);
+    assert.deepEqual(deferred.scores, immediate.scores);
+    assert.deepEqual(suppressed.scores, immediate.scores);
+  } finally {
+    detector._unsub();
+    wasm._free(detector.pcmPtr);
+  }
 });
 
 test("streaming chunks do not change the number or identity of activations", () => {

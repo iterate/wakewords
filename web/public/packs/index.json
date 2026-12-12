@@ -8,9 +8,9 @@
       "title": "iterate starter pack",
       "description": "6 wake phrases with a shared INT8 detector and independent routes.",
       "url": "https://wakewords.iterate.com/packs/iterate-pack.ikww",
-      "bytes": 220928,
-      "crc32": "0x76eb4cb2",
-      "sha256": "54b993fe969d0eb08cb1a24b5fb78ff1e426f5b830e56acb1d2727294ac60038",
+      "bytes": 253408,
+      "crc32": "0xc28f5a7d",
+      "sha256": "128363755a378de29d2f8563a13b22b974daa5f14887dc6c4ffab979ce52f65d",
       "models": [
         "computer",
         "ok_computer",
@@ -27,9 +27,9 @@
       "title": "Computer",
       "description": "Say \u201cComputer\u201d alone or at the start of a command.",
       "url": "https://wakewords.iterate.com/packs/computer.ikww",
-      "bytes": 219408,
-      "crc32": "0x3c820f37",
-      "sha256": "80ad0f14749f172f9e3aed911df19e4e44c691a6d8343be03b2423a1a79552cf",
+      "bytes": 251888,
+      "crc32": "0xc2256d60",
+      "sha256": "6cba48a0c754b46e066ae9c7a54f01ac0e4a893dd010a7bccd53d083823c5fa0",
       "models": [
         "computer"
       ],
@@ -41,9 +41,9 @@
       "title": "OK, Computer",
       "description": "Say \u201cOK, Computer\u201d alone or at the start of a command.",
       "url": "https://wakewords.iterate.com/packs/ok_computer.ikww",
-      "bytes": 219408,
-      "crc32": "0x4c3cc83b",
-      "sha256": "909bc0f11f620241c1ee9177f6425ff716b818db2b713aeae1c19e7e7d79dcd4",
+      "bytes": 251888,
+      "crc32": "0x4ddf35a4",
+      "sha256": "389fe959020e9e8d3c9766538d07bf9a30a46e570ec59a4f6daa9d4c64eaa957",
       "models": [
         "ok_computer"
       ],
@@ -55,9 +55,9 @@
       "title": "Iterate",
       "description": "Say \u201cIterate\u201d alone or at the start of a command.",
       "url": "https://wakewords.iterate.com/packs/iterate.ikww",
-      "bytes": 219408,
-      "crc32": "0x9425d75d",
-      "sha256": "8faafe7bd61e1c1f609ef413e9a4645b6063c890705d9c55b05ff989fd709d41",
+      "bytes": 251888,
+      "crc32": "0x9bee2b2f",
+      "sha256": "87ede401b09d71b499de561e04d2e8ce8b77015aad416b721c614c88ac634688",
       "models": [
         "iterate"
       ],
@@ -69,9 +69,9 @@
       "title": "OK, Iterate",
       "description": "Say \u201cOK, Iterate\u201d alone or at the start of a command.",
       "url": "https://wakewords.iterate.com/packs/ok_iterate.ikww",
-      "bytes": 219408,
-      "crc32": "0x24b00cea",
-      "sha256": "b51b03f1b11c4a894e1b23dd366b5aa1c07dcd899702dbf88ac15bbd568be09d",
+      "bytes": 251888,
+      "crc32": "0xd43f6f50",
+      "sha256": "d417cfb92795f3ab013a91c3abf8570e537c94cb79ba31d6046677bfbf281818",
       "models": [
         "ok_iterate"
       ],
@@ -83,9 +83,9 @@
       "title": "Jeeves",
       "description": "Say \u201cJeeves\u201d alone or at the start of a command.",
       "url": "https://wakewords.iterate.com/packs/jeeves.ikww",
-      "bytes": 219408,
-      "crc32": "0xc168f5a9",
-      "sha256": "19c15fa928e7a9ae80199e143a988c58e134e89d352dcc34a2263c8e84a65e28",
+      "bytes": 251888,
+      "crc32": "0x28a87e07",
+      "sha256": "36dd5b5456f88ce86db9b40a51e2c3621b42d6ac66a263c314c2b4f3875bf5eb",
       "models": [
         "jeeves"
       ],
@@ -97,9 +97,9 @@
       "title": "OK, Jeeves",
       "description": "Say \u201cOK, Jeeves\u201d alone or at the start of a command.",
       "url": "https://wakewords.iterate.com/packs/ok_jeeves.ikww",
-      "bytes": 219408,
-      "crc32": "0x015f0bae",
-      "sha256": "ce593656d25c88979725ceb1227435d13567415dc8c71edc12cb2e50ce6c95ca",
+      "bytes": 251888,
+      "crc32": "0x17db1fc8",
+      "sha256": "bc2dfda49d9407987f42b4f4dae30b50d2756887f61d5998def408e1364789ea",
       "models": [
         "ok_jeeves"
       ],
@@ -270,19 +270,21 @@
       "route_context": "/agents/computer",
       "threshold": 0.6539306640625,
       "window_frames": 5,
-      "onset_profile": 5,
+      "onset_profile": 6,
+      "noise_filter": 2,
+      "verification_group": 1,
       "network_count": 2,
       "format": "IKWW2",
       "pack_url": "https://wakewords.iterate.com/packs/computer.ikww",
-      "pack_sha256": "80ad0f14749f172f9e3aed911df19e4e44c691a6d8343be03b2423a1a79552cf",
-      "pack_bytes": 219408,
+      "pack_sha256": "6cba48a0c754b46e066ae9c7a54f01ac0e4a893dd010a7bccd53d083823c5fa0",
+      "pack_bytes": 251888,
       "metrics": {
         "synthetic_clean": {
-          "timely": 779,
+          "timely": 776,
           "n": 827
         },
         "synthetic_room": {
-          "timely": 720,
+          "timely": 748,
           "n": 827
         }
       }
@@ -295,14 +297,16 @@
       "threshold": 0.6363525390625,
       "window_frames": 4,
       "onset_profile": 6,
+      "noise_filter": 2,
+      "verification_group": 1,
       "network_count": 2,
       "format": "IKWW2",
       "pack_url": "https://wakewords.iterate.com/packs/ok_computer.ikww",
-      "pack_sha256": "909bc0f11f620241c1ee9177f6425ff716b818db2b713aeae1c19e7e7d79dcd4",
-      "pack_bytes": 219408,
+      "pack_sha256": "389fe959020e9e8d3c9766538d07bf9a30a46e570ec59a4f6daa9d4c64eaa957",
+      "pack_bytes": 251888,
       "metrics": {
         "synthetic_clean": {
-          "timely": 799,
+          "timely": 795,
           "n": 825
         },
         "synthetic_room": {
@@ -318,19 +322,21 @@
       "route_context": "/agents/main",
       "threshold": 0.6334228515625,
       "window_frames": 4,
-      "onset_profile": 5,
+      "onset_profile": 6,
+      "noise_filter": 2,
+      "verification_group": 2,
       "network_count": 2,
       "format": "IKWW2",
       "pack_url": "https://wakewords.iterate.com/packs/iterate.ikww",
-      "pack_sha256": "8faafe7bd61e1c1f609ef413e9a4645b6063c890705d9c55b05ff989fd709d41",
-      "pack_bytes": 219408,
+      "pack_sha256": "87ede401b09d71b499de561e04d2e8ce8b77015aad416b721c614c88ac634688",
+      "pack_bytes": 251888,
       "metrics": {
         "synthetic_clean": {
-          "timely": 780,
+          "timely": 779,
           "n": 827
         },
         "synthetic_room": {
-          "timely": 731,
+          "timely": 744,
           "n": 827
         }
       }
@@ -343,18 +349,20 @@
       "threshold": 0.6099853515625,
       "window_frames": 7,
       "onset_profile": 6,
+      "noise_filter": 2,
+      "verification_group": 2,
       "network_count": 2,
       "format": "IKWW2",
       "pack_url": "https://wakewords.iterate.com/packs/ok_iterate.ikww",
-      "pack_sha256": "b51b03f1b11c4a894e1b23dd366b5aa1c07dcd899702dbf88ac15bbd568be09d",
-      "pack_bytes": 219408,
+      "pack_sha256": "d417cfb92795f3ab013a91c3abf8570e537c94cb79ba31d6046677bfbf281818",
+      "pack_bytes": 251888,
       "metrics": {
         "synthetic_clean": {
-          "timely": 779,
+          "timely": 773,
           "n": 825
         },
         "synthetic_room": {
-          "timely": 741,
+          "timely": 746,
           "n": 825
         }
       }
@@ -366,19 +374,21 @@
       "route_context": "/agents/butler",
       "threshold": 0.6246337890625,
       "window_frames": 6,
-      "onset_profile": 5,
+      "onset_profile": 6,
+      "noise_filter": 2,
+      "verification_group": 3,
       "network_count": 2,
       "format": "IKWW2",
       "pack_url": "https://wakewords.iterate.com/packs/jeeves.ikww",
-      "pack_sha256": "19c15fa928e7a9ae80199e143a988c58e134e89d352dcc34a2263c8e84a65e28",
-      "pack_bytes": 219408,
+      "pack_sha256": "36dd5b5456f88ce86db9b40a51e2c3621b42d6ac66a263c314c2b4f3875bf5eb",
+      "pack_bytes": 251888,
       "metrics": {
         "synthetic_clean": {
-          "timely": 767,
+          "timely": 769,
           "n": 827
         },
         "synthetic_room": {
-          "timely": 696,
+          "timely": 721,
           "n": 827
         }
       }
@@ -391,18 +401,20 @@
       "threshold": 0.6158447265625,
       "window_frames": 6,
       "onset_profile": 6,
+      "noise_filter": 2,
+      "verification_group": 3,
       "network_count": 2,
       "format": "IKWW2",
       "pack_url": "https://wakewords.iterate.com/packs/ok_jeeves.ikww",
-      "pack_sha256": "ce593656d25c88979725ceb1227435d13567415dc8c71edc12cb2e50ce6c95ca",
-      "pack_bytes": 219408,
+      "pack_sha256": "bc2dfda49d9407987f42b4f4dae30b50d2756887f61d5998def408e1364789ea",
+      "pack_bytes": 251888,
       "metrics": {
         "synthetic_clean": {
           "timely": 766,
           "n": 826
         },
         "synthetic_room": {
-          "timely": 728,
+          "timely": 736,
           "n": 826
         }
       }

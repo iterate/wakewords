@@ -51,9 +51,9 @@ enum {
 
 /*
  * IKWW2 uses the same 32-byte envelope with magic IKWW2, version 2 and
- * count = number of heads. The CRC covers one or two shared trunks then
- * count independently routed heads. Their exact combined size determines
- * the number of trunks. All fields are little endian.
+ * count = number of heads. The CRC covers one or two shared trunks, an
+ * optional shared verifier and count independently routed heads. Their
+ * exact combined size determines the layout. All fields are little endian.
  *
  * Layer: row-major signed int8 weights, int32 Q20 multipliers[outputs],
  * int32 Q20 biases[outputs]. Stem 80->96, then nine residual blocks of
@@ -62,9 +62,21 @@ enum {
  * profile (0 = disabled, 1 = short, 2 = prefixed, 3 and 4 add a
  * sustained pause check to 1 and 2 respectively, 5 and 6 adapt the
  * sustained check for clear short pauses and steady noise, 7 and 8
- * average three pause durations with steady noise correction), 2 zero bytes,
+ * average three pause durations with steady noise correction), uint8 noise
+ * filter (0 = original, 1 = steady background, 2 = max of both views
+ * after the trunk averages and before smoothing, same on all heads), uint8
+ * verifier group (0 when absent, 1..3 when present),
  * then one 96->1 layer per trunk in order. Outputs are logits in units
  * of 1/64. Two-trunk packs average their Q16 probabilities before smoothing.
+ *
+ * Verifier: int16 hold thresholds[3] and veto thresholds[3] in units of
+ * 1/32 (range -1024..1024), uint8 decision times[3] in ms (0..150),
+ * one zero byte. Five layers use
+ * the same row format as the trunk. A candidate's last 20 frames feed
+ * an 80->32 projection, two three-tap 96->32 convolutions with dilations
+ * 1 and 2, then 464->48 and 48->6 dense layers. Outputs 0..2 measure
+ * confusability. Outputs 3..5 estimate proposal time in 60/64 ms steps
+ * relative to +35 ms. A second pass may use up to five new input frames.
  */
 enum {
   IKWW2_WIDTH = 96,
@@ -76,6 +88,9 @@ enum {
   IKWW2_CLASSIFIER_BYTES = IKWW2_WIDTH + 8,
   IKWW2_HEAD_BYTES = IKWW2_HEAD_HEADER + IKWW2_CLASSIFIER_BYTES,
   IKWW2_PAIR_HEAD_BYTES = IKWW2_HEAD_HEADER + 2 * IKWW2_CLASSIFIER_BYTES,
+  IKWW2_VERIFY_GROUPS = 3,
+  IKWW2_VERIFY_HOPS = 20,
+  IKWW2_VERIFY_BYTES = 16 + (80+8)*32 + 2*(96+8)*32 + (464+8)*48 + (48+8)*6,
 };
 
 struct iterate_kit_ww_bundle_info {
@@ -93,7 +108,8 @@ struct iterate_kit_ww_bundle_entry {
   struct iterate_kit_tcn_model model;
   const uint8_t *trunk;
   const uint8_t *classifier;
-  uint8_t onset, trunks;
+  const uint8_t *verifier;
+  uint8_t onset, trunks, noise_filter, group;
 };
 
 /** Compute standard IEEE 802.3 CRC32 (matches Python zlib.crc32). */

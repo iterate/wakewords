@@ -14,7 +14,7 @@ Pause for about a second, then say a phrase on its own or start a request with i
 
 If the microphone level stays very low, check the input your browser is using. If it says **Too loud**, move back a little. The level hints leave the audio unchanged. A phone call or a switch to another app can interrupt the microphone. If it stops, return to the page and start again. Clip sharing resets to off when the live microphone stops.
 
-To compare both versions on the same microphone, open the [side-by-side test](https://wakewords.iterate.com/?test=1&compare=1). The previous detector uses the same five historical files as the benchmark. It did not have OK Computer. Both versions receive the same frames. Only the current version lights up the cards. **Review this test** lists the phrases each detector heard before your rating, up to four per prompt. These include accidental wakes during the prompt. Legacy results stay local and are included in a copied scorecard. A rating always refers to the current release.
+To compare both versions on the same microphone, open the [side-by-side test](https://wakewords.iterate.com/?test=1&compare=1). The previous detector uses the same five historical files as the benchmark. It did not have OK Computer. Both versions receive the same frames. Only the current version lights up the cards. **Review this test** lists the phrases each detector heard before your rating, up to four per prompt. These include accidental wakes during the prompt. Legacy results stay local and are included in a copied scorecard. A rating always refers to the current release. “Previous” means the original IKWW1 baseline throughout this test.
 
 1. Open the [guided test](https://wakewords.iterate.com/?test=1) in Safari or Chrome. Tap **Try live with microphone** and grant microphone access. Scores stay on your device by default. Turn on **Share rated clips for training** to contribute recordings as you rate them.
 2. Say the prompt once. If a phrase lights up, choose **Correct** or **Incorrect**. If the detector missed you or heard the wrong phrase, **Missed a word?** lets you select the intended phrase. **Skip** advances without sending audio.
@@ -34,23 +34,25 @@ Turning on sharing clears the audio buffer for feedback. If you just spoke, say 
 
 ## What runs
 
-[IKWW2](runtime/wake_word_bundle.h) is a portable little-endian model bundle. [`iterate-pack.ikww`](packs/iterate-pack.ikww) is **220,928 bytes** including its 32-byte header, two shared INT8 networks of 109,536 bytes each and six 304-byte heads. A 219,408-byte single-phrase file includes the same two networks and one head. Use the aggregate when listening for all six.
+[IKWW2](runtime/wake_word_bundle.h) is a portable little-endian model bundle. [`iterate-pack.ikww`](packs/iterate-pack.ikww) is **253,408 bytes** including its 32-byte header, two shared INT8 networks of 109,536 bytes each, a 32,480-byte shared verifier and six 304-byte heads. A 251,888-byte single-phrase file includes the same two networks and one head. Use the aggregate when listening for all six.
 
 - Input is mono PCM16 at 16 kHz. The web capture path uses an AudioWorklet with a stateful 64-tap antialiasing resampler and a fallback for older WebViews. Each frame advances 320 samples.
 - [The DSP](runtime/wake_word_dsp.c) applies pre-emphasis, a 512-point Hann FFT and a 40-band mel filterbank. Spectral shape after gain normalization and changes relative to recent per-band power form the 80 int8 inputs.
-- [The classifier](runtime/wake_word_net.c) runs two independent fits on the same features. Each has nine causal residual blocks, 96 channels and a 113-frame receptive field. Relative level checks over 460 ms and 1.02 s reduce the score during ongoing speech. A clear short gap or a steady noise floor can restore part of the score. All checks use audio that has already arrived. The bundle stores the profile for each phrase. Each head averages both Q16 scores, then applies a trailing mean and a threshold. The strongest qualifying route wins. An 800 ms shared cooldown limits duplicate activations. The complete system uses only current and past samples.
+- [The classifier](runtime/wake_word_net.c) runs two independent fits. Each has nine causal residual blocks, 96 channels and a 113-frame receptive field. Relative level checks over 460 ms and 1.02 s reduce scores during ongoing speech. A clear short gap or a steady noise floor can restore part of the score. The pack stores the profile for each phrase.
+- When the recent noise level is stable, the classifier also considers a version of the features with less background energy. Both versions use the same FFT and model weights. The program averages the two Q16 network outputs for each version, takes the higher score and applies the trailing mean for the word. The highest qualifying score proposes one route.
+- A second network checks 400 ms of unfiltered features around the proposal. It can accept, suppress or wait for up to five more 20 ms frames before deciding. This helps with words such as “iterated” that start with a complete wake word. Plurals can still fire. An 800 ms shared cooldown starts at the proposal. Use the returned event to decide when to wake. The displayed scores alone cannot show a veto.
 - IKWW1 remains readable. Other published phrases such as [OK tldraw](packs/ok_tldraw.ikww) still use that format. Old files for the replaced words are under [legacy](web/public/legacy/). The historical C arrays in `headers/` are also V1. Embed the binary under `packs/` for a new device. Forge and per-word training produce legacy checkpoints for comparison. They cannot replace the joint release.
 
 ## Integrate
 
-Read [packs/index.json](packs/index.json) for the HTTPS URL, SHA-256, CRC, length, routes and smoothing settings. Upgrade firmware that only supports IKWW1 before installing an IKWW2 file. Use a matching Kit custom-engine build to call `wakeWord.update({url, sha256})`. A true reply acknowledges scheduling. The device verifies the downloaded bytes before switching. A compatible model partition supports persistent memory-mapped updates. The stock Voice PE layout uses a temporary PSRAM overlay until reboot. Check the partition table and engine on your specific device.
+Read [packs/index.json](packs/index.json) for the HTTPS URL, SHA-256, CRC, length, routes and smoothing settings. **Upgrade to firmware that supports the shared verifier before installing this pack.** Earlier IKWW2 readers will reject the new length. The updated reader still accepts IKWW1 and [the first IKWW2 packs](https://github.com/iterate/wakewords/tree/cb75df07e82dd100f6e8f616f368e4b015467b86/packs). The `verification_group` field in the catalog identifies the verification output. Reordering heads preserves their original group. Use a matching Kit custom-engine build to call `wakeWord.update({url, sha256})`. A true reply acknowledges scheduling. The device verifies the downloaded bytes before switching. A compatible model partition supports persistent memory-mapped updates. The stock Voice PE layout uses a temporary PSRAM overlay until reboot. Check the partition table and engine on your specific device.
 
 For this revision, the shared pack update arguments are
 
 ```json
 {
   "url": "https://wakewords.iterate.com/packs/iterate-pack.ikww",
-  "sha256": "54b993fe969d0eb08cb1a24b5fb78ff1e426f5b830e56acb1d2727294ac60038"
+  "sha256": "128363755a378de29d2f8563a13b22b974daa5f14887dc6c4ffab979ce52f65d"
 }
 ```
 

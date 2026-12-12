@@ -37,6 +37,24 @@ void ikww2_features(struct iterate_kit_ww_dsp *dsp,
                     const int16_t samples[ITERATE_KIT_WW_HOP_LEN],
                     int8_t out[IKWW2_FEATURES]);
 
+/** Optional noise estimate shared by all IKWW2 heads. Zero it on reset. */
+struct ikww2_noise {
+  float track[ITERATE_KIT_WW_N_MELS];
+  float floor[ITERATE_KIT_WW_N_MELS];
+  float sum[ITERATE_KIT_WW_N_MELS];
+  float low, high;
+  uint8_t position, remaining;
+};
+
+void ikww2_features_filtered(struct iterate_kit_ww_dsp *dsp, struct ikww2_noise *noise,
+                            const int16_t samples[ITERATE_KIT_WW_HOP_LEN],
+                            int8_t out[IKWW2_FEATURES]);
+
+void ikww2_features_both(struct iterate_kit_ww_dsp *dsp, struct ikww2_noise *noise,
+                        float secondary[ITERATE_KIT_WW_N_MELS],
+                        const int16_t samples[ITERATE_KIT_WW_HOP_LEN],
+                        int8_t direct[IKWW2_FEATURES], int8_t reduced[IKWW2_FEATURES]);
+
 #ifdef __cplusplus
 }
 #endif

@@ -129,21 +129,53 @@ static int8_t feature(int value) {
   return (int8_t)value;
 }
 
-void ikww2_features(struct iterate_kit_ww_dsp *dsp,
-                    const int16_t samples[ITERATE_KIT_WW_HOP_LEN],
-                    int8_t out[IKWW2_FEATURES]) {
-  float power[ITERATE_KIT_WW_N_MELS];
+/* Accept a background spectrum only if total mel power stayed within
+ * a factor of 2.2 for all 32 frames (640 ms). A zero minimum rules out
+ * digital silence. Freeze that spectrum through the next utterance,
+ * for at most 100 hops (2 s) without a new steady block. This runs
+ * after the existing FFT and never delays the current frame. */
+static void suppress_noise(struct ikww2_noise *s, float *power) {
+  float total = 0;
+  for (int m = 0; m < ITERATE_KIT_WW_N_MELS; ++m) {
+    s->sum[m] += power[m];
+    total += power[m];
+  }
+  if (!s->position || total < s->low) s->low = total;
+  if (!s->position || total > s->high) s->high = total;
+  if (++s->position == 32) {
+    if (s->high < 2.2f * s->low) {
+      s->remaining = 100;
+      for (int m = 0; m < ITERATE_KIT_WW_N_MELS; ++m) {
+        s->floor[m] = s->sum[m] * (1.0f / 32);
+      }
+    }
+    memset(s->sum, 0, sizeof(s->sum));
+    s->position = 0;
+  }
+  for (int m = 0; m < ITERATE_KIT_WW_N_MELS; ++m) {
+    const float old = s->track[m];
+    s->track[m] = old + (power[m] - old) * 0.125f;
+    const float floor = s->floor[m];
+    if (s->remaining && floor > 0x1p-27f) {
+      const float fast = old * 0.6f + power[m] * 0.4f;
+      const float gain = fast / (floor * 2.0f + fast + 0x1p-32f);
+      power[m] *= gain * gain;
+    }
+  }
+  if (s->remaining) --s->remaining;
+}
+
+static void encode(const float *power, float *history, int8_t *out) {
   int level[ITERATE_KIT_WW_N_MELS];
   int peak = -32 * 256;
-  mel_step(dsp, samples, power);
   for (int m = 0; m < ITERATE_KIT_WW_N_MELS; ++m) {
     level[m] = log_power(power[m]);
     if (level[m] > peak) peak = level[m];
     /* Smooth in power, then log the ratio. A loud band cannot change the
      * history of another. Weight 1/16 at 50 Hz gives about 310 ms memory. */
-    float env = dsp->ema[m] + (power[m] - dsp->ema[m]) * (1.0f / 16);
+    float env = history[m] + (power[m] - history[m]) * (1.0f / 16);
     if (env < 0x1p-32f) env = 0.0f;
-    dsp->ema[m] = env;
+    history[m] = env;
     out[m + ITERATE_KIT_WW_N_MELS] = feature((level[m] - log_power(env)) / 20);
   }
   /* Subtract the frame mean after limiting the dynamic range to 42 dB.
@@ -157,4 +189,32 @@ void ikww2_features(struct iterate_kit_ww_dsp *dsp,
   for (int m = 0; m < ITERATE_KIT_WW_N_MELS; ++m) {
     out[m] = feature((level[m] - mean) / 24);
   }
+}
+
+void ikww2_features_filtered(struct iterate_kit_ww_dsp *dsp, struct ikww2_noise *noise,
+                            const int16_t samples[ITERATE_KIT_WW_HOP_LEN],
+                            int8_t out[IKWW2_FEATURES]) {
+  float power[ITERATE_KIT_WW_N_MELS];
+  mel_step(dsp, samples, power);
+  if (noise) suppress_noise(noise, power);
+  encode(power, dsp->ema, out);
+}
+
+void ikww2_features_both(struct iterate_kit_ww_dsp *dsp, struct ikww2_noise *noise,
+                        float secondary[ITERATE_KIT_WW_N_MELS],
+                        const int16_t samples[ITERATE_KIT_WW_HOP_LEN],
+                        int8_t direct[IKWW2_FEATURES], int8_t reduced[IKWW2_FEATURES]) {
+  /* Same microphone, pre-emphasis, STFT and band powers. Each view has
+   * its own envelope so a change of noise floor never resets a word. */
+  float power[ITERATE_KIT_WW_N_MELS];
+  mel_step(dsp, samples, power);
+  encode(power, dsp->ema, direct);
+  suppress_noise(noise, power);
+  encode(power, secondary, reduced);
+}
+
+void ikww2_features(struct iterate_kit_ww_dsp *dsp,
+                    const int16_t samples[ITERATE_KIT_WW_HOP_LEN],
+                    int8_t out[IKWW2_FEATURES]) {
+  ikww2_features_filtered(dsp, NULL, samples, out);
 }

@@ -21,7 +21,7 @@ static int32_t i32(const uint8_t *p) {
 static int affine(int acc, const uint8_t *params, int row, int rows) {
   int64_t v = (int64_t)acc * i32(params + 4*row) + i32(params + 4*(rows + row));
   /* Floor division after adding half a step. The maximum dot product
-   * is 96 * 128^2, so even a corrupt multiplier cannot overflow int64. */
+   * is 464 * 128^2, so even a corrupt multiplier cannot overflow int64. */
   if (v >= (1LL << 30)) return 1024;
   if (v <= -(1LL << 30)) return -1024;
   v += (1 << 19);
@@ -191,24 +191,141 @@ static unsigned onset_gain(const struct ikww2_state *s, unsigned profile) {
   return steady > gain ? steady : gain;
 }
 
+static int i16(const uint8_t *p) {
+  int16_t value;
+  memcpy(&value, p, sizeof(value));
+  return value;
+}
+
+/* Run only on proposals, at most twice per cooldown. Every large dot is
+ * split into the same aligned 80- or 96-element operations as the trunk.
+ * Reuse the input buffer in order: each convolution reads only its own
+ * time step and later rows, then overwrites that step. */
+static void verify(const struct ikww2_state *s, const uint8_t *p, int group, int delay,
+                   int *risk, int *age) {
+  enum { V = 32, N = IKWW2_VERIFY_HOPS, H = 48, D = 464 };
+  _Static_assert(N == 20 && 3*V == C && D == (N-6)*V + 16, "verifier dimensions");
+  int8_t x[C] __attribute__((aligned(16)));
+  int8_t y[N*V] __attribute__((aligned(16)));
+  int8_t hidden[H];
+  const uint8_t *params = p + V*IKWW2_FEATURES;
+  for (int i = 0; i < N; ++i) {
+    memcpy(x, s->tape[(s->tape_pos+i) % N], IKWW2_FEATURES);
+    for (int c = 0; c < V; ++c) {
+      int acc = dot((const int8_t *)p + c*IKWW2_FEATURES, x, IKWW2_FEATURES);
+      y[i*V+c] = relu(affine(acc, params, c, V));
+    }
+  }
+  p = params + V*8;
+  int rows = N;
+  for (int d = 1; d <= 2; ++d) {
+    params = p + V*C;
+    rows -= 2*d;
+    for (int i = 0; i < rows; ++i) {
+      for (int j = 0; j < 3; ++j) memcpy(x + j*V, y + (i+j*d)*V, V);
+      for (int c = 0; c < V; ++c) {
+        int acc = dot((const int8_t *)p + c*C, x, C);
+        y[i*V+c] = relu(affine(acc, params, c, V));
+      }
+    }
+    p = params + V*8;
+  }
+  /* Append elapsed hops as a feature in units of 1/21, padded for PIE. */
+  memset(y + rows*V, 0, 16);
+  y[rows*V] = (int8_t)(21*delay);
+  params = p + H*D;
+  for (int c = 0; c < H; ++c) {
+    const int8_t *w = (const int8_t *)p + c*D;
+    int acc = 0;
+    for (int j = 0; j < 4; ++j) acc += dot(w + j*C, y + j*C, C);
+    acc += dot(w + 4*C, y + 4*C, IKWW2_FEATURES);
+    hidden[c] = relu(affine(acc, params, c, H));
+  }
+  p = params + H*8;
+  params = p + 6*H;
+  int *out[2] = {risk, age};
+  for (int k = 0; k < 2; ++k) {
+    const int row = group + k*IKWW2_VERIFY_GROUPS;
+    const int8_t *w = (const int8_t *)p + row*H;
+    int acc = 0;
+    for (int j = 0; j < H; ++j) acc += w[j] * hidden[j];
+    *out[k] = affine(acc, params, row, 6);
+  }
+}
+
+static int verified_hit(const struct iterate_kit_ww_bundle_entry *entries, size_t count,
+                        struct ikww2_state *s, int hit) {
+  int delay = 0;
+  if (s->waiting) {
+    if (--s->waiting) return -1;
+    if (s->pending >= count) return -1;
+    hit = s->pending;
+    delay = s->delay;
+  }
+  if (hit < 0) return -1;
+  const uint8_t *v = entries[hit].verifier;
+  const int group = (int)entries[hit].group - 1;
+  if (!v || group < 0 || group >= IKWW2_VERIFY_GROUPS) return -1;
+  int risk, age;
+  verify(s, v + 16, group, delay, &risk, &age);
+  if (!delay && risk >= i16(v + 2*group) && v[12+group]) {
+    /* Stop listening at the estimated decision time. An early proposal
+     * can afford a few more frames to distinguish e.g. a final /s/. */
+    const int remaining = (v[12+group]-35)*64 - 60*age;
+    if (remaining >= 20*64) {
+      const int frames = remaining / (20*64);
+      s->waiting = s->delay = (uint8_t)(frames > 5 ? 5 : frames);
+      s->pending = (uint8_t)hit;
+      return -1;
+    }
+  }
+  return risk > i16(v + 6 + 2*group) ? -1 : hit;
+}
+
 int ikww2_step(const struct iterate_kit_ww_bundle_entry *entries, size_t count,
                struct ikww2_state *state, const int16_t samples[ITERATE_KIT_WW_HOP_LEN],
                struct ikww2_score *scores) {
   if (!count || count > ITERATE_KIT_WW_BUNDLE_MAX_MODELS || !entries[0].trunk) return -1;
-  int8_t input[IKWW2_FEATURES] __attribute__((aligned(16)));
+  int8_t input[2][IKWW2_FEATURES] __attribute__((aligned(16)));
   const int trunks = entries[0].trunks;
   if (trunks < 1 || trunks > 2) return -1;
-  int8_t h[2][C] __attribute__((aligned(16)));
+  int8_t h[2][2][C] __attribute__((aligned(16)));
   int8_t y[C] __attribute__((aligned(16)));
-  ikww2_features(&state->dsp, samples, input);
-  for (int t = 0; t < trunks; ++t) {
-    const uint8_t *p = dense(entries[0].trunk + t*IKWW2_TRUNK_BYTES, input, IKWW2_FEATURES, h[t], false);
-    int off = 0;
-    for (int b = 0; b < IKWW2_BLOCKS; ++b) {
-      const int d = dilations[b];
-      p = temporal(p, state->history[t] + off, &state->cursor[t][b], d, h[t], y);
-      p = dense(p, y, C, h[t], true);
-      off += (K-1)*d;
+  int views = 1;
+  if (entries[0].noise_filter == 2) {
+    ikww2_features_both(&state->dsp, &state->noise, state->secondary, samples, input[0], input[1]);
+    /* A trunk has finite context. Skip the second pass whenever the
+     * entire input context is identical. Copy both rings and cursors
+     * on the first frame where suppression actually changes a feature. */
+    if (memcmp(input[0], input[1], IKWW2_FEATURES)) {
+      if (!state->distinct) {
+        memcpy(state->history[1], state->history[0], sizeof(state->history[0]));
+        memcpy(state->cursor[1], state->cursor[0], sizeof(state->cursor[0]));
+      }
+      state->distinct = IKWW2_HISTORY;
+      views = 2;
+    } else if (state->distinct) {
+      --state->distinct;
+      views = 2;
+    }
+  } else {
+    ikww2_features_filtered(&state->dsp, entries[0].noise_filter ? &state->noise : NULL,
+                            samples, input[0]);
+  }
+  if (entries[0].verifier) {
+    memcpy(state->tape[state->tape_pos], input[0], IKWW2_FEATURES);
+    state->tape_pos = (uint8_t)((state->tape_pos+1) % IKWW2_VERIFY_HOPS);
+  }
+  for (int v = 0; v < views; ++v) {
+    for (int t = 0; t < trunks; ++t) {
+      const uint8_t *p = dense(entries[0].trunk + t*IKWW2_TRUNK_BYTES, input[v], IKWW2_FEATURES, h[v][t], false);
+      int off = 0;
+      for (int b = 0; b < IKWW2_BLOCKS; ++b) {
+        const int d = dilations[b];
+        p = temporal(p, state->history[v][t] + off, &state->cursor[v][t][b], d, h[v][t], y);
+        p = dense(p, y, C, h[v][t], true);
+        off += (K-1)*d;
+      }
     }
   }
   const int cap = ITERATE_KIT_TCN_MAX_WINDOW;
@@ -222,12 +339,16 @@ int ikww2_step(const struct iterate_kit_ww_bundle_entry *entries, size_t count,
     const unsigned profile = entries[i].onset;
     if (profile > 8) return -1;
     if (!gain[profile]) gain[profile] = onset_gain(state, profile);
-    unsigned sum = 0;
-    for (int t = 0; t < trunks; ++t) {
-      const uint8_t *weights = entries[i].classifier + t * IKWW2_CLASSIFIER_BYTES;
-      sum += (score(weights, h[t]) * gain[profile] + 128) >> 8;
+    uint16_t prob = 0;
+    for (int v = 0; v < views; ++v) {
+      unsigned sum = 0;
+      for (int t = 0; t < trunks; ++t) {
+        const uint8_t *weights = entries[i].classifier + t * IKWW2_CLASSIFIER_BYTES;
+        sum += (score(weights, h[v][t]) * gain[profile] + 128) >> 8;
+      }
+      const unsigned value = trunks == 2 ? (sum + 1) >> 1 : sum;
+      if (value > prob) prob = (uint16_t)value;
     }
-    const uint16_t prob = (uint16_t)(trunks == 2 ? (sum + 1) >> 1 : sum);
     state->scores[i][state->pos] = prob;
     unsigned total = 0;
     for (int k = 0; k < n; ++k) total += state->scores[i][(state->pos + cap - k) % cap];
@@ -241,6 +362,8 @@ int ikww2_step(const struct iterate_kit_ww_bundle_entry *entries, size_t count,
   }
   state->pos = (uint8_t)((state->pos + 1) % cap);
   if (state->cooldown) --state->cooldown;
-  if (hit >= 0) state->cooldown = 40; /* One route per utterance, 800 ms refractory. */
-  return hit;
+  /* Anchor the 800 ms cooldown to the proposal even if vetoed. This
+   * prevents an ending from firing again a frame later. */
+  if (hit >= 0) state->cooldown = 40;
+  return entries[0].verifier ? verified_hit(entries, count, state, hit) : hit;
 }

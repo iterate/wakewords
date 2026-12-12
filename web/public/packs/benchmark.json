@@ -1,5 +1,5 @@
 {
-  "sha256": "54b993fe969d0eb08cb1a24b5fb78ff1e426f5b830e56acb1d2727294ac60038",
+  "sha256": "128363755a378de29d2f8563a13b22b974daa5f14887dc6c4ffab979ce52f65d",
   "window_ms": [
     -140,
     150
@@ -226,10 +226,10 @@
     },
     "clean/near/all": {
       "n": 1938,
-      "success": 1887,
+      "success": 1888,
       "counts": {
-        "reject": 1887,
-        "false": 51
+        "reject": 1888,
+        "false": 50
       }
     },
     "clean/near/computer": {
@@ -331,10 +331,10 @@
     },
     "clean/near/en_US": {
       "n": 1404,
-      "success": 1365,
+      "success": 1366,
       "counts": {
-        "reject": 1365,
-        "false": 39
+        "reject": 1366,
+        "false": 38
       }
     },
     "clean/near/gemini": {
@@ -370,18 +370,18 @@
     },
     "clean/near/near": {
       "n": 1938,
-      "success": 1887,
+      "success": 1888,
       "counts": {
-        "reject": 1887,
-        "false": 51
+        "reject": 1888,
+        "false": 50
       }
     },
     "clean/near/ok_computer": {
       "n": 323,
-      "success": 312,
+      "success": 313,
       "counts": {
-        "reject": 312,
-        "false": 11
+        "reject": 313,
+        "false": 10
       }
     },
     "clean/near/ok_iterate": {
@@ -409,86 +409,86 @@
     },
     "clean/near/piper": {
       "n": 1800,
-      "success": 1753,
+      "success": 1754,
       "counts": {
-        "reject": 1753,
-        "false": 47
+        "reject": 1754,
+        "false": 46
       }
     },
     "clean/positive/all": {
       "n": 4957,
-      "success": 4670,
+      "success": 4658,
       "counts": {
-        "hit": 4670,
-        "miss": 223,
-        "late": 44,
+        "hit": 4658,
+        "miss": 234,
+        "late": 45,
         "early": 20
       },
       "latency_ms_p50_p95": [
-        29.7,
+        29.8,
         97.6
       ],
       "first_match_ms_p05_p50_p95": [
-        -51.5,
+        -51.7,
         30.0,
-        102.4
+        102.8
       ]
     },
     "clean/positive/clear_t": {
       "n": 566,
-      "success": 523,
+      "success": 517,
       "counts": {
-        "hit": 523,
-        "late": 15,
-        "miss": 27,
+        "hit": 517,
+        "late": 16,
+        "miss": 32,
         "early": 1
       },
       "latency_ms_p50_p95": [
-        40.1,
-        123.8
+        39.4,
+        123.4
       ],
       "first_match_ms_p05_p50_p95": [
-        -49.9,
-        41.8,
-        135.1
+        -50.0,
+        41.0,
+        135.2
       ]
     },
     "clean/positive/cmd": {
       "n": 1907,
-      "success": 1786,
+      "success": 1771,
       "counts": {
-        "miss": 101,
-        "late": 15,
-        "hit": 1786,
+        "miss": 115,
+        "late": 16,
+        "hit": 1771,
         "early": 5
       },
       "latency_ms_p50_p95": [
-        47.1,
-        102.8
+        47.8,
+        103.1
       ],
       "first_match_ms_p05_p50_p95": [
-        -8.4,
-        47.5,
-        107.4
+        -8.3,
+        48.0,
+        107.5
       ]
     },
     "clean/positive/computer": {
       "n": 827,
-      "success": 779,
+      "success": 776,
       "counts": {
-        "hit": 779,
-        "miss": 39,
-        "late": 3,
-        "early": 6
+        "hit": 776,
+        "miss": 42,
+        "early": 6,
+        "late": 3
       },
       "latency_ms_p50_p95": [
-        26.5,
+        27.0,
         96.1
       ],
       "first_match_ms_p05_p50_p95": [
-        -54.5,
-        26.5,
-        96.8
+        -54.7,
+        26.6,
+        96.4
       ]
     },
     "clean/positive/edge": {
@@ -512,21 +512,21 @@
     },
     "clean/positive/en-AU": {
       "n": 47,
-      "success": 38,
+      "success": 40,
       "counts": {
         "late": 5,
-        "hit": 38,
-        "miss": 3,
+        "hit": 40,
+        "miss": 1,
         "early": 1
       },
       "latency_ms_p50_p95": [
         10.2,
-        145.7
+        145.5
       ],
       "first_match_ms_p05_p50_p95": [
-        -30.1,
+        -34.3,
         15.5,
-        165.8
+        165.3
       ]
     },
     "clean/positive/en-DE": {
@@ -615,20 +615,19 @@
     },
     "clean/positive/en-IE": {
       "n": 41,
-      "success": 38,
+      "success": 39,
       "counts": {
-        "hit": 38,
-        "early": 2,
-        "miss": 1
+        "hit": 39,
+        "early": 2
       },
       "latency_ms_p50_p95": [
-        14.9,
-        115.2
+        16.5,
+        115.0
       ],
       "first_match_ms_p05_p50_p95": [
-        -113.8,
-        10.2,
-        114.7
+        -105.6,
+        13.4,
+        114.5
       ]
     },
     "clean/positive/en-IN": {
@@ -738,91 +737,91 @@
     },
     "clean/positive/en_GB": {
       "n": 990,
-      "success": 852,
+      "success": 845,
       "counts": {
-        "hit": 852,
-        "late": 27,
+        "hit": 845,
+        "late": 28,
         "early": 7,
-        "miss": 104
+        "miss": 110
       },
       "latency_ms_p50_p95": [
         52.4,
-        124.9
+        124.7
       ],
       "first_match_ms_p05_p50_p95": [
         -23.5,
         53.2,
-        134.9
+        135.2
       ]
     },
     "clean/positive/en_US": {
       "n": 3510,
-      "success": 3406,
+      "success": 3398,
       "counts": {
-        "hit": 3406,
-        "miss": 90,
+        "hit": 3398,
+        "miss": 98,
         "late": 7,
         "early": 7
       },
       "latency_ms_p50_p95": [
-        26.1,
+        26.2,
         83.6
       ],
       "first_match_ms_p05_p50_p95": [
-        -57.7,
-        26.1,
-        83.8
+        -57.8,
+        26.2,
+        84.2
       ]
     },
     "clean/positive/flap": {
       "n": 934,
-      "success": 904,
+      "success": 903,
       "counts": {
-        "hit": 904,
+        "hit": 903,
         "early": 2,
-        "miss": 21,
+        "miss": 22,
         "late": 7
       },
       "latency_ms_p50_p95": [
-        28.5,
-        100.1
+        29.1,
+        102.7
       ],
       "first_match_ms_p05_p50_p95": [
-        -54.5,
-        28.9,
-        105.0
+        -54.7,
+        29.7,
+        106.4
       ]
     },
     "clean/positive/gemini": {
       "n": 47,
-      "success": 36,
+      "success": 38,
       "counts": {
-        "miss": 10,
-        "hit": 36,
+        "hit": 38,
+        "miss": 8,
         "late": 1
       },
       "latency_ms_p50_p95": [
-        32.9,
-        68.5
+        32.2,
+        67.6
       ],
       "first_match_ms_p05_p50_p95": [
-        0.2,
-        33.2,
-        89.3
+        -6.4,
+        32.5,
+        82.3
       ]
     },
     "clean/positive/iterate": {
       "n": 827,
-      "success": 780,
+      "success": 779,
       "counts": {
-        "hit": 780,
+        "hit": 779,
         "early": 3,
-        "miss": 35,
+        "miss": 36,
         "late": 9
       },
       "latency_ms_p50_p95": [
-        16.8,
-        100.1
+        16.9,
+        100.4
       ],
       "first_match_ms_p05_p50_p95": [
         -71.0,
@@ -832,76 +831,76 @@
     },
     "clean/positive/jeeves": {
       "n": 827,
-      "success": 767,
+      "success": 769,
       "counts": {
-        "hit": 767,
+        "hit": 769,
         "late": 6,
         "early": 5,
-        "miss": 49
+        "miss": 47
       },
       "latency_ms_p50_p95": [
         37.1,
         93.4
       ],
       "first_match_ms_p05_p50_p95": [
-        -45.6,
+        -45.4,
         37.1,
         95.3
       ]
     },
     "clean/positive/minutes": {
       "n": 124,
-      "success": 112,
+      "success": 110,
       "counts": {
         "late": 1,
-        "miss": 11,
-        "hit": 112
+        "miss": 13,
+        "hit": 110
       },
       "latency_ms_p50_p95": [
-        49.6,
-        106.2
+        49.7,
+        98.0
       ],
       "first_match_ms_p05_p50_p95": [
-        2.4,
-        49.6,
-        114.7
+        3.9,
+        49.8,
+        107.0
       ]
     },
     "clean/positive/ok_computer": {
       "n": 825,
-      "success": 799,
+      "success": 795,
       "counts": {
-        "hit": 799,
-        "miss": 20,
+        "hit": 795,
+        "miss": 24,
         "early": 4,
         "late": 2
       },
       "latency_ms_p50_p95": [
         16.9,
-        73.2
+        75.0
       ],
       "first_match_ms_p05_p50_p95": [
-        -55.5,
+        -55.8,
         16.8,
-        73.6
+        75.9
       ]
     },
     "clean/positive/ok_iterate": {
       "n": 825,
-      "success": 779,
+      "success": 773,
       "counts": {
-        "hit": 779,
-        "late": 16,
-        "miss": 29,
+        "hit": 773,
+        "late": 17,
+        "miss": 34,
         "early": 1
       },
       "latency_ms_p50_p95": [
-        51.6,
-        123.4
+        51.4,
+        122.1
       ],
       "first_match_ms_p05_p50_p95": [
-        -31.3,
-        53.0,
+        -31.4,
+        52.7,
         134.2
       ]
     },
@@ -926,66 +925,66 @@
     },
     "clean/positive/openai": {
       "n": 141,
-      "success": 135,
+      "success": 136,
       "counts": {
-        "hit": 135,
-        "miss": 3,
-        "early": 3
+        "hit": 136,
+        "early": 3,
+        "miss": 2
       },
       "latency_ms_p50_p95": [
-        4.4,
-        49.7
+        4.8,
+        49.6
       ],
       "first_match_ms_p05_p50_p95": [
-        -50.1,
+        -50.0,
         4.1,
-        49.3
+        49.2
       ]
     },
     "clean/positive/piper": {
       "n": 4500,
-      "success": 4258,
+      "success": 4243,
       "counts": {
-        "hit": 4258,
-        "miss": 194,
-        "late": 34,
+        "hit": 4243,
+        "miss": 208,
+        "late": 35,
         "early": 14
       },
       "latency_ms_p50_p95": [
-        30.8,
+        30.9,
         96.1
       ],
       "first_match_ms_p05_p50_p95": [
-        -51.1,
-        31.1,
-        98.8
+        -51.2,
+        31.2,
+        98.9
       ]
     },
     "clean/positive/solo": {
       "n": 3050,
-      "success": 2884,
+      "success": 2887,
       "counts": {
-        "hit": 2884,
+        "hit": 2887,
         "late": 29,
         "early": 15,
-        "miss": 122
+        "miss": 119
       },
       "latency_ms_p50_p95": [
-        15.5,
+        15.6,
         94.6
       ],
       "first_match_ms_p05_p50_p95": [
         -64.3,
         15.8,
-        98.3
+        98.2
       ]
     },
     "room/mid/all": {
       "n": 1872,
-      "success": 1867,
+      "success": 1866,
       "counts": {
-        "reject": 1867,
-        "false": 5
+        "reject": 1866,
+        "false": 6
       }
     },
     "room/mid/computer": {
@@ -1092,10 +1091,10 @@
     },
     "room/mid/en_US": {
       "n": 1404,
-      "success": 1401,
+      "success": 1400,
       "counts": {
-        "reject": 1401,
-        "false": 3
+        "reject": 1400,
+        "false": 4
       }
     },
     "room/mid/gemini": {
@@ -1115,17 +1114,18 @@
     },
     "room/mid/jeeves": {
       "n": 312,
-      "success": 312,
+      "success": 311,
       "counts": {
-        "reject": 312
+        "reject": 311,
+        "false": 1
       }
     },
     "room/mid/mid": {
       "n": 1872,
-      "success": 1867,
+      "success": 1866,
       "counts": {
-        "reject": 1867,
-        "false": 5
+        "reject": 1866,
+        "false": 6
       }
     },
     "room/mid/ok_computer": {
@@ -1159,34 +1159,34 @@
     },
     "room/mid/piper": {
       "n": 1800,
-      "success": 1796,
+      "success": 1795,
       "counts": {
-        "reject": 1796,
-        "false": 4
+        "reject": 1795,
+        "false": 5
       }
     },
     "room/near/all": {
       "n": 1938,
-      "success": 1828,
+      "success": 1823,
       "counts": {
-        "false": 110,
-        "reject": 1828
+        "false": 115,
+        "reject": 1823
       }
     },
     "room/near/computer": {
       "n": 323,
-      "success": 307,
+      "success": 304,
       "counts": {
-        "reject": 307,
-        "false": 16
+        "reject": 304,
+        "false": 19
       }
     },
     "room/near/edge": {
       "n": 108,
-      "success": 104,
+      "success": 103,
       "counts": {
-        "reject": 104,
-        "false": 4
+        "reject": 103,
+        "false": 5
       }
     },
     "room/near/en-AU": {
@@ -1213,9 +1213,10 @@
     },
     "room/near/en-IE": {
       "n": 12,
-      "success": 12,
+      "success": 11,
       "counts": {
-        "reject": 12
+        "reject": 11,
+        "false": 1
       }
     },
     "room/near/en-IN": {
@@ -1265,18 +1266,18 @@
     },
     "room/near/en_GB": {
       "n": 396,
-      "success": 379,
+      "success": 376,
       "counts": {
-        "reject": 379,
-        "false": 17
+        "reject": 376,
+        "false": 20
       }
     },
     "room/near/en_US": {
       "n": 1404,
-      "success": 1316,
+      "success": 1315,
       "counts": {
-        "false": 88,
-        "reject": 1316
+        "false": 89,
+        "reject": 1315
       }
     },
     "room/near/gemini": {
@@ -1288,18 +1289,18 @@
     },
     "room/near/iterate": {
       "n": 323,
-      "success": 317,
+      "success": 318,
       "counts": {
-        "reject": 317,
-        "false": 6
+        "reject": 318,
+        "false": 5
       }
     },
     "room/near/jeeves": {
       "n": 323,
-      "success": 293,
+      "success": 289,
       "counts": {
-        "reject": 293,
-        "false": 30
+        "reject": 289,
+        "false": 34
       }
     },
     "room/near/minutes": {
@@ -1312,18 +1313,18 @@
     },
     "room/near/near": {
       "n": 1938,
-      "success": 1828,
+      "success": 1823,
       "counts": {
-        "false": 110,
-        "reject": 1828
+        "false": 115,
+        "reject": 1823
       }
     },
     "room/near/ok_computer": {
       "n": 323,
-      "success": 300,
+      "success": 304,
       "counts": {
-        "reject": 300,
-        "false": 23
+        "reject": 304,
+        "false": 19
       }
     },
     "room/near/ok_iterate": {
@@ -1336,10 +1337,10 @@
     },
     "room/near/ok_jeeves": {
       "n": 323,
-      "success": 298,
+      "success": 295,
       "counts": {
-        "false": 25,
-        "reject": 298
+        "false": 28,
+        "reject": 295
       }
     },
     "room/near/openai": {
@@ -1352,30 +1353,30 @@
     },
     "room/near/piper": {
       "n": 1800,
-      "success": 1695,
+      "success": 1691,
       "counts": {
-        "false": 105,
-        "reject": 1695
+        "false": 109,
+        "reject": 1691
       }
     },
     "room/positive/all": {
       "n": 4957,
-      "success": 4377,
+      "success": 4456,
       "counts": {
-        "hit": 4377,
-        "miss": 512,
-        "early": 17,
+        "hit": 4456,
+        "miss": 432,
         "late": 50,
-        "wrong": 1
+        "early": 17,
+        "wrong": 2
       },
       "latency_ms_p50_p95": [
-        33.1,
+        32.5,
         104.3
       ],
       "first_match_ms_p05_p50_p95": [
-        -54.6,
-        33.6,
-        110.2
+        -55.1,
+        32.8,
+        109.4
       ]
     },
     "room/positive/clear_t": {
@@ -1383,95 +1384,95 @@
       "success": 495,
       "counts": {
         "hit": 495,
-        "miss": 59,
-        "late": 11,
+        "miss": 58,
+        "late": 12,
         "early": 1
       },
       "latency_ms_p50_p95": [
-        42.4,
-        119.8
+        41.3,
+        120.2
       ],
       "first_match_ms_p05_p50_p95": [
-        -60.1,
-        43.6,
-        125.9
+        -57.1,
+        42.3,
+        127.5
       ]
     },
     "room/positive/cmd": {
       "n": 1907,
-      "success": 1610,
+      "success": 1644,
       "counts": {
-        "miss": 269,
-        "hit": 1610,
-        "early": 4,
+        "miss": 235,
         "late": 23,
+        "hit": 1644,
+        "early": 4,
         "wrong": 1
       },
       "latency_ms_p50_p95": [
-        54.4,
-        112.4
+        53.6,
+        112.7
       ],
       "first_match_ms_p05_p50_p95": [
-        -2.1,
-        54.9,
-        119.9
+        -4.7,
+        54.0,
+        119.4
       ]
     },
     "room/positive/computer": {
       "n": 827,
-      "success": 720,
+      "success": 748,
       "counts": {
-        "hit": 720,
-        "miss": 96,
-        "late": 4,
+        "hit": 748,
+        "miss": 67,
+        "late": 5,
         "early": 7
       },
       "latency_ms_p50_p95": [
-        29.9,
-        100.4
+        29.1,
+        102.3
       ],
       "first_match_ms_p05_p50_p95": [
-        -55.0,
-        29.4,
-        102.3
+        -54.1,
+        28.7,
+        105.6
       ]
     },
     "room/positive/edge": {
       "n": 269,
-      "success": 222,
+      "success": 226,
       "counts": {
-        "miss": 29,
-        "hit": 222,
+        "late": 15,
+        "hit": 226,
         "early": 3,
-        "late": 15
+        "miss": 25
       },
       "latency_ms_p50_p95": [
-        31.7,
-        134.6
+        27.3,
+        136.7
       ],
       "first_match_ms_p05_p50_p95": [
-        -61.1,
-        35.7,
-        164.3
+        -60.0,
+        33.2,
+        164.0
       ]
     },
     "room/positive/en-AU": {
       "n": 47,
-      "success": 34,
+      "success": 37,
       "counts": {
-        "miss": 7,
-        "hit": 34,
         "late": 5,
+        "hit": 37,
+        "miss": 4,
         "early": 1
       },
       "latency_ms_p50_p95": [
-        17.2,
-        143.2
+        16.2,
+        145.8
       ],
       "first_match_ms_p05_p50_p95": [
-        -42.2,
-        21.4,
-        183.8
+        -38.3,
+        20.6,
+        222.0
       ]
     },
     "room/positive/en-DE": {
@@ -1483,12 +1484,12 @@
       },
       "latency_ms_p50_p95": [
         12.9,
-        55.2
+        52.1
       ],
       "first_match_ms_p05_p50_p95": [
         -39.5,
         12.9,
-        55.2
+        52.1
       ]
     },
     "room/positive/en-FR": {
@@ -1502,7 +1503,7 @@
         75.0
       ],
       "first_match_ms_p05_p50_p95": [
-        -39.1,
+        -48.1,
         7.2,
         75.0
       ]
@@ -1515,13 +1516,13 @@
         "miss": 4
       },
       "latency_ms_p50_p95": [
-        34.9,
-        83.9
+        33.0,
+        72.3
       ],
       "first_match_ms_p05_p50_p95": [
         -23.0,
-        34.9,
-        83.9
+        33.0,
+        72.3
       ]
     },
     "room/positive/en-GB-north": {
@@ -1535,7 +1536,7 @@
       },
       "latency_ms_p50_p95": [
         25.3,
-        51.1
+        43.8
       ],
       "first_match_ms_p05_p50_p95": [
         -132.3,
@@ -1550,84 +1551,84 @@
         "hit": 12
       },
       "latency_ms_p50_p95": [
-        3.0,
+        3.8,
         51.2
       ],
       "first_match_ms_p05_p50_p95": [
-        -33.0,
-        3.0,
+        -35.4,
+        3.8,
         51.2
       ]
     },
     "room/positive/en-IE": {
       "n": 41,
-      "success": 36,
+      "success": 37,
       "counts": {
-        "hit": 36,
+        "hit": 37,
         "early": 2,
-        "miss": 2,
+        "miss": 1,
         "late": 1
       },
       "latency_ms_p50_p95": [
-        4.6,
-        103.2
+        7.8,
+        102.4
       ],
       "first_match_ms_p05_p50_p95": [
-        -156.7,
-        1.4,
-        114.7
+        -148.2,
+        4.6,
+        114.6
       ]
     },
     "room/positive/en-IN": {
       "n": 47,
-      "success": 28,
+      "success": 30,
       "counts": {
-        "hit": 28,
-        "miss": 18,
+        "hit": 30,
+        "miss": 16,
         "early": 1
       },
       "latency_ms_p50_p95": [
         44.4,
-        103.0
+        103.2
       ],
       "first_match_ms_p05_p50_p95": [
-        -45.1,
+        -44.5,
         34.8,
-        102.6
+        103.0
       ]
     },
     "room/positive/en-NG": {
       "n": 48,
-      "success": 46,
+      "success": 48,
       "counts": {
-        "hit": 46,
-        "miss": 2
+        "hit": 48
       },
       "latency_ms_p50_p95": [
         11.9,
-        118.2
+        116.2
       ],
       "first_match_ms_p05_p50_p95": [
-        -53.4,
+        -52.1,
         11.9,
-        118.2
+        116.2
       ]
     },
     "room/positive/en-NZ": {
       "n": 48,
-      "success": 37,
+      "success": 39,
       "counts": {
-        "hit": 37,
-        "miss": 4,
-        "late": 7
+        "hit": 39,
+        "miss": 2,
+        "late": 6,
+        "wrong": 1
       },
       "latency_ms_p50_p95": [
-        17.0,
-        130.2
+        19.9,
+        138.3
       ],
       "first_match_ms_p05_p50_p95": [
-        -12.7,
-        28.6,
+        -14.5,
+        35.0,
         177.2
       ]
     },
@@ -1636,16 +1637,17 @@
       "success": 26,
       "counts": {
         "hit": 26,
-        "miss": 4
+        "miss": 3,
+        "late": 1
       },
       "latency_ms_p50_p95": [
-        4.4,
+        3.3,
         81.8
       ],
       "first_match_ms_p05_p50_p95": [
-        -87.2,
-        4.4,
-        81.8
+        -86.0,
+        3.8,
+        93.1
       ]
     },
     "room/positive/en-US": {
@@ -1657,12 +1659,12 @@
       },
       "latency_ms_p50_p95": [
         24.1,
-        103.7
+        102.4
       ],
       "first_match_ms_p05_p50_p95": [
         -30.7,
         24.1,
-        103.7
+        102.4
       ]
     },
     "room/positive/en-ZA": {
@@ -1675,145 +1677,146 @@
         "early": 1
       },
       "latency_ms_p50_p95": [
-        42.9,
-        144.0
+        35.1,
+        138.4
       ],
       "first_match_ms_p05_p50_p95": [
         -7.6,
-        44.6,
+        42.9,
         163.7
       ]
     },
     "room/positive/en_GB": {
       "n": 990,
-      "success": 824,
+      "success": 840,
       "counts": {
-        "hit": 824,
-        "miss": 139,
+        "hit": 840,
+        "miss": 122,
         "early": 7,
-        "late": 20
+        "late": 21
       },
       "latency_ms_p50_p95": [
-        50.2,
+        49.3,
         119.9
       ],
       "first_match_ms_p05_p50_p95": [
-        -28.8,
-        51.2,
-        127.8
+        -29.4,
+        49.6,
+        127.9
       ]
     },
     "room/positive/en_US": {
       "n": 3510,
-      "success": 3170,
+      "success": 3223,
       "counts": {
-        "hit": 3170,
-        "miss": 322,
+        "hit": 3223,
+        "miss": 270,
         "early": 4,
-        "late": 13,
+        "late": 12,
         "wrong": 1
       },
       "latency_ms_p50_p95": [
-        30.7,
-        94.5
+        30.2,
+        94.6
       ],
       "first_match_ms_p05_p50_p95": [
-        -57.1,
-        30.8,
-        96.1
+        -58.3,
+        30.4,
+        96.0
       ]
     },
     "room/positive/flap": {
       "n": 934,
-      "success": 857,
+      "success": 872,
       "counts": {
-        "hit": 857,
-        "miss": 67,
+        "hit": 872,
+        "miss": 53,
         "early": 1,
-        "late": 9
+        "late": 8
       },
       "latency_ms_p50_p95": [
-        32.3,
+        32.5,
         100.3
       ],
       "first_match_ms_p05_p50_p95": [
-        -57.1,
+        -57.9,
         32.8,
-        105.3
+        104.9
       ]
     },
     "room/positive/gemini": {
       "n": 47,
-      "success": 36,
+      "success": 38,
       "counts": {
-        "miss": 10,
-        "hit": 36,
+        "hit": 38,
+        "miss": 8,
         "late": 1
       },
       "latency_ms_p50_p95": [
-        30.7,
-        80.8
+        29.9,
+        91.1
       ],
       "first_match_ms_p05_p50_p95": [
-        -6.5,
+        -8.5,
         32.5,
-        94.4
+        145.5
       ]
     },
     "room/positive/iterate": {
       "n": 827,
-      "success": 731,
+      "success": 744,
       "counts": {
-        "hit": 731,
-        "miss": 86,
+        "hit": 744,
+        "miss": 73,
         "early": 2,
-        "late": 8
+        "late": 7,
+        "wrong": 1
       },
       "latency_ms_p50_p95": [
-        20.2,
-        103.6
+        20.3,
+        104.4
       ],
       "first_match_ms_p05_p50_p95": [
-        -72.6,
+        -73.6,
         20.6,
         107.6
       ]
     },
     "room/positive/jeeves": {
       "n": 827,
-      "success": 696,
+      "success": 721,
       "counts": {
-        "hit": 696,
-        "miss": 123,
-        "early": 2,
-        "late": 6
+        "hit": 721,
+        "late": 7,
+        "miss": 97,
+        "early": 2
       },
       "latency_ms_p50_p95": [
-        43.5,
-        99.5
+        41.2,
+        98.4
       ],
       "first_match_ms_p05_p50_p95": [
-        -52.8,
-        44.1,
-        102.7
+        -53.1,
+        41.5,
+        101.1
       ]
     },
     "room/positive/minutes": {
       "n": 124,
-      "success": 97,
+      "success": 96,
       "counts": {
+        "late": 2,
         "miss": 26,
-        "late": 1,
-        "hit": 97
+        "hit": 96
       },
       "latency_ms_p50_p95": [
-        49.6,
-        117.4
+        48.8,
+        116.4
       ],
       "first_match_ms_p05_p50_p95": [
         4.0,
         49.7,
-        122.1
+        123.5
       ]
     },
     "room/positive/ok_computer": {
@@ -1827,109 +1830,111 @@
         "wrong": 1
       },
       "latency_ms_p50_p95": [
-        15.8,
-        76.2
+        15.4,
+        81.6
       ],
       "first_match_ms_p05_p50_p95": [
-        -57.3,
-        15.8,
-        77.1
+        -58.4,
+        15.4,
+        84.9
       ]
     },
     "room/positive/ok_iterate": {
       "n": 825,
-      "success": 741,
+      "success": 746,
       "counts": {
-        "hit": 741,
-        "miss": 64,
-        "late": 19,
+        "hit": 746,
+        "miss": 60,
+        "late": 18,
         "early": 1
       },
       "latency_ms_p50_p95": [
-        54.4,
-        119.6
+        53.0,
+        119.7
       ],
       "first_match_ms_p05_p50_p95": [
-        -31.0,
-        55.5,
-        126.1
+        -33.5,
+        54.9,
+        125.8
       ]
     },
     "room/positive/ok_jeeves": {
       "n": 826,
-      "success": 728,
+      "success": 736,
       "counts": {
-        "hit": 728,
-        "miss": 88,
+        "hit": 736,
+        "miss": 80,
         "late": 9,
         "early": 1
       },
       "latency_ms_p50_p95": [
-        41.8,
-        104.8
+        41.3,
+        103.9
       ],
       "first_match_ms_p05_p50_p95": [
-        -32.7,
-        42.2,
-        109.0
+        -33.1,
+        41.4,
+        108.0
       ]
     },
     "room/positive/openai": {
       "n": 141,
-      "success": 125,
+      "success": 129,
       "counts": {
-        "hit": 125,
-        "miss": 12,
+        "hit": 129,
+        "miss": 7,
         "late": 1,
-        "early": 3
+        "early": 3,
+        "wrong": 1
       },
       "latency_ms_p50_p95": [
-        7.8,
-        57.3
-      ],
-      "first_match_ms_p05_p50_p95": [
-        -67.7,
         7.2,
         58.9
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -69.4,
+        6.6,
+        60.8
       ]
     },
     "room/positive/piper": {
       "n": 4500,
-      "success": 3994,
+      "success": 4063,
       "counts": {
-        "hit": 3994,
-        "miss": 461,
+        "hit": 4063,
+        "miss": 392,
         "early": 11,
         "late": 33,
         "wrong": 1
       },
       "latency_ms_p50_p95": [
-        34.6,
-        102.3
+        33.6,
+        102.9
       ],
       "first_match_ms_p05_p50_p95": [
-        -53.4,
-        34.9,
-        106.4
+        -54.0,
+        33.9,
+        106.0
       ]
     },
     "room/positive/solo": {
       "n": 3050,
-      "success": 2767,
+      "success": 2812,
       "counts": {
-        "hit": 2767,
-        "miss": 243,
+        "hit": 2812,
+        "miss": 197,
         "early": 13,
-        "late": 27
+        "late": 27,
+        "wrong": 1
       },
       "latency_ms_p50_p95": [
-        16.5,
-        95.7
+        15.8,
+        94.3
       ],
       "first_match_ms_p05_p50_p95": [
-        -67.1,
-        16.8,
-        102.0
+        -67.2,
+        16.2,
+        100.6
       ]
     }
   },
@@ -1955,10 +1960,10 @@
     "exact": {
       "clean/positive/all": {
         "n": 411,
-        "success": 356,
+        "success": 361,
         "counts": {
-          "hit": 356,
-          "miss": 51,
+          "hit": 361,
+          "miss": 46,
           "wrong": 1,
           "early": 3
         },
@@ -1967,17 +1972,17 @@
           70.0
         ],
         "first_match_ms_p05_p50_p95": [
-          -51.0,
+          -50.0,
           0.0,
           70.0
         ]
       },
       "clean/positive/computer": {
         "n": 411,
-        "success": 356,
+        "success": 361,
         "counts": {
-          "hit": 356,
-          "miss": 51,
+          "hit": 361,
+          "miss": 46,
           "wrong": 1,
           "early": 3
         },
@@ -1986,17 +1991,17 @@
           70.0
         ],
         "first_match_ms_p05_p50_p95": [
-          -51.0,
+          -50.0,
           0.0,
           70.0
         ]
       },
       "clean/positive/picovoice": {
         "n": 411,
-        "success": 356,
+        "success": 361,
         "counts": {
-          "hit": 356,
-          "miss": 51,
+          "hit": 361,
+          "miss": 46,
           "wrong": 1,
           "early": 3
         },
@@ -2005,17 +2010,17 @@
           70.0
         ],
         "first_match_ms_p05_p50_p95": [
-          -51.0,
+          -50.0,
           0.0,
           70.0
         ]
       },
       "clean/positive/solo": {
         "n": 411,
-        "success": 356,
+        "success": 361,
         "counts": {
-          "hit": 356,
-          "miss": 51,
+          "hit": 361,
+          "miss": 46,
           "wrong": 1,
           "early": 3
         },
@@ -2024,17 +2029,17 @@
           70.0
         ],
         "first_match_ms_p05_p50_p95": [
-          -51.0,
+          -50.0,
           0.0,
           70.0
         ]
       },
       "clean/positive/unknown": {
         "n": 411,
-        "success": 356,
+        "success": 361,
         "counts": {
-          "hit": 356,
-          "miss": 51,
+          "hit": 361,
+          "miss": 46,
           "wrong": 1,
           "early": 3
         },
@@ -2043,17 +2048,17 @@
           70.0
         ],
         "first_match_ms_p05_p50_p95": [
-          -51.0,
+          -50.0,
           0.0,
           70.0
         ]
       },
       "cold/positive/all": {
         "n": 411,
-        "success": 357,
+        "success": 362,
         "counts": {
-          "hit": 357,
-          "miss": 50,
+          "hit": 362,
+          "miss": 45,
           "wrong": 1,
           "early": 3
         },
@@ -2062,17 +2067,17 @@
           70.0
         ],
         "first_match_ms_p05_p50_p95": [
-          -50.5,
+          -50.0,
           0.0,
           70.0
         ]
       },
       "cold/positive/computer": {
         "n": 411,
-        "success": 357,
+        "success": 362,
         "counts": {
-          "hit": 357,
-          "miss": 50,
+          "hit": 362,
+          "miss": 45,
           "wrong": 1,
           "early": 3
         },
@@ -2081,17 +2086,17 @@
           70.0
         ],
         "first_match_ms_p05_p50_p95": [
-          -50.5,
+          -50.0,
           0.0,
           70.0
         ]
       },
       "cold/positive/picovoice": {
         "n": 411,
-        "success": 357,
+        "success": 362,
         "counts": {
-          "hit": 357,
-          "miss": 50,
+          "hit": 362,
+          "miss": 45,
           "wrong": 1,
           "early": 3
         },
@@ -2100,17 +2105,17 @@
           70.0
         ],
         "first_match_ms_p05_p50_p95": [
-          -50.5,
+          -50.0,
           0.0,
           70.0
         ]
       },
       "cold/positive/solo": {
         "n": 411,
-        "success": 357,
+        "success": 362,
         "counts": {
-          "hit": 357,
-          "miss": 50,
+          "hit": 362,
+          "miss": 45,
           "wrong": 1,
           "early": 3
         },
@@ -2119,17 +2124,17 @@
           70.0
         ],
         "first_match_ms_p05_p50_p95": [
-          -50.5,
+          -50.0,
           0.0,
           70.0
         ]
       },
       "cold/positive/unknown": {
         "n": 411,
-        "success": 357,
+        "success": 362,
         "counts": {
-          "hit": 357,
-          "miss": 50,
+          "hit": 362,
+          "miss": 45,
           "wrong": 1,
           "early": 3
         },
@@ -2138,17 +2143,17 @@
           70.0
         ],
         "first_match_ms_p05_p50_p95": [
-          -50.5,
+          -50.0,
           0.0,
           70.0
         ]
       },
       "long/positive/all": {
         "n": 411,
-        "success": 357,
+        "success": 363,
         "counts": {
-          "hit": 357,
-          "miss": 50,
+          "hit": 363,
+          "miss": 44,
           "wrong": 1,
           "early": 3
         },
@@ -2157,17 +2162,17 @@
           70.0
         ],
         "first_match_ms_p05_p50_p95": [
-          -50.5,
+          -50.0,
           0.0,
           70.0
         ]
       },
       "long/positive/computer": {
         "n": 411,
-        "success": 357,
+        "success": 363,
         "counts": {
-          "hit": 357,
-          "miss": 50,
+          "hit": 363,
+          "miss": 44,
           "wrong": 1,
           "early": 3
         },
@@ -2176,17 +2181,17 @@
           70.0
         ],
         "first_match_ms_p05_p50_p95": [
-          -50.5,
+          -50.0,
           0.0,
           70.0
         ]
       },
       "long/positive/picovoice": {
         "n": 411,
-        "success": 357,
+        "success": 363,
         "counts": {
-          "hit": 357,
-          "miss": 50,
+          "hit": 363,
+          "miss": 44,
           "wrong": 1,
           "early": 3
         },
@@ -2195,17 +2200,17 @@
           70.0
         ],
         "first_match_ms_p05_p50_p95": [
-          -50.5,
+          -50.0,
           0.0,
           70.0
         ]
       },
       "long/positive/solo": {
         "n": 411,
-        "success": 357,
+        "success": 363,
         "counts": {
-          "hit": 357,
-          "miss": 50,
+          "hit": 363,
+          "miss": 44,
           "wrong": 1,
           "early": 3
         },
@@ -2214,17 +2219,17 @@
           70.0
         ],
         "first_match_ms_p05_p50_p95": [
-          -50.5,
+          -50.0,
           0.0,
           70.0
         ]
       },
       "long/positive/unknown": {
         "n": 411,
-        "success": 357,
+        "success": 363,
         "counts": {
-          "hit": 357,
-          "miss": 50,
+          "hit": 363,
+          "miss": 44,
           "wrong": 1,
           "early": 3
         },
@@ -2233,7 +2238,7 @@
           70.0
         ],
         "first_match_ms_p05_p50_p95": [
-          -50.5,
+          -50.0,
           0.0,
           70.0
         ]
@@ -2275,10 +2280,10 @@
       },
       "quiet/positive/all": {
         "n": 411,
-        "success": 363,
+        "success": 366,
         "counts": {
-          "miss": 44,
-          "hit": 363,
+          "miss": 41,
+          "hit": 366,
           "wrong": 1,
           "early": 3
         },
@@ -2294,10 +2299,10 @@
       },
       "quiet/positive/computer": {
         "n": 411,
-        "success": 363,
+        "success": 366,
         "counts": {
-          "miss": 44,
-          "hit": 363,
+          "miss": 41,
+          "hit": 366,
           "wrong": 1,
           "early": 3
         },
@@ -2313,10 +2318,10 @@
       },
       "quiet/positive/picovoice": {
         "n": 411,
-        "success": 363,
+        "success": 366,
         "counts": {
-          "miss": 44,
-          "hit": 363,
+          "miss": 41,
+          "hit": 366,
           "wrong": 1,
           "early": 3
         },
@@ -2332,10 +2337,10 @@
       },
       "quiet/positive/solo": {
         "n": 411,
-        "success": 363,
+        "success": 366,
         "counts": {
-          "miss": 44,
-          "hit": 363,
+          "miss": 41,
+          "hit": 366,
           "wrong": 1,
           "early": 3
         },
@@ -2351,10 +2356,10 @@
       },
       "quiet/positive/unknown": {
         "n": 411,
-        "success": 363,
+        "success": 366,
         "counts": {
-          "miss": 44,
-          "hit": 363,
+          "miss": 41,
+          "hit": 366,
           "wrong": 1,
           "early": 3
         },
@@ -2370,224 +2375,224 @@
       },
       "room/positive/all": {
         "n": 411,
-        "success": 355,
+        "success": 362,
         "counts": {
-          "miss": 52,
-          "hit": 355,
+          "miss": 45,
+          "hit": 362,
           "wrong": 1,
           "early": 3
         },
         "latency_ms_p50_p95": [
           0.0,
-          70.0
+          79.5
         ],
         "first_match_ms_p05_p50_p95": [
-          -51.5,
+          -58.0,
           0.0,
-          70.0
+          78.0
         ]
       },
       "room/positive/computer": {
         "n": 411,
-        "success": 355,
+        "success": 362,
         "counts": {
-          "miss": 52,
-          "hit": 355,
+          "miss": 45,
+          "hit": 362,
           "wrong": 1,
           "early": 3
         },
         "latency_ms_p50_p95": [
           0.0,
-          70.0
+          79.5
         ],
         "first_match_ms_p05_p50_p95": [
-          -51.5,
+          -58.0,
           0.0,
-          70.0
+          78.0
         ]
       },
       "room/positive/picovoice": {
         "n": 411,
-        "success": 355,
+        "success": 362,
         "counts": {
-          "miss": 52,
-          "hit": 355,
+          "miss": 45,
+          "hit": 362,
           "wrong": 1,
           "early": 3
         },
         "latency_ms_p50_p95": [
           0.0,
-          70.0
+          79.5
         ],
         "first_match_ms_p05_p50_p95": [
-          -51.5,
+          -58.0,
           0.0,
-          70.0
+          78.0
         ]
       },
       "room/positive/solo": {
         "n": 411,
-        "success": 355,
+        "success": 362,
         "counts": {
-          "miss": 52,
-          "hit": 355,
+          "miss": 45,
+          "hit": 362,
           "wrong": 1,
           "early": 3
         },
         "latency_ms_p50_p95": [
           0.0,
-          70.0
+          79.5
         ],
         "first_match_ms_p05_p50_p95": [
-          -51.5,
+          -58.0,
           0.0,
-          70.0
+          78.0
         ]
       },
       "room/positive/unknown": {
         "n": 411,
-        "success": 355,
+        "success": 362,
         "counts": {
-          "miss": 52,
-          "hit": 355,
+          "miss": 45,
+          "hit": 362,
           "wrong": 1,
           "early": 3
         },
         "latency_ms_p50_p95": [
           0.0,
-          70.0
+          79.5
         ],
         "first_match_ms_p05_p50_p95": [
-          -51.5,
+          -58.0,
           0.0,
-          70.0
+          78.0
         ]
       },
       "stress/positive/all": {
         "n": 411,
-        "success": 327,
+        "success": 334,
         "counts": {
-          "hit": 327,
-          "miss": 79,
+          "hit": 334,
+          "miss": 72,
           "wrong": 1,
           "late": 1,
           "early": 3
         },
         "latency_ms_p50_p95": [
           0.0,
-          60.0
+          70.0
         ],
         "first_match_ms_p05_p50_p95": [
-          -60.0,
+          -61.5,
           0.0,
-          60.0
+          70.0
         ]
       },
       "stress/positive/computer": {
         "n": 411,
-        "success": 327,
+        "success": 334,
         "counts": {
-          "hit": 327,
-          "miss": 79,
+          "hit": 334,
+          "miss": 72,
           "wrong": 1,
           "late": 1,
           "early": 3
         },
         "latency_ms_p50_p95": [
           0.0,
-          60.0
+          70.0
         ],
         "first_match_ms_p05_p50_p95": [
-          -60.0,
+          -61.5,
           0.0,
-          60.0
+          70.0
         ]
       },
       "stress/positive/picovoice": {
         "n": 411,
-        "success": 327,
+        "success": 334,
         "counts": {
-          "hit": 327,
-          "miss": 79,
+          "hit": 334,
+          "miss": 72,
           "wrong": 1,
           "late": 1,
           "early": 3
         },
         "latency_ms_p50_p95": [
           0.0,
-          60.0
+          70.0
         ],
         "first_match_ms_p05_p50_p95": [
-          -60.0,
+          -61.5,
           0.0,
-          60.0
+          70.0
         ]
       },
       "stress/positive/solo": {
         "n": 411,
-        "success": 327,
+        "success": 334,
         "counts": {
-          "hit": 327,
-          "miss": 79,
+          "hit": 334,
+          "miss": 72,
           "wrong": 1,
           "late": 1,
           "early": 3
         },
         "latency_ms_p50_p95": [
           0.0,
-          60.0
+          70.0
         ],
         "first_match_ms_p05_p50_p95": [
-          -60.0,
+          -61.5,
           0.0,
-          60.0
+          70.0
         ]
       },
       "stress/positive/unknown": {
         "n": 411,
-        "success": 327,
+        "success": 334,
         "counts": {
-          "hit": 327,
-          "miss": 79,
+          "hit": 334,
+          "miss": 72,
           "wrong": 1,
           "late": 1,
           "early": 3
         },
         "latency_ms_p50_p95": [
           0.0,
-          60.0
+          70.0
         ],
         "first_match_ms_p05_p50_p95": [
-          -60.0,
+          -61.5,
           0.0,
-          60.0
+          70.0
         ]
       }
     },
     "anywhere": {
       "clean": {
         "n": 411,
-        "detected": 359
+        "detected": 364
       },
       "cold": {
         "n": 411,
-        "detected": 360
+        "detected": 365
       },
       "long": {
         "n": 411,
-        "detected": 360
+        "detected": 366
       },
       "room": {
         "n": 411,
-        "detected": 358
+        "detected": 365
       },
       "quiet": {
         "n": 411,
-        "detected": 366
+        "detected": 369
       },
       "stress": {
         "n": 411,
-        "detected": 331
+        "detected": 338
       }
     }
   },
@@ -2701,59 +2706,59 @@
     },
     "composite_room/positive/all": {
       "n": 175,
-      "success": 100,
+      "success": 101,
       "counts": {
-        "hit": 100,
-        "miss": 71,
-        "wrong": 3,
+        "hit": 101,
+        "miss": 69,
+        "wrong": 4,
         "late": 1
       },
       "latency_ms_p50_p95": [
-        10.0,
-        80.5
+        20.0,
+        80.0
       ],
       "first_match_ms_p05_p50_p95": [
-        -80.0,
-        10.0,
-        90.0
+        -79.5,
+        20.0,
+        89.5
       ]
     },
     "composite_room/positive/mswc": {
       "n": 175,
-      "success": 100,
+      "success": 101,
       "counts": {
-        "hit": 100,
-        "miss": 71,
-        "wrong": 3,
+        "hit": 101,
+        "miss": 69,
+        "wrong": 4,
         "late": 1
       },
       "latency_ms_p50_p95": [
-        10.0,
-        80.5
+        20.0,
+        80.0
       ],
       "first_match_ms_p05_p50_p95": [
-        -80.0,
-        10.0,
-        90.0
+        -79.5,
+        20.0,
+        89.5
       ]
     },
     "composite_room/positive/ok_computer": {
       "n": 161,
-      "success": 92,
+      "success": 93,
       "counts": {
-        "hit": 92,
-        "miss": 65,
-        "wrong": 3,
+        "hit": 93,
+        "miss": 63,
+        "wrong": 4,
         "late": 1
       },
       "latency_ms_p50_p95": [
-        15.0,
-        84.5
+        20.0,
+        84.0
       ],
       "first_match_ms_p05_p50_p95": [
-        -84.0,
+        -83.5,
         20.0,
-        98.0
+        97.0
       ]
     },
     "composite_room/positive/ok_jeeves": {
@@ -2765,50 +2770,50 @@
       },
       "latency_ms_p50_p95": [
         10.0,
-        73.0
+        69.5
       ],
       "first_match_ms_p05_p50_p95": [
-        -59.5,
+        -66.5,
         10.0,
-        73.0
+        69.5
       ]
     },
     "composite_room/positive/solo": {
       "n": 175,
-      "success": 100,
+      "success": 101,
       "counts": {
-        "hit": 100,
-        "miss": 71,
-        "wrong": 3,
+        "hit": 101,
+        "miss": 69,
+        "wrong": 4,
         "late": 1
       },
       "latency_ms_p50_p95": [
-        10.0,
-        80.5
+        20.0,
+        80.0
       ],
       "first_match_ms_p05_p50_p95": [
-        -80.0,
-        10.0,
-        90.0
+        -79.5,
+        20.0,
+        89.5
       ]
     },
     "composite_room/positive/unknown": {
       "n": 175,
-      "success": 100,
+      "success": 101,
       "counts": {
-        "hit": 100,
-        "miss": 71,
-        "wrong": 3,
+        "hit": 101,
+        "miss": 69,
+        "wrong": 4,
         "late": 1
       },
       "latency_ms_p50_p95": [
-        10.0,
-        80.5
+        20.0,
+        80.0
       ],
       "first_match_ms_p05_p50_p95": [
-        -80.0,
-        10.0,
-        90.0
+        -79.5,
+        20.0,
+        89.5
       ]
     },
     "isolated/near/all": {
@@ -2984,10 +2989,10 @@
     },
     "isolated_room/near/all": {
       "n": 504,
-      "success": 489,
+      "success": 487,
       "counts": {
-        "reject": 489,
-        "false": 15
+        "reject": 487,
+        "false": 17
       }
     },
     "isolated_room/near/computer": {
@@ -3007,10 +3012,10 @@
     },
     "isolated_room/near/jeeves": {
       "n": 280,
-      "success": 266,
+      "success": 264,
       "counts": {
-        "reject": 266,
-        "false": 14
+        "reject": 264,
+        "false": 16
       }
     },
     "isolated_room/near/minutes": {
@@ -3022,18 +3027,18 @@
     },
     "isolated_room/near/mswc": {
       "n": 504,
-      "success": 489,
+      "success": 487,
       "counts": {
-        "reject": 489,
-        "false": 15
+        "reject": 487,
+        "false": 17
       }
     },
     "isolated_room/near/near": {
       "n": 504,
-      "success": 489,
+      "success": 487,
       "counts": {
-        "reject": 489,
-        "false": 15
+        "reject": 487,
+        "false": 17
       }
     },
     "isolated_room/near/negative": {
@@ -3045,46 +3050,46 @@
     },
     "isolated_room/near/unknown": {
       "n": 504,
-      "success": 489,
+      "success": 487,
       "counts": {
-        "reject": 489,
-        "false": 15
+        "reject": 487,
+        "false": 17
       }
     },
     "isolated_room/positive/all": {
       "n": 175,
-      "success": 122,
+      "success": 128,
       "counts": {
-        "hit": 122,
-        "miss": 52,
-        "late": 1
-      },
-      "latency_ms_p50_p95": [
-        40.0,
-        129.0
-      ],
-      "first_match_ms_p05_p50_p95": [
-        -50.0,
-        40.0,
-        130.0
-      ]
-    },
-    "isolated_room/positive/computer": {
-      "n": 161,
-      "success": 114,
-      "counts": {
-        "hit": 114,
+        "hit": 128,
         "miss": 46,
         "late": 1
       },
       "latency_ms_p50_p95": [
         40.0,
-        117.0
+        106.5
       ],
       "first_match_ms_p05_p50_p95": [
-        -53.0,
+        -66.0,
         40.0,
-        130.0
+        122.0
+      ]
+    },
+    "isolated_room/positive/computer": {
+      "n": 161,
+      "success": 120,
+      "counts": {
+        "hit": 120,
+        "miss": 40,
+        "late": 1
+      },
+      "latency_ms_p50_p95": [
+        40.0,
+        100.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -70.0,
+        40.0,
+        110.0
       ]
     },
     "isolated_room/positive/jeeves": {
@@ -3106,56 +3111,56 @@
     },
     "isolated_room/positive/mswc": {
       "n": 175,
-      "success": 122,
+      "success": 128,
       "counts": {
-        "hit": 122,
-        "miss": 52,
+        "hit": 128,
+        "miss": 46,
         "late": 1
       },
       "latency_ms_p50_p95": [
         40.0,
-        129.0
+        106.5
       ],
       "first_match_ms_p05_p50_p95": [
-        -50.0,
+        -66.0,
         40.0,
-        130.0
+        122.0
       ]
     },
     "isolated_room/positive/solo": {
       "n": 175,
-      "success": 122,
+      "success": 128,
       "counts": {
-        "hit": 122,
-        "miss": 52,
+        "hit": 128,
+        "miss": 46,
         "late": 1
       },
       "latency_ms_p50_p95": [
         40.0,
-        129.0
+        106.5
       ],
       "first_match_ms_p05_p50_p95": [
-        -50.0,
+        -66.0,
         40.0,
-        130.0
+        122.0
       ]
     },
     "isolated_room/positive/unknown": {
       "n": 175,
-      "success": 122,
+      "success": 128,
       "counts": {
-        "hit": 122,
-        "miss": 52,
+        "hit": 128,
+        "miss": 46,
         "late": 1
       },
       "latency_ms_p50_p95": [
         40.0,
-        129.0
+        106.5
       ],
       "first_match_ms_p05_p50_p95": [
-        -50.0,
+        -66.0,
         40.0,
-        130.0
+        122.0
       ]
     }
   },
@@ -3171,10 +3176,10 @@
       "active_end_ms": 840,
       "end_at_minus_40db_ms": 900,
       "same_voice_simulated_rooms": {
-        "hit": 10,
-        "miss": 6
+        "hit": 11,
+        "miss": 5
       },
-      "same_voice_room_correct_ignoring_timing": 10,
+      "same_voice_room_correct_ignoring_timing": 11,
       "composite": {
         "ok__gb_1.mp3": {
           "status": "hit",
@@ -3197,11 +3202,11 @@
       "active_end_ms": 480,
       "end_at_minus_40db_ms": 650,
       "same_voice_simulated_rooms": {
-        "late": 7,
+        "late": 8,
         "hit": 6,
-        "miss": 3
+        "miss": 2
       },
-      "same_voice_room_correct_ignoring_timing": 13,
+      "same_voice_room_correct_ignoring_timing": 14,
       "composite": {
         "ok__gb_1.mp3": {
           "status": "late",
@@ -3224,10 +3229,11 @@
       "active_end_ms": 570,
       "end_at_minus_40db_ms": 610,
       "same_voice_simulated_rooms": {
-        "hit": 15,
-        "early": 1
+        "hit": 14,
+        "early": 1,
+        "miss": 1
       },
-      "same_voice_room_correct_ignoring_timing": 16,
+      "same_voice_room_correct_ignoring_timing": 15,
       "composite": {
         "ok__gb_1.mp3": {
           "status": "hit",
@@ -3426,11 +3432,11 @@
     "cropped_90ms_hits": 43
   },
   "reading": {
-    "events": 32,
+    "events": 31,
     "hours": 3.5699277777777776,
-    "rate": 8.96376677399325,
+    "rate": 8.68364906230596,
     "words": {
-      "jeeves": 32
+      "jeeves": 31
     },
     "printed_context": {
       "address": {
@@ -3443,7 +3449,7 @@
       },
       "within": {
         "n": 161,
-        "activated": 7
+        "activated": 6
       }
     },
     "other_events": 1
@@ -3451,78 +3457,79 @@
   "webcapture": {
     "clean/16000": {
       "n": 411,
-      "hit": 356,
-      "miss": 51,
+      "hit": 361,
+      "miss": 46,
       "wrong": 1,
       "early": 3
     },
     "clean/44100": {
       "n": 411,
-      "hit": 357,
-      "miss": 50,
+      "hit": 360,
+      "miss": 47,
       "wrong": 1,
+      "lost": 2,
       "early": 3,
       "gained": 1
     },
     "clean/48000": {
       "n": 411,
-      "hit": 356,
-      "miss": 51,
+      "hit": 361,
+      "miss": 46,
       "wrong": 1,
+      "lost": 1,
       "early": 3,
-      "gained": 1,
-      "lost": 1
+      "gained": 1
     },
     "quiet/16000": {
       "n": 411,
-      "miss": 44,
-      "hit": 363,
+      "miss": 41,
+      "hit": 366,
       "wrong": 1,
       "early": 3
     },
     "quiet/44100": {
       "n": 411,
-      "hit": 362,
-      "gained": 2,
-      "miss": 45,
+      "hit": 367,
+      "gained": 3,
+      "miss": 40,
       "wrong": 1,
-      "lost": 3,
+      "lost": 2,
       "early": 3
     },
     "quiet/48000": {
       "n": 411,
-      "miss": 46,
-      "hit": 361,
+      "miss": 41,
+      "hit": 366,
       "wrong": 1,
-      "lost": 5,
-      "early": 3,
-      "gained": 3
+      "lost": 4,
+      "gained": 4,
+      "early": 3
     },
     "stress/16000": {
       "n": 411,
-      "hit": 327,
-      "miss": 79,
+      "hit": 334,
+      "miss": 72,
       "wrong": 1,
       "late": 1,
       "early": 3
     },
     "stress/44100": {
       "n": 411,
-      "hit": 333,
-      "miss": 74,
-      "gained": 8,
-      "lost": 2,
+      "hit": 340,
+      "miss": 67,
+      "gained": 7,
       "wrong": 1,
+      "lost": 1,
       "early": 3
     },
     "stress/48000": {
       "n": 411,
-      "hit": 334,
-      "miss": 72,
-      "gained": 9,
+      "hit": 341,
+      "miss": 65,
+      "gained": 8,
       "wrong": 1,
-      "lost": 2,
       "late": 1,
+      "lost": 1,
       "early": 3
     }
   },
@@ -3540,15 +3547,15 @@
     },
     "room/500": {
       "runs": 132,
-      "full_runs": 17,
-      "first_hit": 109,
-      "following_hits": 451,
+      "full_runs": 19,
+      "first_hit": 121,
+      "following_hits": 459,
       "trials": 792,
-      "events": 565,
-      "hit": 560,
-      "miss": 227,
-      "wrong": 1,
-      "late": 4
+      "events": 587,
+      "hit": 580,
+      "miss": 205,
+      "late": 5,
+      "wrong": 2
     },
     "clean/750": {
       "runs": 132,
@@ -3563,14 +3570,15 @@
     },
     "room/750": {
       "runs": 132,
-      "full_runs": 76,
-      "first_hit": 110,
-      "following_hits": 587,
+      "full_runs": 89,
+      "first_hit": 125,
+      "following_hits": 603,
       "trials": 792,
-      "events": 701,
-      "hit": 697,
-      "miss": 91,
-      "late": 4
+      "events": 734,
+      "hit": 728,
+      "miss": 58,
+      "late": 5,
+      "wrong": 1
     },
     "clean/1200": {
       "runs": 132,
@@ -3586,13 +3594,13 @@
     },
     "room/1200": {
       "runs": 132,
-      "full_runs": 79,
-      "first_hit": 113,
-      "following_hits": 597,
+      "full_runs": 86,
+      "first_hit": 123,
+      "following_hits": 602,
       "trials": 792,
-      "events": 715,
-      "hit": 710,
-      "miss": 77,
+      "events": 730,
+      "hit": 725,
+      "miss": 62,
       "wrong": 1,
       "early": 2,
       "late": 2
@@ -3611,13 +3619,13 @@
     },
     "room/2000": {
       "runs": 132,
-      "full_runs": 94,
-      "first_hit": 118,
-      "following_hits": 616,
+      "full_runs": 102,
+      "first_hit": 126,
+      "following_hits": 625,
       "trials": 792,
-      "events": 739,
-      "hit": 734,
-      "miss": 53,
+      "events": 756,
+      "hit": 751,
+      "miss": 36,
       "late": 4,
       "early": 1
     }
@@ -3625,55 +3633,3351 @@
   "levels": {
     "gain_18": {
       "n": 411,
-      "hit": 357,
-      "miss": 50,
+      "hit": 362,
+      "miss": 45,
       "wrong": 1,
       "early": 3
     },
     "gain_36": {
       "n": 411,
-      "miss": 51,
-      "hit": 356,
+      "miss": 48,
+      "hit": 359,
       "wrong": 1,
       "early": 3
     },
     "gain_54": {
       "n": 411,
-      "hit": 359,
-      "miss": 48,
+      "hit": 364,
+      "miss": 43,
       "wrong": 1,
       "early": 3
     },
     "overload": {
       "n": 411,
-      "hit": 361,
-      "miss": 46,
+      "hit": 365,
+      "miss": 42,
       "wrong": 1,
       "early": 3
     },
     "snr_24": {
       "n": 411,
-      "miss": 50,
-      "hit": 357,
+      "miss": 44,
+      "hit": 363,
       "wrong": 1,
       "early": 3
     },
     "snr_12": {
       "n": 411,
-      "hit": 342,
-      "miss": 66,
+      "hit": 350,
+      "miss": 58,
       "early": 3
     },
     "snr_6": {
       "n": 411,
-      "hit": 221,
-      "miss": 188,
-      "early": 2
+      "hit": 263,
+      "miss": 145,
+      "early": 3
     },
     "snr_0": {
       "n": 411,
-      "miss": 409,
-      "hit": 2
+      "miss": 388,
+      "hit": 22,
+      "early": 1
+    }
+  },
+  "followup": {
+    "n": 47,
+    "in_context_hits": 0,
+    "cropped_0ms_hits": 4,
+    "cropped_45ms_hits": 11,
+    "cropped_90ms_hits": 21
+  },
+  "variety_test": {
+    "clean/mid/all": {
+      "n": 96,
+      "success": 96,
+      "counts": {
+        "reject": 96
+      }
+    },
+    "clean/mid/computer": {
+      "n": 16,
+      "success": 16,
+      "counts": {
+        "reject": 16
+      }
+    },
+    "clean/mid/en-GB": {
+      "n": 48,
+      "success": 48,
+      "counts": {
+        "reject": 48
+      }
+    },
+    "clean/mid/en-US": {
+      "n": 48,
+      "success": 48,
+      "counts": {
+        "reject": 48
+      }
+    },
+    "clean/mid/iterate": {
+      "n": 16,
+      "success": 16,
+      "counts": {
+        "reject": 16
+      }
+    },
+    "clean/mid/jeeves": {
+      "n": 16,
+      "success": 16,
+      "counts": {
+        "reject": 16
+      }
+    },
+    "clean/mid/kokoro": {
+      "n": 96,
+      "success": 96,
+      "counts": {
+        "reject": 96
+      }
+    },
+    "clean/mid/mid": {
+      "n": 96,
+      "success": 96,
+      "counts": {
+        "reject": 96
+      }
+    },
+    "clean/mid/ok_computer": {
+      "n": 16,
+      "success": 16,
+      "counts": {
+        "reject": 16
+      }
+    },
+    "clean/mid/ok_iterate": {
+      "n": 16,
+      "success": 16,
+      "counts": {
+        "reject": 16
+      }
+    },
+    "clean/mid/ok_jeeves": {
+      "n": 16,
+      "success": 16,
+      "counts": {
+        "reject": 16
+      }
+    },
+    "clean/near/all": {
+      "n": 168,
+      "success": 167,
+      "counts": {
+        "reject": 167,
+        "false": 1
+      }
+    },
+    "clean/near/computer": {
+      "n": 28,
+      "success": 28,
+      "counts": {
+        "reject": 28
+      }
+    },
+    "clean/near/en-GB": {
+      "n": 84,
+      "success": 83,
+      "counts": {
+        "reject": 83,
+        "false": 1
+      }
+    },
+    "clean/near/en-US": {
+      "n": 84,
+      "success": 84,
+      "counts": {
+        "reject": 84
+      }
+    },
+    "clean/near/iterate": {
+      "n": 28,
+      "success": 28,
+      "counts": {
+        "reject": 28
+      }
+    },
+    "clean/near/jeeves": {
+      "n": 28,
+      "success": 28,
+      "counts": {
+        "reject": 28
+      }
+    },
+    "clean/near/kokoro": {
+      "n": 168,
+      "success": 167,
+      "counts": {
+        "reject": 167,
+        "false": 1
+      }
+    },
+    "clean/near/near": {
+      "n": 168,
+      "success": 167,
+      "counts": {
+        "reject": 167,
+        "false": 1
+      }
+    },
+    "clean/near/ok_computer": {
+      "n": 28,
+      "success": 28,
+      "counts": {
+        "reject": 28
+      }
+    },
+    "clean/near/ok_iterate": {
+      "n": 28,
+      "success": 28,
+      "counts": {
+        "reject": 28
+      }
+    },
+    "clean/near/ok_jeeves": {
+      "n": 28,
+      "success": 27,
+      "counts": {
+        "reject": 27,
+        "false": 1
+      }
+    },
+    "clean/positive/all": {
+      "n": 168,
+      "success": 129,
+      "counts": {
+        "hit": 129,
+        "miss": 37,
+        "early": 2
+      },
+      "latency_ms_p50_p95": [
+        10.0,
+        120.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -70.0,
+        0.0,
+        120.0
+      ]
+    },
+    "clean/positive/clear_t": {
+      "n": 26,
+      "success": 11,
+      "counts": {
+        "miss": 15,
+        "hit": 11
+      },
+      "latency_ms_p50_p95": [
+        110.0,
+        130.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -45.0,
+        110.0,
+        130.0
+      ]
+    },
+    "clean/positive/computer": {
+      "n": 28,
+      "success": 26,
+      "counts": {
+        "hit": 26,
+        "miss": 2
+      },
+      "latency_ms_p50_p95": [
+        0.0,
+        57.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -20.0,
+        0.0,
+        57.5
+      ]
+    },
+    "clean/positive/en-GB": {
+      "n": 84,
+      "success": 69,
+      "counts": {
+        "hit": 69,
+        "miss": 13,
+        "early": 2
+      },
+      "latency_ms_p50_p95": [
+        10.0,
+        120.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -80.0,
+        10.0,
+        120.0
+      ]
+    },
+    "clean/positive/en-US": {
+      "n": 84,
+      "success": 60,
+      "counts": {
+        "hit": 60,
+        "miss": 24
+      },
+      "latency_ms_p50_p95": [
+        0.0,
+        120.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -50.0,
+        0.0,
+        120.5
+      ]
+    },
+    "clean/positive/flap": {
+      "n": 30,
+      "success": 21,
+      "counts": {
+        "miss": 9,
+        "hit": 21
+      },
+      "latency_ms_p50_p95": [
+        10.0,
+        130.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -50.0,
+        10.0,
+        130.0
+      ]
+    },
+    "clean/positive/iterate": {
+      "n": 28,
+      "success": 12,
+      "counts": {
+        "miss": 16,
+        "hit": 12
+      },
+      "latency_ms_p50_p95": [
+        35.0,
+        114.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -63.5,
+        35.0,
+        114.5
+      ]
+    },
+    "clean/positive/jeeves": {
+      "n": 28,
+      "success": 19,
+      "counts": {
+        "miss": 8,
+        "hit": 19,
+        "early": 1
+      },
+      "latency_ms_p50_p95": [
+        -10.0,
+        70.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -83.5,
+        -15.0,
+        70.0
+      ]
+    },
+    "clean/positive/kokoro": {
+      "n": 168,
+      "success": 129,
+      "counts": {
+        "hit": 129,
+        "miss": 37,
+        "early": 2
+      },
+      "latency_ms_p50_p95": [
+        10.0,
+        120.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -70.0,
+        0.0,
+        120.0
+      ]
+    },
+    "clean/positive/ok_computer": {
+      "n": 28,
+      "success": 28,
+      "counts": {
+        "hit": 28
+      },
+      "latency_ms_p50_p95": [
+        -20.0,
+        36.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -66.5,
+        -20.0,
+        36.5
+      ]
+    },
+    "clean/positive/ok_iterate": {
+      "n": 28,
+      "success": 20,
+      "counts": {
+        "hit": 20,
+        "miss": 8
+      },
+      "latency_ms_p50_p95": [
+        55.0,
+        130.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -40.0,
+        55.0,
+        130.5
+      ]
+    },
+    "clean/positive/ok_jeeves": {
+      "n": 28,
+      "success": 24,
+      "counts": {
+        "hit": 24,
+        "miss": 3,
+        "early": 1
+      },
+      "latency_ms_p50_p95": [
+        30.0,
+        68.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -110.0,
+        30.0,
+        68.0
+      ]
+    },
+    "clean/positive/solo": {
+      "n": 168,
+      "success": 129,
+      "counts": {
+        "hit": 129,
+        "miss": 37,
+        "early": 2
+      },
+      "latency_ms_p50_p95": [
+        10.0,
+        120.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -70.0,
+        0.0,
+        120.0
+      ]
+    },
+    "room/mid/all": {
+      "n": 96,
+      "success": 94,
+      "counts": {
+        "reject": 94,
+        "false": 2
+      }
+    },
+    "room/mid/computer": {
+      "n": 16,
+      "success": 16,
+      "counts": {
+        "reject": 16
+      }
+    },
+    "room/mid/en-GB": {
+      "n": 48,
+      "success": 47,
+      "counts": {
+        "reject": 47,
+        "false": 1
+      }
+    },
+    "room/mid/en-US": {
+      "n": 48,
+      "success": 47,
+      "counts": {
+        "reject": 47,
+        "false": 1
+      }
+    },
+    "room/mid/iterate": {
+      "n": 16,
+      "success": 16,
+      "counts": {
+        "reject": 16
+      }
+    },
+    "room/mid/jeeves": {
+      "n": 16,
+      "success": 15,
+      "counts": {
+        "reject": 15,
+        "false": 1
+      }
+    },
+    "room/mid/kokoro": {
+      "n": 96,
+      "success": 94,
+      "counts": {
+        "reject": 94,
+        "false": 2
+      }
+    },
+    "room/mid/mid": {
+      "n": 96,
+      "success": 94,
+      "counts": {
+        "reject": 94,
+        "false": 2
+      }
+    },
+    "room/mid/ok_computer": {
+      "n": 16,
+      "success": 15,
+      "counts": {
+        "reject": 15,
+        "false": 1
+      }
+    },
+    "room/mid/ok_iterate": {
+      "n": 16,
+      "success": 16,
+      "counts": {
+        "reject": 16
+      }
+    },
+    "room/mid/ok_jeeves": {
+      "n": 16,
+      "success": 16,
+      "counts": {
+        "reject": 16
+      }
+    },
+    "room/near/all": {
+      "n": 168,
+      "success": 162,
+      "counts": {
+        "reject": 162,
+        "false": 6
+      }
+    },
+    "room/near/computer": {
+      "n": 28,
+      "success": 26,
+      "counts": {
+        "reject": 26,
+        "false": 2
+      }
+    },
+    "room/near/en-GB": {
+      "n": 84,
+      "success": 80,
+      "counts": {
+        "false": 4,
+        "reject": 80
+      }
+    },
+    "room/near/en-US": {
+      "n": 84,
+      "success": 82,
+      "counts": {
+        "reject": 82,
+        "false": 2
+      }
+    },
+    "room/near/iterate": {
+      "n": 28,
+      "success": 27,
+      "counts": {
+        "reject": 27,
+        "false": 1
+      }
+    },
+    "room/near/jeeves": {
+      "n": 28,
+      "success": 27,
+      "counts": {
+        "reject": 27,
+        "false": 1
+      }
+    },
+    "room/near/kokoro": {
+      "n": 168,
+      "success": 162,
+      "counts": {
+        "reject": 162,
+        "false": 6
+      }
+    },
+    "room/near/near": {
+      "n": 168,
+      "success": 162,
+      "counts": {
+        "reject": 162,
+        "false": 6
+      }
+    },
+    "room/near/ok_computer": {
+      "n": 28,
+      "success": 28,
+      "counts": {
+        "reject": 28
+      }
+    },
+    "room/near/ok_iterate": {
+      "n": 28,
+      "success": 27,
+      "counts": {
+        "reject": 27,
+        "false": 1
+      }
+    },
+    "room/near/ok_jeeves": {
+      "n": 28,
+      "success": 27,
+      "counts": {
+        "reject": 27,
+        "false": 1
+      }
+    },
+    "room/positive/all": {
+      "n": 168,
+      "success": 119,
+      "counts": {
+        "hit": 119,
+        "miss": 44,
+        "late": 3,
+        "early": 2
+      },
+      "latency_ms_p50_p95": [
+        0.0,
+        110.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -100.0,
+        0.0,
+        137.0
+      ]
+    },
+    "room/positive/clear_t": {
+      "n": 26,
+      "success": 11,
+      "counts": {
+        "miss": 13,
+        "hit": 11,
+        "late": 2
+      },
+      "latency_ms_p50_p95": [
+        40.0,
+        150.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -92.0,
+        50.0,
+        174.0
+      ]
+    },
+    "room/positive/computer": {
+      "n": 28,
+      "success": 26,
+      "counts": {
+        "hit": 26,
+        "miss": 2
+      },
+      "latency_ms_p50_p95": [
+        5.0,
+        67.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -40.0,
+        5.0,
+        67.5
+      ]
+    },
+    "room/positive/en-GB": {
+      "n": 84,
+      "success": 62,
+      "counts": {
+        "hit": 62,
+        "miss": 19,
+        "early": 2,
+        "late": 1
+      },
+      "latency_ms_p50_p95": [
+        15.0,
+        110.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -108.0,
+        10.0,
+        118.0
+      ]
+    },
+    "room/positive/en-US": {
+      "n": 84,
+      "success": 57,
+      "counts": {
+        "hit": 57,
+        "miss": 25,
+        "late": 2
+      },
+      "latency_ms_p50_p95": [
+        -10.0,
+        72.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -91.0,
+        -10.0,
+        150.0
+      ]
+    },
+    "room/positive/flap": {
+      "n": 30,
+      "success": 18,
+      "counts": {
+        "miss": 11,
+        "hit": 18,
+        "late": 1
+      },
+      "latency_ms_p50_p95": [
+        -5.0,
+        107.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -50.0,
+        0.0,
+        151.0
+      ]
+    },
+    "room/positive/iterate": {
+      "n": 28,
+      "success": 11,
+      "counts": {
+        "miss": 15,
+        "late": 2,
+        "hit": 11
+      },
+      "latency_ms_p50_p95": [
+        0.0,
+        35.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -74.0,
+        10.0,
+        174.0
+      ]
+    },
+    "room/positive/jeeves": {
+      "n": 28,
+      "success": 18,
+      "counts": {
+        "miss": 9,
+        "hit": 18,
+        "early": 1
+      },
+      "latency_ms_p50_p95": [
+        -10.0,
+        111.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -107.0,
+        -10.0,
+        111.0
+      ]
+    },
+    "room/positive/kokoro": {
+      "n": 168,
+      "success": 119,
+      "counts": {
+        "hit": 119,
+        "miss": 44,
+        "late": 3,
+        "early": 2
+      },
+      "latency_ms_p50_p95": [
+        0.0,
+        110.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -100.0,
+        0.0,
+        137.0
+      ]
+    },
+    "room/positive/ok_computer": {
+      "n": 28,
+      "success": 26,
+      "counts": {
+        "hit": 26,
+        "miss": 2
+      },
+      "latency_ms_p50_p95": [
+        5.0,
+        40.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -90.0,
+        5.0,
+        40.0
+      ]
+    },
+    "room/positive/ok_iterate": {
+      "n": 28,
+      "success": 18,
+      "counts": {
+        "hit": 18,
+        "miss": 9,
+        "late": 1
+      },
+      "latency_ms_p50_p95": [
+        10.0,
+        150.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -53.0,
+        20.0,
+        151.0
+      ]
+    },
+    "room/positive/ok_jeeves": {
+      "n": 28,
+      "success": 20,
+      "counts": {
+        "miss": 7,
+        "hit": 20,
+        "early": 1
+      },
+      "latency_ms_p50_p95": [
+        -25.0,
+        80.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -120.0,
+        -40.0,
+        80.0
+      ]
+    },
+    "room/positive/solo": {
+      "n": 168,
+      "success": 119,
+      "counts": {
+        "hit": 119,
+        "miss": 44,
+        "late": 3,
+        "early": 2
+      },
+      "latency_ms_p50_p95": [
+        0.0,
+        110.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -100.0,
+        0.0,
+        137.0
+      ]
+    }
+  },
+  "stress_test": {
+    "gain_36/near/all": {
+      "n": 504,
+      "success": 495,
+      "counts": {
+        "reject": 495,
+        "false": 9
+      }
+    },
+    "gain_36/near/computer": {
+      "n": 91,
+      "success": 89,
+      "counts": {
+        "reject": 89,
+        "false": 2
+      }
+    },
+    "gain_36/near/iterate": {
+      "n": 115,
+      "success": 115,
+      "counts": {
+        "reject": 115
+      }
+    },
+    "gain_36/near/jeeves": {
+      "n": 280,
+      "success": 273,
+      "counts": {
+        "reject": 273,
+        "false": 7
+      }
+    },
+    "gain_36/near/minutes": {
+      "n": 18,
+      "success": 18,
+      "counts": {
+        "reject": 18
+      }
+    },
+    "gain_36/near/mswc": {
+      "n": 504,
+      "success": 495,
+      "counts": {
+        "reject": 495,
+        "false": 9
+      }
+    },
+    "gain_36/near/near": {
+      "n": 504,
+      "success": 495,
+      "counts": {
+        "reject": 495,
+        "false": 9
+      }
+    },
+    "gain_36/near/negative": {
+      "n": 18,
+      "success": 18,
+      "counts": {
+        "reject": 18
+      }
+    },
+    "gain_36/near/unknown": {
+      "n": 504,
+      "success": 495,
+      "counts": {
+        "reject": 495,
+        "false": 9
+      }
+    },
+    "gain_36/positive/all": {
+      "n": 175,
+      "success": 153,
+      "counts": {
+        "hit": 153,
+        "miss": 22
+      },
+      "latency_ms_p50_p95": [
+        30.0,
+        90.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -64.0,
+        30.0,
+        90.0
+      ]
+    },
+    "gain_36/positive/computer": {
+      "n": 161,
+      "success": 142,
+      "counts": {
+        "hit": 142,
+        "miss": 19
+      },
+      "latency_ms_p50_p95": [
+        30.0,
+        90.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -59.5,
+        30.0,
+        90.0
+      ]
+    },
+    "gain_36/positive/jeeves": {
+      "n": 14,
+      "success": 11,
+      "counts": {
+        "hit": 11,
+        "miss": 3
+      },
+      "latency_ms_p50_p95": [
+        50.0,
+        100.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -50.0,
+        50.0,
+        100.0
+      ]
+    },
+    "gain_36/positive/mswc": {
+      "n": 175,
+      "success": 153,
+      "counts": {
+        "hit": 153,
+        "miss": 22
+      },
+      "latency_ms_p50_p95": [
+        30.0,
+        90.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -64.0,
+        30.0,
+        90.0
+      ]
+    },
+    "gain_36/positive/solo": {
+      "n": 175,
+      "success": 153,
+      "counts": {
+        "hit": 153,
+        "miss": 22
+      },
+      "latency_ms_p50_p95": [
+        30.0,
+        90.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -64.0,
+        30.0,
+        90.0
+      ]
+    },
+    "gain_36/positive/unknown": {
+      "n": 175,
+      "success": 153,
+      "counts": {
+        "hit": 153,
+        "miss": 22
+      },
+      "latency_ms_p50_p95": [
+        30.0,
+        90.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -64.0,
+        30.0,
+        90.0
+      ]
+    },
+    "recorded_12/near/all": {
+      "n": 1008,
+      "success": 982,
+      "counts": {
+        "reject": 982,
+        "false": 26
+      }
+    },
+    "recorded_12/near/computer": {
+      "n": 182,
+      "success": 180,
+      "counts": {
+        "reject": 180,
+        "false": 2
+      }
+    },
+    "recorded_12/near/iterate": {
+      "n": 230,
+      "success": 228,
+      "counts": {
+        "reject": 228,
+        "false": 2
+      }
+    },
+    "recorded_12/near/jeeves": {
+      "n": 560,
+      "success": 539,
+      "counts": {
+        "reject": 539,
+        "false": 21
+      }
+    },
+    "recorded_12/near/minutes": {
+      "n": 36,
+      "success": 35,
+      "counts": {
+        "reject": 35,
+        "false": 1
+      }
+    },
+    "recorded_12/near/mswc": {
+      "n": 1008,
+      "success": 982,
+      "counts": {
+        "reject": 982,
+        "false": 26
+      }
+    },
+    "recorded_12/near/near": {
+      "n": 1008,
+      "success": 982,
+      "counts": {
+        "reject": 982,
+        "false": 26
+      }
+    },
+    "recorded_12/near/negative": {
+      "n": 36,
+      "success": 35,
+      "counts": {
+        "reject": 35,
+        "false": 1
+      }
+    },
+    "recorded_12/near/unknown": {
+      "n": 1008,
+      "success": 982,
+      "counts": {
+        "reject": 982,
+        "false": 26
+      }
+    },
+    "recorded_12/positive/all": {
+      "n": 350,
+      "success": 278,
+      "counts": {
+        "hit": 278,
+        "miss": 70,
+        "early": 2
+      },
+      "latency_ms_p50_p95": [
+        36.6,
+        90.1
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -70.7,
+        36.5,
+        89.8
+      ]
+    },
+    "recorded_12/positive/computer": {
+      "n": 322,
+      "success": 256,
+      "counts": {
+        "hit": 256,
+        "miss": 64,
+        "early": 2
+      },
+      "latency_ms_p50_p95": [
+        36.2,
+        90.4
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -67.4,
+        35.9,
+        90.1
+      ]
+    },
+    "recorded_12/positive/jeeves": {
+      "n": 28,
+      "success": 22,
+      "counts": {
+        "hit": 22,
+        "miss": 6
+      },
+      "latency_ms_p50_p95": [
+        48.7,
+        88.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -72.0,
+        48.7,
+        88.0
+      ]
+    },
+    "recorded_12/positive/mswc": {
+      "n": 350,
+      "success": 278,
+      "counts": {
+        "hit": 278,
+        "miss": 70,
+        "early": 2
+      },
+      "latency_ms_p50_p95": [
+        36.6,
+        90.1
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -70.7,
+        36.5,
+        89.8
+      ]
+    },
+    "recorded_12/positive/solo": {
+      "n": 350,
+      "success": 278,
+      "counts": {
+        "hit": 278,
+        "miss": 70,
+        "early": 2
+      },
+      "latency_ms_p50_p95": [
+        36.6,
+        90.1
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -70.7,
+        36.5,
+        89.8
+      ]
+    },
+    "recorded_12/positive/unknown": {
+      "n": 350,
+      "success": 278,
+      "counts": {
+        "hit": 278,
+        "miss": 70,
+        "early": 2
+      },
+      "latency_ms_p50_p95": [
+        36.6,
+        90.1
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -70.7,
+        36.5,
+        89.8
+      ]
+    },
+    "recorded_4/near/all": {
+      "n": 1008,
+      "success": 996,
+      "counts": {
+        "reject": 996,
+        "false": 12
+      }
+    },
+    "recorded_4/near/computer": {
+      "n": 182,
+      "success": 182,
+      "counts": {
+        "reject": 182
+      }
+    },
+    "recorded_4/near/iterate": {
+      "n": 230,
+      "success": 228,
+      "counts": {
+        "reject": 228,
+        "false": 2
+      }
+    },
+    "recorded_4/near/jeeves": {
+      "n": 560,
+      "success": 550,
+      "counts": {
+        "reject": 550,
+        "false": 10
+      }
+    },
+    "recorded_4/near/minutes": {
+      "n": 36,
+      "success": 36,
+      "counts": {
+        "reject": 36
+      }
+    },
+    "recorded_4/near/mswc": {
+      "n": 1008,
+      "success": 996,
+      "counts": {
+        "reject": 996,
+        "false": 12
+      }
+    },
+    "recorded_4/near/near": {
+      "n": 1008,
+      "success": 996,
+      "counts": {
+        "reject": 996,
+        "false": 12
+      }
+    },
+    "recorded_4/near/negative": {
+      "n": 36,
+      "success": 36,
+      "counts": {
+        "reject": 36
+      }
+    },
+    "recorded_4/near/unknown": {
+      "n": 1008,
+      "success": 996,
+      "counts": {
+        "reject": 996,
+        "false": 12
+      }
+    },
+    "recorded_4/positive/all": {
+      "n": 350,
+      "success": 185,
+      "counts": {
+        "hit": 185,
+        "miss": 161,
+        "late": 2,
+        "wrong": 2
+      },
+      "latency_ms_p50_p95": [
+        47.6,
+        115.1
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -60.2,
+        47.7,
+        117.0
+      ]
+    },
+    "recorded_4/positive/computer": {
+      "n": 322,
+      "success": 171,
+      "counts": {
+        "hit": 171,
+        "miss": 147,
+        "late": 2,
+        "wrong": 2
+      },
+      "latency_ms_p50_p95": [
+        47.7,
+        114.1
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -56.8,
+        48.1,
+        116.5
+      ]
+    },
+    "recorded_4/positive/jeeves": {
+      "n": 28,
+      "success": 14,
+      "counts": {
+        "hit": 14,
+        "miss": 14
+      },
+      "latency_ms_p50_p95": [
+        17.1,
+        108.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -61.9,
+        17.1,
+        108.5
+      ]
+    },
+    "recorded_4/positive/mswc": {
+      "n": 350,
+      "success": 185,
+      "counts": {
+        "hit": 185,
+        "miss": 161,
+        "late": 2,
+        "wrong": 2
+      },
+      "latency_ms_p50_p95": [
+        47.6,
+        115.1
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -60.2,
+        47.7,
+        117.0
+      ]
+    },
+    "recorded_4/positive/solo": {
+      "n": 350,
+      "success": 185,
+      "counts": {
+        "hit": 185,
+        "miss": 161,
+        "late": 2,
+        "wrong": 2
+      },
+      "latency_ms_p50_p95": [
+        47.6,
+        115.1
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -60.2,
+        47.7,
+        117.0
+      ]
+    },
+    "recorded_4/positive/unknown": {
+      "n": 350,
+      "success": 185,
+      "counts": {
+        "hit": 185,
+        "miss": 161,
+        "late": 2,
+        "wrong": 2
+      },
+      "latency_ms_p50_p95": [
+        47.6,
+        115.1
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -60.2,
+        47.7,
+        117.0
+      ]
+    },
+    "snr_0/near/all": {
+      "n": 504,
+      "success": 502,
+      "counts": {
+        "reject": 502,
+        "false": 2
+      }
+    },
+    "snr_0/near/computer": {
+      "n": 91,
+      "success": 91,
+      "counts": {
+        "reject": 91
+      }
+    },
+    "snr_0/near/iterate": {
+      "n": 115,
+      "success": 114,
+      "counts": {
+        "reject": 114,
+        "false": 1
+      }
+    },
+    "snr_0/near/jeeves": {
+      "n": 280,
+      "success": 279,
+      "counts": {
+        "reject": 279,
+        "false": 1
+      }
+    },
+    "snr_0/near/minutes": {
+      "n": 18,
+      "success": 18,
+      "counts": {
+        "reject": 18
+      }
+    },
+    "snr_0/near/mswc": {
+      "n": 504,
+      "success": 502,
+      "counts": {
+        "reject": 502,
+        "false": 2
+      }
+    },
+    "snr_0/near/near": {
+      "n": 504,
+      "success": 502,
+      "counts": {
+        "reject": 502,
+        "false": 2
+      }
+    },
+    "snr_0/near/negative": {
+      "n": 18,
+      "success": 18,
+      "counts": {
+        "reject": 18
+      }
+    },
+    "snr_0/near/unknown": {
+      "n": 504,
+      "success": 502,
+      "counts": {
+        "reject": 502,
+        "false": 2
+      }
+    },
+    "snr_0/positive/all": {
+      "n": 175,
+      "success": 9,
+      "counts": {
+        "miss": 166,
+        "hit": 9
+      },
+      "latency_ms_p50_p95": [
+        40.0,
+        106.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -56.0,
+        40.0,
+        106.0
+      ]
+    },
+    "snr_0/positive/computer": {
+      "n": 161,
+      "success": 7,
+      "counts": {
+        "miss": 154,
+        "hit": 7
+      },
+      "latency_ms_p50_p95": [
+        40.0,
+        104.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -57.0,
+        40.0,
+        104.0
+      ]
+    },
+    "snr_0/positive/jeeves": {
+      "n": 14,
+      "success": 2,
+      "counts": {
+        "miss": 12,
+        "hit": 2
+      },
+      "latency_ms_p50_p95": [
+        60.0,
+        96.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        24.0,
+        60.0,
+        96.0
+      ]
+    },
+    "snr_0/positive/mswc": {
+      "n": 175,
+      "success": 9,
+      "counts": {
+        "miss": 166,
+        "hit": 9
+      },
+      "latency_ms_p50_p95": [
+        40.0,
+        106.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -56.0,
+        40.0,
+        106.0
+      ]
+    },
+    "snr_0/positive/solo": {
+      "n": 175,
+      "success": 9,
+      "counts": {
+        "miss": 166,
+        "hit": 9
+      },
+      "latency_ms_p50_p95": [
+        40.0,
+        106.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -56.0,
+        40.0,
+        106.0
+      ]
+    },
+    "snr_0/positive/unknown": {
+      "n": 175,
+      "success": 9,
+      "counts": {
+        "miss": 166,
+        "hit": 9
+      },
+      "latency_ms_p50_p95": [
+        40.0,
+        106.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -56.0,
+        40.0,
+        106.0
+      ]
+    },
+    "snr_12/near/all": {
+      "n": 504,
+      "success": 494,
+      "counts": {
+        "reject": 494,
+        "false": 10
+      }
+    },
+    "snr_12/near/computer": {
+      "n": 91,
+      "success": 91,
+      "counts": {
+        "reject": 91
+      }
+    },
+    "snr_12/near/iterate": {
+      "n": 115,
+      "success": 115,
+      "counts": {
+        "reject": 115
+      }
+    },
+    "snr_12/near/jeeves": {
+      "n": 280,
+      "success": 270,
+      "counts": {
+        "reject": 270,
+        "false": 10
+      }
+    },
+    "snr_12/near/minutes": {
+      "n": 18,
+      "success": 18,
+      "counts": {
+        "reject": 18
+      }
+    },
+    "snr_12/near/mswc": {
+      "n": 504,
+      "success": 494,
+      "counts": {
+        "reject": 494,
+        "false": 10
+      }
+    },
+    "snr_12/near/near": {
+      "n": 504,
+      "success": 494,
+      "counts": {
+        "reject": 494,
+        "false": 10
+      }
+    },
+    "snr_12/near/negative": {
+      "n": 18,
+      "success": 18,
+      "counts": {
+        "reject": 18
+      }
+    },
+    "snr_12/near/unknown": {
+      "n": 504,
+      "success": 494,
+      "counts": {
+        "reject": 494,
+        "false": 10
+      }
+    },
+    "snr_12/positive/all": {
+      "n": 175,
+      "success": 140,
+      "counts": {
+        "hit": 140,
+        "miss": 34,
+        "early": 1
+      },
+      "latency_ms_p50_p95": [
+        40.0,
+        110.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -50.0,
+        40.0,
+        110.0
+      ]
+    },
+    "snr_12/positive/computer": {
+      "n": 161,
+      "success": 130,
+      "counts": {
+        "hit": 130,
+        "miss": 30,
+        "early": 1
+      },
+      "latency_ms_p50_p95": [
+        40.0,
+        115.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -55.0,
+        40.0,
+        115.0
+      ]
+    },
+    "snr_12/positive/jeeves": {
+      "n": 14,
+      "success": 10,
+      "counts": {
+        "hit": 10,
+        "miss": 4
+      },
+      "latency_ms_p50_p95": [
+        40.0,
+        75.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -50.0,
+        40.0,
+        75.5
+      ]
+    },
+    "snr_12/positive/mswc": {
+      "n": 175,
+      "success": 140,
+      "counts": {
+        "hit": 140,
+        "miss": 34,
+        "early": 1
+      },
+      "latency_ms_p50_p95": [
+        40.0,
+        110.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -50.0,
+        40.0,
+        110.0
+      ]
+    },
+    "snr_12/positive/solo": {
+      "n": 175,
+      "success": 140,
+      "counts": {
+        "hit": 140,
+        "miss": 34,
+        "early": 1
+      },
+      "latency_ms_p50_p95": [
+        40.0,
+        110.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -50.0,
+        40.0,
+        110.0
+      ]
+    },
+    "snr_12/positive/unknown": {
+      "n": 175,
+      "success": 140,
+      "counts": {
+        "hit": 140,
+        "miss": 34,
+        "early": 1
+      },
+      "latency_ms_p50_p95": [
+        40.0,
+        110.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -50.0,
+        40.0,
+        110.0
+      ]
+    },
+    "snr_6/near/all": {
+      "n": 504,
+      "success": 494,
+      "counts": {
+        "reject": 494,
+        "false": 10
+      }
+    },
+    "snr_6/near/computer": {
+      "n": 91,
+      "success": 89,
+      "counts": {
+        "reject": 89,
+        "false": 2
+      }
+    },
+    "snr_6/near/iterate": {
+      "n": 115,
+      "success": 115,
+      "counts": {
+        "reject": 115
+      }
+    },
+    "snr_6/near/jeeves": {
+      "n": 280,
+      "success": 272,
+      "counts": {
+        "reject": 272,
+        "false": 8
+      }
+    },
+    "snr_6/near/minutes": {
+      "n": 18,
+      "success": 18,
+      "counts": {
+        "reject": 18
+      }
+    },
+    "snr_6/near/mswc": {
+      "n": 504,
+      "success": 494,
+      "counts": {
+        "reject": 494,
+        "false": 10
+      }
+    },
+    "snr_6/near/near": {
+      "n": 504,
+      "success": 494,
+      "counts": {
+        "reject": 494,
+        "false": 10
+      }
+    },
+    "snr_6/near/negative": {
+      "n": 18,
+      "success": 18,
+      "counts": {
+        "reject": 18
+      }
+    },
+    "snr_6/near/unknown": {
+      "n": 504,
+      "success": 494,
+      "counts": {
+        "reject": 494,
+        "false": 10
+      }
+    },
+    "snr_6/positive/all": {
+      "n": 175,
+      "success": 90,
+      "counts": {
+        "hit": 90,
+        "miss": 83,
+        "late": 2
+      },
+      "latency_ms_p50_p95": [
+        40.0,
+        100.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -53.5,
+        40.0,
+        110.0
+      ]
+    },
+    "snr_6/positive/computer": {
+      "n": 161,
+      "success": 81,
+      "counts": {
+        "hit": 81,
+        "miss": 78,
+        "late": 2
+      },
+      "latency_ms_p50_p95": [
+        40.0,
+        100.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -67.0,
+        40.0,
+        110.0
+      ]
+    },
+    "snr_6/positive/jeeves": {
+      "n": 14,
+      "success": 9,
+      "counts": {
+        "hit": 9,
+        "miss": 5
+      },
+      "latency_ms_p50_p95": [
+        20.0,
+        86.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -22.0,
+        20.0,
+        86.0
+      ]
+    },
+    "snr_6/positive/mswc": {
+      "n": 175,
+      "success": 90,
+      "counts": {
+        "hit": 90,
+        "miss": 83,
+        "late": 2
+      },
+      "latency_ms_p50_p95": [
+        40.0,
+        100.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -53.5,
+        40.0,
+        110.0
+      ]
+    },
+    "snr_6/positive/solo": {
+      "n": 175,
+      "success": 90,
+      "counts": {
+        "hit": 90,
+        "miss": 83,
+        "late": 2
+      },
+      "latency_ms_p50_p95": [
+        40.0,
+        100.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -53.5,
+        40.0,
+        110.0
+      ]
+    },
+    "snr_6/positive/unknown": {
+      "n": 175,
+      "success": 90,
+      "counts": {
+        "hit": 90,
+        "miss": 83,
+        "late": 2
+      },
+      "latency_ms_p50_p95": [
+        40.0,
+        100.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -53.5,
+        40.0,
+        110.0
+      ]
+    }
+  },
+  "contrasts_test": {
+    "clean/near/all": {
+      "n": 1034,
+      "success": 895,
+      "counts": {
+        "reject": 895,
+        "false": 139
+      }
+    },
+    "clean/near/computer": {
+      "n": 141,
+      "success": 129,
+      "counts": {
+        "reject": 129,
+        "false": 12
+      }
+    },
+    "clean/near/en_GB": {
+      "n": 176,
+      "success": 148,
+      "counts": {
+        "reject": 148,
+        "false": 28
+      }
+    },
+    "clean/near/en_US": {
+      "n": 858,
+      "success": 747,
+      "counts": {
+        "false": 111,
+        "reject": 747
+      }
+    },
+    "clean/near/iterate": {
+      "n": 235,
+      "success": 187,
+      "counts": {
+        "false": 48,
+        "reject": 187
+      }
+    },
+    "clean/near/jeeves": {
+      "n": 141,
+      "success": 137,
+      "counts": {
+        "reject": 137,
+        "false": 4
+      }
+    },
+    "clean/near/near": {
+      "n": 1034,
+      "success": 895,
+      "counts": {
+        "reject": 895,
+        "false": 139
+      }
+    },
+    "clean/near/ok_computer": {
+      "n": 141,
+      "success": 119,
+      "counts": {
+        "reject": 119,
+        "false": 22
+      }
+    },
+    "clean/near/ok_iterate": {
+      "n": 235,
+      "success": 210,
+      "counts": {
+        "false": 25,
+        "reject": 210
+      }
+    },
+    "clean/near/ok_jeeves": {
+      "n": 141,
+      "success": 113,
+      "counts": {
+        "false": 28,
+        "reject": 113
+      }
+    },
+    "clean/near/piper": {
+      "n": 1034,
+      "success": 895,
+      "counts": {
+        "reject": 895,
+        "false": 139
+      }
+    },
+    "clean/positive/all": {
+      "n": 564,
+      "success": 544,
+      "counts": {
+        "hit": 544,
+        "miss": 16,
+        "late": 4
+      },
+      "latency_ms_p50_p95": [
+        31.6,
+        90.1
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -44.9,
+        32.3,
+        93.7
+      ]
+    },
+    "clean/positive/clear_t": {
+      "n": 32,
+      "success": 31,
+      "counts": {
+        "hit": 31,
+        "miss": 1
+      },
+      "latency_ms_p50_p95": [
+        39.9,
+        110.2
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -40.8,
+        39.9,
+        110.2
+      ]
+    },
+    "clean/positive/cmd": {
+      "n": 282,
+      "success": 271,
+      "counts": {
+        "hit": 271,
+        "late": 4,
+        "miss": 7
+      },
+      "latency_ms_p50_p95": [
+        49.1,
+        99.3
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -16.1,
+        49.9,
+        109.1
+      ]
+    },
+    "clean/positive/computer": {
+      "n": 94,
+      "success": 88,
+      "counts": {
+        "hit": 88,
+        "late": 3,
+        "miss": 3
+      },
+      "latency_ms_p50_p95": [
+        29.0,
+        81.8
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -29.3,
+        30.4,
+        92.8
+      ]
+    },
+    "clean/positive/en_GB": {
+      "n": 96,
+      "success": 81,
+      "counts": {
+        "hit": 81,
+        "miss": 11,
+        "late": 4
+      },
+      "latency_ms_p50_p95": [
+        41.1,
+        110.6
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -42.8,
+        46.4,
+        131.4
+      ]
+    },
+    "clean/positive/en_US": {
+      "n": 468,
+      "success": 463,
+      "counts": {
+        "hit": 463,
+        "miss": 5
+      },
+      "latency_ms_p50_p95": [
+        29.6,
+        86.6
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -45.0,
+        29.6,
+        86.6
+      ]
+    },
+    "clean/positive/flap": {
+      "n": 156,
+      "success": 156,
+      "counts": {
+        "hit": 156
+      },
+      "latency_ms_p50_p95": [
+        27.9,
+        86.6
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -47.9,
+        27.9,
+        86.6
+      ]
+    },
+    "clean/positive/iterate": {
+      "n": 94,
+      "success": 94,
+      "counts": {
+        "hit": 94
+      },
+      "latency_ms_p50_p95": [
+        13.8,
+        58.2
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -50.3,
+        13.8,
+        58.2
+      ]
+    },
+    "clean/positive/jeeves": {
+      "n": 94,
+      "success": 90,
+      "counts": {
+        "hit": 90,
+        "miss": 4
+      },
+      "latency_ms_p50_p95": [
+        49.8,
+        105.2
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -64.6,
+        49.8,
+        105.2
+      ]
+    },
+    "clean/positive/minutes": {
+      "n": 282,
+      "success": 271,
+      "counts": {
+        "hit": 271,
+        "late": 4,
+        "miss": 7
+      },
+      "latency_ms_p50_p95": [
+        49.1,
+        99.3
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -16.1,
+        49.9,
+        109.1
+      ]
+    },
+    "clean/positive/ok_computer": {
+      "n": 94,
+      "success": 90,
+      "counts": {
+        "hit": 90,
+        "miss": 3,
+        "late": 1
+      },
+      "latency_ms_p50_p95": [
+        18.0,
+        67.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -35.6,
+        18.4,
+        68.7
+      ]
+    },
+    "clean/positive/ok_iterate": {
+      "n": 94,
+      "success": 93,
+      "counts": {
+        "hit": 93,
+        "miss": 1
+      },
+      "latency_ms_p50_p95": [
+        50.5,
+        105.6
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -35.0,
+        50.5,
+        105.6
+      ]
+    },
+    "clean/positive/ok_jeeves": {
+      "n": 94,
+      "success": 89,
+      "counts": {
+        "hit": 89,
+        "miss": 5
+      },
+      "latency_ms_p50_p95": [
+        37.9,
+        92.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -42.3,
+        37.9,
+        92.5
+      ]
+    },
+    "clean/positive/piper": {
+      "n": 564,
+      "success": 544,
+      "counts": {
+        "hit": 544,
+        "miss": 16,
+        "late": 4
+      },
+      "latency_ms_p50_p95": [
+        31.6,
+        90.1
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -44.9,
+        32.3,
+        93.7
+      ]
+    },
+    "clean/positive/solo": {
+      "n": 282,
+      "success": 273,
+      "counts": {
+        "hit": 273,
+        "miss": 9
+      },
+      "latency_ms_p50_p95": [
+        12.6,
+        83.3
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -59.7,
+        12.6,
+        83.3
+      ]
+    },
+    "room/near/all": {
+      "n": 1034,
+      "success": 764,
+      "counts": {
+        "reject": 764,
+        "false": 270
+      }
+    },
+    "room/near/computer": {
+      "n": 141,
+      "success": 111,
+      "counts": {
+        "reject": 111,
+        "false": 30
+      }
+    },
+    "room/near/en_GB": {
+      "n": 176,
+      "success": 131,
+      "counts": {
+        "reject": 131,
+        "false": 45
+      }
+    },
+    "room/near/en_US": {
+      "n": 858,
+      "success": 633,
+      "counts": {
+        "false": 225,
+        "reject": 633
+      }
+    },
+    "room/near/iterate": {
+      "n": 235,
+      "success": 164,
+      "counts": {
+        "false": 71,
+        "reject": 164
+      }
+    },
+    "room/near/jeeves": {
+      "n": 141,
+      "success": 131,
+      "counts": {
+        "reject": 131,
+        "false": 10
+      }
+    },
+    "room/near/near": {
+      "n": 1034,
+      "success": 764,
+      "counts": {
+        "reject": 764,
+        "false": 270
+      }
+    },
+    "room/near/ok_computer": {
+      "n": 141,
+      "success": 94,
+      "counts": {
+        "reject": 94,
+        "false": 47
+      }
+    },
+    "room/near/ok_iterate": {
+      "n": 235,
+      "success": 167,
+      "counts": {
+        "false": 68,
+        "reject": 167
+      }
+    },
+    "room/near/ok_jeeves": {
+      "n": 141,
+      "success": 97,
+      "counts": {
+        "false": 44,
+        "reject": 97
+      }
+    },
+    "room/near/piper": {
+      "n": 1034,
+      "success": 764,
+      "counts": {
+        "reject": 764,
+        "false": 270
+      }
+    },
+    "room/positive/all": {
+      "n": 564,
+      "success": 514,
+      "counts": {
+        "miss": 40,
+        "late": 7,
+        "hit": 514,
+        "early": 3
+      },
+      "latency_ms_p50_p95": [
+        31.2,
+        98.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -49.2,
+        32.0,
+        102.0
+      ]
+    },
+    "room/positive/clear_t": {
+      "n": 32,
+      "success": 30,
+      "counts": {
+        "hit": 30,
+        "miss": 2
+      },
+      "latency_ms_p50_p95": [
+        49.2,
+        105.2
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -53.0,
+        49.2,
+        105.2
+      ]
+    },
+    "room/positive/cmd": {
+      "n": 282,
+      "success": 253,
+      "counts": {
+        "late": 7,
+        "hit": 253,
+        "miss": 22
+      },
+      "latency_ms_p50_p95": [
+        53.1,
+        103.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -21.6,
+        53.6,
+        110.6
+      ]
+    },
+    "room/positive/computer": {
+      "n": 94,
+      "success": 83,
+      "counts": {
+        "miss": 6,
+        "late": 4,
+        "hit": 83,
+        "early": 1
+      },
+      "latency_ms_p50_p95": [
+        30.4,
+        79.9
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -41.9,
+        30.9,
+        112.7
+      ]
+    },
+    "room/positive/en_GB": {
+      "n": 96,
+      "success": 81,
+      "counts": {
+        "miss": 8,
+        "late": 4,
+        "hit": 81,
+        "early": 3
+      },
+      "latency_ms_p50_p95": [
+        46.9,
+        104.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -70.3,
+        47.4,
+        116.0
+      ]
+    },
+    "room/positive/en_US": {
+      "n": 468,
+      "success": 433,
+      "counts": {
+        "hit": 433,
+        "miss": 32,
+        "late": 3
+      },
+      "latency_ms_p50_p95": [
+        29.6,
+        96.8
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -45.5,
+        29.7,
+        98.0
+      ]
+    },
+    "room/positive/flap": {
+      "n": 156,
+      "success": 150,
+      "counts": {
+        "hit": 150,
+        "miss": 6
+      },
+      "latency_ms_p50_p95": [
+        25.9,
+        100.1
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -44.1,
+        25.9,
+        100.1
+      ]
+    },
+    "room/positive/iterate": {
+      "n": 94,
+      "success": 89,
+      "counts": {
+        "hit": 89,
+        "miss": 5
+      },
+      "latency_ms_p50_p95": [
+        21.3,
+        84.2
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -48.3,
+        21.3,
+        84.2
+      ]
+    },
+    "room/positive/jeeves": {
+      "n": 94,
+      "success": 78,
+      "counts": {
+        "early": 1,
+        "hit": 78,
+        "miss": 12,
+        "late": 3
+      },
+      "latency_ms_p50_p95": [
+        51.8,
+        100.2
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -44.8,
+        52.7,
+        107.2
+      ]
+    },
+    "room/positive/minutes": {
+      "n": 282,
+      "success": 253,
+      "counts": {
+        "late": 7,
+        "hit": 253,
+        "miss": 22
+      },
+      "latency_ms_p50_p95": [
+        53.1,
+        103.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -21.6,
+        53.6,
+        110.6
+      ]
+    },
+    "room/positive/ok_computer": {
+      "n": 94,
+      "success": 88,
+      "counts": {
+        "early": 1,
+        "hit": 88,
+        "miss": 5
+      },
+      "latency_ms_p50_p95": [
+        10.1,
+        84.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -51.9,
+        9.7,
+        84.4
+      ]
+    },
+    "room/positive/ok_iterate": {
+      "n": 94,
+      "success": 91,
+      "counts": {
+        "hit": 91,
+        "miss": 3
+      },
+      "latency_ms_p50_p95": [
+        48.9,
+        104.6
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -35.1,
+        48.9,
+        104.6
+      ]
+    },
+    "room/positive/ok_jeeves": {
+      "n": 94,
+      "success": 85,
+      "counts": {
+        "hit": 85,
+        "miss": 9
+      },
+      "latency_ms_p50_p95": [
+        38.1,
+        101.8
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -46.5,
+        38.1,
+        101.8
+      ]
+    },
+    "room/positive/piper": {
+      "n": 564,
+      "success": 514,
+      "counts": {
+        "miss": 40,
+        "late": 7,
+        "hit": 514,
+        "early": 3
+      },
+      "latency_ms_p50_p95": [
+        31.2,
+        98.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -49.2,
+        32.0,
+        102.0
+      ]
+    },
+    "room/positive/solo": {
+      "n": 282,
+      "success": 261,
+      "counts": {
+        "miss": 18,
+        "hit": 261,
+        "early": 3
+      },
+      "latency_ms_p50_p95": [
+        11.4,
+        87.7
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -60.9,
+        10.9,
+        87.4
+      ]
+    }
+  },
+  "lexicon": {
+    "clean/near/all": {
+      "n": 26,
+      "success": 16,
+      "counts": {
+        "reject": 16,
+        "false": 10
+      }
+    },
+    "clean/near/htp": {
+      "n": 26,
+      "success": 16,
+      "counts": {
+        "reject": 16,
+        "false": 10
+      }
+    },
+    "clean/near/iterate": {
+      "n": 13,
+      "success": 8,
+      "counts": {
+        "reject": 8,
+        "false": 5
+      }
+    },
+    "clean/near/near": {
+      "n": 26,
+      "success": 16,
+      "counts": {
+        "reject": 16,
+        "false": 10
+      }
+    },
+    "clean/near/ok_iterate": {
+      "n": 13,
+      "success": 8,
+      "counts": {
+        "reject": 8,
+        "false": 5
+      }
+    },
+    "clean/near/unknown": {
+      "n": 26,
+      "success": 16,
+      "counts": {
+        "reject": 16,
+        "false": 10
+      }
+    },
+    "clean/positive/ahd": {
+      "n": 2,
+      "success": 0,
+      "counts": {
+        "early": 2
+      },
+      "first_match_ms_p05_p50_p95": [
+        -249.5,
+        -245.0,
+        -240.5
+      ]
+    },
+    "clean/positive/all": {
+      "n": 66,
+      "success": 49,
+      "counts": {
+        "early": 2,
+        "hit": 49,
+        "miss": 14,
+        "late": 1
+      },
+      "latency_ms_p50_p95": [
+        30.0,
+        130.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -53.5,
+        30.0,
+        130.0
+      ]
+    },
+    "clean/positive/computer": {
+      "n": 12,
+      "success": 8,
+      "counts": {
+        "hit": 8,
+        "miss": 4
+      },
+      "latency_ms_p50_p95": [
+        25.0,
+        76.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -16.5,
+        25.0,
+        76.0
+      ]
+    },
+    "clean/positive/htp": {
+      "n": 64,
+      "success": 49,
+      "counts": {
+        "hit": 49,
+        "miss": 14,
+        "late": 1
+      },
+      "latency_ms_p50_p95": [
+        30.0,
+        130.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -35.5,
+        30.0,
+        130.0
+      ]
+    },
+    "clean/positive/iterate": {
+      "n": 11,
+      "success": 8,
+      "counts": {
+        "early": 1,
+        "hit": 8,
+        "miss": 1,
+        "late": 1
+      },
+      "latency_ms_p50_p95": [
+        50.0,
+        116.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -155.5,
+        50.0,
+        147.5
+      ]
+    },
+    "clean/positive/jeeves": {
+      "n": 10,
+      "success": 10,
+      "counts": {
+        "hit": 10
+      },
+      "latency_ms_p50_p95": [
+        45.0,
+        100.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -6.5,
+        45.0,
+        100.0
+      ]
+    },
+    "clean/positive/ok_computer": {
+      "n": 12,
+      "success": 7,
+      "counts": {
+        "miss": 5,
+        "hit": 7
+      },
+      "latency_ms_p50_p95": [
+        20.0,
+        87.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -37.0,
+        20.0,
+        87.0
+      ]
+    },
+    "clean/positive/ok_iterate": {
+      "n": 11,
+      "success": 8,
+      "counts": {
+        "early": 1,
+        "hit": 8,
+        "miss": 2
+      },
+      "latency_ms_p50_p95": [
+        125.0,
+        136.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -172.0,
+        120.0,
+        136.0
+      ]
+    },
+    "clean/positive/ok_jeeves": {
+      "n": 10,
+      "success": 8,
+      "counts": {
+        "miss": 2,
+        "hit": 8
+      },
+      "latency_ms_p50_p95": [
+        25.0,
+        53.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -26.5,
+        25.0,
+        53.0
+      ]
+    },
+    "clean/positive/solo": {
+      "n": 66,
+      "success": 49,
+      "counts": {
+        "early": 2,
+        "hit": 49,
+        "miss": 14,
+        "late": 1
+      },
+      "latency_ms_p50_p95": [
+        30.0,
+        130.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -53.5,
+        30.0,
+        130.0
+      ]
+    },
+    "clean/positive/unknown": {
+      "n": 66,
+      "success": 49,
+      "counts": {
+        "early": 2,
+        "hit": 49,
+        "miss": 14,
+        "late": 1
+      },
+      "latency_ms_p50_p95": [
+        30.0,
+        130.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -53.5,
+        30.0,
+        130.0
+      ]
+    },
+    "room/near/all": {
+      "n": 26,
+      "success": 18,
+      "counts": {
+        "reject": 18,
+        "false": 8
+      }
+    },
+    "room/near/htp": {
+      "n": 26,
+      "success": 18,
+      "counts": {
+        "reject": 18,
+        "false": 8
+      }
+    },
+    "room/near/iterate": {
+      "n": 13,
+      "success": 8,
+      "counts": {
+        "reject": 8,
+        "false": 5
+      }
+    },
+    "room/near/near": {
+      "n": 26,
+      "success": 18,
+      "counts": {
+        "reject": 18,
+        "false": 8
+      }
+    },
+    "room/near/ok_iterate": {
+      "n": 13,
+      "success": 10,
+      "counts": {
+        "reject": 10,
+        "false": 3
+      }
+    },
+    "room/near/unknown": {
+      "n": 26,
+      "success": 18,
+      "counts": {
+        "reject": 18,
+        "false": 8
+      }
+    },
+    "room/positive/ahd": {
+      "n": 2,
+      "success": 0,
+      "counts": {
+        "early": 2
+      },
+      "first_match_ms_p05_p50_p95": [
+        -259.5,
+        -255.0,
+        -250.5
+      ]
+    },
+    "room/positive/all": {
+      "n": 66,
+      "success": 45,
+      "counts": {
+        "early": 2,
+        "hit": 45,
+        "miss": 19
+      },
+      "latency_ms_p50_p95": [
+        30.0,
+        120.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -67.0,
+        30.0,
+        120.0
+      ]
+    },
+    "room/positive/computer": {
+      "n": 12,
+      "success": 7,
+      "counts": {
+        "hit": 7,
+        "miss": 5
+      },
+      "latency_ms_p50_p95": [
+        30.0,
+        81.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -7.0,
+        30.0,
+        81.0
+      ]
+    },
+    "room/positive/htp": {
+      "n": 64,
+      "success": 45,
+      "counts": {
+        "hit": 45,
+        "miss": 19
+      },
+      "latency_ms_p50_p95": [
+        30.0,
+        120.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -58.0,
+        30.0,
+        120.0
+      ]
+    },
+    "room/positive/iterate": {
+      "n": 11,
+      "success": 10,
+      "counts": {
+        "early": 1,
+        "hit": 10
+      },
+      "latency_ms_p50_p95": [
+        100.0,
+        136.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -155.0,
+        90.0,
+        135.0
+      ]
+    },
+    "room/positive/jeeves": {
+      "n": 10,
+      "success": 8,
+      "counts": {
+        "hit": 8,
+        "miss": 2
+      },
+      "latency_ms_p50_p95": [
+        45.0,
+        89.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -22.5,
+        45.0,
+        89.5
+      ]
+    },
+    "room/positive/ok_computer": {
+      "n": 12,
+      "success": 6,
+      "counts": {
+        "miss": 6,
+        "hit": 6
+      },
+      "latency_ms_p50_p95": [
+        10.0,
+        85.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -35.0,
+        10.0,
+        85.0
+      ]
+    },
+    "room/positive/ok_iterate": {
+      "n": 11,
+      "success": 6,
+      "counts": {
+        "early": 1,
+        "hit": 6,
+        "miss": 4
+      },
+      "latency_ms_p50_p95": [
+        55.0,
+        135.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -203.0,
+        20.0,
+        134.0
+      ]
+    },
+    "room/positive/ok_jeeves": {
+      "n": 10,
+      "success": 8,
+      "counts": {
+        "miss": 2,
+        "hit": 8
+      },
+      "latency_ms_p50_p95": [
+        10.0,
+        36.5
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -39.5,
+        10.0,
+        36.5
+      ]
+    },
+    "room/positive/solo": {
+      "n": 66,
+      "success": 45,
+      "counts": {
+        "early": 2,
+        "hit": 45,
+        "miss": 19
+      },
+      "latency_ms_p50_p95": [
+        30.0,
+        120.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -67.0,
+        30.0,
+        120.0
+      ]
+    },
+    "room/positive/unknown": {
+      "n": 66,
+      "success": 45,
+      "counts": {
+        "early": 2,
+        "hit": 45,
+        "miss": 19
+      },
+      "latency_ms_p50_p95": [
+        30.0,
+        120.0
+      ],
+      "first_match_ms_p05_p50_p95": [
+        -67.0,
+        30.0,
+        120.0
+      ]
+    }
+  },
+  "stories": {
+    "printed_context": {
+      "address": {
+        "n": 16,
+        "activated": 3,
+        "crop": 11
+      },
+      "initial": {
+        "n": 25,
+        "activated": 5,
+        "crop": 18
+      },
+      "within": {
+        "n": 159,
+        "activated": 3,
+        "crop": 115
+      }
+    },
+    "other_events": 3,
+    "events": 14,
+    "words": {
+      "jeeves": 14
+    },
+    "hours": 6.426472222222222,
+    "readers": 8,
+    "chapters": 15
+  },
+  "contrasts_detail": {
+    "voices": 47,
+    "pairs": {
+      "clean/computer/computers": {
+        "n": 47,
+        "false": 11
+      },
+      "room/computer/computers": {
+        "n": 47,
+        "false": 26
+      },
+      "clean/computer/computerized": {
+        "n": 47,
+        "false": 1
+      },
+      "room/computer/computerized": {
+        "n": 47,
+        "false": 4
+      },
+      "clean/computer/commuter": {
+        "n": 47,
+        "false": 0
+      },
+      "room/computer/commuter": {
+        "n": 47,
+        "false": 0
+      },
+      "clean/computer/complete": {
+        "n": 47,
+        "pass": 31
+      },
+      "room/computer/complete": {
+        "n": 47,
+        "pass": 16
+      },
+      "clean/iterate/iterates": {
+        "n": 47,
+        "false": 40
+      },
+      "room/iterate/iterates": {
+        "n": 47,
+        "false": 41
+      },
+      "clean/iterate/iterated": {
+        "n": 47,
+        "false": 4
+      },
+      "room/iterate/iterated": {
+        "n": 47,
+        "false": 14
+      },
+      "clean/iterate/iterating": {
+        "n": 47,
+        "false": 2
+      },
+      "room/iterate/iterating": {
+        "n": 47,
+        "false": 8
+      },
+      "clean/iterate/iterative": {
+        "n": 47,
+        "false": 2
+      },
+      "room/iterate/iterative": {
+        "n": 47,
+        "false": 7
+      },
+      "clean/iterate/iteration": {
+        "n": 47,
+        "false": 0
+      },
+      "room/iterate/iteration": {
+        "n": 47,
+        "false": 1
+      },
+      "clean/iterate/complete": {
+        "n": 47,
+        "pass": 6
+      },
+      "room/iterate/complete": {
+        "n": 47,
+        "pass": 3
+      },
+      "clean/jeeves/achieves": {
+        "n": 47,
+        "false": 0
+      },
+      "room/jeeves/achieves": {
+        "n": 47,
+        "false": 1
+      },
+      "clean/jeeves/geez": {
+        "n": 47,
+        "false": 4
+      },
+      "room/jeeves/geez": {
+        "n": 47,
+        "false": 9
+      },
+      "clean/jeeves/sleeves": {
+        "n": 47,
+        "false": 0
+      },
+      "room/jeeves/sleeves": {
+        "n": 47,
+        "false": 0
+      },
+      "clean/jeeves/complete": {
+        "n": 47,
+        "pass": 39
+      },
+      "room/jeeves/complete": {
+        "n": 47,
+        "pass": 27
+      },
+      "clean/ok_computer/computers": {
+        "n": 47,
+        "false": 20
+      },
+      "room/ok_computer/computers": {
+        "n": 47,
+        "false": 30
+      },
+      "clean/ok_computer/computerized": {
+        "n": 47,
+        "false": 2
+      },
+      "room/ok_computer/computerized": {
+        "n": 47,
+        "false": 13
+      },
+      "clean/ok_computer/commuter": {
+        "n": 47,
+        "false": 0
+      },
+      "room/ok_computer/commuter": {
+        "n": 47,
+        "false": 4
+      },
+      "clean/ok_computer/complete": {
+        "n": 47,
+        "pass": 25
+      },
+      "room/ok_computer/complete": {
+        "n": 47,
+        "pass": 12
+      },
+      "clean/ok_iterate/iterates": {
+        "n": 47,
+        "false": 21
+      },
+      "room/ok_iterate/iterates": {
+        "n": 47,
+        "false": 37
+      },
+      "clean/ok_iterate/iterated": {
+        "n": 47,
+        "false": 1
+      },
+      "room/ok_iterate/iterated": {
+        "n": 47,
+        "false": 10
+      },
+      "clean/ok_iterate/iterating": {
+        "n": 47,
+        "false": 3
+      },
+      "room/ok_iterate/iterating": {
+        "n": 47,
+        "false": 17
+      },
+      "clean/ok_iterate/iterative": {
+        "n": 47,
+        "false": 0
+      },
+      "room/ok_iterate/iterative": {
+        "n": 47,
+        "false": 2
+      },
+      "clean/ok_iterate/iteration": {
+        "n": 47,
+        "false": 0
+      },
+      "room/ok_iterate/iteration": {
+        "n": 47,
+        "false": 2
+      },
+      "clean/ok_iterate/complete": {
+        "n": 47,
+        "pass": 26
+      },
+      "room/ok_iterate/complete": {
+        "n": 47,
+        "pass": 7
+      },
+      "clean/ok_jeeves/achieves": {
+        "n": 47,
+        "false": 22
+      },
+      "room/ok_jeeves/achieves": {
+        "n": 47,
+        "false": 20
+      },
+      "clean/ok_jeeves/geez": {
+        "n": 47,
+        "false": 6
+      },
+      "room/ok_jeeves/geez": {
+        "n": 47,
+        "false": 24
+      },
+      "clean/ok_jeeves/sleeves": {
+        "n": 47,
+        "false": 0
+      },
+      "room/ok_jeeves/sleeves": {
+        "n": 47,
+        "false": 0
+      },
+      "clean/ok_jeeves/complete": {
+        "n": 47,
+        "pass": 19
+      },
+      "room/ok_jeeves/complete": {
+        "n": 47,
+        "pass": 11
+      }
     }
   },
   "radio": {
@@ -3701,18 +7005,20 @@
   },
   "interviews": {
     "hours": 31.40681111111111,
-    "events": 1,
-    "events_per_hour": 0.03184022715525613,
+    "events": 2,
+    "events_per_hour": 0.06368045431051227,
     "by_head": {
+      "computer": 1,
       "jeeves": 1
     },
-    "poisson_one_sided_upper_95": 0.1510457238593157,
+    "poisson_one_sided_upper_95": 0.20045949904301683,
     "sources": {
       "floss": {
-        "events": 1,
+        "events": 2,
         "hours": 31.40681111111111,
-        "rate": 0.03184022715525613,
+        "rate": 0.06368045431051227,
         "words": {
+          "computer": 1,
           "jeeves": 1
         }
       }
@@ -3735,38 +7041,57 @@
   },
   "world": {
     "hours": 27.676777777777776,
-    "events": 3,
-    "events_per_hour": 0.10839412102404343,
+    "events": 2,
+    "events_per_hour": 0.07226274734936229,
     "by_head": {
-      "jeeves": 1,
       "iterate": 1,
       "computer": 1
     },
-    "poisson_one_sided_upper_95": 0.2801502613558681,
+    "poisson_one_sided_upper_95": 0.227475671930531,
     "sources": {
       "world": {
-        "events": 3,
+        "events": 2,
         "hours": 27.676777777777776,
-        "rate": 0.10839412102404343,
+        "rate": 0.07226274734936229,
         "words": {
-          "jeeves": 1,
           "iterate": 1,
           "computer": 1
         }
       }
     }
   },
-  "combined": {
-    "hours": 124.60413333333332,
-    "events": 16,
-    "events_per_hour": 0.1284066553169451,
+  "community": {
+    "hours": 25.20228888888889,
+    "events": 3,
+    "events_per_hour": 0.11903680706249785,
     "by_head": {
-      "computer": 9,
-      "jeeves": 5,
-      "ok_jeeves": 1,
+      "computer": 2,
       "iterate": 1
     },
-    "poisson_one_sided_upper_95": 0.19502710731624004,
+    "poisson_one_sided_upper_95": 0.3076568387148016,
+    "sources": {
+      "community": {
+        "events": 3,
+        "hours": 25.20228888888889,
+        "rate": 0.11903680706249785,
+        "words": {
+          "computer": 2,
+          "iterate": 1
+        }
+      }
+    }
+  },
+  "combined": {
+    "hours": 149.8064222222222,
+    "events": 19,
+    "events_per_hour": 0.1268303435737587,
+    "by_head": {
+      "computer": 12,
+      "jeeves": 4,
+      "ok_jeeves": 1,
+      "iterate": 2
+    },
+    "poisson_one_sided_upper_95": 0.18610176537083015,
     "sources": {
       "test-clean": {
         "events": 0,
@@ -3802,10 +7127,11 @@
         }
       },
       "floss": {
-        "events": 1,
+        "events": 2,
         "hours": 31.40681111111111,
-        "rate": 0.03184022715525613,
+        "rate": 0.06368045431051227,
         "words": {
+          "computer": 1,
           "jeeves": 1
         }
       },
@@ -3816,13 +7142,21 @@
         "words": {}
       },
       "world": {
-        "events": 3,
+        "events": 2,
         "hours": 27.676777777777776,
-        "rate": 0.10839412102404343,
+        "rate": 0.07226274734936229,
         "words": {
-          "jeeves": 1,
           "iterate": 1,
           "computer": 1
+        }
+      },
+      "community": {
+        "events": 3,
+        "hours": 25.20228888888889,
+        "rate": 0.11903680706249785,
+        "words": {
+          "computer": 2,
+          "iterate": 1
         }
       }
     }

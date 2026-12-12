@@ -77,22 +77,36 @@ static bool parse_internal(
 
   size_t off = ITERATE_KIT_WW_BUNDLE_HEADER_SIZE;
   const uint8_t *trunk = NULL;
+  const uint8_t *verifier = NULL;
   uint8_t trunks = 0;
   size_t stride = 0;
   if (version == 2U) {
     if (read_u32_le(data + 24U) != 0 || read_u32_le(data + 28U) != 0) return false;
-    if (total_bytes == off + IKWW2_TRUNK_BYTES + model_count * IKWW2_HEAD_BYTES) {
-      trunks = 1;
-      stride = IKWW2_HEAD_BYTES;
-    } else if (total_bytes == off + 2U * IKWW2_TRUNK_BYTES + model_count * IKWW2_PAIR_HEAD_BYTES) {
-      trunks = 2;
-      stride = IKWW2_PAIR_HEAD_BYTES;
-    } else {
-      return false;
+    for (unsigned n = 1; n <= 2; ++n) {
+      stride = IKWW2_HEAD_HEADER + n * IKWW2_CLASSIFIER_BYTES;
+      const size_t plain = off + n * IKWW2_TRUNK_BYTES + model_count * stride;
+      if (total_bytes != plain && total_bytes != plain + IKWW2_VERIFY_BYTES) continue;
+      trunks = (uint8_t)n;
+      trunk = data + off;
+      off += n * IKWW2_TRUNK_BYTES;
+      if (total_bytes > plain) {
+        verifier = data + off;
+        if (verifier[15]) return false;
+        for (int j = 0; j < 2*IKWW2_VERIFY_GROUPS; ++j) {
+          int16_t threshold;
+          memcpy(&threshold, verifier + 2*j, sizeof(threshold));
+          if (threshold < -1024 || threshold > 1024) return false;
+        }
+        for (int j = 0; j < IKWW2_VERIFY_GROUPS; ++j) {
+          if (verifier[12+j] > 150) return false;
+        }
+        off += IKWW2_VERIFY_BYTES;
+      }
+      break;
     }
-    trunk = data + off;
-    off += trunks * IKWW2_TRUNK_BYTES;
+    if (!trunk) return false;
   }
+  const size_t head_start = off;
   for (uint32_t m = 0U; m < model_count; ++m) {
     off = align4(off);
     const size_t header = trunk ? IKWW2_HEAD_HEADER : ITERATE_KIT_WW_BUNDLE_MODEL_HEADER_SIZE;
@@ -120,15 +134,19 @@ static bool parse_internal(
     }
 
     if (trunk) {
-      if (hdr[93] > 8 || hdr[94] || hdr[95]) return false;
+      if (hdr[93] > 8 || hdr[94] > 2 ||
+          (verifier ? !hdr[95] || hdr[95] > IKWW2_VERIFY_GROUPS : hdr[95] != 0)) return false;
       for (uint32_t i = 0; i < m; ++i) {
-        const uint8_t *prior = trunk + trunks * IKWW2_TRUNK_BYTES + i * stride;
-        if (!strcmp((const char *)prior, (const char *)hdr)) return false;
+        const uint8_t *prior = data + head_start + i * stride;
+        if (prior[94] != hdr[94] || !strcmp((const char *)prior, (const char *)hdr)) return false;
       }
       if (entry) {
         entry->trunk = trunk;
         entry->classifier = data + off;
         entry->onset = hdr[93];
+        entry->noise_filter = hdr[94];
+        entry->group = hdr[95];
+        entry->verifier = verifier;
         entry->trunks = trunks;
       }
       off += trunks * IKWW2_CLASSIFIER_BYTES;
