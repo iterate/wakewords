@@ -36,7 +36,7 @@ main { width:min(100%,560px); margin:0 auto; padding-bottom:24px; text-align:cen
 .stage h1 { font-size:clamp(28px,7.9vw,46px); margin-top:clamp(10px,2.7svh,24px); }
 #intro,#hint,#peer-result { margin:10px auto 0; color:var(--muted); font-size:clamp(15px,4.1vw,18px); line-height:1.4;
   text-wrap:pretty; overflow-wrap:anywhere; }
-#intro strong { color:var(--ink); font-weight:620; }
+#intro strong { color:var(--ink); font-weight:620; white-space:nowrap; }
 #live { width:min(320px,100%); }
 #live #mic-btn { min-height:56px; width:100%; margin-top:clamp(18px,4.5svh,36px); font-size:18px; }
 #live-note { font-size:13px; color:var(--muted); }
@@ -91,15 +91,16 @@ body.listening #paths, body.finished #paths, body.finished #privacy,body.finishe
 .finished #cue { font-size:clamp(42px,10vw,60px); font-variant-numeric:tabular-nums; }
 #peer-result { font-size:14px; margin:6px auto 0; max-width:360px; }
 #peer-result:empty { display:none; }
-#results { text-align:left; margin-top:10px; }
-#results summary { text-align:center; color:var(--muted); padding:12px 0; font-size:15px; }
+.score-tools { display:grid; grid-template-columns:1fr 1fr; width:min(100%,370px); margin:6px auto 0; }
+#results { grid-column:1 / -1; grid-row:1; text-align:left; }
+#results summary { width:50%; text-align:center; color:var(--muted); padding:12px 0; line-height:20px; font-size:14px; }
 #results-list { list-style:none; padding:0; margin:2px 0 10px; }
 #results-list li { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid var(--rule); font-size:15px; }
 #results-list li > span + span { color:var(--bad); font-weight:600; }
 #results-list li.pass > span + span { color:var(--green); }
 #results-list small { display:block; margin-top:3px; color:var(--muted); }
 #results-detail,#extra-test .link { font-size:13px; color:var(--muted); }
-#stats-after { text-decoration:underline; }
+#stats-after { grid-column:2; grid-row:1; place-self:start center; text-decoration:underline; }
 #extra-test { justify-content:center; gap:16px; }
 
 /* Optional tools share the same reachable, scrollable dialog. */
@@ -186,6 +187,9 @@ dialog label.contribute { display:flex; align-items:start; gap:10px; font-weight
   .brand { height:46px; }
   .stage h1 { margin-top:0; }
   #intro,#hint { font-size:14px; }
+}
+@media(max-height:335px) {
+  #face { display:none; }
 }
 @media(prefers-reduced-motion:reduce) {
   .btn:active, button:active:not(:disabled) { transform:none; }

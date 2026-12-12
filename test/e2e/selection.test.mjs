@@ -64,6 +64,8 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#more > .row form button");
       await tap("#share");
       assert.equal(await page.evaluate(()=>window.shared),invite);
+      assert.deepEqual(await page.locator("#intro strong").allTextContents(),["“Iterate”","“OK, Iterate”"]);
+      assert.match(await page.innerText("#intro"),/Read two practice commands\./);
       await snap("idle");
       await tap("#mic-btn");
       await page.waitForSelector("#live.on");

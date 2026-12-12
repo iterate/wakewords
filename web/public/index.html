@@ -120,18 +120,19 @@
         <span aria-hidden="true">·</span>
         <a class="link" id="studio-link" href="/studio">Record a session</a>
       </nav>
-      <details id="results" hidden>
-      <summary>Review this test</summary>
-      <ul id="results-list"></ul>
-      <p id="results-detail"></p>
-      <button class="link" id="copy-results" type="button">Copy results without audio</button>
-    </details>
-
-      <div id="extra-test" class="row" hidden>
-        <button class="link" id="test-next" type="button">Check false wakes</button>
-        <button class="link" id="test-commands" type="button">Try commands</button>
+      <div class="score-tools">
+        <details id="results" hidden>
+          <summary>Review this test</summary>
+          <ul id="results-list"></ul>
+          <p id="results-detail"></p>
+          <button class="link" id="copy-results" type="button">Copy results without audio</button>
+          <div id="extra-test" class="row" hidden>
+            <button class="link" id="test-next" type="button">Check false wakes</button>
+            <button class="link" id="test-commands" type="button">Try commands</button>
+          </div>
+        </details>
+        <a id="stats-after" class="link stats-link" href="/dashboard" hidden>See all scores ↗</a>
       </div>
-      <a id="stats-after" class="link stats-link" href="/dashboard" hidden>See everyone’s results ↗</a>
     </div>
   </main>
 
@@ -168,6 +169,7 @@
   <dialog id="more" aria-labelledby="menu-title">
     <div class="row"><h2 id="menu-title">Wake words</h2>
       <form method="dialog"><button type="submit" class="link">Close</button></form></div>
+    <button type="button" class="link" id="pick-more" aria-haspopup="dialog">Choose words</button>
     <nav class="studio-links" aria-label="Recording tools">
       <a id="menu-record" href="/studio">Record a session</a>
       <a class="stats-link" href="/dashboard">Feedback dashboard</a>

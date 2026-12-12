@@ -117,13 +117,27 @@ for (const engine of [webkit,chromium]) {
       assert.deepEqual(await page.evaluate(()=>window.tones.map(t=>t.mic)),["off","off","ended","ended","ended"]);
       assert.equal(await page.getAttribute("#face","data-pose"),"finish");
       await page.locator("#peer-result").filter({hasText:"3 of 5 ratings"}).waitFor();
+      await aboveFold("#again","#share-score","#results summary","#stats-after");
+      assert.equal(await page.getAttribute("#stats-after","href"),"/dashboard?words=computer");
       await snap("score");
       await tap("#share-score");
       assert.equal(await page.evaluate(()=>window.shared),link);
       assert.equal(await page.evaluate(()=>window.shareText),"I got 1/1 on the iterate voice test. How about you?");
       assert.deepEqual(ratings.map(r=>r.label),["wake","tp"]);
 
+      await tap("#more-open");
+      await tap("#pick-more");
+      await visible("#word-picker[open]");
+      assert.equal(await page.getAttribute("#pick-play","href"),link);
       await page.emulateMedia({reducedMotion:"reduce"});
+      // Longest paired command invitation, with the extra comparison line.
+      await page.goto(origin+"/?test=commands&words=ok_computer,ok_jeeves&compare=1&via=x");
+      await visible("#mic-btn:enabled");
+      assert.deepEqual(await page.locator("#intro strong").allTextContents(),["“OK, Computer”","“OK, Jeeves”"]);
+      await aboveFold("#welcome","#mic-btn","#privacy","#paths");
+      await resize(568,320);
+      await aboveFold("#welcome","#mic-btn","#privacy","#paths");
+      await resize(320,390);
       await page.goto(origin+"/?test=1&words=iterate&compare=1&via=x");
       await visible("#mic-btn:enabled");
       assert.equal(await page.evaluate(()=>document.querySelector("#face").getAnimations({subtree:true}).length),0);

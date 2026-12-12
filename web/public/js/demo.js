@@ -115,19 +115,31 @@ function guideLabel() {
   const n = promptCount();
   const title = document.querySelector(".intro h1");
   title.textContent = !first ? "Choose a wake word" : quiet ? "Can you fool me?" : "Can you wake me up?";
-  const quick = n === 1 ? "Try " : n + " words. Start with ";
   const intro = $("intro");
+  const name = word => el("strong","","“" + displayName(word) + "”");
+  // Put the actual invitation on screen before the permission prompt.
+  // A longer list would crowd out the start button on a short phone.
+  const names = () => {
+    intro.append(name(words[0]));
+    if (words.length === 2) intro.append(" and ", name(words[1]));
+  };
   intro.replaceChildren();
   if (!first) {
     intro.textContent = "This link doesn’t match an available word.";
-  } else if (quiet) {
-    intro.textContent = "Read " + (n === 1 ? "a line" : n + " lines") + ". I should stay quiet.";
-  } else if (commands) {
-    intro.textContent = (n === 1 ? "Try one command" : "Try " + n + " commands") + ". No actions will run.";
+  } else if (quiet || commands) {
+    if (words.length <= 2) {
+      names();
+      intro.append(document.createElement("br"));
+    }
+    if (quiet) intro.append("Read " + (n === 1 ? "a line" : n + " lines") + ". I should stay quiet.");
+    else if (n <= 2) intro.append(n === 1 ? "Read one practice command." : "Read two practice commands.");
+    else intro.append(n + " practice commands. First up, ",name(words[0]),".");
   } else {
-    intro.append(guide ? quick : "Try ",el("strong","","“" + first + "”"),".");
+    intro.append(guide && n > 2 ? n + " words. Start with " : "Try ");
+    names();
+    intro.append(".");
   }
-  if (guide && $("compare").checked) intro.append(" Compare both versions.");
+  if (first && guide && $("compare").checked) intro.append(" Compare old and new.");
   if (subset) $("studio-link").href = $("menu-record").href =
     testLink(words, guide && !quiet ? commands ? "commands" : "words" : "");
   $("show-code").hidden = subset || !guide;
@@ -550,7 +562,8 @@ for (const name of ["", ...allModels]) {
   };
   $("pick-words").append(chip);
 }
-$("pick-open").onclick = () => {
+$("pick-open").onclick = $("pick-more").onclick = () => {
+  $("more").close();
   picked = words.length ? [...words] : [...allModels];
   $("pick-mode").value = quiet ? "quiet" : commands ? "commands" : !guide ? "free" : "1";
   $("pick-share").hidden = !navigator.share;

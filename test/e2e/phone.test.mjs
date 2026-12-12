@@ -303,6 +303,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.equal(uploads[6].pathname, pathname);
       for (let i = 0; i < 5; i++) await tap("#skip");
       assert.match(await page.innerText("#hint"), /1 stayed quiet · 1 false wake · 5 skipped/);
+      await tap("#results summary");
       assert.equal(await page.evaluate(() => window.testTrack.readyState), "ended");
       await tap("#test-next");
       await visible("#live.on");
@@ -352,6 +353,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       for (let i = 0; i < 5; i++) await tap("#skip");
       await visible("#results");
       assert.equal(await page.evaluate(() => window.testTrack.readyState), "ended");
+      await tap("#results summary");
       await tap("#test-commands");
       await visible("#live.on");
       assert.equal(await page.innerText("#cue"), "Say “Computer”");
