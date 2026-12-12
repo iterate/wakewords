@@ -61,7 +61,7 @@ function showData(data, header, rows) {
     if (e.type === "transcript.segment") add("Transcript", quote(e.text));
   }
   for (const row of rows) {
-    add((row.anchorMs / 1000).toFixed(2) + " s", displayName(row.model) + " · " + (outcomes[row.label] || "Unrated"));
+    add((row.anchorMs / 1000).toFixed(2) + " s", displayName(row.model) + " · " + (outcomes[row.label] || "Unrated") + (row.method==="automatic" ? " (automatic)" : row.method==="voice" ? " (voice)" : ""));
   }
   data.querySelector("details").ontoggle = e => {
     if (e.target.open) data.querySelector("pre").textContent = JSON.stringify(header, null, 2);

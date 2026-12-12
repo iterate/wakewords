@@ -17,7 +17,7 @@ const assets = new Map([
   ["/?test=mix&words=computer,iterate","index.html"],
   ["/?test=endings","index.html"],["/?test=endings&words=iterate","index.html"],
   ["/open","open.html"],["/manage","manage.html"],
-  ["/about","about.html"],
+  ["/about","about.html"],["/watch","watch.html"],
   ["/?test=1", "index.html"],
   ["/?test=1&compare=1", "index.html"],
   ["/?test=commands", "index.html"],
@@ -44,7 +44,8 @@ for (const name of [
   "voice.svg", "favicon.ico", "favicon.svg", "apple-touch-icon.png", "wake-card.png", "character.css", "js/character.js", "quick.css", "guided.css", "signals.css","js/signals.js",
   "js/open.js","js/phrases.js","js/lab-ui.js","js/manage.js","js/cohort.js","lab.css","packs/models.json",
   "progress.css","js/live.js","js/plot.js","js/progress.js","packs/history.json",
-  "about.css","js/about.js","examples/iterate.wav","examples/neg_mid_sentence.wav",
+  "about.css","js/about.js","film-card.png","film.jpg","wakewords.vtt","wakewords.mp4",
+  "shortcuts.css","js/shortcuts.js","js/turn.js","js/rounds.js","js/reaction.js","replies-v1.json","examples/iterate.wav","examples/neg_mid_sentence.wav",
   "dashboard.css", "js/dashboard.js", "js/links.js", "js/activity.js", "js/take.js", "js/preview.js",
   "styles.css", "studio.css", "js/events.js", "js/recording.js", "js/sessions.js", "js/review.js",
   "js/processors.js", "js/app.js", "js/conditions.js",
@@ -79,8 +80,20 @@ for (const [url, file] of assets) {
   if (file.endsWith(".html")) {
     for (const icon of ["favicon.svg","favicon.ico","apple-touch-icon.png"])
       assert.ok(bytes.includes('href="/'+icon+'"'),file+" missing "+icon);
-    assert.ok(bytes.includes('src="/voice.svg"'),file+" missing logo");
+    assert.ok(!bytes.includes('src="/voice.svg"'),file+" duplicate logo");
+    assert.ok(bytes.includes('src="/js/shortcuts.js"'),file+" missing keyboard support");
   }
+  if (file === "wakewords.mp4") {
+    assert.match(response.headers.get("content-type"), /^video\/mp4/);
+    for (const [a,b] of [[0,1],[3028731,3030079]]) {
+      const part=await fetch(origin+url,{headers:{Range:"bytes="+a+"-"+b}});
+      assert.equal(part.status,206,"Inline video seeking");
+      assert.equal(part.headers.get("content-range"),"bytes "+a+"-"+b+"/"+bytes.length);
+      assert.equal(Number(part.headers.get("content-length")),b-a+1);
+      assert.deepEqual(Buffer.from(await part.arrayBuffer()),bytes.subarray(a,b+1));
+    }
+  }
+  if (file.endsWith(".vtt")) assert.match(response.headers.get("content-type"), /^text\/vtt/);
   if (file.endsWith(".svg")) assert.match(response.headers.get("content-type"), /^image\/svg\+xml/);
   if (file === "apple-touch-icon.png" || file === "wake-card.png") {
     assert.match(response.headers.get("content-type"), /^image\/png/);

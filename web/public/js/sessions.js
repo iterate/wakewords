@@ -151,7 +151,43 @@ export async function shareRecording(rec) {
   throw new Error("No upload confirmation");
 }
 
+// Each receipt has its own local credit, so a retry, History and a second
+// tab cannot award the same clips twice. The key cannot fetch a receipt.
+const prefix="wake.credit.";
+const temporary=new Map();
+export function points() {
+  const credits=new Map(temporary);
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith(prefix)) credits.set(key,Number(localStorage.getItem(key)));
+    }
+  } catch { /* Storage can be disabled inside another app. */ }
+  return [...credits.values()].reduce((n,value)=>n+(Number.isSafeInteger(value) && value>0 ? value : 0),0);
+}
+function credit(receipt,n) {
+  if (!Number.isSafeInteger(n) || n<=0) return;
+  const key=prefix+receipt.slice(0,24);
+  if (temporary.has(key)) return;
+  try {
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key,String(n));
+  } catch { temporary.set(key,n); }
+  window.dispatchEvent(new Event("wake-points"));
+}
+
 // Counts only. A receipt confirms storage before the replay job finishes.
+export async function verifiedClips(receipt, interested=()=>true) {
+  for (const delay of [0,800,1800,3600,7200,14400]) {
+    if (delay) await new Promise(resolve=>setTimeout(resolve,delay));
+    if (delay && !interested()) return;
+    const res=await fetch("/api/contribution-status",{method:"POST",body:receipt,
+      credentials:"omit",referrerPolicy:"no-referrer",redirect:"error",signal:AbortSignal.timeout(6000)});
+    if (!res.ok) break;
+    const result=await res.json();
+    if (result.state==="complete") credit(receipt,result.shared);
+    if (result.state!=="pending") return result;
+  }
+}
 export function receiptStatus(recording) {
   const status=document.createElement("small");
   status.className="receipt-status";
@@ -159,15 +195,9 @@ export function receiptStatus(recording) {
   status.textContent="Checking clips…";
   async function check() {
     try {
-      for (const delay of [0,800,1800,3600]) {
-        if (delay) await new Promise(resolve=>setTimeout(resolve,delay));
-        if (delay && !status.isConnected) return;
-        const res=await fetch("/api/contribution-status",{method:"POST",body:recording.receipt,
-          credentials:"omit",referrerPolicy:"no-referrer",redirect:"error",signal:AbortSignal.timeout(6000)});
-        if (!res.ok) break;
-        const {state,split,verified,active,shared}=await res.json();
-        if (state==="pending") continue;
-        if (state==="unavailable") break;
+      const result=await verifiedClips(recording.receipt,()=>status.isConnected);
+      if (result && result.state!=="unavailable") {
+        const {state,split,verified,active,shared}=result;
         if (state==="failed") { status.textContent="Replay failed. Your test is saved."; return; }
         if (!verified || !active) { status.textContent="No eligible clips from this test."; return; }
         const purpose={train:"training",validation:"validation · used to compare models",test:"testing · kept out of training"}[split];

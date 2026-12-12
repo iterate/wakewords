@@ -109,7 +109,8 @@ function checkEvents(events: any[], duration: number, allowed: Set<string>) {
       if (!has("startMs endMs text model") || !start.transcription || !text(event.text, 500) ||
           !text(model, 64) || !time(event.startMs) || event.startMs >= tMs || event.endMs !== tMs) return false;
     } else if (isLabel(event)) {
-      if (!has("model promptId anchorMs activationEventId windowStartMs windowEndMs reviewed") ||
+      if (!has("model promptId anchorMs activationEventId windowStartMs windowEndMs reviewed method") ||
+          ("method" in event && (!live || event.reviewed || event.method!==(activationEventId===null ? "automatic" : "voice"))) ||
           !models.has(model) || !time(anchorMs) || tMs < anchorMs ||
           (event.reviewed !== undefined && event.reviewed !== true) ||
           (promptId !== null && (!prompts.has(promptId) || prompts.get(promptId).tMs > anchorMs))) return false;

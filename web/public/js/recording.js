@@ -110,6 +110,7 @@ export function reviewRows(events) {
     const anchorMs = triggered ? e.tMs : e.anchorMs;
     return {
       id: e.id, anchorMs, model: e.model, triggered,
+      ...(vote?.method ? {method:vote.method} : {}),
       prompt: prompts.get(e.promptId), label: vote ? labelOf[vote.type] : null,
       score: e.score, ...window(anchorMs,e.promptId),
     };

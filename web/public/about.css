@@ -3,6 +3,8 @@
 .about header .button { font-size:14px; padding:8px 14px; color:var(--green); }
 .about h1 { text-align:center; text-wrap:balance; }
 .about .intro { text-align:center; text-wrap:balance; font-size:clamp(16px,3vw,19px); line-height:1.36; max-width:515px; margin:12px auto 0; }
+.about .watch { text-align:center; margin:3px 0 -10px; }
+.about .watch a { display:inline-flex; align-items:center; min-height:44px; font-weight:630; }
 #demo { display:grid; justify-items:center; text-align:center; background:var(--surface); border:1px solid var(--rule);
   border-radius:30px; padding:clamp(14px,3svh,26px) clamp(10px,3vw,24px) 14px; margin:clamp(16px,4svh,36px) auto 42px; }
 #demo #face { width:clamp(135px,20svh,190px); height:auto; margin:0 auto; }

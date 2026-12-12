@@ -83,8 +83,8 @@ for (const engine of [webkit,chromium]) {
       await aboveFold("#welcome","#mic-btn","#privacy","#paths");
       await snap("start");
       await resize(320,390);
-      await aboveFold(".brand img","#sound","#share","#more-open","#mic-btn","#privacy","#paths");
-      assert.ok(await page.locator(".brand img").evaluate(img=>img.naturalWidth>0));
+      await aboveFold("#sound","#share","#more-open","#mic-btn","#privacy","#paths");
+      assert.equal(await page.locator(".brand img").count(),0);
       await page.evaluate(()=>{
         // Use a silent oscillator stub: observe the scheduling, never emit sound.
         window.tones = [];
@@ -141,7 +141,7 @@ for (const engine of [webkit,chromium]) {
       await tap(".recording-preview .continue");
       await resize(320,390);
       await visible(".permission[open]");
-      await aboveFold("#donation-title",".permission .preview-link","#give","#keep");
+      await aboveFold("#donation-title",".permission[open] .preview-link","#give","#keep");
       await snap("confirm");
       await tap("#keep");
       assert.equal(await page.evaluate(()=>localStorage.getItem("iterate_ww_speaker_id")),null);

@@ -78,18 +78,40 @@ export function phrase(word,kind,body) {
 
 export function seeds(word) {
   const {positive,quiet}=seedText(word);
-  return [...positive.map(s=>phrase(word,"positive",s)),...quiet.map(s=>phrase(word,"negative",s)),
+  return [...(parts(word)==="iterate" ? [] : [lineId(word,"positive",spokenName(word)+".")]),
+    ...positive.map(s=>phrase(word,"positive",s)),...quiet.map(s=>phrase(word,"negative",s)),
     ...endings.filter(p=>p.word===word)].filter(Boolean);
 }
 
-// Allocate at least one direct request per small selection. A larger
-// selection gets one line per word, with some deliberately close negatives.
+// Each word has its own deck. Preserve the visible order of all the
+// other decks when we reshuffle a word that has run out.
+function mark(recent,bank,id) {
+  if (recent.has(id) && bank.every(p=>recent.has(p.id))) {
+    for (const p of bank) recent.delete(p.id);
+  }
+  recent.delete(id);
+  recent.add(id);
+}
+
+// A round is six lines, even when the invite names just one detector.
 export function draw(words,pool,seen=[],prefer="",random=Math.random) {
   if (!words.length) return [];
+  const exact=pool.find(p=>p.id===prefer && words.includes(p.word));
+  if (exact) return [exact];
   const recent=new Set(seen), chosen=[];
   const pick=(word,kind)=>{
-    let candidates=pool.filter(p=>p.word===word && p.kind===kind && !recent.has(p.id));
-    if (!candidates.length) candidates=seeds(word).filter(p=>p.kind===kind);
+    let bank=pool.filter(p=>p.word===word);
+    if (!bank.length) bank=seeds(word);
+    let candidates=bank.filter(p=>!recent.has(p.id));
+    if (!candidates.length) {
+      const ids=new Set(bank.map(p=>p.id));
+      const last=[...recent].reverse().find(id=>ids.has(id));
+      candidates=bank.length>1 ? bank.filter(p=>p.id!==last) : bank;
+    }
+    const fresh=candidates.filter(p=>!chosen.some(c=>c.text===p.text));
+    if (fresh.length) candidates=fresh;
+    const preferred=candidates.filter(p=>p.kind===kind);
+    if (preferred.length) candidates=preferred;
     // Weighted sampling. Half the opportunities explore unheard prompts.
     const chance=random();
     const explore=chance<.5;
@@ -99,26 +121,30 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random) {
     const weight=p=>explore ? 1/Math.sqrt(1+(p.trials || 0)) : (p.priority || 1);
     let ticket=random()*candidates.reduce((n,p)=>n+weight(p),0);
     const result=candidates.find(p=>(ticket-=weight(p))<0) || candidates[0];
-    recent.add(result.id);
+    mark(recent,bank,result.id);
     chosen.push(result);
   };
-  const exact=pool.find(p=>p.id===prefer && words.includes(p.word));
-  if (exact) return [exact];
-  const stop=1+Math.floor(random()*(words.length-1));
-  for (const [i,word] of words.entries())
-    pick(word,words.length>=3 && (i===stop || (words.length>=5 && i===(stop+2)%(words.length-1)+1)) ? "negative":"positive");
-  if (words.length<3) for (const word of words) pick(word,"negative");
+  // Continue where the previous round left off, including selections of
+  // four or five names. Keep the first ever line a positive example.
+  const byId=new Map(pool.map(p=>[p.id,p.word]));
+  const last=[...recent].reverse().find(id=>words.includes(byId.get(id)));
+  const start=last ? (words.indexOf(byId.get(last))+1)%words.length : 0;
+  const stop=last ? Math.floor(random()*6) : 1+Math.floor(random()*5);
+  const other=last ? (stop+2+Math.floor(random()*3))%6 : 1+(stop+1)%5;
+  for (let i=0;i<6;i++)
+    pick(words[(start+i)%words.length],i===stop || i===other ? "negative":"positive");
   return chosen;
 }
 
-// Keep one script fixed while the mic is hot. Only completed choices
+// Keep one script fixed while the mic is hot. Only displayed lines
 // influence the next draw. A slow network never blocks microphone access.
 export function practice(words,focus,paired=false) {
   let pool=words.flatMap(seeds), recent=[];
   try { recent=JSON.parse(sessionStorage.getItem("recent-lines") || "[]"); } catch {}
   if (!Array.isArray(recent)) recent=[];
+  else recent=recent.filter(id=>typeof id==="string").slice(-3000);
   const next=()=>paired ? endings.filter(p=>words.includes(p.word)) : draw(words,pool,recent,focus);
-  let script=next();
+  let script=next(), started=false;
   return {
     async refresh(release) {
       if (paired) return;
@@ -128,16 +154,19 @@ export function practice(words,focus,paired=false) {
         const data=await res.json();
         if (res.ok && data.release===release && data.lines?.length) {
           pool=data.lines;
-          if (focus) script=draw(words,pool,recent,focus);
+          if (focus && !started) script=draw(words,pool,recent,focus);
         }
       } catch { /* The on-device bank remains playable. */ }
     },
-    start() { script=next(); },
+    start() { started=true; script=next(); },
     focused() { return !focus || script[0]?.id===focus; },
     line(step) { return script[step]; },
     size() { return script.length; },
     shown(step) {
-      recent=[...recent,script[step].id].slice(-30);
+      const {id,word}=script[step];
+      const used=new Set(recent);
+      mark(used,pool.filter(p=>p.word===word),id);
+      recent=[...used].slice(-3000);
       try { sessionStorage.setItem("recent-lines",JSON.stringify(recent)); } catch {}
     },
   };

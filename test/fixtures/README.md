@@ -28,3 +28,8 @@ check that “minutes” does not trigger again.
 The original OK tldraw fixture now tests the standalone IKWW1 path.
 The Cori voices use [NVIDIA Hi-Fi TTS](https://www.openslr.org/109/), CC BY 4.0,
 Bakhturina, Lavrukhin, Ginsburg and Zhang, Interspeech 2021.
+
+The short post-wake replies `yay.wav` and `nay.wav` use the lab’s pinned Kokoro
+1.0 `bm_george` development voice, separate from the training and test groups.
+They are synthetic integration examples, resampled from 24 kHz and padded
+with 160 ms before speech and 250 ms after.

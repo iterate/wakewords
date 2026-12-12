@@ -2,11 +2,18 @@
 body:is(.listening,.finished) #bench { display:none; }
 @media(min-height:621px) {
   .brand { height:clamp(60px,7.8svh,74px); }
-  body:not(.listening,.finished) .stage { padding-top:clamp(4px,1.3svh,28px); }
   body:not(.listening,.finished) #face { width:clamp(158px,21svh,229px); }
   #welcome h1 { margin-top:9px; }
   #live #mic-btn { margin-top:18px; }
   #paths { margin-top:4px; }
+}
+/* The landing toolbar sits beside the listener on wider screens. Keep a
+   clear 44 px row for the controls wherever the two would overlap. */
+body:not(.listening,.finished) .brand { height:clamp(46px,6svh,54px); }
+body:not(.listening,.finished) .stage { padding-top:0; }
+@media(min-width:650px) and (min-height:476px) {
+  body:not(.listening,.finished,.blocked) .stage { margin-top:-24px; }
+  #controls { position:relative; }
 }
 body:not(.finished) main { padding-bottom:8px; }
 #bench { margin:0 auto; width:min(100%,850px); padding:8px 0 19px; }

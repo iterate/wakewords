@@ -41,16 +41,19 @@ export class AudioCaptureProcessor {
     this.ctx = null;
     this.stream = null;
     this.node = null;
+    this.resetRecording();
+    this.running = false;
+  }
+
+  resetRecording() {
     this.recordedChunks = [];
     this.totalSamples = 0;
-    this.running = false;
   }
 
   async start(onStop = () => this.stop(), ready, muted = false) {
     this.muted = muted;
     this.drain = 0;
-    this.recordedChunks = [];
-    this.totalSamples = 0;
+    this.resetRecording();
     const ctx = this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint:"interactive" });
     const interrupted = () => this.ctx !== ctx || globalThis.document?.hidden;
     try {
@@ -303,7 +306,7 @@ export class VadTranscribeProcessor {
   }
 }
 
-/** Live labels always require a choice. Unanswered detections remain reviewable. */
+/** A wake needs a response. Guided lines without a wake can advance after a spoken turn. */
 export class FeedbackStateMachine {
   constructor(bus, getContext, { eachWake = false } = {}) {
     this.bus = bus;
@@ -369,7 +372,7 @@ export class FeedbackStateMachine {
     return this.lastVoice !== null && (Boolean(this.getContext().promptId) || this.bus.nowMs()-this.lastVoice<=8000);
   }
 
-  rate(model, label, perWord=false, activationId) {
+  rate(model, label, perWord=false, activationId, method) {
     if (!["tp", "fp", "fn", "tn"].includes(label)) return false;
     const key = this.eachWake ? activationId : model;
     const pending = this.pending.get(key);
@@ -392,6 +395,7 @@ export class FeedbackStateMachine {
     }
     this.stats[label]++;
     this.bus.emit(feedbackTypes[label], {
+      ...(method ? {method} : {}),
       anchorMs: anchor, model, promptId: activation ? activation.promptId : this.getContext().promptId,
       activationEventId: activation?.id ?? null,
     });

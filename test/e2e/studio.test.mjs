@@ -305,7 +305,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await visible('#tele[data-state="positive"]');
       const promptBefore = await page.textContent("#teleText");
       await tap("#contribute");
-      await tap(".permission .preview-link");
+      await tap(".permission[open] .preview-link");
       await page.keyboard.press("Space");
       await tap(".recording-preview .done");
       await tap("#keep");
@@ -441,7 +441,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       assert.equal(requests.length,2);
       const quickHit = await rate("#correct","tp");
       await tap("#contribute");
-      await tap(".permission .preview-link");
+      await tap(".permission[open] .preview-link");
       assert.match(await page.innerText(".recording-preview .preview-take"),/Full recording/);
       assert.equal(await page.isVisible(".recording-preview .preview-take audio"),true);
       await tap(".recording-preview .done");
@@ -486,7 +486,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await page.evaluate(() => { window.speak(); return window.finishedSpeaking; });
       await rate("#correct","tp");
       await page.evaluate(() => { window.speak(true); return window.finishedSpeaking; });
-      await rate("#target-miss","fn");
+      await page.waitForResponse(r=>r.url().includes("/api/events/") && r.request().postDataJSON().label==="fn" && r.ok());
       await visible("body.finished #contribute");
       assert.equal(await page.innerText("#cue"),"I got 1 of 2 right");
       assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended");
@@ -502,7 +502,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await tap("#contribute");
       await tap(".permission summary");
       await page.selectOption(".permission select[name=distance]", "far");
-      const checkQuick = await inspectPreview(".permission .preview-link");
+      const checkQuick = await inspectPreview(".permission[open] .preview-link");
       assert.equal(await page.inputValue(".permission select[name=distance]"),"far");
       assert.equal(requests.length,3);
       await tap("#give");

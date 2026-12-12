@@ -128,33 +128,33 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
         await page.evaluate(pcm=>{window.speak(!pcm,pcm);return window.finishedSpeaking;},data);
       };
       const choose=(word,label)=>tap('.wake-row[data-word="'+word+'"] [data-rating="'+label+'"]');
-      // A second wake cannot overwrite an earlier one. An unselected
-      // detection must remain unrated and available in local History.
+      // Every wake remains separately attributable, including repeats.
       await say("jeeves");
-      await visible("#responses");
+      await visible("#correct");
       await say("computer");
+      await visible("#responses");
       await capture("judgement");
       await choose("computer","tp");
       assert.equal(decisions().length,0);
-      await tap("#save-ratings");
+      await choose("jeeves","tp");
       assert.equal(uploads.length,0);
       assert.equal(await page.innerText("#cue"), "Say “OK, Computer”");
       assert.equal(await page.isVisible("#target-miss"),false);
       await page.waitForTimeout(900);
       await say("computer");
-      await visible("#target-miss");
-      await tap("#target-miss");
+      await visible("#incorrect");
       await capture("missed");
-      // The false alarm and the missed target share this prompt, with
-      // different anchors. Keep the correct audio even after a pause.
-      await page.waitForTimeout(2800);
-      await choose("computer","fp");
-      await tap("#save-ratings");
+      await page.waitForTimeout(1100);
+      await tap("#incorrect");
       assert.equal(await page.innerText("#cue"), "Say “Iterate”");
       for (let i=0;i<4;i++) {
         await say();
-        await tap("#target-miss");
+        if (i<3) await visible('#progress[aria-valuenow="'+(4+i)+'"]');
       }
+      await visible("#play-local-only");
+      assert.equal(await page.innerText("#cue"),"Well done!");
+      assert.equal(await page.evaluate(()=>window.testTrack.enabled),false);
+      await tap("#mic-btn");
       assert.equal(await page.innerText("#cue"),"I got 1 of 6 right");
       assert.equal(uploads.length,0);
       await tap("#contribute");
@@ -187,7 +187,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.equal(body.events.at(-1).reason,"finished");
       assert.equal(body.events.find(e=>e.type==="detector.activated").model,"jeeves");
       assert.deepEqual(body.events.filter(e=>e.type.startsWith("feedback.")).map(e=>[e.type,e.model]),[
-        ["feedback.confirmed_tp","computer"],["feedback.missed","ok_computer"],["feedback.false_positive","computer"],
+        ["feedback.confirmed_tp","computer"],["feedback.confirmed_tp","jeeves"],["feedback.false_positive","computer"],
         ...["iterate","ok_iterate","jeeves","ok_jeeves"].map(word=>["feedback.missed",word]),
       ]);
       assert.equal(size,44+body.events.at(-1).durationMs*32);
@@ -196,18 +196,18 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#results summary");
       assert.equal(await page.locator("#results-list li").count(), 6);
       assert.deepEqual(await page.locator("#results-list li > span:last-child").allTextContents(),
-        ["Correct",...Array(5).fill("Missed")]);
+        ["Correct","False wake",...Array(4).fill("Missed")]);
       assert.equal(decisions().length, 7, "upload retry does not count twice");
       assert.equal(new Set(decisions().map(d => d.id)).size, 7);
-      assert.match(await page.innerText("#results-list"),/“Computer” · False wake/);
+      assert.match(await page.innerText("#results-list"),/“Jeeves” · Correct wake/);
       await tap("#copy-results");
       await visible("#results #notice");
       const copied = await page.evaluate(() => window.copied);
-      assert.match(copied, /“Computer” — Correct\nCurrent · “Jeeves” → “Computer”\nPrevious · .+\n“OK, Computer” — Missed/);
+      assert.match(copied, /“Computer” — Correct\nCurrent · “Jeeves” → “Computer”\nPrevious · .+\n“Computer” · Correct wake\n“Jeeves” · Correct wake\n“OK, Computer” — False wake/);
       assert.match(copied, /no model for this phrase/);
       assert.match(copied, /Previous cf8e6b5826/);
       assert.equal(await page.locator("#results-list .comparison").count(), 14);
-      assert.match(copied, /“OK, Computer” · Missed/);
+      assert.match(copied, /“Computer” · Correct wake/);
       assert.ok(copied.includes(release.slice(0, 10)));
       assert.ok(!copied.includes(body.speaker_id));
       await page.locator("#peer-result").filter({hasText:"2 of 3 ratings"}).waitFor();
@@ -240,10 +240,10 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.match(await page.innerText("#cue"), /My computer froze/);
       assert.equal(await page.isVisible("#correct"),false);
       await say();
-      await visible("#correct");
+      assert.equal(await page.isVisible("#judge"),false);
       await capture("quiet");
       assert.equal(uploads.length,2);
-      await tap("#correct");
+      await visible('#progress[aria-valuenow="2"]');
       assert.equal(decisions().at(-1).label,"tn");
       await say("computer");
       await visible("#incorrect");
@@ -254,14 +254,16 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       const wrong = decisions().at(-1);
       assert.deepEqual([wrong.label,wrong.target,wrong.word],["fp","ok_computer","computer"]);
       assert.equal(uploads.length,2);
-      for (let i=0;i<5;i++) {
+      for (let i=0;i<4;i++) {
         await say();
-        await tap("#correct");
+        if (i<3) await visible('#progress[aria-valuenow="'+(4+i)+'"]');
       }
-      assert.equal(await page.innerText("#cue"),"I got 6 of 7 right");
+      await visible("#play-local-only");
+      await tap("#mic-btn");
+      assert.equal(await page.innerText("#cue"),"I got 5 of 6 right");
       await tap("#results summary");
       assert.deepEqual(await page.locator("#results-list li > span:last-child").allTextContents(),
-        ["Stayed quiet","False wake",...Array(5).fill("Stayed quiet")]);
+        ["Stayed quiet","False wake",...Array(4).fill("Stayed quiet")]);
       assert.equal(uploads.length,2);
       await tap("#contribute");
       await tap("#give");
@@ -279,7 +281,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#correct");
       assert.equal(await page.innerText("#mic-status"),"Recording locally");
       await say();
-      await tap("#target-miss");
+      await visible('#progress[aria-valuenow="3"]');
       await tap("#mic-btn");
       await visible("#play-local");
       assert.equal(uploads.length,3,"an earlier contribution cannot opt in another test");
@@ -314,7 +316,6 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.equal(await repeated.count(),2);
       await repeated.first().locator("[data-rating=tp]").tap();
       await repeated.last().locator("[data-rating=fp]").tap();
-      await tap("#save-ratings");
       assert.match(await page.getAttribute("#progress","aria-valuetext"),/Command 2/);
       const pair=decisions().slice(-2);
       assert.deepEqual(pair.map(v=>v.label),["tp","fp"]);
@@ -370,6 +371,8 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
         assert.equal(await page.innerText("#cue"), "“" + title + "”");
         await tap("#correct");
       }
+      await visible("#play-local-only");
+      await tap("#mic-btn");
       assert.equal(await page.innerText("#cue"),"I got 6 of 6 right");
       assert.equal(await page.evaluate(() => window.testTrack.readyState), "ended");
       await tap("#results summary");
@@ -398,7 +401,6 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await visible("#responses");
       await choose("computer","tp");
       await choose("jeeves","fp");
-      await tap("#save-ratings");
       assert.match(await page.getAttribute("#progress","aria-valuetext"),/Command 2/);
       await tap("#mic-btn");
       assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended");

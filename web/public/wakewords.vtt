@@ -1,0 +1,66 @@
+WEBVTT
+
+1
+00:00:00.082 --> 00:00:01.141
+[Music]
+“Hey, Computer!”
+
+2
+00:00:01.176 --> 00:00:02.736
+“OK, Computer!”
+
+3
+00:00:02.780 --> 00:00:05.111
+Can one word work without “Hey” or “OK”?
+
+4
+00:00:05.170 --> 00:00:06.840
+Let’s train wake words together.
+
+5
+00:00:07.180 --> 00:00:07.850 line:32%
+“Computer, what time is it?”
+
+00:00:07.860 --> 00:00:09.100 line:32%
+“Computer, what time is it?”
+[Wake chime]
+
+6
+00:00:09.135 --> 00:00:10.802 line:32%
+When it wakes, say “yay” or “nay”.
+
+7
+00:00:10.866 --> 00:00:11.559 line:32%
+Yay!
+
+8
+00:00:11.960 --> 00:00:13.409 line:32%
+“My computer froze.”
+
+9
+00:00:13.444 --> 00:00:14.623 line:32%
+That should stay quiet.
+
+10
+00:00:14.845 --> 00:00:18.197
+After six lines, you can share
+your recording for training.
+
+11
+00:00:18.590 --> 00:00:21.105
+We’ll train on some voices
+and test on others.
+
+12
+00:00:21.390 --> 00:00:24.278
+Then we’ll share every model,
+free for anyone to use.
+
+13
+00:00:24.640 --> 00:00:25.502 line:2%
+“Computer?”
+[Wake chime]
+
+14
+00:00:25.900 --> 00:00:28.700 line:2%
+How will it do with your voice?

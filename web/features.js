@@ -47,7 +47,7 @@ export async function examples(key, bytes, loadDetector, stageClip) {
       if (t>end-700) late = Math.max(late,smooth);
     }
     const x = [1,peak,instant,Math.min(1,area/10),late];
-    rows.push({ key, word, split, group, start, end, label, digest, x, fired:row.triggered, open });
+    rows.push({ key, word, split, group, start, end, label, digest, x, fired:row.triggered, open, method:row.method });
   }
   return rows;
 }

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" class="quick">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>Can we drop “Hey” and “OK”?</title>
+  <meta name="description" content="Help train open wake words. Can “Computer” work on its own? We’ll share every model for free.">
+  <meta property="og:type" content="video.other">
+  <meta property="og:title" content="Can we drop “Hey” and “OK”?">
+  <meta property="og:description" content="Help train wake words together. We’ll share every model for free.">
+  <meta property="og:url" content="https://wakewords.iterate.com/watch">
+  <meta property="og:image" content="https://wakewords.iterate.com/film-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Can one word work? “Hey” and “OK” crossed out beside a smiling orange listener.">
+  <meta property="og:video" content="https://wakewords.iterate.com/wakewords.mp4">
+  <meta property="og:video:type" content="video/mp4">
+  <meta property="og:video:width" content="1080">
+  <meta property="og:video:height" content="1350">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Can we drop “Hey” and “OK”?">
+  <meta name="twitter:description" content="Help train open wake words. We’ll share every model for free.">
+  <meta name="twitter:image" content="https://wakewords.iterate.com/film-card.png">
+  <link rel="stylesheet" href="/character.css">
+  <link rel="stylesheet" href="/shortcuts.css">
+  <script type="module" src="/js/shortcuts.js"></script>
+  <style>
+    * { box-sizing:border-box }
+    body { margin:0; background:var(--paper); color:var(--ink); font:580 16px/1.3 var(--ui);
+      display:grid; place-items:center; min-height:100svh;
+      padding:max(env(safe-area-inset-top),10px) max(env(safe-area-inset-right),12px) max(env(safe-area-inset-bottom),10px) max(env(safe-area-inset-left),12px) }
+    main { display:grid; justify-items:center; gap:14px; width:100% }
+    figure { position:relative; width:min(100%,610px,calc((100svh - 136px - env(safe-area-inset-bottom) - env(safe-area-inset-top)) * .8)); margin:0 }
+    video { display:block; width:100%; height:auto; aspect-ratio:4 / 5; background:#103e31; border-radius:24px }
+    button { position:absolute; inset:0; cursor:pointer; color:#202220; background:none; border:0; padding:0; border-radius:24px; font:inherit }
+    button span { position:absolute; left:50%; top:60%; transform:translate(-50%,-50%); display:flex; align-items:center;
+      justify-content:center; gap:.45em; font-size:clamp(14px,2svh,20px); height:2.36em; padding:0 1em;
+      background:#faf9f5; font-variant-numeric:tabular-nums; border-radius:99px }
+    button:active span { transform:translate(-50%,-50%) scale(.96) }
+    a { display:inline-flex; justify-content:center; gap:8px; align-items:center; min-height:44px; color:var(--green); text-underline-offset:3px }
+    .play { background:var(--ink); color:var(--paper); font-size:18px; border-radius:30px; text-decoration:none; padding:0 26px; min-height:50px }
+    footer { display:flex; align-items:center; gap:13px; font-size:13px; margin-top:-10px; color:var(--muted) }
+    :focus-visible { outline:3px solid var(--voice); outline-offset:3px }
+    @media (max-height:435px) and (orientation:landscape) {
+      main { max-width:640px; grid-template-columns:1fr 1fr; align-items:end }
+      figure { grid-row:span 2; width:min(100%,calc(80svh - 20px)) }
+      footer { align-self:start; flex-wrap:wrap; justify-content:center; gap:4px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <figure>
+      <video controls playsinline preload="none" aria-label="Can we drop “Hey” and “OK”?" poster="/film.jpg" width="1080" height="1350" src="/wakewords.mp4">
+        <track label="English" kind="captions" srclang="en" src="/wakewords.vtt">
+      </video>
+      <button type="button" hidden aria-label="Play the 29-second film" aria-keyshortcuts="Space">
+        <span><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path fill="currentColor" d="M1 1Q1 0 2 .5L13 7Q14 8 13 9L2 15.5Q1 16 1 15Z"/></svg>0:29</span>
+      </button>
+    </figure>
+    <a class="play" href="/?test=mix&amp;words=computer" aria-keyshortcuts="Enter">Try “Computer” <span aria-hidden="true">→</span></a>
+    <footer>Synthetic voices <a href="/wakewords.mp4" download aria-keyshortcuts="D">Download MP4</a></footer>
+  </main>
+  <script>
+    const film=document.querySelector("video"), start=document.querySelector("button");
+    film.controls=false;
+    start.hidden=false;
+    start.onclick=()=>{
+      start.hidden=true;
+      film.controls=true;
+      film.setAttribute("aria-keyshortcuts","Space");
+      film.play().catch(()=>{ /* Native playback controls and download remain available. */ });
+    };
+  </script>
+</body>
+</html>

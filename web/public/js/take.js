@@ -47,6 +47,7 @@ export function recorder(bus, mic, shelf, onSave = () => {}) {
       take = { id, round, details:{}, events:bus.getPersistedEvents() };
       return take;
     },
+    current:()=>take,
     async finish(reason) {
       const rec = take;
       take = null;

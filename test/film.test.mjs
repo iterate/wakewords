@@ -1,0 +1,30 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {testWorker} from "./lib/worker.mjs";
+
+test("the public film supports WebKit probes, open-ended seeks, suffixes and retries",async t=>{
+  const file=await readFile("web/public/wakewords.mp4");
+  const mf=await testWorker();
+  t.after(()=>mf.dispose());
+  const url=new URL("/wakewords.mp4",await mf.ready);
+  const parts=[["0-1",0,2],["50201-120478",50201,120479],["-101",file.length-101,file.length],
+    [(file.length-20)+"-",file.length-20,file.length],[(file.length-11)+"-99999999",file.length-11,file.length]];
+  for(const [spec,start,limit] of parts) {
+    const response=await fetch(url,{headers:{Range:"bytes="+spec}});
+    assert.equal(response.status,206,spec);
+    assert.equal(response.headers.get("accept-ranges"),"bytes");
+    assert.equal(response.headers.get("content-type"),"video/mp4");
+    assert.equal(response.headers.get("content-range"),"bytes "+start+"-"+(limit-1)+"/"+file.length);
+    assert.equal(+response.headers.get("content-length"),limit-start);
+    assert.ok(file.subarray(start,limit).equals(Buffer.from(await response.arrayBuffer())));
+  }
+  for(const spec of ["8-3",file.length+"-","-0"]) {
+    const response=await fetch(url,{headers:{Range:"bytes="+spec}});
+    assert.equal(response.status,416);
+    assert.equal(response.headers.get("content-range"),"bytes */"+file.length);
+  }
+  const resume=await fetch(url,{headers:{Range:"bytes=1-2","If-Range":'"old"'}});
+  assert.equal(resume.status,200);
+  assert.ok(file.equals(Buffer.from(await resume.arrayBuffer())));
+});

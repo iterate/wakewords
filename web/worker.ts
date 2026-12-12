@@ -7,6 +7,7 @@ import { WordLab } from "./lab";
 import { release } from "./insights";
 import { owner, login, manage, answer } from "./owners";
 import { openData } from "./open";
+import { serveFilm } from "./film";
 export { WordLab };
 import { countRatings, submitRatings } from "./ratings";
 
@@ -628,6 +629,7 @@ export default {
     const res = await env.ASSETS.fetch(assetReq);
     const headers = new Headers(res.headers);
     headers.set("Access-Control-Allow-Origin", "*");
+    if (url.pathname === "/wakewords.mp4" && res.status === 200) return serveFilm(request, res, headers);
     if (url.pathname.endsWith(".ikww")) {
       headers.set("Content-Type", "application/octet-stream");
       headers.set("Cache-Control", "public, max-age=300");

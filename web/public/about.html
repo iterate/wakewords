@@ -16,13 +16,16 @@
   <link rel="stylesheet" href="/about.css">
   <script defer src="/wakeword.js?v=2"></script>
   <script type="module" src="/js/about.js"></script>
+  <link rel="stylesheet" href="/shortcuts.css">
+  <script type="module" src="/js/shortcuts.js"></script>
 </head>
 <body class="about">
-  <header><a href="/"><img src="/voice.svg" alt="">Wake words</a><a class="good button" href="#propose">Propose a word</a></header>
+  <header><a href="/">← Play</a><a class="good button" href="#propose">Propose a word</a></header>
   <main>
     <article>
       <h1>What wakes me up?</h1>
-      <p class="intro">We’re building open-source wake words together. A tiny neural net listens for its name. Can it tell when you’re talking to it?</p>
+      <p class="intro">We’re building open-source wake words together. Can a tiny neural net tell when you’re talking to it without “Hey” or “OK”?</p>
+      <p class="watch"><a href="/watch" aria-keyshortcuts="W">Watch the 29-second film</a></p>
       <section id="demo" aria-label="Try two example recordings">
         <div id="face" class="listener" data-pose="sleep" aria-hidden="true"></div>
         <div id="pickup" aria-hidden="true"></div>
@@ -55,8 +58,8 @@
       </section>
       <section class="story">
         <h2>Teach it your accent</h2>
-        <p>A missed word on a quiet phone and a false wake in a noisy kitchen both teach us something. Try a line and tell us what happened. Ratings update the <a href="/dashboard">community scores</a> and help pick the next tricky phrases.</p>
-        <p>Audio stays on your device unless you contribute. You can listen first. Contributing sends the whole test privately for verification. Rated clips up to 2.5 seconds and their labels become public under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. Anyone can reuse them. Share only with everyone’s permission.</p>
+        <p>A missed word on a quiet phone and a false wake in a noisy kitchen both teach us something. Read a line. A green flash means I woke up. Say “yay” if I should have, or “nay” if I shouldn’t. If I stay quiet, I move on by myself. Ratings update the <a href="/dashboard">community scores</a> and help pick the next tricky phrases.</p>
+        <p>Audio stays on your device unless you contribute. After six lines, you can listen first or keep playing privately. Sharing sends this full round and each new completed round privately for verification until you switch it off or stop. Verified clips up to 2.5 seconds and their labels become public under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. Anyone can reuse them. Share only with everyone’s permission.</p>
         <p>Each browser stays in one group. Training examples teach the model. Validation examples compare new versions. We keep the test group separate for a fresh score.</p>
         <details>
           <summary>When does a new model come out?</summary>

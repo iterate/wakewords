@@ -57,15 +57,23 @@
   <link rel="stylesheet" href="/progress.css">
   <script defer src="/wakeword.js?v=2"></script>
   <script type="module" src="/js/demo.js"></script>
+  <link rel="stylesheet" href="/shortcuts.css">
+  <script type="module" src="/js/shortcuts.js"></script>
 </head>
 <body>
   <header class="brand">
-    <a href="/" aria-label="Wake words home"><img src="/voice.svg" width="39" height="26" alt=""><span>Wake words</span></a>
+    <a class="link" id="more-lines" aria-keyshortcuts="P" hidden>More lines →</a>
+    <div id="giving" hidden>
+      <button type="button" id="share-rounds" role="switch" aria-checked="false" aria-keyshortcuts="G" aria-label="Contribute recordings" title="Contribute recordings">
+        <span class="track-switch"></span><span id="giving-label">Share clips</span>
+      </button>
+      <span id="points" role="status" hidden><span aria-hidden="true">★</span> <b></b></span>
+    </div>
     <div id="progress" hidden role="progressbar" aria-label="Test progress" aria-valuemin="1"></div>
     <nav id="controls" aria-label="Test controls">
-      <button type="button" id="sound" title="Sound effects" aria-label="Sound effects" aria-pressed="true"></button>
-      <button type="button" id="share" title="Share test" aria-label="Share test"><span data-icon="share"></span></button>
-      <button type="button" id="more-open" aria-haspopup="dialog" title="More options" aria-label="More options"><span data-icon="menu"></span></button>
+      <button type="button" id="sound" aria-keyshortcuts="S" title="Sound effects" aria-label="Sound effects" aria-pressed="true"></button>
+      <button type="button" id="share" aria-keyshortcuts="L" title="Share test" aria-label="Share test"><span data-icon="share"></span></button>
+      <button type="button" id="more-open" aria-keyshortcuts="O" aria-haspopup="dialog" title="More options" aria-label="More options"><span data-icon="menu"></span></button>
       <div id="stop-slot">
         <button type="button" class="btn" id="mute" aria-keyshortcuts="Space" aria-describedby="mic-status" hidden>
           <span data-icon="mic"></span><span data-icon="micOff"></span><span id="mute-label">Mute</span>
@@ -89,23 +97,28 @@
           <span id="complete">Test complete. Microphone off.</span>
         </div>
         <details id="signals" hidden>
-          <summary title="Live detector scores" aria-label="Live detector scores">
+          <summary aria-keyshortcuts="V" title="Live detector scores" aria-label="Live detector scores">
             <span id="pickup" role="meter" aria-label="Microphone level in dBFS" aria-valuemin="-80" aria-valuemax="0" aria-valuenow="-80"></span>
             <span class="track" id="focus-track" aria-hidden="true"><b></b><em></em></span>
           </summary>
           <div id="word-tiles" role="group" aria-label="Live wake word scores"></div>
         </details>
+        <button class="btn primary" id="begin" aria-keyshortcuts="Enter" type="button" hidden>Continue <span data-icon="next"></span></button>
         <div class="actions" id="judge" hidden>
-          <button class="btn primary" type="button" id="correct"><span data-icon="check"></span><span id="correct-label">Correct</span></button>
-          <button class="btn" type="button" id="incorrect"><span data-icon="close"></span>Incorrect</button>
+          <button class="btn primary" type="button" id="correct" aria-keyshortcuts="Y"><span data-icon="check"></span>Yay</button>
+          <button class="btn" type="button" id="incorrect" aria-keyshortcuts="N"><span data-icon="close"></span>Nay</button>
         </div>
         <div id="responses" role="group" aria-label="Rate each wake" hidden></div>
         <div id="choices" class="choices" hidden></div>
         <div id="prompt-options" class="row" hidden>
-          <button class="btn" id="target-miss" type="button" hidden>It missed me</button>
-          <button class="link" id="missed" type="button" hidden>Missed a word?</button>
+          <button class="link" id="missed" aria-keyshortcuts="M" type="button" hidden>Missed a word?</button>
         </div>
-        <button id="save-ratings" class="btn primary" type="button" hidden>Next <span data-icon="next"></span></button>
+        <div id="round-end" hidden>
+          <p id="offer">Contribute your recording to help train the models?</p>
+          <button type="button" class="btn primary" id="opt-in">Contribute &amp; play on</button>
+          <button type="button" class="btn" id="play-local-only" aria-keyshortcuts="Enter">Play on without sharing</button>
+          <button type="button" class="link" id="round-preview" aria-keyshortcuts="P">What would I share?</button>
+        </div>
       </div>
       <div id="live" class="live">
         <button id="mic-btn" type="button" class="btn primary" disabled>
@@ -116,7 +129,7 @@
       </div>
       <div role="status" id="notice"></div>
       <div id="mic-help" hidden>
-        <p>If it’s blocked here, try Safari or Chrome.</p>
+        <p id="mic-instructions">Open this link in Safari or Chrome.</p>
         <button class="btn" type="button" id="copy-test">Copy test link</button>
       </div>
       <input id="copy-url" aria-label="Test URL" readonly hidden>
@@ -133,14 +146,14 @@
         <audio id="listen-back" controls hidden preload="none" aria-label="This test"></audio>
       </div>
       <nav id="paths" aria-label="Other tests">
-        <button type="button" class="link" id="pick-open" aria-haspopup="dialog">Choose words</button>
+        <button type="button" class="link" id="pick-open" aria-keyshortcuts="W" aria-haspopup="dialog">Choose words</button>
         <span aria-hidden="true">·</span>
-        <a class="link" id="history-link" href="/studio#sessions">History</a>
+        <a class="link" id="history-link" aria-keyshortcuts="H" href="/studio#sessions">History</a>
         <span aria-hidden="true">·</span>
         <a class="link" href="/about">About</a>
       </nav>
       <details id="results" hidden>
-        <summary>Review this test</summary>
+        <summary aria-keyshortcuts="R">Review this test</summary>
         <ul id="results-list"></ul>
         <div class="review-links">
           <button class="link" id="share-score" type="button"><span data-icon="share"></span>Share score</button>
@@ -206,7 +219,7 @@
       <p id="pick-info">Pick one or more phrases.</p>
       <div id="pick-words" class="choices" role="group" aria-label="Wake words"></div>
       <select id="pick-mode" aria-label="Test type">
-        <option value="mix">Mixed practice</option><option value="1">Names</option><option value="commands">Commands</option>
+        <option value="mix">Endless practice</option><option value="1">Names</option><option value="commands">Commands</option>
         <option value="quiet">Check false wakes</option><option value="free">Free listening</option>
       </select>
       <a class="btn primary" id="pick-play" href="/?test=1">Try these words</a>
@@ -227,6 +240,7 @@
     </div>
     <button type="button" class="link" id="pick-more" aria-haspopup="dialog">Choose words</button>
     <nav class="studio-links" aria-label="Recording tools">
+      <a href="/watch">Watch the 29-second film</a>
       <a href="/studio#share">Make a custom test</a>
       <a class="stats-link" href="/dashboard">Feedback dashboard</a>
       <a href="/open">Models &amp; training data</a>
@@ -234,7 +248,7 @@
       <a href="/studio#sessions">My recordings</a>
     </nav>
     <button type="button" id="guide-toggle" class="link" aria-pressed="false">Switch to free listening</button>
-    <button type="button" class="link" id="rehearse">Mic check &amp; tips</button>
+    <button type="button" class="link" id="rehearse">Check microphone</button>
     <div id="compare-options" hidden>
       <label class="contribute"><input id="compare" type="checkbox" autocomplete="off" aria-describedby="compare-help"> Compare versions</label>
       <p id="compare-help" class="create-help">Both listen locally. The old version had no “OK, Computer”.</p>
@@ -287,6 +301,14 @@
       <a href="/forge">Solo browser trainer</a>
       <a href="https://github.com/iterate/wakewords" target="_blank" rel="noopener">GitHub</a>
     </footer>
+  </dialog>
+  <dialog class="permission" id="round-permission" aria-labelledby="round-title">
+    <h2 id="round-title" tabindex="-1" autofocus>Contribute recordings?</h2>
+    <p>We’ll get this full round and each new round you finish until you switch sharing off or stop playing.</p>
+    <p>Anyone can reuse verified voice clips (up to 2.5 seconds) and labels under <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0</a>. Models are public. Get everyone’s permission first.</p>
+    <button type="button" class="preview-link" id="round-details">Preview audio and data</button>
+    <button type="button" class="btn primary" id="allow-rounds">Share rounds &amp; publish clips</button>
+    <button type="button" id="decline-rounds">Keep playing locally</button>
   </dialog>
   <noscript>Enable JavaScript to try the voice test.</noscript>
 </body>

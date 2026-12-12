@@ -29,7 +29,7 @@ function sample(c,index) {
   const item=el("article","","sample");
   item.id="clip-"+c.id;
   const title=el("div","","row");
-  const label="#"+(index+1)+" · "+durations(c);
+  const label="#"+(index+1)+" · "+durations(c)+(c.method==="automatic" ? " · Inferred from prompt" : c.method==="voice" ? " · Spoken vote" : "");
   title.append(el("b",label),el("small",c.id.slice(0,10)));
   item.append(title,audio(base+"/"+c.id+".wav",label));
   const controls=el("div","","controls"), select=el("select");

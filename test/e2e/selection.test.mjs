@@ -8,7 +8,7 @@ import { ROOT, readWav } from "../lib/shipped-path.mjs";
 import { findChromium } from "../lib/browser-e2e.mjs";
 import { startStaticServer } from "../lib/static-server.mjs";
 
-import { fakeInput } from "../lib/fake-input.mjs";
+import { turnInput } from "../lib/turn-input.mjs";
 
 const screenshotDir = process.env.WAKEWORDS_SCREENSHOTS;
 const site = process.env.WAKEWORDS_URL;
@@ -26,7 +26,16 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
     try {
       const page = await browser.newPage({ viewport: { width,height }, hasTouch:true, isMobile:true, colorScheme });
       page.setDefaultTimeout(9500);
-      await fakeInput(page,{checked:true});
+      await turnInput(page,{checked:true});
+      const ready=async()=>{
+        await page.waitForFunction(()=>!!window.feed);
+        await page.evaluate(()=>window.gap(420));
+        await page.waitForSelector("#live.on");
+      };
+      const play=async file=>{
+        const samples=Array.from(readWav(path.join(ROOT,"test/fixtures",file+".wav")).samples);
+        await page.evaluate(pcm=>{window.gap(380); window.feed(pcm); window.gap(420);},samples);
+      };
       const calls = [], events = [], errors = [];
       const tap = sel => page.locator(sel).tap();
       const snap = async label => {
@@ -68,16 +77,23 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.match(await page.innerText("#intro"),/Read two practice commands\./);
       await snap("idle");
       await tap("#mic-btn");
-      await page.waitForSelector("#live.on");
+      await ready();
       assert.equal(await page.isVisible("#contribute"),false);
       assert.deepEqual(calls,["/packs/iterate-pack.ikww"],"multi-word tests download the shared networks once");
       assert.deepEqual(await page.locator(".word-card.active").evaluateAll(nodes=>nodes.map(n=>n.dataset.word)),
         ["iterate","ok_iterate"],"only the requested heads run");
-      await page.evaluate(()=>{ window.speak(); return window.finishedSpeaking; });
-      assert.equal(events.length,0,"unselected Computer never ran");
+      // A real unselected word must not activate any head. It does count as
+      // a read with a miss if we let the pause complete, so start this check
+      // separately and keep the two commanded activations together.
+      await play("computer");
+      assert.ok(!events.some(e=>e.label==="wake"),"unselected Computer never ran");
+      await tap("#mic-btn");
+      await page.waitForSelector("#local-take:visible");
+      await page.reload();
+      await tap("#mic-btn:enabled");
+      await ready();
       for (const file of ["iterate","ok_iterate"]) {
-        const samples = Array.from(readWav(path.join(ROOT,"test/fixtures",file+".wav")).samples);
-        await page.evaluate(pcm=>{window.speak(false,pcm); return window.finishedSpeaking;},samples);
+        await play(file);
         await page.waitForSelector("#correct:visible");
         await tap("#correct");
       }
@@ -87,22 +103,22 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.equal(await page.locator("#results-list .pass").count(),2);
       assert.equal(await page.isVisible("#hint"),false);
       assert.equal(await page.isVisible("#share"),false);
+      assert.equal(await page.getAttribute("#more-lines","href"),"/?test=mix&words=iterate,ok_iterate");
       await tap("#share-score");
       assert.equal(await page.evaluate(()=>window.shared),invite);
       assert.deepEqual(events.filter(x=>x.label==="tp").map(x=>[x.word,x.mode,x.variant]),[
         ["iterate","commands","subset"],["ok_iterate","commands","subset"],
       ]);
       assert.equal(await page.evaluate(()=>localStorage.getItem("iterate_ww_speaker_id")),null);
-      assert.equal(new Set(events.map(e=>e.round)).size,1);
+      assert.equal(new Set(events.filter(e=>e.label==="tp").map(e=>e.round)).size,1);
       await snap("results");
       await page.goto(origin+"/?test=quiet&word=iterate");
       await page.waitForSelector("#mic-btn:enabled");
       await tap("#mic-btn");
-      await page.waitForSelector("#live.on");
+      await ready();
       assert.equal(calls.at(-1),"/packs/iterate.ikww","a one-word test still uses the standalone file");
       assert.equal(await page.getAttribute("#progress","aria-valuetext"),"False wake check 1 of 1");
-      await page.evaluate(()=>{window.speak(true); return window.finishedSpeaking;});
-      await tap("#correct");
+      await page.evaluate(()=>window.readLine());
       await page.waitForFunction(()=>window.testTrack.readyState==="ended");
       assert.equal(events.at(-1).label,"tn");
       // A failed, optional recording never swallows or doubles a rating.
@@ -115,9 +131,9 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await page.waitForSelector("body.finished #contribute");
       await tap("#more-open");
       await tap("#again");
-      await page.waitForSelector("#live.on");
-      await page.evaluate(()=>{window.speak(true); return window.finishedSpeaking;});
-      await tap("#correct");
+      await ready();
+      await page.evaluate(()=>window.readLine());
+      await page.waitForSelector("body.finished #contribute");
       await tap("#contribute");
       await tap("#give");
       await page.getByText("We couldn’t confirm the upload.",{exact:true}).waitFor();

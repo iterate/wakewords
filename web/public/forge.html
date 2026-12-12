@@ -154,10 +154,12 @@
   .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 380px; width: 100%; margin: 0 auto; }
   .status-line { text-align: center; font-size: 12.5px; color: var(--ink-2); height: 22px; line-height: 22px; margin-top: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
+  <link rel="stylesheet" href="/shortcuts.css">
+  <script type="module" src="/js/shortcuts.js"></script>
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="/"><img src="/voice.svg" width="33" height="22" alt="">Wake words</a>
+  <a class="brand" href="/">← Play</a>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
     <a class="pill" href="/models" style="text-decoration:none;color:inherit">Checkpoints</a>
     <span class="pill">Wake-Word Forge v2</span>

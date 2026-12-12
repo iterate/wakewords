@@ -2,7 +2,7 @@ import { fit, measure, recipe, type Sample, type Partition } from "./readout.ts"
 import { sha256 } from "./public/js/recording.js";
 import { release } from "./insights.ts";
 
-export type Row = Sample & { key:string; start:number; end:number; digest:string; word:string; open?:boolean; direct?:boolean; recordedLabel?:string };
+export type Row = Sample & { key:string; start:number; end:number; digest:string; word:string; open?:boolean; direct?:boolean; method?:"automatic"|"voice"; recordedLabel?:string };
 type Model = { version:number; digest:string; weights:number[] };
 
 export const clipKey = (digest:string) => "open/rated/"+digest+".wav";
@@ -58,10 +58,10 @@ export class Dataset {
         WHERE word=? AND hash>? AND public=1 AND (excluded=0 OR ?)
         ORDER BY hash LIMIT 51`,word,after,Number(owner)).toArray();
     const clips=page.slice(0,50).map(({body,excluded})=>{
-      const {digest,label,split,start,end,x,direct}:Row=JSON.parse(body);
+      const {digest,label,split,start,end,x,direct,method}:Row=JSON.parse(body);
       return {id:digest,label,split,durationMs:end-start,source:direct?"standalone":"replayed",
         url:"/api/open/clips/"+word+"/"+digest+".wav",
-        ...(owner ? {excluded:Boolean(excluded),peak:x[1]} : {})};
+        ...(owner ? {excluded:Boolean(excluded),peak:x[1],method} : {})};
     });
     return {word,release,license:"CC0-1.0",clips,after:page.length>50 ? clips.at(-1)!.id : null};
   }

@@ -1,0 +1,10 @@
+#controls #keyboard-help { display:none; }
+@media (hover:hover) and (pointer:fine) and (min-width:740px) {
+  #controls #keyboard-help { display:grid; font:680 15px/1 ui-rounded,system-ui,sans-serif; }
+  #keyboard-help::before { content:""; position:absolute; width:20px; height:20px; border:1.5px solid; border-radius:7px; }
+}
+#key-hints { pointer-events:none; position:fixed; inset:0; z-index:2147483647; margin:0; padding:0; }
+#key-hints kbd { position:absolute; box-sizing:border-box; background:#ffdb87; border:1px solid #49300f;
+  border-bottom-width:2px; border-radius:6px; text-align:center; box-shadow:0 1px 3px #241b1633;
+  min-width:21px; color:#241b16; padding:1px 4px; font:bold 13px/16px ui-monospace,monospace; }
+#key-hints kbd[hidden] { display:none; }
