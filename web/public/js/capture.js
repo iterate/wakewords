@@ -72,8 +72,13 @@ export class PCM16Stream {
   }
 }
 
-export async function connectMic(ctx, stream, onFrame, frameLength = 320) {
+export async function connectMic(ctx, stream, onFrame, frameLength = 320, onStall) {
   const source = ctx.createMediaStreamSource(stream);
+  let received = false;
+  const deliver = (frame) => {
+    received = true;
+    onFrame(frame);
+  };
   let node;
   if (ctx.audioWorklet && typeof AudioWorkletNode !== "undefined") {
     try {
@@ -82,21 +87,34 @@ export async function connectMic(ctx, stream, onFrame, frameLength = 320) {
         channelCount: 1, channelCountMode: "explicit", outputChannelCount: [1],
         processorOptions: { frameLength },
       });
-      node.port.onmessage = (event) => onFrame(event.data);
+      node.port.onmessage = (event) => deliver(event.data);
     } catch (error) {
       if (!ctx.createScriptProcessor || ctx.state === "closed") throw error;
     }
   }
   if (!node) {
     // Older WebViews and browsers where the Worklet module failed to load.
-    const resampler = new PCM16Stream(ctx.sampleRate, onFrame, frameLength);
+    const resampler = new PCM16Stream(ctx.sampleRate, deliver, frameLength);
     node = ctx.createScriptProcessor(512, 1, 1);
     node.onaudioprocess = (event) => resampler.push(event.inputBuffer.getChannelData(0));
   }
   source.connect(node);
   node.connect(ctx.destination); // output is always silent
+  // Phones can interrupt capture without ending the track or suspending
+  // the context. Digital silence is still a valid stream of frames.
+  let inactive = 0;
+  const timer = onStall && setInterval(() => {
+    const muted = stream.getAudioTracks().every((t) => t.muted || t.readyState === "ended");
+    inactive = received && !muted ? 0 : inactive + 1;
+    received = false;
+    if (inactive === 5) {
+      clearInterval(timer);
+      onStall();
+    }
+  }, 1000);
   return {
     disconnect() {
+      if (timer !== undefined) clearInterval(timer);
       if (node.port) node.port.close();
       else node.onaudioprocess = null;
       source.disconnect?.();

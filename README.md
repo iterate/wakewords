@@ -2,7 +2,7 @@
 
 [Try the microphone](https://wakewords.iterate.com/) · [Test all six on a phone](https://wakewords.iterate.com/?test=1) · [Download the starter pack](https://wakewords.iterate.com/packs/iterate-pack.ikww) · [Catalog and hashes](packs/index.json)
 
-Pause briefly, then say a phrase on its own or start a request with it. Try “Computer, set a timer for five minutes.” Say “We need to iterate on this” in conversation to check that the detector stays quiet. The page detects wake words locally. It does not execute commands.
+Pause for about a second, then say a phrase on its own or start a request with it. Try “Computer, set a timer for five minutes.” Say “We need to iterate on this” in conversation to check that the detector stays quiet. The page detects wake words locally. It does not execute commands.
 
 | Say | IDs | Default route |
 | --- | --- | --- |
@@ -11,6 +11,8 @@ Pause briefly, then say a phrase on its own or start a request with it. Try “C
 | Jeeves · OK, Jeeves | `jeeves` · `ok_jeeves` | `/agents/butler` |
 
 ## Testing and contributing from a phone
+
+If the microphone level stays very low, check the input your browser is using. If it says **Too loud**, move back a little. The level hints leave the audio unchanged. A phone call or a switch to another app can interrupt the microphone. If it stops, return to the page and start again. Clip sharing resets to off when the live microphone stops.
 
 To compare both versions on the same microphone, open the [side-by-side test](https://wakewords.iterate.com/?test=1&compare=1). The previous detector uses the same five historical files as the benchmark. It did not have OK Computer. Both versions receive the same frames. Only the current version lights up the cards. **Review this test** lists the phrases each detector heard before your rating, up to four per prompt. These include accidental wakes during the prompt. Legacy results stay local and are included in a copied scorecard. A rating always refers to the current release.
 

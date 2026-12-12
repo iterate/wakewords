@@ -10,6 +10,10 @@ export class RecentAudio {
     this.lastSpeech = this.lastVoiceClip = null;
     this.commandStart = this.commandClip = null;
     this.floor = 0.002;
+    this.clippedUntil = 0;
+  }
+  get clipping() {
+    return this.frames < this.clippedUntil;
   }
   push(frame, command = false) {
     if (frame.length !== 320) throw new Error("Expected one 20 ms frame");
@@ -17,8 +21,14 @@ export class RecentAudio {
     this.pos = (this.pos + frame.length) % this.ring.length;
     this.length = Math.min(this.ring.length, this.length + frame.length);
     this.frames++;
-    let power = 0;
-    for (const v of frame) power += (v / 32768) ** 2;
+    let power = 0, clipped = 0;
+    for (const v of frame) {
+      power += (v / 32768) ** 2;
+      if (v === 32767 || v === -32768) ++clipped;
+    }
+    // Allow an occasional full-scale peak. Keep the warning visible
+    // long enough to read on a phone, without changing inference.
+    if (clipped >= 8) this.clippedUntil = this.frames + 100;
     const rms = Math.sqrt(power / frame.length);
     this.floor += (rms - this.floor) * (rms < this.floor ? 0.16 : 0.003);
     if (rms > Math.max(.003, this.floor * 2.4)) {

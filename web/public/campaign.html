@@ -351,7 +351,11 @@
         const hash = (!ver || ver === "static") && meta?.format === "IKWW2" ? meta.pack_sha256 : undefined;
         const [, , detector] = await Promise.all([ctx.resume(), permission, loadDetector(url, [word], hash)]);
         if (generation !== id) return;
-        const interrupted = () => { if (id === generation) stopTest(); };
+        const interrupted = () => {
+          if (id !== generation) return;
+          stopTest();
+          $("test-hint").textContent = "Microphone interrupted. Tap Test live to restart.";
+        };
         stream.getTracks().forEach((t) => t.addEventListener("ended", interrupted, { once: true }));
         let hits = 0;
         const listeningText = "Listening · " + verLabel(ver);
@@ -372,7 +376,7 @@
               if (testing) $("test-label").textContent = listeningText;
             }, 1100);
           }
-        });
+        }, 320, interrupted);
         if (id !== generation) { node.disconnect(); return; }
         capture = node;
         ctx.onstatechange = () => {

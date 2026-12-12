@@ -413,7 +413,7 @@
           const rms = Math.sqrt(sq / frame.length);
           wrap.style.setProperty("--lvl", Math.min(1, rms * 4.2).toFixed(3));
           if (recording && recBuf.length < 40000) recBuf.push(...frame);
-        });
+        }, 320, () => { if (id === generation) pause(); });
         if (id !== generation) { source.disconnect(); return; }
         capture = source;
         $("view-intro").classList.add("hidden");

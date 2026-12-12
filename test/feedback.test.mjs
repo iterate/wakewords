@@ -7,6 +7,7 @@ import { build } from "esbuild";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { ROOT, readWav } from "./lib/shipped-path.mjs";
 import { RecentAudio, encodePCM } from "../web/public/js/feedback.js";
+import { connectMic } from "../web/public/js/capture.js";
 import { testConditions } from "../web/public/js/conditions.js";
 
 test("test details preserve only explicit options", () => {
@@ -17,6 +18,69 @@ test("test details preserve only explicit options", () => {
   assert.deepEqual(testConditions({ first_t: "clear" }, "iterate"), { first_t: "clear" });
   assert.deepEqual(testConditions({ accent: "ie", distance: "far", background: "noise", freeform: "discard" }),
     { accent: "ie", distance: "far", background: "noise" });
+});
+
+test("the level hint distinguishes occasional peaks from sustained full scale and clears", () => {
+  const audio = new RecentAudio();
+  const frame = new Int16Array(320);
+  assert.equal(audio.clipping, false);
+  frame[0] = 32767;
+  audio.push(frame);
+  assert.equal(audio.clipping, false);
+  frame.fill(-32768, 1, 8);
+  audio.push(frame);
+  assert.equal(audio.clipping, true);
+  assert.deepEqual(audio.snapshot().slice(-320), frame);
+  for (let i = 0; i < 100; ++i) audio.push(new Int16Array(320));
+  assert.equal(audio.clipping, false);
+  audio.push(frame.fill(32767));
+  assert.equal(audio.clipping, true);
+  audio.clear();
+  assert.equal(audio.clipping, false);
+});
+
+test("the mic tolerates silence and brief mutes, then stops on a stalled source", async (t) => {
+  const timers = new Set();
+  t.mock.method(globalThis, "setInterval", (fn, ms) => {
+    assert.equal(ms, 1000);
+    timers.add(fn);
+    return fn;
+  });
+  t.mock.method(globalThis, "clearInterval", (fn) => timers.delete(fn));
+  for (const reason of ["paused", "muted", "closed"]) {
+    const track = { muted: false, readyState: "live" };
+    const node = { connect() {}, disconnect() {} };
+    const context = {
+      sampleRate: 16000,
+      createMediaStreamSource: () => node,
+      createScriptProcessor: () => node,
+    };
+    const stream = { getAudioTracks: () => [track] };
+    let stops = 0;
+    const connection = await connectMic(context, stream, () => {}, 320, () => stops++);
+    const tick = (withFrames = true) => {
+      if (withFrames) node.onaudioprocess({ inputBuffer: { getChannelData: () => new Float32Array(320) } });
+      timers.forEach((fn) => fn());
+    };
+    for (let i = 0; i < 10; ++i) tick();
+    track.muted = true;
+    for (let i = 0; i < 4; ++i) tick();
+    track.muted = false;
+    tick();
+    for (let i = 0; i < 4; ++i) tick(false);
+    assert.equal(stops, 0);
+    if (reason === "closed") {
+      connection.disconnect();
+      assert.equal(timers.size, 0);
+      continue;
+    }
+    tick();
+    track.muted = reason === "muted";
+    for (let i = 0; i < 7; ++i) tick(track.muted);
+    assert.equal(stops, 1);
+    connection.disconnect();
+    assert.equal(timers.size, 0);
+  }
 });
 
 test("a miss preserves the most recent utterance, expires and clears on stop", () => {

@@ -103,7 +103,7 @@ function guideLabel() {
     guide ? "Six prompts. Sharing clips is optional." : idle;
   $("intro").textContent = quiet ? "Read short sentences that should stay quiet, then report what happened." :
     commands ? "Try six short commands. Listen for a wake at the start. No actions will run." :
-    "Try six phrases out loud. Say one on its own or before a command, after a short pause.";
+    "Pause for a second, then say a phrase on its own or before a command.";
 }
 
 function restartGuide() {
@@ -276,13 +276,13 @@ function render() {
     // Leave the request visible while the speaker finishes reading it.
     cue = "Say “" + requests[target] + "”";
     hint = heard ? "Heard “" + cards.get(heard.word).title + "”. Did it wake at the start of the command?" :
-      "Read it in one go. It should wake at the start. No command will run.";
+      "Pause for a second, then read it in one go. It should wake at the start. No command will run.";
   } else if (heard) {
     cue = "Heard “" + cards.get(heard.word).title + "”";
     hint = "Did you mean to wake it with that phrase?";
   } else if (target) {
     cue = "Say “" + cards.get(target).title + "”";
-    hint = "Pause briefly and say it once. If nothing happens, tap Missed a word.";
+    hint = "Pause for a second, then say it once. If nothing happens, tap Missed a word.";
   } else if (done) {
     cue = "Test complete";
     const errors = falseWakes + (falseWakes === 1 ? " false wake · " : " false wakes · ");
@@ -499,7 +499,8 @@ function listen(frame, engines) {
   if (level > .0025) lastSignal = audio.frames;
   if (audio.frames % 3 === 0) {
     $("level").style.transform = "scaleX(" + Math.min(1, Math.sqrt(level * 9)) + ")";
-    const status = audio.frames - lastSignal > 240 ? "Very quiet. Check your mic." : "Listening for " + active.length + " words";
+    const status = audio.clipping ? "Too loud. Move back a little." :
+      audio.frames - lastSignal > 240 ? "Very quiet. Check your mic." : "Listening for " + active.length + " words";
     if ($("live-note").textContent !== status) $("live-note").textContent = status;
   }
   // Retain consonants and a small amount of speech following a detection.
@@ -620,7 +621,7 @@ async function start() {
     stream.getTracks().forEach((track) => track.addEventListener("ended", interrupted, { once: true }));
     const node = await connectMic(local, stream, (frame) => {
       if (id === session && running) listen(frame, engines);
-    });
+    }, 320, interrupted);
     if (id !== session) { node.disconnect(); return; }
     capture = node;
     local.onstatechange = () => {

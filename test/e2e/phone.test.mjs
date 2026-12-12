@@ -116,6 +116,17 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#mic-btn");
       await visible("#live.on");
       assert.equal(await page.innerText("#cue"), "Say “Computer”");
+      assert.match(await page.innerText("#hint"), /Pause for a second/);
+      // A phone call can leave a live track muted indefinitely, even
+      // while callbacks keep arriving. Check cleanup and recovery.
+      await tap("#contribute");
+      await page.evaluate(() => Object.defineProperty(window.testTrack, "muted", { get: () => true }));
+      await page.getByText("Microphone interrupted. Tap Try live to restart.").waitFor();
+      assert.equal(await page.evaluate(() => window.testTrack.readyState), "ended");
+      assert.equal(uploads.length, 0);
+      assert.equal(await page.isChecked("#contribute"), false);
+      await tap("#mic-btn");
+      await visible("#live.on");
       await capture("speak");
       assert.equal(await page.isChecked("#contribute"), false);
       assert.match(await page.innerText("#feedback-note"), /stay on this device/);
