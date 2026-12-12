@@ -100,6 +100,17 @@ addEventListener("keydown",e=>{
     return hide();
   }
   if (!["Enter","Space"].includes(key) && !/^[A-Z0-9]$/.test(key)) return;
+  // Keep the word picker and recording history one keystroke away.
+  if (!prefix && (key==="W" || key==="H") && scope()===document.body && !target.closest?.(native)) {
+    const menu=document.getElementById("more-open");
+    const action=document.querySelector('#more [aria-keyshortcuts="'+key+'"]');
+    if (menu && action && hit(menu)) {
+      e.preventDefault();
+      hide();
+      if (!e.repeat) action.click();
+      return;
+    }
+  }
   let node;
   if (open) {
     const code=prefix+key;

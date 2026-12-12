@@ -49,7 +49,6 @@ main { width:min(100%,560px); margin:0 auto; padding-bottom:24px; text-align:cen
 #stop-slot .ic-mic { display:none; }
 #stop-slot .ic-stop { display:inline-block; width:10px; height:10px; background:var(--voice); border-radius:2px; }
 #stop-slot .btn { font-size:15px; min-height:44px; padding:0 17px; color:var(--ink); background:var(--soft); }
-#privacy { color:var(--muted); font-size:13px; line-height:1.4; margin-top:13px; text-wrap:balance; }
 #listen-back { display:block; margin:6px auto 0; width:min(100%,350px); }
 #play-local,#edit-take a { display:inline-flex; align-items:center; min-height:44px; font-size:15px; font-weight:560; text-decoration:underline; }
 #notice,#status { font-size:14px; max-width:370px; text-wrap:pretty; overflow-wrap:anywhere; color:var(--muted); }
@@ -58,11 +57,9 @@ main { width:min(100%,560px); margin:0 auto; padding-bottom:24px; text-align:cen
 #mic-help { padding:8px 0; font-size:14px; }
 #mic-help button { margin:10px auto 0; min-height:44px; }
 .after { max-width:430px; margin:auto; }
-#paths { display:flex; color:var(--muted); gap:14px; justify-content:center; align-items:center; margin-top:clamp(8px,4svh,34px); }
-#paths span { opacity:.55; }
 body.listening .stage { padding-top:clamp(10px,4svh,50px); }
 body.finished .stage { padding-top:clamp(32px,13svh,148px); }
-body.listening #paths, body.finished #paths, body.finished #privacy,body.finished #live { display:none; }
+body.finished #live { display:none; }
 body.finished #sound, body.finished .more-tests a, body:not(.finished) #complete { display:none; }
 #complete { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(100%); white-space:nowrap; }
 #progress { display:flex; width:min(100%,248px); gap:4px; }
@@ -175,7 +172,6 @@ dialog label.contribute { display:flex; align-items:start; gap:10px; font-weight
   #intro,#hint { margin-top:6px; font-size:15px; }
   #live #mic-btn,.actions,#choices { margin-top:13px; }
   #live #mic-btn { min-height:50px; }
-  #paths { margin-top:0; }
   #prompt-options { margin-top:7px; }
   #cue { margin-top:5px; }
   .actions .btn,#begin { min-height:46px; font-size:16px; }
@@ -186,7 +182,6 @@ dialog label.contribute { display:flex; align-items:start; gap:10px; font-weight
 }
 @media(max-height:475px) {
   .stage,body.listening .stage,body.finished .stage { padding-top:0; }
-  #privacy { margin-top:8px; }
   .finished #local-take { margin-top:6px; gap:14px; }
   #results { margin-top:3px; }
   #face { width:clamp(92px,27svh,123px); }
@@ -211,7 +206,7 @@ dialog label.contribute { display:flex; align-items:start; gap:10px; font-weight
   * { transition:none!important; animation:none!important; }
 }
 
-.blocked :is(#intro,#privacy) { display:none; }
+.blocked #intro { display:none; }
 .blocked #mic-help { width:min(100%,320px); margin-top:10px; padding:0; }
 .blocked #mic-instructions { font-size:16px; text-wrap:balance; color:var(--muted); }
 .blocked #copy-test { width:100%; min-height:50px; font-size:17px; background:var(--ink); color:var(--paper); }

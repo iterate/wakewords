@@ -80,10 +80,10 @@ for (const engine of [webkit,chromium]) {
       assert.equal(await page.getAttribute("#sound","aria-pressed"),"true");
       await tap("#sound");
       assert.equal(await page.getAttribute("#sound","aria-pressed"),"false");
-      await aboveFold("#welcome","#mic-btn","#privacy","#paths");
+      await aboveFold("#welcome","#mic-btn");
       await snap("start");
       await resize(320,390);
-      await aboveFold("#sound","#share","#more-open","#mic-btn","#privacy","#paths");
+      await aboveFold("#sound","#share","#more-open","#mic-btn");
       assert.equal(await page.locator(".brand img").count(),0);
       await page.evaluate(()=>{
         // Use a silent oscillator stub: observe the scheduling, never emit sound.
@@ -182,9 +182,9 @@ for (const engine of [webkit,chromium]) {
       await page.goto(origin+"/?test=commands&words=ok_computer,ok_jeeves&compare=1&via=x");
       await visible("#mic-btn:enabled");
       assert.deepEqual(await page.locator("#intro strong").allTextContents(),["“OK, Computer”","“OK, Jeeves”"]);
-      await aboveFold("#welcome","#mic-btn","#privacy","#paths");
+      await aboveFold("#welcome","#mic-btn");
       await resize(568,320);
-      await aboveFold("#welcome","#mic-btn","#privacy","#paths");
+      await aboveFold("#welcome","#mic-btn");
       await resize(320,390);
       await page.goto(origin+"/?test=1&words=iterate&compare=1&via=x");
       await visible("#mic-btn:enabled");

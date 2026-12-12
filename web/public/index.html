@@ -144,7 +144,7 @@
       <div id="live" class="live">
         <button id="mic-btn" type="button" class="btn primary" disabled>
           <span data-icon="mic" class="ic-mic"></span><span class="ic-stop"></span>
-          <span id="mic-label">Start test</span>
+          <span id="mic-label">Try it with your voice</span>
         </button>
         <div id="live-note" role="status"></div>
       </div>
@@ -154,7 +154,6 @@
         <button class="btn" type="button" id="copy-test">Copy test link</button>
       </div>
       <input id="copy-url" aria-label="Test URL" readonly hidden>
-      <p id="privacy">Audio stays on this device unless you share it.</p>
       <div class="local-take" id="local-take" hidden><span role="status"></span><button id="contribute" type="button" aria-haspopup="dialog"></button></div>
       <div id="status" role="status"><span data-event-status></span></div>
     </section>
@@ -166,13 +165,6 @@
         </div>
         <audio id="listen-back" controls hidden preload="none" aria-label="This test"></audio>
       </div>
-      <nav id="paths" aria-label="Other tests">
-        <button type="button" class="link" id="pick-open" aria-keyshortcuts="W" aria-haspopup="dialog">Choose words</button>
-        <span aria-hidden="true">·</span>
-        <a class="link" id="history-link" aria-keyshortcuts="H" href="/studio#sessions">History</a>
-        <span aria-hidden="true">·</span>
-        <a class="link" href="/about">About</a>
-      </nav>
       <details id="results" hidden>
         <summary aria-keyshortcuts="R">Review this test</summary>
         <ul id="results-list"></ul>
@@ -188,7 +180,6 @@
   <section id="bench" aria-label="Model scores" hidden>
     <div class="bench-title">
       <div><h2>Model scores</h2><p id="protocol"></p></div>
-      <a class="link stats-link" href="/dashboard">Community ↗</a>
     </div>
     <div id="scores"></div>
     <a class="link" id="open-lab" href="/open">Models &amp; training data ↗</a>
@@ -200,7 +191,7 @@
     </video>
     <div id="film-actions" tabindex="-1" autofocus>
       <button type="button" class="link" id="film-feedback" aria-keyshortcuts="N" aria-controls="film-notes">Film notes</button>
-      <button class="btn primary" type="button" id="film-test" aria-keyshortcuts="Enter">Start test →</button>
+      <button class="btn primary" type="button" id="film-test" aria-keyshortcuts="Enter">Try it now →</button>
     </div>
     <section id="film-notes" aria-label="Film notes" data-cut="3" hidden>
       <div id="playhead">
@@ -251,7 +242,7 @@
       <summary>How we score</summary><div id="method"></div>
     </details>
     <section id="volunteers">
-      <div class="row"><h3>Community</h3><a id="ratings-link"></a></div>
+      <div class="row"><h3>Feedback</h3><a id="ratings-link"></a></div>
       <div id="splits" hidden>
         <span><b id="n-train">0</b> Training</span>
         <span><b id="n-validation">0</b> Validation</span>
@@ -295,14 +286,15 @@
       <button type="button" class="link" id="test-next">Check false wakes</button>
       <button type="button" class="link" id="test-commands">Try commands</button>
     </div>
-    <button type="button" class="link" id="pick-more" aria-haspopup="dialog">Choose words</button>
+    <button type="button" class="link" id="pick-more" aria-keyshortcuts="W" aria-haspopup="dialog">Choose words</button>
     <nav class="studio-links" aria-label="Recording tools">
       <button id="film-menu" type="button" aria-keyshortcuts="F">Watch the 29-second film</button>
       <a href="/studio#share">Make a custom test</a>
       <a class="stats-link" href="/dashboard">Feedback dashboard</a>
       <a href="/open">Models &amp; training data</a>
       <a href="/about#propose">Propose a wake word</a>
-      <a href="/studio#sessions">My recordings</a>
+      <a href="/studio#sessions" id="history-link" aria-keyshortcuts="H">My recordings</a>
+      <a href="/about">About wake words</a>
     </nav>
     <button type="button" id="guide-toggle" class="link" aria-pressed="false">Switch to free listening</button>
     <button type="button" class="link" id="rehearse">Check microphone</button>
@@ -311,7 +303,7 @@
       <p id="compare-help" class="create-help">Both listen locally. The old version had no “OK, Computer”.</p>
     </div>
     <details><summary>What gets shared?</summary>
-      <p class="create-help">Detections and ratings update public scores. Each test gets a random code. Audio stays here unless you contribute. Verified clips from new contributions are public. You can listen, edit ratings or delete your local copy in History.</p></details>
+      <p class="create-help">Detections and ratings update public scores. Each test gets a random code. Audio stays here unless you contribute. Verified clips from new contributions are public. You can listen, edit ratings or delete your local copy in My recordings.</p></details>
     <div class="label"><span id="pack-title">Starter pack</span><span id="word-count"></span></div>
     <div class="grid" id="word-grid"></div>
 
@@ -330,7 +322,7 @@
       <form method="dialog"><button class="link" type="submit" autofocus>Close</button></form>
     </dialog>
     <details id="community" hidden>
-      <summary>Community feedback</summary>
+      <summary>Test results</summary>
       <p class="create-help">Ratings on this pack. A correct wake means it heard the right phrase. Quiet means it ignored a test sentence.</p>
       <table aria-label="Ratings for the current pack" hidden id="ratings">
         <thead><tr><th scope="col">Phrase</th><th scope="col">Correct</th><th scope="col">Missed</th><th scope="col">False<br>wake</th><th scope="col">Quiet</th></tr></thead>

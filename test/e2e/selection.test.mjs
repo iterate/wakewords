@@ -53,7 +53,8 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       });
       await page.goto(origin + "/");
       await page.waitForSelector("#mic-btn:enabled");
-      await tap("#pick-open");
+      await tap("#more-open");
+      await tap("#pick-more");
       await tap('#pick-words [data-word="iterate"]');
       await tap("#pick-copy");
       assert.equal(await page.evaluate(()=>window.copied),origin + "/?test=mix&words=iterate");

@@ -249,7 +249,7 @@ function restartGuide() {
   resultsText = "";
   $("results").hidden = true;
   $("results").open = false;
-  $("paths").before($("playback"));
+  $("results").before($("playback"));
   $("peer-result").marker = null;
   $("peer-result").textContent = "";
   $("results-list").replaceChildren();
@@ -485,7 +485,6 @@ function render() {
   $("more-lines").hidden=!completed || between;
   if (completed) $("more-lines").href=quickPath(words,"mix",$("compare").checked);
   $("controls").hidden=starting;
-  $("privacy").hidden=running || starting || completed;
   $("deck").hidden=!visible && !completed;
   $("extra-test").hidden=$("results").hidden=!completed || between;
   $("guide-toggle").disabled=running || starting;
@@ -641,7 +640,7 @@ for (const name of ["", ...allModels]) {
   };
   $("pick-words").append(chip);
 }
-$("pick-open").onclick = $("pick-more").onclick = () => {
+$("pick-more").onclick = () => {
   $("more").close();
   picked = words.length ? [...words] : [...allModels];
   $("pick-mode").value = currentMode()==="words" ? "1" : currentMode();
@@ -917,7 +916,7 @@ function micHelp(denied=false) {
   $("mic-help").hidden=false;
   const blocked=inApp || !canCapture();
   document.body.classList.toggle("blocked",blocked);
-  $("film-test").textContent=blocked ? "Copy test link" : "Start test →";
+  $("film-test").textContent=blocked ? "Copy test link" : "Try it now →";
   $("mic-instructions").textContent=blocked
     ? "This browser can’t use the mic. Paste the link in "+browser+" to play."
     : "If it’s blocked here, open this link in Safari or Chrome.";
@@ -945,7 +944,7 @@ async function start(mode) {
   if (mode) changeTest(mode); else restartGuide();
   starting = true;
   document.body.classList.remove("blocked");
-  $("film-test").textContent="Start test →";
+  $("film-test").textContent="Try it now →";
   lastPause=0;
   signalFrames=probeFrames=0;
   $("mic-help").hidden = $("copy-url").hidden = true;

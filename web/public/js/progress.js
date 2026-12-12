@@ -147,7 +147,7 @@ function community() {
     good+=success;
     total+=success+(r.fp||0)+(r.fn||0);
   }
-  $("ratings-link").textContent = !snapshot.ratings ? "Community results ↗" : !total ? "No ratings in 30 days ↗"
+  $("ratings-link").textContent = !snapshot.ratings ? "Test results ↗" : !total ? "No ratings in 30 days ↗"
     : good+" of "+total+" rated correct · 30 days"+(snapshot.truncated?" · partial":"")+" ↗";
   const lab = snapshot.training?.[word];
   $("splits").hidden = !snapshot.training;

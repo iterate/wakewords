@@ -53,7 +53,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   const entry=origin+"/?test=mix&words=computer";
   await page.goto(entry+"&utm_source=x");
   await visible("#mic-btn:enabled");
-  await shot("home","#mic-btn","#paths");
+  await shot("home","#mic-btn","#more-open");
   await key("?");
   await visible("#key-hints");
   await shot("keys","#mic-btn");
