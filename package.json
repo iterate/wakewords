@@ -19,6 +19,7 @@
     "wrangler": "^4.0.0"
   },
   "dependencies": {
-    "@cloudflare/containers": "^0.3.7"
+    "@cloudflare/containers": "^0.3.7",
+    "@tanstack/charts": "1.5.0"
   }
 }
