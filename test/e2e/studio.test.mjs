@@ -116,7 +116,8 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
     try {
       await fakeInput(page,{checked:true});
       await page.goto(origin + "/");
-      await page.getByRole("link", { name: "History", exact: true }).tap();
+      await tap("#more-open");
+      await tap("#more[open] #history-link");
       await visible("#view-sessions");
       await tap('a.tab[data-view="listen"]');
       await visible("#listenBtn:enabled");

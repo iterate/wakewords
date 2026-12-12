@@ -192,3 +192,39 @@ body.listening .stage { padding-top:clamp(4px,calc(33svh - 140px),165px); }
   #word-tiles { margin-top:5px; }
   #prompt-options,.batch #prompt-options { margin-top:6px; }
 }
+
+/* A near miss ends on the speech detector's clock. Keep the caption
+   steady as the voice indicator turns into a shrinking ring. */
+#signals[open] #focus-track { display:none; }
+#quiet-check,#quiet-timer,#quiet-pass { display:flex; gap:7px; align-items:center; justify-content:center; }
+#quiet-check { margin-top:8px; min-height:26px; font-size:clamp(14px,4.1vw,16px); color:var(--muted); font-weight:540; }
+#quiet-check[data-phase=voice] { color:var(--ink); }
+#quiet-check[data-phase=voice] span:first-child::before { content:""; display:inline-block; width:8px; height:8px;
+  border-radius:50%; background:var(--voice); margin:0 7px 2px 0; }
+#quiet-timer { gap:3px; color:var(--ink); font-variant-numeric:tabular-nums; }
+#quiet-timer b { font-weight:620; }
+#quiet-timer svg { width:22px; height:22px; fill:none; stroke:var(--voice); stroke-width:3; stroke-linecap:round;
+  transform:rotate(-90deg); stroke-dasharray:100; }
+.listening #deck { position:relative; }
+#quiet-pass { position:absolute; bottom:100%; left:50%; translate:-50% 0; border-radius:32px; padding:5px 12px;
+  background:var(--good); font-size:14px; font-weight:640; color:var(--green); white-space:nowrap; gap:4px; }
+#quiet-pass svg { width:16px; height:16px; stroke-width:2.7; }
+@media (prefers-reduced-motion:no-preference) {
+  #quiet-pass { animation:quiet-pass .95s both ease-out; }
+  @keyframes quiet-pass {
+    from { opacity:0; transform:translateY(5px) scale(.93); }
+    16%,78% { opacity:1; transform:translateY(0); }
+    to { opacity:0; transform:translateY(-6px); }
+  }
+}
+@media(max-height:600px) {
+  body.listening:has(#signals[open]) .stage { padding-top:3px; }
+  #quiet-check { margin-top:4px; }
+  #quiet-pass { bottom:auto; top:calc(100% + 6px); }
+  #word-tiles { margin-top:6px; }
+  .listening:has(#signals[open]) #face { width:105px; }
+  .listening.batch:has(#signals[open]) #face { display:none; }
+}
+@media(max-height:465px) {
+  .listening:has(#signals[open]) #face { display:none; }
+}

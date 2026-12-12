@@ -1,5 +1,6 @@
 import { displayName } from "./links.js";
 import { icon } from "./character.js";
+import { pauseFrames } from "./turn.js";
 
 // RMS on the 20 ms microphone frames, with a quiet-room floor of -65 dBFS.
 // No waveform samples or model history leave this view.
@@ -156,6 +157,45 @@ export function signals(bus,root,meter,track) {
       const marker=track.querySelector("em");
       marker.hidden=!word;
       if (word) marker.style.left=tiles.get(word).threshold*100+"%";
+    },
+  };
+}
+
+// Open the existing meter tray on near misses, preserving the listener’s
+// own disclosure setting across prompts. Keep timing out of live regions.
+export function quietCheck(status,pass,tray) {
+  const copy=status.firstElementChild, timer=status.lastElementChild;
+  const ring=timer.querySelector("circle"), time=timer.querySelector("b");
+  let manual=false, last, reset;
+  tray.querySelector("summary").addEventListener("click",()=>{ manual=!tray.open; });
+  function draw(state) {
+    if (state===last) return;
+    last=state;
+    const countdown=typeof state==="number";
+    const label=state==="voice" ? "I hear you" : "No wake-up means a pass";
+    if (copy.textContent!==label) copy.textContent=label;
+    status.dataset.phase=countdown ? "wait" : state || "ready";
+    timer.hidden=!countdown;
+    if (countdown) {
+      ring.style.strokeDashoffset=String(100*(1-state/pauseFrames));
+      time.textContent=(Math.ceil(state/5)/10).toFixed(1)+"s";
+    }
+  }
+  return {
+    prompt(quiet) {
+      tray.open=quiet || manual;
+      draw(null);
+    },
+    visible(on) {
+      status.hidden=!on;
+      if (!on) draw(null);
+      if (!on) pass.hidden=true;
+    },
+    update(turn) { if (!status.hidden) draw(turn.progress()); },
+    passed() {
+      clearTimeout(reset);
+      pass.hidden=false;
+      reset=setTimeout(()=>{ pass.hidden=true; },950);
     },
   };
 }

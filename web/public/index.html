@@ -148,6 +148,13 @@
           <span id="announced" class="sr-only"></span>
           <span id="complete">Test complete. Microphone off.</span>
         </div>
+        <div id="quiet-check" hidden>
+          <span role="status"></span>
+          <span id="quiet-timer" aria-hidden="true" hidden>
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" pathLength="100"/></svg><b></b>
+          </span>
+        </div>
+        <div id="quiet-pass" role="status" hidden><span data-icon="check"></span>Stayed asleep</div>
         <details id="signals" hidden>
           <summary aria-keyshortcuts="V" title="Live detector scores (V)" aria-label="Live detector scores">
             <span id="pickup" role="meter" aria-label="Microphone level in dBFS" aria-valuemin="-80" aria-valuemax="0" aria-valuenow="-80"></span>

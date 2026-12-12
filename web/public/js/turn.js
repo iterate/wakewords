@@ -1,6 +1,7 @@
 // All time here is 20 ms of unmuted input, never wall time. A single tap,
 // the wake chime, an empty room or a pause halfway through a sentence
 // must not be taken for a complete negative example.
+export const pauseFrames=42;
 export function speechTurn(recognize=()=>null) {
   let state="reading", quiet=0, voiced=0, span=0, answer=[];
   function clear() {
@@ -21,6 +22,14 @@ export function speechTurn(recognize=()=>null) {
     clear();
     state="tail";
   }
+  const enough=()=>voiced>=9 && span-quiet>=11;
+  // The UI and the verdict share one clock. Nothing counts down in an
+  // empty room, after a tiny click, or while rating a real activation.
+  function progress() {
+    if (state!=="reading" || !voiced) return null;
+    if (quiet<6 || !enough()) return quiet<8 ? "voice" : null;
+    return pauseFrames-quiet;
+  }
   function push(pcm,rms,floor) {
     const speech=rms>Math.max(.003,2.4*floor);
     quiet=speech ? 0 : quiet+1;
@@ -39,10 +48,10 @@ export function speechTurn(recognize=()=>null) {
       reset(true);
       return label;
     }
-    if (quiet<42 || !voiced) return;
-    const complete=voiced>=9 && span-quiet>=11;
+    if (quiet<pauseFrames || !voiced) return;
+    const complete=enough();
     reset();
     if (complete) return "quiet";
   }
-  return {push,reset,wake,advance};
+  return {push,reset,wake,advance,progress};
 }

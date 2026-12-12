@@ -47,6 +47,36 @@ test("Only speech followed by a full pause advances a prompt with no wake",()=>{
   push(20,.05); turn.reset(); push(100);
   assert.deepEqual(events,["quiet"]);
 });
+test("A visible quiet countdown uses the exact remaining microphone frames",()=>{
+  const turn=speechTurn();
+  const push=(n,rms=0)=>{
+    let verdict;
+    for(let i=0;i<n;i++) verdict=turn.push(new Int16Array(320),rms,.001);
+    return verdict;
+  };
+  push(200);
+  assert.equal(turn.progress(),null);
+  push(4,.05); push(12);
+  assert.equal(turn.progress(),null);
+  push(50); push(12,.05);
+  assert.equal(turn.progress(),"voice");
+  push(22);
+  assert.equal(turn.progress(),20);
+  push(3,.05);
+  assert.equal(turn.progress(),"voice");
+  push(41);
+  assert.equal(turn.progress(),1);
+  assert.equal(push(1),"quiet");
+  assert.equal(turn.progress(),null);
+  push(30,.06); push(12);
+  turn.wake();
+  assert.equal(turn.progress(),null);
+  assert.equal(push(100),undefined);
+  turn.reset(); push(30,.06); push(12);
+  turn.reset();
+  assert.equal(turn.progress(),null);
+});
+
 test("An activation holds the line through a command and rejects short and long non-answers",()=>{
   const turn=speechTurn(()=>"fp"),labels=[];
   const push=(n,rms=0)=>{

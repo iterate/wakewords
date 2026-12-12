@@ -7,7 +7,7 @@ import { EventBus } from "./events.js?studio=2";
 import { AudioCaptureProcessor, FeedbackStateMachine } from "./processors.js";
 import { SessionShelf } from "./sessions.js";
 import { practice, endingWords, versionsOfOneWord } from "./phrases.js";
-import { signals, wakeRow } from "./signals.js";
+import { signals, wakeRow, quietCheck } from "./signals.js";
 import { rounds } from "./rounds.js";
 import { prepareReplies, reply } from "./reaction.js";
 import { speechTurn } from "./turn.js";
@@ -111,6 +111,7 @@ let right = 0, misses = 0, falseWakes = 0;
 let responses = [], resultsText = "";
 let missed=false, noteTimer, lastSignal;
 const turn=speechTurn(reply);
+const quietUI=quietCheck($("quiet-check"),$("quiet-pass"),$("signals"));
 let active = [];
 
 function note(message, duration = 0) {
@@ -284,6 +285,7 @@ function describeWakes(wakes) {
 function showPrompt() {
   const target = targetWord();
   panel.focus(target);
+  quietUI.prompt(Boolean(target && negative()));
   if (!target) return;
   promptId = bus.emit("prompt.shown", {
     index:step, total:promptCount(), expectedModel:target,
@@ -523,6 +525,7 @@ function render() {
   $("signals").querySelector("summary").inert=checking || paused;
   $("word-tiles").hidden=checking || paused;
   $("focus-track").hidden=checking;
+  quietUI.visible(playing && !hit && !paused && target && negative());
   showProgress(playing && !looping());
   if (!visible && !completed) {
     face.pose(running && !paused ? "wait" : "sleep");
@@ -597,6 +600,7 @@ function submit(decisions) {
   advance(result[1],result[0],saved);
   note("");
   render();
+  if (result[1]==="tn" && promptId) quietUI.passed();
   if (running) $("cue").focus({preventScroll:true});
 }
 function rateSingle(label,method) {
@@ -815,6 +819,7 @@ bus.on("audio.chunk", ({samples16k:frame,rms:level,tMs})=>{
   // Decide only after all selected detectors have seen this exact frame.
   if (!leadRemaining && !missed && (promptId || feedback.pending.size)) {
     const ending=turn.push(frame,level,feedback.floor);
+    quietUI.update(turn);
     if (ending==="quiet" && promptId && !feedback.pending.size && feedback.hasVoice()) {
       const label=negative()?"tn":"fn";
       submit([{word:targetWord(),label,method:"automatic"}]);
