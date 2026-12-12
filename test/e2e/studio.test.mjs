@@ -67,7 +67,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
     try {
       await fakeInput(page);
       await page.goto(origin + "/");
-      await tap('a[href="/studio"]');
+      await page.getByRole("link", { name: "Record a session", exact: true }).tap();
       await visible("#listenBtn:enabled");
       assert.equal(await page.locator(".ww-card").count(), 6);
       assert.equal(await page.locator("#transcribeChk").isChecked(), false);
@@ -267,6 +267,9 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await page.selectOption("#source","studio");
       await tap('#chips [data-word="iterate"]');
       await tap('#chips [data-word="ok_iterate"]');
+      await page.selectOption("#script","quick-commands");
+      await tap("#copy");
+      assert.equal(await page.evaluate(() => window.copied), origin + "/?test=commands&words=iterate,ok_iterate");
       await page.selectOption("#script","commands");
       assert.equal(await page.locator("#byWord .word").count(), 2);
       assert.equal(await page.innerText("#ratio"), "1 of 1 ratings");

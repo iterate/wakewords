@@ -161,7 +161,7 @@ function renderSessions(sessions) {
   $("roundCount").textContent = fmt(sessions.length) + " rated session" + (sessions.length === 1 ? "" : "s");
   $("popular").textContent = words.length === 1 ? displayName(top.word) + " · " + top.rated + " ratings" :
     "Most rated · " + displayName(top.word) + " (" + top.rated + ")";
-  $("challenge").href = testLink([rare.word],"words");
+  $("challenge").href = testLink([rare.word],"quick-1");
   $("challenge").textContent = "Try " + displayName(rare.word) + " ↗";
   $("sessionList").replaceChildren(...sessions.slice(0,show).map(s => {
     const result = summarize(s.words);
@@ -177,7 +177,8 @@ function renderSessions(sessions) {
       if (result[key]) line.append(el("span", result[key] + " " + labels[key].toLowerCase(), key));
     }
     const play = el("a","Try these words ↗");
-    play.href = testLink(names,s.mode === "commands" ? "commands" : "words");
+    const mode = s.mode === "commands" ? "commands" : s.mode === "quiet" ? "quiet" : "1";
+    play.href = testLink(names, "quick-" + mode);
     line.append(play);
     article.append(content,score,line);
     return article;

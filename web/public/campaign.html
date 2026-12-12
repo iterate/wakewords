@@ -424,6 +424,9 @@
       $("clip-note").textContent = stats.total_clips
         ? `${stats.total_clips}${stats.at_list_limit ? "+" : ""} recordings from ${spk} contributor ${spk === 1 ? "ID" : "IDs"}.`
         : "No recordings yet. Send the invite link to collect voices.";
+      if (stats.total_clips && Number.isInteger(stats.eligible_train_clips)) {
+        $("clip-note").textContent += " " + stats.eligible_train_clips + " eligible for new training.";
+      }
       const starter = idxRes.packs?.find((p) => p.id === "iterate-pack" && p.models.includes(word));
       if (starter) {
         $("feedback-links").hidden = false;

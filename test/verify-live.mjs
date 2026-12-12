@@ -17,6 +17,8 @@ const assets = new Map([
   ["/?test=1", "index.html"],
   ["/?test=1&compare=1", "index.html"],
   ["/?test=commands", "index.html"],
+  ["/?test=commands&words=iterate,ok_iterate", "index.html"],
+  ["/?test=1&words=iterate", "index.html"],
   ["/?test=quiet", "index.html"],
   ["/c/computer", "campaign.html"],
   ["/c/computer/join", "join.html"],
@@ -27,7 +29,7 @@ const assets = new Map([
   ["/studio?script=full-suite", "studio.html"],
 ]);
 for (const name of [
-  "packs/index.json", "packs/benchmark.json", "wakeword.wasm", "wakeword.js",
+  "packs/index.json", "packs/benchmark.json", "packs/neg_bank.bin", "wakeword.wasm", "wakeword.js",
   "wakeword_train.js", "wakeword_train.wasm", "js/mic-worklet.js", "js/demo.js",
   "js/feedback.js", "js/detector.js", "js/capture.js", "js/bundle.js", "js/forge-worker.js",
   "dashboard.css", "js/dashboard.js", "js/links.js", "js/activity.js",

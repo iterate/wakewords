@@ -1,6 +1,7 @@
 import { compareSessions, report } from "./activity.js";
 import { connectMic, micConstraints } from "./capture.js";
-import { loadDetector, loadPreviousDetector } from "./detector.js";
+import { allModels, displayName, selection, quickPath, testLink } from "./links.js";
+import { loadDetector, loadPreviousDetector, loadSelection } from "./detector.js";
 import { RecentAudio, encodePCM, speakerId, uploadClip } from "./feedback.js";
 import { clipConsent, conditions, testConditions } from "./conditions.js";
 
@@ -10,7 +11,13 @@ const audio = new RecentAudio();
 let speaker;
 const idle = $("live-note").textContent;
 const startLabel = $("mic-label").textContent;
-const query = new URL(location.href).searchParams.get("test");
+const args = new URLSearchParams(location.search);
+const query = args.get("test");
+const requested = selection(args);
+const words = requested.models || allModels;
+const subset = words.length !== allModels.length;
+const variant = subset ? "subset" : "default";
+const canCompare = words.some(w => w !== "ok_computer");
 // Each sentence is short enough to fit in the live feedback buffer.
 // A quiet result is attached to its reference word. A false alarm is
 // attached to the word that fired, with the reference kept as the prompt.
@@ -22,7 +29,7 @@ const quietPrompts = [
   ["jeeves", "She leaves at six.", "neg_conf"],
   ["ok_jeeves", "Okay, cheese.", "neg_conf"],
   ["computer", "Five minutes.", "neg_conf"],
-];
+].filter(([word]) => words.includes(word));
 const requests = {
   computer: "Computer, set a timer for five minutes.",
   ok_computer: "OK, Computer, play music.",
@@ -33,11 +40,11 @@ const requests = {
 };
 let quiet = query === "quiet", commands = query === "commands";
 let guide = quiet || commands || query === "1";
-$("compare").checked = guide && new URL(location.href).searchParams.get("compare") === "1";
+$("compare").checked = guide && canCompare && args.get("compare") === "1";
 let previous, previousEngine;
 let currentWakes = [], previousWakes = [];
-const targetWord = () => !guide ? undefined : quiet ? quietPrompts[step]?.[0] : starter.models[step];
-const promptCount = () => quiet ? quietPrompts.length : starter.models.length;
+const targetWord = () => !guide ? undefined : quiet ? quietPrompts[step]?.[0] : words[step];
+const promptCount = () => quiet ? quietPrompts.length : words.length;
 let starter, mainEngine, optionalEngines;
 let capture, stream, ctx, session = 0, running = false;
 let round, tally;
@@ -97,13 +104,16 @@ function makeCard(model) {
 }
 
 function guideLabel() {
-  $("compare-options").hidden = running || !guide;
+  $("compare-options").hidden = running || !guide || !canCompare;
   $("guide-toggle").setAttribute("aria-pressed", String(guide));
-  $("guide-toggle").textContent = guide ? "Switch to free listening" : "Test all six in order";
-  if (!running) $("live-note").textContent = quiet ? "Seven checks. Public ratings, optional audio." :
-    guide ? "Six prompts. Public ratings, optional audio." : idle;
+  $("guide-toggle").textContent = guide ? "Switch to free listening" : subset ? "Test in order" : "Test all six in order";
+  if (!running) {
+    const size = promptCount();
+    $("live-note").textContent = guide ? size + (size === 1 ? " prompt." : " prompts.") +
+      " Public ratings, optional audio." : idle;
+  }
   $("intro").textContent = quiet ? "Read short sentences that should stay quiet, then report what happened." :
-    commands ? "Try six short commands. Listen for a wake at the start. No actions will run." :
+    commands ? "Read each command aloud. Watch for the name to light up at the start. No actions will run." :
     "Pause for a second, then say a phrase on its own or before a command.";
 }
 
@@ -148,7 +158,7 @@ function advance(label, word) {
   // Keep the finished scorecard on screen after stopping the mic. No IDs,
   // audio or time stamps belong in a result someone may choose to copy.
   const heading = quiet ? "False wake checks" : commands ? "Commands" : "Wake words";
-  const footer = "Pack " + starter.sha256.slice(0, 10) +
+  const footer = "Pack " + mainEngine.sha256.slice(0, 10) +
     (previous ? " · Previous " + previous.sha256.slice(0, 10) : "") +
     (extraWakes ? " · " + extraWakes + " additional incorrect " + (extraWakes === 1 ? "wake" : "wakes") : "");
   resultsText = [heading, ...responses.flatMap((r) => [r.prompt + " — " + r.outcome, ...r.comparison]), footer].join("\n");
@@ -162,8 +172,8 @@ function advance(label, word) {
   $("results-detail").textContent = footer;
   $("results").hidden = false;
   void compareSessions($("peer-result"), starter.sha256, round, {
-    source: "quick", variant: "default", mode: quiet ? "quiet" : commands ? "commands" : "words",
-  }, starter.models, tally);
+    source: "quick", variant, mode: quiet ? "quiet" : commands ? "commands" : "words",
+  }, words, tally);
 }
 
 $("copy-results").onclick = async () => {
@@ -199,7 +209,7 @@ function render() {
   $("step").textContent = guide ? (done ? step + " / " + promptCount() + " · Complete" :
     (check ? "False wake check " : commands ? "Command " : "Phrase ") + (step+1) + " / " + promptCount()) : "Free listening";
   $("extra-test").hidden = !done || Boolean(heard || missed || pending);
-  $("test-next").textContent = quiet ? "Try all six wake words" : "Check for false wakes";
+  $("test-next").textContent = quiet ? (subset ? "Try just the words" : "Try all six wake words") : "Check for false wakes";
   $("test-commands").textContent = commands ? "Try just the words" : "Try commands";
   $("judge").hidden = !(heard || check) || Boolean(missed || pending);
   $("correct").hidden = Boolean(check && heard);
@@ -220,7 +230,7 @@ function render() {
     "Detections and ratings go to the dashboard. Audio stays here unless you choose to share clips for training and model release.";
   let cue, hint;
   if (pending) {
-    cue = uploading ? "Sending feedback…" : "Clip hasn’t been saved";
+    cue = uploading ? "Sending clip…" : "Clip upload unconfirmed";
     hint = uploading ? "Waiting for confirmation." : "Check your connection, then retry or discard this clip.";
   } else if (missed) {
     cue = "Which word did you say?";
@@ -249,7 +259,7 @@ function render() {
       "Open Review this test for your results.";
   } else {
     cue = "Say a wake word";
-    hint = "Try “Computer, set a timer for five minutes.”";
+    hint = "Try “" + requests[words[0]] + "”";
   }
   if (heard && !missed && !check && !pending && target) {
     if (heard.count > 1 && commands) {
@@ -270,7 +280,7 @@ function eventFor(word, label, token) {
   if (label !== "wake") tally[label]++;
   return report(starter.sha256, token, {
     round, source: "quick", mode: !targetWord() ? "free" : quiet ? "quiet" : commands ? "commands" : "words",
-    variant: "default", word, label, target: targetWord(),
+    variant, word, label, target: targetWord(),
   });
 }
 
@@ -292,11 +302,10 @@ async function send(item) {
     saved++;
     $("saved-count").textContent = saved + (saved === 1 ? " clip saved" : " clips saved");
     note("Saved · " + cards.get(item.word).title + " · " + ({ tp: "Correct", fp: "Incorrect", fn: "Missed", tn: "Stayed quiet" })[item.record.label], 2600);
-    scoreRating(item.word, item.record.label);
     pending = null;
     clearFeedback();
   } catch {
-    if (item === pending) note("Upload failed. Your clip is still in this tab.");
+    if (item === pending) note("Your rating still counts. Retry or discard the local clip.");
   } finally {
     if (item.session === session) {
       uploading = false;
@@ -347,6 +356,9 @@ function submit(word, label, pcm) {
       score: activation?.score, guided: guide, sample_rate: 16000,
     },
   };
+  // A verdict is independent of the optional clip. Keep the score even
+  // if the upload fails, is discarded, or is retried on a poor connection.
+  scoreRating(word, label);
   resetChoice();
   note("");
   void send(pending);
@@ -378,7 +390,7 @@ $("correct").onclick = () => {
 };
 $("incorrect").onclick = () => { if (heard) submit(heard.word, "fp", heard.pcm); };
 $("retry").onclick = () => { note(""); void send(pending); };
-$("discard").onclick = () => { pending = null; clearFeedback(); note("Clip discarded.", 2000); render(); };
+$("discard").onclick = () => { pending = null; clearFeedback(); note("Clip discarded. Your rating still counts.", 3000); render(); };
 $("missed").onclick = () => {
   if (pending || missed) return;
   // Freeze before presenting the choices. Reading the list cannot move the clip.
@@ -419,13 +431,63 @@ function changeTest(mode) {
 $("guide-toggle").onclick = () => changeTest(guide ? "free" : "words");
 $("test-next").onclick = () => changeTest(quiet ? "words" : "quiet");
 $("test-commands").onclick = () => changeTest(commands ? "words" : "commands");
+let picked = [...words];
+function updatePick() {
+  const all = picked.length === allModels.length;
+  for (const chip of $("pick-words").children) {
+    const name = chip.dataset.word;
+    chip.setAttribute("aria-pressed", String(name ? !all && picked.includes(name) : all));
+  }
+  const mode = $("pick-mode").value;
+  const url = location.origin + quickPath(picked, mode, $("compare").checked);
+  $("pick-url").value = $("pick-play").href = url;
+  $("pick-url").hidden = true;
+  $("pick-status").textContent = "";
+  $("pick-studio").href = testLink(picked, mode === "1" ? "words" : mode === "commands" ? "commands" : "");
+}
+for (const name of ["", ...allModels]) {
+  const chip = el("button","btn",name ? displayName(name) : "All words");
+  chip.type = "button";
+  chip.dataset.word = name;
+  chip.onclick = () => {
+    if (!name) picked = [...allModels];
+    else if (picked.length === allModels.length) picked = [name];
+    else if (picked.length === 1 && picked.includes(name)) picked = [...allModels];
+    else picked = allModels.filter(w => picked.includes(w) !== (w === name));
+    updatePick();
+  };
+  $("pick-words").append(chip);
+}
+$("pick-open").onclick = () => {
+  picked = words.length ? [...words] : [...allModels];
+  $("pick-mode").value = quiet ? "quiet" : commands ? "commands" : subset && !guide ? "free" : "1";
+  $("pick-share").hidden = !navigator.share;
+  updatePick();
+  $("word-picker").showModal();
+};
+$("pick-mode").onchange = updatePick;
+$("pick-copy").onclick = $("pick-share").onclick = async e => {
+  const url = $("pick-play").href;
+  try {
+    if (e.currentTarget.id === "pick-share") await navigator.share({title:"Try these wake words",url});
+    else {
+      await navigator.clipboard.writeText(url);
+      if ($("pick-play").href === url) $("pick-status").textContent = "Test link copied.";
+    }
+  } catch (err) {
+    if (err.name === "AbortError") return;
+    $("pick-url").hidden = false;
+    $("pick-url").select();
+    $("pick-status").textContent = "Copy this link to invite someone.";
+  }
+};
 function invitation() {
-  const mode = quiet ? "quiet" : commands ? "commands" : "1";
+  const mode = quiet ? "quiet" : commands ? "commands" : subset && !guide ? "free" : "1";
   const compare = guide && $("compare").checked;
   return {
-    path: "/?test=" + mode + (compare ? "&compare=1" : ""),
+    path: quickPath(words, mode, compare),
     code: "/invite/" + mode + (compare ? "-compare" : "") + ".png",
-    title: (quiet ? "Check for false wakes" : commands ? "Try six commands" : "Try six wake words") +
+    title: (subset ? "Try " + words.map(displayName).join(" · ") : quiet ? "Check for false wakes" : commands ? "Try six commands" : "Try six wake words") +
       (compare ? " · Compare versions" : ""),
   };
 }
@@ -554,12 +616,13 @@ async function start() {
       if (id !== session) { source.getTracks().forEach((t) => t.stop()); return; }
       stream = source;
     });
-    const loadMain = mainEngine || loadDetector("/packs/iterate-pack.ikww", starter.models, starter.sha256);
-    const useExtra = $("include-extras").checked;
+    const loadMain = mainEngine || (subset ? loadSelection(words.map(word => cards.get(word).model)) :
+      loadDetector("/packs/iterate-pack.ikww", starter.models, starter.sha256));
+    const useExtra = !subset && $("include-extras").checked;
     const loadOther = useExtra && !optionalEngines ? Promise.all([...cards.values()].filter((c) => !c.included)
       .map(({ model }) => loadDetector("/packs/" + encodeURIComponent(model.name) + ".ikww", [model.name]))) : optionalEngines;
     const compare = guide && $("compare").checked;
-    const reference = compare ? previousEngine || loadPreviousDetector().catch(() => null) : null;
+    const reference = compare ? previousEngine || loadPreviousDetector(words).catch(() => null) : null;
     const [, , engine, other, old] = await Promise.all([resume, permission, loadMain, loadOther, reference]);
     if (id !== session) return;
     mainEngine = engine;
@@ -638,8 +701,8 @@ async function community() {
     if (!votes.ok) throw new Error();
     const totals = await votes.json();
     if (totals.pack_sha256 !== starter.sha256 || !Array.isArray(totals.rows)) throw new Error();
-    const rows = starter.models.map(word => {
-      const scores = totals.rows.filter(r => r.word === word && r.variant === "default");
+    const rows = words.map(word => {
+      const scores = totals.rows.filter(r => r.word === word && r.variant === variant);
       const row = el("tr", "");
       const label = el("th", "");
       label.scope = "row";
@@ -655,12 +718,12 @@ async function community() {
     $("ratings-body").replaceChildren(...rows);
     $("ratings").hidden = false;
     $("ratings-status").textContent = "Pack " + starter.sha256.slice(0, 10) +
-      " · Last 30 days, all six enabled at default thresholds." +
+      (subset ? " · Last 30 days, selected-word tests." : " · Last 30 days, all six enabled at default thresholds.") +
       (totals.truncated ? " Recent reports only." : "");
   } catch {
     controller.abort();
     $("ratings").hidden = true;
-    $("ratings-status").textContent = "Couldn’t load all six phrases. Try refreshing the feedback.";
+    $("ratings-status").textContent = subset ? "Couldn’t load ratings. Try again." : "Couldn’t load all six phrases. Try refreshing the feedback.";
   } finally {
     clearTimeout(timeout);
     refresh.disabled = false;
@@ -683,9 +746,22 @@ guideLabel();
 fetch("/packs/index.json", { cache: "no-cache" }).then((res) => res.json()).then((idx) => {
   starter = idx.packs.find((p) => p.id === "iterate-pack");
   if (!starter?.models.length) throw new Error("Missing starter pack");
-  for (const model of idx.models) makeCard(model);
-  if (starter.models.some((word) => !cards.has(word))) throw new Error("Incomplete catalog");
-  $("word-count").textContent = starter.models.length;
+  if (requested.unknown) note("Some requested words aren’t in this release. Use Choose words to select another test.");
+  if (!words.length) { starter = null; return; }
+  for (const model of idx.models) if (!subset || words.includes(model.name)) makeCard(model);
+  if (words.some(word => !cards.has(word) || !starter.models.includes(word))) throw new Error("Incomplete catalog");
+  $("word-count").textContent = words.length;
+  if (subset) {
+    $("pack-title").textContent = "Selected words";
+    if (!words.includes("ok_computer")) $("compare-help").textContent = "Both listen locally. Review the results at the end.";
+    $("say-example").textContent = "Try “" + requests[words[0]] + "” Pause before the wake word.";
+    $("show-code").hidden = $("extras").hidden = true;
+    const top = document.querySelector(".studio-links");
+    top.querySelector('a[href="/studio"]').href = testLink(words, guide && !quiet ? commands ? "commands" : "words" : "");
+    top.querySelector('a[href="/dashboard"]').href = "/dashboard?words=" + words.join(",");
+    document.querySelector(".intro h1").textContent = words.length === 1 ? displayName(words[0]) : "Try " + words.length + " wake words";
+    for (const a of document.querySelectorAll(".more-tests a")) a.href = quickPath(words, new URL(a.href).searchParams.get("test"));
+  }
   $("community").hidden = false;
   $("mic-btn").disabled = false;
 }).catch(() => {

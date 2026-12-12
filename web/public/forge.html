@@ -167,7 +167,7 @@
   <section class="stage" id="stage-name">
     <h1>Forge a Personal Wake Word</h1>
     <p class="sub">
-      Say any wake word 5 times solo (for exact timing), optionally run <b>12-voice Self-Play Boost</b> right in your browser, then test against an <b>LLM-generated adversarial curriculum</b> with word-level trigger attribution.
+      Say your wake word five times to train a personal detector in this browser. The name you type is sent to generate practice phrases. Your recordings and personal model stay here unless you explicitly opt in to share audio during practice.
     </p>
     <div class="input-row">
       <input type="text" id="wordInput" placeholder="e.g. Computer, Biscuit, Hey Nova" value="Computer" maxlength="24" />
@@ -226,12 +226,13 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn sm" id="selfPlayBtn" type="button">🤖 Self-Play Boost (12 Voices)</button>
         <button class="btn ok sm" id="dlIkwwBtn" type="button">⬇ .ikww (30 KB)</button>
+        <button class="btn sm" id="toggleMic" type="button">Pause mic</button>
         <button class="btn ghost sm" id="restartBtn" type="button">New</button>
       </div>
     </div>
 
     <div class="sub" style="display:grid;gap:12px;margin-bottom:20px">
-      <span>Private practice is on. Your personal model stays in this browser. Optional sharing starts when you check a box.</span>
+      <span>Sharing is optional. Your personal model stays in this browser. Choose before speaking.</span>
       <label><input id="alignVoice" type="checkbox" autocomplete="off"> Send up to 3.5 seconds of audio per trigger or miss to OpenAI via iterate for word timing and practice prompts.</label>
       <label><input id="shareCorrection" type="checkbox" autocomplete="off"> When I tap “No, fix it”, share the last 2.5 seconds and a random browser ID with iterate for training and evaluation. Resulting models may be published.</label>
     </div>
@@ -312,6 +313,7 @@ const RING_LEN = 56000; // 3.5s @ 16kHz
 const ringBuf = new Int16Array(RING_LEN);
 let ringPos = 0;
 let sampleCounter = 0;
+let generation = 0, takeTimeout;
 let lastTriggerSample = -1;
 let lastTriggerScore = 0;
 let lastAlignedWordEndMs = -1;
@@ -418,12 +420,42 @@ async function fetchMoreCurriculum() {
   fetchingCurriculum = false;
 }
 
+function pauseMic() {
+  generation++;
+  liveActive = captureCollecting = false;
+  clearTimeout(takeTimeout);
+  captureSamples = [];
+  $("recTakeBtn").classList.remove("rec");
+  $("recTakeBtn").disabled = false;
+  $("toggleMic").textContent = "Resume mic";
+  $("toggleMic").disabled = false;
+  $("alignVoice").checked = $("shareCorrection").checked = false;
+  resetAudioSharing();
+  scriptNode?.disconnect();
+  scriptNode = null;
+  mediaStream?.getTracks().forEach(t => t.stop());
+  mediaStream = null;
+  if (audioCtx) void audioCtx.close().catch(() => {});
+  audioCtx = null;
+  if (!$("stage-capture").hidden) $("takeStatus").textContent = "Mic off. Tap to record this take.";
+  if (!$("stage-play").hidden) $("bossHeard").textContent = "Microphone paused";
+}
+
 async function ensureMic() {
   if (audioCtx && mediaStream) return;
-  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  await audioCtx.resume();
-  mediaStream = await navigator.mediaDevices.getUserMedia(micConstraints);
-  scriptNode = await connectMic(audioCtx, mediaStream, (chunk) => {
+  const gen = generation;
+  const ctx = audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const ready = ctx.resume();
+  const stream = await navigator.mediaDevices.getUserMedia(micConstraints);
+  if (gen !== generation) { stream.getTracks().forEach(t => t.stop()); return; }
+  mediaStream = stream;
+  stream.getTracks().forEach(t => t.addEventListener("ended", () => {
+    if (generation === gen) pauseMic();
+  }, { once:true }));
+  await ready;
+  if (gen !== generation) return;
+  const node = await connectMic(ctx, stream, (chunk) => {
+    if (gen !== generation) return;
     for (const sample of chunk) {
       ringBuf[ringPos] = sample;
       ringPos = (ringPos + 1) % RING_LEN;
@@ -439,8 +471,33 @@ async function ensureMic() {
       $("bossScore").textContent = sm.toFixed(2);
       if (WW._ww_get_triggered(0)) onLiveTrigger(sm);
     }
-  });
+  }, 320, () => { if (gen === generation) pauseMic(); });
+  if (gen !== generation) { node.disconnect(); return; }
+  scriptNode = node;
+  $("toggleMic").textContent = "Pause mic";
 }
+
+window.addEventListener("pagehide", pauseMic);
+document.addEventListener("visibilitychange", () => { if (document.hidden) pauseMic(); });
+$("toggleMic").onclick = async () => {
+  if (mediaStream) return pauseMic();
+  const gen = generation;
+  $("toggleMic").disabled = true;
+  try {
+    await ensureMic();
+    if (gen !== generation) return;
+    WW._ww_reset();
+    liveActive = true;
+    $("bossHeard").textContent = "Listening…";
+  } catch {
+    if (gen === generation) {
+      pauseMic();
+      $("bossHeard").textContent = "Couldn’t start the microphone. Check access.";
+    }
+  } finally {
+    if (gen === generation) $("toggleMic").disabled = false;
+  }
+};
 
 function renderTakeUI() {
   const list = getTakes(wordPhrase);
@@ -454,18 +511,34 @@ function renderTakeUI() {
 }
 
 async function recordOneTake() {
-  if (captureCollecting) return;
-  try { await ensureMic(); } catch (err) { $("takeStatus").textContent = "Mic error: " + err.message; return; }
+  if (captureCollecting || $("recTakeBtn").disabled) return;
+  const gen = generation;
+  $("recTakeBtn").disabled = true;
+  try { await ensureMic(); } catch (err) {
+    if (gen === generation) {
+      pauseMic();
+      $("takeStatus").textContent = "Mic error: " + err.message;
+    }
+    return;
+  }
+  if (gen !== generation) return;
   captureSamples = [];
   captureCollecting = true;
   $("recTakeBtn").classList.add("rec");
   $("takeStatus").textContent = "🎙️ Recording… say ONLY the wake word!";
   playBeep(520, 680);
 
-  setTimeout(() => {
+  takeTimeout = setTimeout(() => {
+    if (gen !== generation) return;
+    $("recTakeBtn").disabled = false;
     captureCollecting = false;
     $("recTakeBtn").classList.remove("rec");
     const pcm = new Int16Array(captureSamples);
+    captureSamples = [];
+    if (pcm.length < 3200 || !pcm.some(s => Math.abs(s) > 4)) {
+      $("takeStatus").textContent = "No sound. Tap to try again.";
+      return;
+    }
     takes.push({ pcm: pcm.buffer, isPositive: true, wordEndMs: -1, weight: 2.0 });
     playBeep(720, 1040);
     currentTake += 1;
@@ -532,7 +605,7 @@ async function nextPrompt() {
     : `SAY THIS (${currentPrompt.category}) · SHOULD TRIGGER${deliv}`;
   $("bossPrompt").textContent = `"${currentPrompt.text}"`;
   $("wordStrip").textContent = "Speak the phrase above — triggered word will highlight here.";
-  $("bossHeard").textContent = `Listening (th=${currentThreshold.toFixed(2)})…`;
+  $("bossHeard").textContent = liveActive ? `Listening (th=${currentThreshold.toFixed(2)})…` : "Microphone paused";
   $("bossStatus").textContent = "Say the prompt above, then tap Yes or No.";
 }
 
@@ -618,7 +691,7 @@ function onYay() {
 }
 
 async function onNay() {
-  if (microBusy) return;
+  if (microBusy || !liveActive) return;
   if (currentPrompt?.kind === "green") posTotal += 1;
   updateReadinessUI(null);
   streak = 0;
@@ -792,7 +865,7 @@ worker.onmessage = (e) => {
     $("hudStreak").textContent = "🔥 0";
     $("hudLevel").textContent = "Lv. 1";
     updateReadinessUI(m.calFpr);
-    liveActive = true;
+    liveActive = Boolean(mediaStream);
     showStage("stage-play");
     nextPrompt();
   } else if (m.type === "boost_progress") {
@@ -845,15 +918,19 @@ $("startForgeBtn").addEventListener("click", () => {
   showStage("stage-capture");
   renderTakeUI();
 });
-$("backNameBtn").addEventListener("click", () => showStage("stage-name"));
+$("backNameBtn").addEventListener("click", () => {
+  pauseMic();
+  takes = [];
+  showStage("stage-name");
+});
 $("recTakeBtn").addEventListener("click", recordOneTake);
 $("yayBtn").addEventListener("click", onYay);
 $("nayBtn").addEventListener("click", onNay);
 $("selfPlayBtn").addEventListener("click", runSelfPlayBoost);
 $("restartBtn").addEventListener("click", () => {
-  liveActive = false;
-  $("shareCorrection").checked = $("alignVoice").checked = false;
-  resetAudioSharing();
+  pauseMic();
+  takes = [];
+  forgedIkww = null;
   worker.postMessage({ type: "reset" });
   showStage("stage-name");
 });

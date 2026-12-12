@@ -28,10 +28,17 @@
       <div class="invite">
         <label><span>Send a test for <strong id="selection">all six</strong></span>
           <select id="script">
-            <option value="words">Wake words only</option>
-            <option value="commands">Commands only</option>
-            <option value="full-suite">Commands &amp; near misses</option>
-            <option value="">Free listening</option>
+            <optgroup label="Quick test · no saved session">
+              <option value="quick-1">Quick test · names</option>
+              <option value="quick-commands">Quick test · commands</option>
+              <option value="quick-quiet">Quick test · near misses</option>
+            </optgroup>
+            <optgroup label="Studio · replay and edit">
+              <option value="words" selected>Studio · names</option>
+              <option value="commands">Studio · commands</option>
+              <option value="full-suite">Studio · mixed test</option>
+              <option value="">Studio · free listening</option>
+            </optgroup>
           </select>
         </label>
         <div class="actions">
@@ -75,7 +82,7 @@
       <p class="context">Success includes correct wakes and correct silence. These are voluntary ratings. A tester can rate more than once.</p>
       <div class="empty" id="empty" hidden>
         <h2>No ratings for this view yet</h2>
-        <p>Open a test above, tap Start recording and rate a card. You can keep the recording private.</p>
+        <p>Open a test, allow microphone access and rate a card. You can keep the recording private.</p>
       </div>
       <section class="panel">
         <div class="row"><h2>By wake word</h2><span class="context">Tap a name to test it</span></div>

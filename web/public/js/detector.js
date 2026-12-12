@@ -6,12 +6,35 @@ async function download(url) {
   return new Uint8Array(await response.arrayBuffer());
 }
 
+async function fingerprint(bytes) {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return Array.from(digest, v => v.toString(16).padStart(2,"0")).join("");
+}
+
+// Select real model heads. Hiding the untested cards alone would still let
+// a louder unselected word win the cooldown and suppress the intended phrase.
+export function loadSelection(models) {
+  const parts = models.map(async ({ name, pack_sha256 }) => {
+    const bytes = await download("/packs/" + encodeURIComponent(name) + ".ikww");
+    if (pack_sha256 !== await fingerprint(bytes)) throw new Error("A word has changed. Refresh to try again.");
+    return { name, bytes };
+  });
+  return createDetector(Promise.all(parts).then(files => assemble(files).bytes), models.map(m => m.name));
+}
+
 /** Exactly the five historical files in Kit's offline comparison. */
-export function loadPreviousDetector() {
+export function loadPreviousDetector(selection) {
   const names = ["computer", "iterate", "ok_iterate", "jeeves", "ok_jeeves"];
-  const parts = names.map(async (name) => ({ name, bytes: await download("/legacy/" + name + ".ikww") }));
-  return createDetector(Promise.all(parts).then((files) => assemble(files).bytes), names,
-    "cf8e6b58265eeecb65fc99abb6574a2c5fe54c4eaba6bb2f01224105e88c858d");
+  const selected = selection ? names.filter(n => selection.includes(n)) : names;
+  const parts = names.map(async name => ({ name, bytes: await download("/legacy/" + name + ".ikww") }));
+  const previous = Promise.all(parts).then(async files => {
+    const { bytes } = assemble(files);
+    if (await fingerprint(bytes) !== "cf8e6b58265eeecb65fc99abb6574a2c5fe54c4eaba6bb2f01224105e88c858d") {
+      throw new Error("The previous pack has changed.");
+    }
+    return selected.length === names.length ? bytes : assemble(files.filter(f => selected.includes(f.name))).bytes;
+  });
+  return createDetector(previous, selected);
 }
 
 export function loadDetector(url, expectedNames, expectedHash) {
@@ -24,8 +47,7 @@ async function createDetector(pack, expectedNames, expectedHash) {
     pack,
     createWakeWordModule({ locateFile: (file) => "/" + file + "?v=2" }),
   ]);
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  const sha256 = Array.from(digest, (v) => v.toString(16).padStart(2, "0")).join("");
+  const sha256 = await fingerprint(bytes);
   if (expectedHash && expectedHash !== sha256) throw new Error("The pack has changed. Refresh to try again.");
   const ptr = mod._malloc(bytes.length);
   if (!ptr) throw new Error("Insufficient memory for the pack.");

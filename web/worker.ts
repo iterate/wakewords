@@ -114,6 +114,7 @@ async function fetchContainerWithRetry(env: Env, req: Request, retries = 2): Pro
 async function getClipStats(r2: R2Bucket, word: string) {
   const objs = await listAllObjects(r2, `clips/${word}/`, 1000);
   const speakers = new Set<string>();
+  let eligibleTraining = 0;
   let trainCount = 0;
   let evalCount = 0;
   let fnCount = 0;
@@ -122,6 +123,7 @@ async function getClipStats(r2: R2Bucket, word: string) {
   for (const obj of objs) {
     const meta = obj.customMetadata || {};
     if (meta.speaker_id) speakers.add(meta.speaker_id);
+    if (meta.consent === clipConsent && meta.split === "train") eligibleTraining++;
     if (meta.split === "eval") evalCount++;
     else trainCount++;
     if (meta.label === "fn") fnCount++;
@@ -140,6 +142,7 @@ async function getClipStats(r2: R2Bucket, word: string) {
   return {
     total_clips: objs.length,
     train_clips: trainCount,
+    eligible_train_clips: eligibleTraining,
     eval_clips: evalCount,
     unique_speakers: speakers.size,
     fn_clips: fnCount,
@@ -384,7 +387,7 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
           (body.text && typeof body.text !== "string")) {
         return jsonResponse({ error: "Invalid clip metadata" }, 400);
       }
-      if (body.client_id !== undefined) {
+      if (body.client_id !== undefined || SHARED_WORDS.has(word)) {
         if (typeof body.client_id !== "string" || !VALID_ID.test(body.client_id) ||
             typeof body.pcm16_b64 !== "string" || body.pcm16_b64.length > 106668 ||
             body.wav_b64 !== undefined || !["tp", "fp", "fn", "tn"].includes(body.label || "") ||
@@ -448,6 +451,7 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
       await env.SESSIONS_R2.put(`clips/${word}/${clipId}.json`, JSON.stringify(record), {
         httpMetadata: { contentType: "application/json" },
         customMetadata: {
+          consent: clipConsent,
           speaker_id: speakerId,
           split,
           label,
@@ -503,6 +507,28 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
       };
       const manifest = await getManifest(env.SESSIONS_R2, word);
 
+      // Only new, explicitly permitted donations may enter a new checkpoint.
+      const clipObjs = await listAllObjects(env.SESSIONS_R2, `clips/${word}/`, 600);
+      const trainSamples: unknown[] = [];
+      const evalSamples: unknown[] = [];
+      const evalIds: string[] = [];
+      for (const obj of clipObjs) {
+        const clipObj = await env.SESSIONS_R2.get(obj.key);
+        if (!clipObj) continue;
+        const clip = (await clipObj.json()) as Record<string, unknown>;
+        if (clip.consent !== clipConsent || clip.word !== word) continue;
+        if (clip.split === "eval") {
+          evalSamples.push(clip);
+          evalIds.push(String(clip.id || obj.key));
+        } else if (clip.split === "train") {
+          trainSamples.push(clip);
+        }
+      }
+      // The evaluation set remains held out even during cold start.
+      if (trainSamples.length === 0) {
+        return jsonResponse({ error: "No eligible training clips yet. Invite a speaker to share a recording for training and model release." }, 400);
+      }
+
       // Load current champion .ikww (from R2 promoted checkpoint or static asset)
       let baseBytes: Uint8Array | null = null;
       let parentVersion = manifest.promoted_version || "static";
@@ -520,31 +546,6 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
         }
       }
 
-      // Gather ALL pooled crowdsourced clips from R2 with cursor pagination
-      const clipObjs = await listAllObjects(env.SESSIONS_R2, `clips/${word}/`, 600);
-      const trainSamples: unknown[] = [];
-      const evalSamples: unknown[] = [];
-      const evalIds: string[] = [];
-      for (const obj of clipObjs) {
-        const clipObj = await env.SESSIONS_R2.get(obj.key);
-        if (!clipObj) continue;
-        const clip = (await clipObj.json()) as Record<string, unknown>;
-        if (clip.split === "eval") {
-          evalSamples.push(clip);
-          evalIds.push(String(clip.id || obj.key));
-        } else {
-          trainSamples.push(clip);
-        }
-      }
-      if (!SHARED_WORDS.has(word) && trainSamples.length === 0 && evalSamples.length > 0) {
-        // Early single-contributor bootstrap: if all clips hashed into eval, use them to train
-        trainSamples.push(...evalSamples);
-        evalSamples.length = 0;
-        evalIds.length = 0;
-      }
-      if (trainSamples.length === 0) {
-        return jsonResponse({ error: "No training clips contributed yet for this wake word" }, 400);
-      }
       const evalSetHash = evalIds.length
         ? "e_" + fnv1a32(evalIds.sort().join(",")).toString(16).padStart(8, "0")
         : "none";
@@ -569,7 +570,7 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
       );
       const trained = (await cRes.json()) as Record<string, unknown>;
       if (!cRes.ok || !trained.ikww_b64) {
-        return jsonResponse({ error: "Container training failed", detail: trained }, 500);
+        return jsonResponse({ error: "Container training failed" }, 500);
       }
 
       // Paired evaluation of current champion on the EXACT same locked eval manifest!
@@ -649,7 +650,9 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
       for (const obj of listed.objects) {
         if (obj.customMetadata?.split !== "eval") continue;
         const clipObj = await env.SESSIONS_R2.get(obj.key);
-        if (clipObj) evalSamples.push(await clipObj.json());
+        if (!clipObj) continue;
+        const clip = await clipObj.json<Record<string, unknown>>();
+        if (clip.consent === clipConsent && clip.word === word && clip.split === "eval") evalSamples.push(clip);
       }
       const container = getContainer(env.TRAINER_CONTAINER, "trainer-primary");
       const cRes = await container.fetch(

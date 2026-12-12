@@ -12,7 +12,14 @@ export function selection(params) {
   return { models, unknown: !models.length || wanted.size > models.length };
 }
 
+export function quickPath(words, mode = "1", compare = false) {
+  const names = words.length === allModels.length ? "" : "&words=" + words.join(",");
+  const previous = compare && mode !== "free" && words.some(w => w !== "ok_computer");
+  return "/?test=" + mode + names + (previous ? "&compare=1" : "");
+}
+
 export function testLink(words, script = "") {
+  if (script.startsWith("quick-")) return location.origin + quickPath(words, script.slice(6));
   const url = new URL("/studio", location.origin);
   if (words.length !== allModels.length) url.searchParams.set("words", words.join(","));
   if (script) url.searchParams.set("script", script);

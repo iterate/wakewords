@@ -5,6 +5,8 @@ import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { exportTakes, extract } from "../tools/recordings.mjs";
+import { validQuickPack } from "../tools/replay.mjs";
+import { assemble } from "../web/public/js/bundle.js";
 import { sharedCohort } from "../web/recordings.ts";
 import { testWorker } from "./lib/worker.mjs";
 import { installFakeWebAudio, readWav, readPack, loadWasmModule, ROOT } from "./lib/shipped-path.mjs";
@@ -169,7 +171,8 @@ test("A private session round trips atomically, stays separate from the public l
     assert.equal((await send(recordingBody(tuned))).status, 200);
     assert.deepEqual(await ratings("b".repeat(64)), result);
     const clipResponse = await mf.dispatchFetch("https://test.local/api/models/iterate/clips", {
-      method: "POST", body: JSON.stringify({ consent: "clip-training-evaluation-and-model-release-v1", speaker_id: rec.speaker_id, label: "tp", is_pos: true, pcm16_b64: "AAAA" }),
+      method: "POST", body: JSON.stringify({ consent: "clip-training-evaluation-and-model-release-v1", client_id: randomUUID(), speaker_id: rec.speaker_id,
+        label: "tp", is_pos: true, pcm16_b64: Buffer.alloc(6400).toString("base64") }),
     });
     assert.equal((await clipResponse.json()).split, stored.split);
   } finally {
@@ -383,4 +386,73 @@ test("A legacy link cannot list, download or replace private audio. Authenticate
   objectKey = key;
   await assert.rejects(() => exportTakes({destination,legacy:true}),/Snapshot differs/);
   assert.equal(await readFile(file,"utf8"),"edited");
+});
+
+test("Quick Test import identifies the actual selected heads in the released pack", async () => {
+  const pair = ["iterate","ok_iterate"].map(name => ({ name, bytes:readPack(name + ".ikww") }));
+  const hash = await sha256(assemble(pair).bytes);
+  assert.ok(validQuickPack(hash,"iterate"));
+  assert.ok(validQuickPack(hash,"ok_iterate"));
+  assert.ok(!validQuickPack(hash,"computer"));
+  assert.ok(validQuickPack(await sha256(readPack()),"jeeves"));
+  assert.ok(!validQuickPack("b".repeat(64),"iterate"));
+});
+
+test("Authenticated Quick Test export only offers consented live clips and verifies the cohort", async t => {
+  const bucket = await testWorker();
+  const destination = await mkdtemp(path.join(tmpdir(), "wake-quick-"));
+  const old = [process.env.CLOUDFLARE_ACCOUNT_ID, process.env.CLOUDFLARE_API_TOKEN];
+  t.after(async () => {
+    await bucket.dispose();
+    await rm(destination,{recursive:true,force:true});
+    for (const [i,k] of ["CLOUDFLARE_ACCOUNT_ID","CLOUDFLARE_API_TOKEN"].entries()) {
+      if (old[i] === undefined) delete process.env[k];
+      else process.env[k] = old[i];
+    }
+  });
+  let speaker_id;
+  do { speaker_id = "web_" + randomUUID(); } while (sharedCohort(speaker_id) !== "train");
+  const clip = {
+    consent:"clip-training-evaluation-and-model-release-v1", label:"fp", is_pos:false,
+    client_id:randomUUID(), speaker_id, pack_sha256:await sha256(readPack("iterate.ikww")),
+    pcm16_b64:Buffer.from(new Int16Array(5000).fill(700).buffer).toString("base64"),
+  };
+  const sent = await bucket.dispatchFetch("https://test.local/api/models/iterate/clips", {
+    method:"POST", body:JSON.stringify(clip), headers:{"Content-Type":"application/json"},
+  });
+  assert.equal(sent.status,200);
+  const { id } = await sent.json();
+  const store = await bucket.getR2Bucket("SESSIONS_R2");
+  const original = await (await store.get("clips/iterate/" + id + ".json")).json();
+  const clips = new Map();
+  function add(row) { clips.set("clips/iterate/" + row.id + ".json",JSON.stringify(row)); }
+  add(original);
+  for (const [i,change] of [{consent:undefined}, {pack_sha256:undefined}, {split:"eval"},
+      {pcm16_b64:"invalid"}, {sample_rate:22050}, {is_pos:true}, {pack_sha256:"b".repeat(64)},
+      {pack_sha256:await sha256(readPack("computer.ikww"))}].entries()) {
+    add({...original,id:"web_" + String(i).repeat(64), ...change});
+  }
+  const visited = [];
+  process.env.CLOUDFLARE_ACCOUNT_ID = "0".repeat(32);
+  process.env.CLOUDFLARE_API_TOKEN = "fake";
+  t.mock.method(globalThis,"fetch",async (url,opt) => {
+    const u = new URL(url);
+    assert.equal(u.host,"api.cloudflare.com");
+    assert.equal(opt.headers.Authorization,"Bearer fake");
+    if(u.searchParams.has("prefix")) {
+      const prefix = u.searchParams.get("prefix");
+      visited.push(prefix);
+      return Response.json({success:true,result:[...clips.entries()].filter(([k])=>k.startsWith(prefix))
+        .map(([key,b])=>({ key, size:Buffer.byteLength(b) }))});
+    }
+    const bytes = clips.get(u.pathname.split("/objects/")[1]);
+    assert.ok(bytes);
+    return new Response(bytes);
+  });
+  const run = () => exportTakes({destination,includeClips:true,reserveGiB:0});
+  assert.deepEqual((await run()).quick,{train:1,eval:0,new_clips:1,excluded:8});
+  assert.equal(new Set(visited).size,7);
+  assert.deepEqual((await run()).quick,{train:1,eval:0,new_clips:0,excluded:8});
+  assert.deepEqual(await readdir(path.join(destination,"feedback")),["iterate-" + id + ".json"]);
+  assert.deepEqual(JSON.parse(await readFile(path.join(destination,"feedback","iterate-" + id + ".json"))),original);
 });

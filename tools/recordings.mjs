@@ -5,10 +5,10 @@ import { mkdir, link, readFile, readdir, realpath, stat, statfs, unlink, writeFi
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
-import { decodeStored } from "../web/recordings.ts";
-import { replay } from "./replay.mjs";
-import { reviewRows } from "../web/public/js/recording.js";
-import { testConditions } from "../web/public/js/conditions.js";
+import { decodeStored, sharedCohort, SHARED_WORDS } from "../web/recordings.ts";
+import { replay, validQuickPack } from "./replay.mjs";
+import { reviewRows, consent } from "../web/public/js/recording.js";
+import { clipConsent, testConditions } from "../web/public/js/conditions.js";
 
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
 const json = data => Buffer.from(JSON.stringify(data) + "\n");
@@ -38,7 +38,7 @@ export async function extract(bytes, receipt) {
     const positive = label === "fn" || label === "tp";
     clip.id = id;
     clips.push({
-      id, word: model, label, is_pos: positive, speaker_id, split, sample_rate: 16000,
+      id, consent, word: model, label, is_pos: positive, speaker_id, split, sample_rate: 16000,
       pcm16_b64: Buffer.from(pcm).toString("base64"), word_end_ms: -1,
       pack_sha256: summary.pack_sha256, release_sha256: summary.release_sha256,
       conditions: testConditions(details, model), source: "studio-v2", session: receipt,
@@ -47,7 +47,7 @@ export async function extract(bytes, receipt) {
   }
   return {
     audio, events, clips,
-    meta: { ...summary, receipt, split, details, adjusted, verification, moments, source_sha256: digest(bytes) },
+    meta: { ...summary, consent, receipt, split, details, adjusted, verification, moments, source_sha256: digest(bytes) },
   };
 }
 
@@ -81,6 +81,7 @@ async function saveTake(folder, receipt, bytes, budget) {
   const take = await extract(bytes, receipt);
   const dest = path.join(folder, "studio", receipt);
   await mkdir(dest, DIR);
+  if (await realpath(dest) !== dest) throw new Error("Refusing redirected destination");
   await save(path.join(dest, "audio.wav"), take.audio, budget);
   await save(path.join(dest, "events.jsonl"), Buffer.from(take.events.map(e => JSON.stringify(e)).join("\n") + "\n"), budget);
   for (const clip of take.clips) {
@@ -183,6 +184,51 @@ for (const row of data) {
 </script></html>`);
 }
 
+// Quick Test uses short clips. A prompted recording from a join page is
+// training material for that campaign, never evidence of a live detection.
+// Only import reviewed-permission live donations with a release fingerprint.
+async function quickClips(folder, budget) {
+  const out = { train: 0, eval: 0, new_clips: 0, excluded: 0 };
+  for (const word of SHARED_WORDS) {
+    const prefix = "clips/" + word + "/";
+    for await (const item of objects(prefix)) {
+      const filename = item.key.slice(prefix.length);
+      if (!/^web_[a-f0-9]{64}\.json$/.test(filename) || !Number.isSafeInteger(item.size) ||
+          item.size < 1 || item.size > 128 * 1024) {
+        out.excluded++;
+        continue;
+      }
+      const file = path.join(folder,"feedback",word + "-" + filename);
+      const have = await exists(file);
+      if (!have && item.size > budget.left) throw new Error("Clip exceeds remaining export budget");
+      const bytes = have ? await readFile(file) : await item.read();
+      if (!have && bytes.length !== item.size) throw new Error("Incomplete clip download");
+      const clip = JSON.parse(bytes);
+      if (clip.word !== word || clip.id + ".json" !== filename) throw new Error("Unexpected clip identity");
+      if (clip.consent !== clipConsent || !validQuickPack(clip.pack_sha256, word) ||
+          clip.sample_rate !== 16000 || !["tp","tn","fp","fn"].includes(clip.label) ||
+          clip.is_pos !== ["tp","fn"].includes(clip.label) || typeof clip.speaker_id !== "string" ||
+          !/^web_[a-zA-Z0-9_-]{1,44}$/.test(clip.speaker_id) ||
+          clip.split !== sharedCohort(clip.speaker_id) || typeof clip.pcm16_b64 !== "string") {
+        out.excluded++;
+        continue;
+      }
+      const pcm = Buffer.from(clip.pcm16_b64, "base64");
+      if (pcm.length < 6400 || pcm.length > 80000 || pcm.length % 2 ||
+          pcm.toString("base64") !== clip.pcm16_b64) {
+        out.excluded++;
+        continue;
+      }
+      if (!have) {
+        await save(file, bytes, budget);
+        out.new_clips++;
+      }
+      out[clip.split]++;
+    }
+  }
+  return out;
+}
+
 async function* remoteFiles() {
   for await (const { key, size, read } of objects("private-recordings/v2/")) {
     const match = KEY.exec(key);
@@ -217,7 +263,7 @@ async function archive(folder, budget) {
   return { archived: ids.size, files, bytes };
 }
 
-export async function exportTakes({ destination, input, legacy = false, maxMiB = 256, reserveGiB = 1 }) {
+export async function exportTakes({ destination, input, legacy = false, includeClips = false, maxMiB = 256, reserveGiB = 1 }) {
   if (!Number.isSafeInteger(maxMiB) || !Number.isSafeInteger(reserveGiB) || maxMiB <= 0 || reserveGiB < 0) {
     throw new Error("Expected positive MiB budget and nonnegative GiB reserve");
   }
@@ -226,12 +272,18 @@ export async function exportTakes({ destination, input, legacy = false, maxMiB =
   const folder = await realpath(destination);
   const assets = await realpath(new URL("../web/public", import.meta.url));
   if (folder === assets || folder.startsWith(assets + path.sep)) throw new Error("Choose a private directory");
+  if (includeClips && (input || legacy)) throw new Error("Quick Test requires a remote v2 export");
   if (legacy) {
     if (input) throw new Error("Historical export requires authenticated storage");
     return archive(folder, budget);
   }
-  for (const subdir of ["studio", "feedback"]) await mkdir(path.join(folder, subdir), DIR);
+  for (const subdir of ["studio", "feedback"]) {
+    const dest = path.join(folder, subdir);
+    await mkdir(dest, DIR);
+    if (await realpath(dest) !== dest) throw new Error("Refusing redirected destination");
+  }
   const summary = { sessions: 0, new_sessions: 0, train_clips: 0, eval_clips: 0, adjusted: 0, unmatched: 0, unrated: 0 };
+  if (includeClips) summary.quick = await quickClips(folder, budget);
   const takes = [];
   for await (const { receipt, size, read } of input ? localFiles(input) : remoteFiles()) {
     if (!Number.isSafeInteger(size) || size < 44 || size > MAX_SIZE) throw new Error("Invalid recording size");
@@ -264,14 +316,14 @@ export async function exportTakes({ destination, input, legacy = false, maxMiB =
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const { values } = parseArgs({ options: {
     destination: { type: "string" }, input: { type: "string" }, legacy: { type: "boolean" },
-    "max-mib": { type: "string" }, "reserve-gib": { type: "string" }, help: { type: "boolean" },
+    "include-clips": { type: "boolean" }, "max-mib": { type: "string" }, "reserve-gib": { type: "string" }, help: { type: "boolean" },
   } });
   if (!values.destination || values.help) {
-    console.log("node tools/recordings.mjs --destination PRIVATE_HUMAN_DIR [--input LOCAL_IWR_DIR | --legacy] [--max-mib 256] [--reserve-gib 1]");
+    console.log("node tools/recordings.mjs --destination PRIVATE_HUMAN_DIR [--input LOCAL_IWR_DIR | --legacy | --include-clips] [--max-mib 256] [--reserve-gib 1]");
     if (!values.help) process.exitCode = 2;
   } else {
     const result = await exportTakes({
-      destination: values.destination, input: values.input, legacy: values.legacy, maxMiB: Number(values["max-mib"] ?? 256),
+      destination: values.destination, input: values.input, legacy: values.legacy, includeClips: values["include-clips"], maxMiB: Number(values["max-mib"] ?? 256),
       reserveGiB: Number(values["reserve-gib"] ?? 1),
     });
     console.log(result);

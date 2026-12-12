@@ -224,3 +224,20 @@ test("Worker stores one bounded clip per retry, keeps a contributor together and
     await mf.dispose();
   }
 });
+
+test("The old checkpoint trainer skips historical clips and never trains on evaluation voices",async t=>{
+  const mf = await testWorker();
+  t.after(()=>mf.dispose());
+  const bucket = await mf.getR2Bucket("SESSIONS_R2");
+  for (const word of ["iterate","personal"]) {
+    await bucket.put("clips/"+word+"/old.json",JSON.stringify({ word, split:"train" }));
+    await bucket.put("clips/"+word+"/holdout.json",JSON.stringify({
+      consent:"clip-training-evaluation-and-model-release-v1", word, split:"eval",
+    }));
+    const url="https://test.local/api/models/"+word+"/train";
+    const resp = await mf.dispatchFetch(url,{ method:"POST",body:"{}" });
+    assert.equal(resp.status,400);
+    assert.match((await resp.json()).error,/No eligible training/);
+  }
+  assert.equal((await bucket.list({prefix:"checkpoints/"})).objects.length,0);
+});

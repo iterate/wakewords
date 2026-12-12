@@ -193,8 +193,25 @@
     #compare-options { margin: 0 0 12px; }
     #compare-options .create-help { margin: 0; }
     #results-detail { font-size: 13px; color: var(--muted); }
-    #send-ratings { padding: 12px; line-height: 1.25; width: 100%; margin-top: 4px; }
-    #send-summary { margin: 4px 0 12px; line-height: 1.45; }
+    #word-picker { width: min(420px, calc(100vw - 24px)); max-height: 92dvh; margin: auto;
+      padding: 20px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 20px; }
+    #word-picker::backdrop { background: #1119; }
+    #word-picker h2 { font-size: 22px; letter-spacing: -.03em; margin:0; }
+    #word-picker .row .link { display:inline-flex; align-items:center; margin:0; min-height:44px; }
+    #word-picker .row:first-child { margin-top:0; }
+    #word-picker #pick-words button[aria-pressed=true] { box-shadow:inset 0 0 0 1px var(--ok); }
+    #word-picker .row { display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; }
+    #word-picker select,#word-picker input { width:100%; margin:12px 0 8px; border:1px solid var(--line-strong);
+      color:var(--text); background:var(--surface); font:inherit; border-radius:9px; height:44px; padding:0 8px; }
+    #word-picker #pick-play { width:100%; text-decoration:none; min-height:46px; }
+    #pick-words button { background:var(--surface); color:var(--muted); border:1px solid var(--line); font-size:14px; min-height:44px; }
+    #pick-words button[aria-pressed=true] { color:var(--ok); background:var(--ok-tint); border-color:var(--ok); }
+    #pick-words button:first-child { grid-column:1/-1; }
+    #pick-info { color:var(--muted); font-size:14px; margin:8px 0; }
+    #saved-count:empty,body.listening #pick-open { display:none; }
+    #pick-open { text-decoration:underline; text-underline-offset:3px; }
+    #pick-status { color:var(--ok); font-size:14px; }
+    #pick-open,#guide-toggle { font-size:clamp(12px,3.7vw,14px); min-height:44px; }
     #copy-results { min-height: 44px; }
     #community { margin: 12px 0 0; border-block: 1px solid var(--line); }
     #community summary { padding: 11px 0; font-weight: 550; }
@@ -287,7 +304,26 @@
       <a href="/studio#sessions">Sessions</a>
     </nav>
 
+    <dialog id="word-picker" aria-labelledby="pick-title">
+      <div class="row"><h2 id="pick-title">Choose words</h2>
+        <form method="dialog"><button type="submit" class="link">Close</button></form></div>
+      <p id="pick-info">Choose one or more names. Ratings are public. Audio stays here unless you share it.</p>
+      <div id="pick-words" class="choices" role="group" aria-label="Wake words"></div>
+      <select id="pick-mode" aria-label="Test type">
+        <option value="1">Names</option><option value="commands">Commands</option>
+        <option value="quiet">Check false wakes</option><option value="free">Free listening</option>
+      </select>
+      <a class="btn primary" id="pick-play" href="/?test=1">Try these words</a>
+      <div class="row">
+        <button type="button" class="link" id="pick-copy">Copy link</button>
+        <button type="button" class="link" id="pick-share">Share</button>
+        <a class="link" id="pick-studio" href="/studio">Record instead</a>
+      </div>
+      <input hidden type="text" readonly id="pick-url" aria-label="Test URL">
+      <div id="pick-status" role="status"></div>
+    </dialog>
     <div class="statusline">
+      <button id="pick-open" type="button" class="link" aria-haspopup="dialog">Choose words</button>
       <span id="saved-count" class="create-help"></span>
       <button type="button" id="guide-toggle" class="link" aria-pressed="false">Test all six in order</button>
     </div>
@@ -337,10 +373,10 @@
       <p class="create-help">Ratings update the <a href="/dashboard">feedback dashboard</a> automatically. <span role="status" data-event-status></span></p>
       <button class="link" id="copy-results" type="button">Copy results without audio</button>
     </details>
-    <div class="label"><span>Starter pack</span><span id="word-count"></span></div>
+    <div class="label"><span id="pack-title">Starter pack</span><span id="word-count"></span></div>
     <div class="grid" id="word-grid"></div>
 
-    <p class="create-help">Try “Computer, set a timer for five minutes.” Pause before the wake word.</p>
+    <p id="say-example" class="create-help">Try “Computer, set a timer for five minutes.” Pause before the wake word.</p>
     <p class="create-help">Tap a word for its recordings, invite link and downloads.</p>
     <div class="more-tests">
       <a class="link" href="/?test=commands">Try commands</a>

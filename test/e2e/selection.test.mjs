@@ -1,0 +1,130 @@
+/** Mobile layout and consent. No microphone or actual feedback service is used. */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { chromium, webkit } from "playwright-core";
+import { ROOT, readWav } from "../lib/shipped-path.mjs";
+import { findChromium } from "../lib/browser-e2e.mjs";
+import { startStaticServer } from "../lib/static-server.mjs";
+
+import { fakeInput } from "../lib/fake-input.mjs";
+
+const screenshotDir = process.env.WAKEWORDS_SCREENSHOTS;
+const site = process.env.WAKEWORDS_URL;
+
+for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"], [chromium, 320, 568, "dark"]]) {
+  const name = engine.name();
+  test(name + " selected words, standard links and private playback-free tests", { timeout: 120000 }, async (t) => {
+    const executablePath = name === "webkit" ? process.env.WEBKIT_PATH || webkit.executablePath() : findChromium();
+    if (!executablePath || !existsSync(executablePath)) return t.skip("Install " + name + " to test mobile");
+    const server = site ? null : await startStaticServer(path.join(ROOT, "web/public"), 0);
+    const origin = site ? new URL(site).origin : "http://127.0.0.1:" + server.address().port;
+    const browser = await engine.launch({ executablePath, headless: true,
+      args: name === "chromium" ? ["--renderer-process-limit=1", "--num-raster-threads=1", "--disable-gpu"] : [],
+    });
+    try {
+      const page = await browser.newPage({ viewport: { width,height }, hasTouch:true, isMobile:true, colorScheme });
+      page.setDefaultTimeout(9500);
+      await fakeInput(page);
+      const calls = [], events = [], errors = [];
+      const tap = sel => page.locator(sel).tap();
+      const snap = async label => {
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
+        if (screenshotDir) await page.screenshot({path:path.join(screenshotDir, name+"-picked-"+label+".png")});
+      };
+      page.on("pageerror", e => errors.push(e.message));
+      await page.route("**/*", route => {
+        const r = route.request(), path = new URL(r.url()).pathname;
+        if (path.endsWith(".ikww")) calls.push(path);
+        if (r.method() !== "POST") return route.continue();
+        if (path.startsWith("/api/events/")) events.push(r.postDataJSON());
+        else errors.push(path);
+        return route.fulfill({json:{ok:true}});
+      });
+      await page.goto(origin + "/");
+      await page.waitForSelector("#mic-btn:enabled");
+      await tap("#pick-open");
+      await tap('#pick-words [data-word="iterate"]');
+      await tap("#pick-copy");
+      assert.equal(await page.evaluate(()=>window.copied),origin + "/?test=1&words=iterate");
+      await tap('#pick-words [data-word="ok_iterate"]');
+      await page.selectOption("#pick-mode","commands");
+      await tap("#pick-share");
+      const invite = origin + "/?test=commands&words=iterate,ok_iterate";
+      assert.equal(await page.evaluate(()=>window.shared),invite);
+      assert.equal(await page.getAttribute("#pick-studio","href"),origin+"/studio?words=iterate,ok_iterate&script=commands");
+      await snap("invite");
+      await tap("#pick-play");
+      await page.waitForURL(invite);
+      await page.waitForSelector("#mic-btn:enabled");
+      assert.equal(await page.locator("#word-grid .word-card").count(),2);
+      assert.ok(!await page.isVisible("#show-code"));
+      await tap("#share");
+      assert.equal(await page.evaluate(()=>window.shared),invite);
+      await snap("idle");
+      await tap("#mic-btn");
+      await page.waitForSelector("#live.on");
+      assert.equal(await page.isChecked("#contribute"),false);
+      assert.deepEqual(calls.sort(),["/packs/iterate.ikww","/packs/ok_iterate.ikww"]);
+      await page.evaluate(()=>{ window.speak(); return window.finishedSpeaking; });
+      assert.equal(events.length,0,"unselected Computer never ran");
+      for (const file of ["iterate","ok_iterate"]) {
+        const samples = Array.from(readWav(path.join(ROOT,"test/fixtures",file+".wav")).samples);
+        await page.evaluate(pcm=>{window.speak(false,pcm); return window.finishedSpeaking;},samples);
+        await page.waitForSelector("#correct:visible");
+        await tap("#correct");
+      }
+      assert.match(await page.innerText("#hint"), /2 correct · 0 missed/);
+      await tap("#mic-btn");
+      await tap("#results summary");
+      await page.waitForFunction(()=>document.querySelector("#peer-result").textContent.includes("2 of 2"));
+      assert.deepEqual(events.filter(x=>x.label==="tp").map(x=>[x.word,x.mode,x.variant]),[
+        ["iterate","commands","subset"],["ok_iterate","commands","subset"],
+      ]);
+      assert.equal(await page.evaluate(()=>localStorage.getItem("iterate_ww_speaker_id")),null);
+      assert.equal(new Set(events.map(e=>e.round)).size,1);
+      await snap("results");
+      await page.goto(origin+"/?test=quiet&word=iterate");
+      await page.waitForSelector("#mic-btn:enabled");
+      await tap("#mic-btn");
+      await page.waitForSelector("#live.on");
+      assert.equal(await page.innerText("#step"),"False wake check 1 / 1");
+      await page.evaluate(()=>{window.speak(true); return window.finishedSpeaking;});
+      await tap("#correct");
+      await tap("#mic-btn");
+      assert.equal(events.at(-1).label,"tn");
+      // An unconfirmed optional clip must never swallow or double the
+      // verdict. Only this explicitly opted-in step can post any audio.
+      let attempts = 0;
+      await page.route("**/api/models/iterate/clips", route => {
+        attempts++;
+        return route.fulfill({ status:503 });
+      });
+      const ratings = events.length;
+      await tap("#mic-btn");
+      await page.waitForSelector("#live.on");
+      await tap("#contribute");
+      await page.evaluate(()=>{window.speak(true); return window.finishedSpeaking;});
+      await tap("#correct");
+      await tap("#discard");
+      assert.equal(attempts,1);
+      assert.match(await page.innerText("#hint"), /1 stayed quiet · 0 false wakes/);
+      assert.match(await page.innerText("#notice"), /rating still counts/);
+      await tap("#mic-btn");
+      assert.equal(events.length,ratings+1);
+      assert.equal(events.at(-1).label,"tn");
+      await page.goto(origin+"/?test=1&word=OK%20Computer&compare=1");
+      await page.waitForSelector("#mic-btn:enabled");
+      assert.equal(await page.isVisible("#compare-options"),false);
+      await page.goto(origin+"/?test=1&words=nonsense");
+      await page.waitForSelector("#notice:not(:empty)");
+      assert.equal(await page.isDisabled("#mic-btn"),true);
+      assert.equal(await page.locator("#word-grid .word-card").count(),0);
+      assert.deepEqual(errors,[]);
+    } finally {
+      await browser.close();
+      server?.close();
+    }
+  });
+}

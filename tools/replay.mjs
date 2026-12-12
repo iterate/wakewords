@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { loadWasmModule, readPack } from "../test/lib/shipped-path.mjs";
+import { allModels } from "../web/public/js/links.js";
 import { assemble } from "../web/public/js/bundle.js";
 import { EventBus } from "../web/public/js/events.js";
 import { WakeWordWasmProcessor } from "../web/public/js/processors.js";
@@ -7,6 +8,24 @@ import { WakeWordWasmProcessor } from "../web/public/js/processors.js";
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
 const release = digest(readPack());
 let engine;
+let selections;
+
+// Quick Test supports the 63 nonempty subsets of the released six in
+// catalog order. Check the actual assembled bytes, including routing and
+// thresholds. The submitted digest alone is not evidence of provenance.
+export function validQuickPack(hash, word) {
+  if (!selections) {
+    const parts = allModels.map(name => ({ name, bytes:readPack(name + ".ikww") }));
+    const candidates = new Map();
+    for (let mask = 1; mask < 2 ** parts.length; mask++) {
+      const words = parts.filter((_,i) => mask & (1 << i));
+      candidates.set(digest(assemble(words).bytes), words.map(m => m.name));
+    }
+    if (candidates.get(release)?.length !== parts.length) throw new Error("Starter pack and component files differ");
+    selections = candidates;
+  }
+  return selections.get(hash)?.includes(word) ?? false;
+}
 
 async function createEngine() {
   const bus = new EventBus();
