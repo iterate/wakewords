@@ -1,3 +1,4 @@
+import { endingWords, endings } from "./phrases.js";
 import { allModels, displayName, selection } from "./links.js";
 import { connectMic, prepareMic, micConstraints } from "./capture.js";
 
@@ -417,18 +418,9 @@ export const PRESET_SCRIPTS = {
   },
   endings: {
     title: "Iterate · similar endings",
-    models: ["iterate", "ok_iterate"],
+    models: endingWords,
     linkOnly: true,
-    prompts: [
-      command("iterate", "Iterate."),
-      nearMiss("iterate", "Iterates."),
-      nearMiss("iterate", "Iterated."),
-      command("iterate", "Iterate, stop."),
-      command("ok_iterate", "Okay, Iterate."),
-      nearMiss("ok_iterate", "Okay, iterated."),
-      nearMiss("ok_iterate", "Okay, iterates."),
-      command("ok_iterate", "Okay, Iterate, stop."),
-    ],
+    prompts: endings.map(({word:expectedModel,kind,text})=>({expectedModel,kind,text})),
   },
   "computer": {
     title: "Computer · near and far",

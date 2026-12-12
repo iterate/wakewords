@@ -6,7 +6,7 @@ import { loadDetector, loadPreviousDetector, loadSelection } from "./detector.js
 import { EventBus } from "./events.js?studio=2";
 import { AudioCaptureProcessor, FeedbackStateMachine } from "./processors.js";
 import { SessionShelf } from "./sessions.js";
-import { practice } from "./phrases.js";
+import { practice, endingWords } from "./phrases.js";
 import { holdToTalk } from "./hold.js";
 import { signals } from "./signals.js";
 import { recorder, contribution } from "./take.js";
@@ -26,7 +26,8 @@ const startLabel = $("mic-label").textContent;
 const args = new URLSearchParams(location.search);
 const query = args.get("test");
 const requested = selection(args);
-const words = requested.models || allModels;
+const paired=query==="endings";
+const words = paired ? endingWords.filter(w=>!requested.models || requested.models.includes(w)) : requested.models || allModels;
 const subset = words.length !== allModels.length;
 const variant = subset ? "subset" : "default";
 const canCompare = words.some(w => w !== "ok_computer");
@@ -49,8 +50,8 @@ const requests = {
   jeeves: "Jeeves, turn on the lights.",
   ok_jeeves: "OK, Jeeves, wake me in ten minutes.",
 };
-let quiet = query === "quiet", commands = query === "commands", mixed = !query || query === "mix";
-const deck=practice(words,args.get("phrase"));
+let quiet = query === "quiet", commands = query === "commands", mixed = !query || query === "mix" || paired;
+const deck=practice(words,paired ? null : args.get("phrase"),paired);
 const currentMode=()=>mixed ? "mix" : quiet ? "quiet" : commands ? "commands" : guide ? "words" : "free";
 const negative=()=>quiet || mixed && deck.line(step)?.kind==="negative";
 const line=target=>mixed ? deck.line(step).text : quiet ? quietPrompts[step][1] : commands ? requests[target] : cards.get(target).title;
@@ -150,6 +151,8 @@ function guideLabel() {
   intro.replaceChildren();
   if (!first) {
     intro.textContent = "This link doesn’t match an available word.";
+  } else if (mixed && paired) {
+    intro.append("“Iterate” or “Iterates”? Read "+n+" short lines.");
   } else if (mixed) {
     if (words.length<=2) { names(); intro.append(document.createElement("br")); }
     intro.append(n===1 ? "Read one tricky line." : "Read "+n+" short lines. See when I wake up.");
@@ -255,7 +258,7 @@ function advance(label, word, ratings=[]) {
   // Keep the finished scorecard on screen after stopping the mic. No IDs,
   // audio or time stamps belong in a result someone may choose to copy.
   if (mixed && !args.has("phrase")) void deck.refresh(starter.sha256);
-  const heading = mixed ? "Mixed practice" : quiet ? "False wake checks" : commands ? "Commands" : "Wake words";
+  const heading = mixed ? (paired ? "Similar endings" : "Mixed practice") : quiet ? "False wake checks" : commands ? "Commands" : "Wake words";
   const extra = extraWakes ? extraWakes + " additional incorrect " + (extraWakes === 1 ? "wake" : "wakes") : "";
   const footer = "Pack " + mainEngine.sha256.slice(0, 10) +
     (previous ? " · Previous " + previous.sha256.slice(0, 10) : "") + (extra ? " · " + extra : "");
@@ -624,10 +627,10 @@ $("pick-copy").onclick = $("pick-share").onclick = async e => {
   }
 };
 function invitation() {
-  const mode = currentMode()==="words" ? "1" : currentMode();
+  const mode = mixed && paired ? "endings" : currentMode()==="words" ? "1" : currentMode();
   const compare = guide && $("compare").checked;
   return {
-    path: quickPath(words, mode, compare)+(mixed && deck.focused() && args.get("phrase") ? "&phrase="+args.get("phrase") : ""),
+    path: quickPath(words, mode, compare)+(mixed && !paired && deck.focused() && args.get("phrase") ? "&phrase="+args.get("phrase") : ""),
     code: "/invite/" + mode + (compare ? "-compare" : "") + ".png",
     title: (subset ? "Try " + words.map(displayName).join(" · ") : quiet ? "Check for false wakes" : commands ? "Try six commands" : "Try six wake words") +
       (compare ? " · Compare versions" : ""),
@@ -978,7 +981,7 @@ window.wakeCatalog.then(async (idx) => {
     for (const a of document.querySelectorAll(".stats-link")) a.href = "/dashboard?words=" + words.join(",");
     for (const a of document.querySelectorAll(".more-tests a")) a.href = quickPath(words, new URL(a.href).searchParams.get("test"));
   }
-  if (mixed) {
+  if (mixed && !paired) {
     const ready=deck.refresh(starter.sha256);
     if (args.has("phrase")) {
       await ready;

@@ -46,6 +46,26 @@ const lexicon=new Set(words([
   "commute commuter computer computers compute commuter tutor old scooter cucumber cuter cute cute super compiler future iterate iterates iterating rate alter update inner gate integrate generate illustrate imitate estimate late eight plate jeeves leaves leaf sleeves cheese keys bees jeans breeze trees greens peaches geese eaves steve thieves",
 ].join(" ")));
 
+function lineId(word,kind,text) {
+  let hash=2166136261;
+  for (const c of [word,kind,...words(text)].join("/")) hash=Math.imul(hash^c.charCodeAt(0),16777619);
+  return {id:"p"+(hash>>>0).toString(16).padStart(8,"0"),word,kind,text};
+}
+
+// Controlled examples from Studio, including single words which are
+// deliberately unavailable to the free-form prompt generator.
+export const endings=[
+  lineId("iterate","positive","Iterate."),
+  lineId("iterate","negative","Iterates."),
+  lineId("iterate","negative","Iterated."),
+  lineId("iterate","positive","Iterate, stop."),
+  lineId("ok_iterate","positive","Okay, Iterate."),
+  lineId("ok_iterate","negative","Okay, iterated."),
+  lineId("ok_iterate","negative","Okay, iterates."),
+  lineId("ok_iterate","positive","Okay, Iterate, stop."),
+];
+export const endingWords=[...new Set(endings.map(p=>p.word))];
+
 export function phrase(word,kind,body) {
   if (!/^[a-z0-9_]{2,24}$/.test(word) || !["positive","negative"].includes(kind) || typeof body!=="string") return;
   const line=body.trim().replace(/ +/g," ");
@@ -53,14 +73,13 @@ export function phrase(word,kind,body) {
   const text=kind==="positive" ? displayName(word)+", "+line[0].toLowerCase()+line.slice(1) : capital(line);
   if (text.length>40 || words(line).length<2 || words(line).length>8 ||
       /^(ok(?:ay)?[, ]+)?(jeeves|computer|iterate)\b/i.test(line)) return;
-  let hash=2166136261;
-  for (const c of [word,kind,...words(text)].join("/")) hash=Math.imul(hash^c.charCodeAt(0),16777619);
-  return {id:"p"+(hash>>>0).toString(16).padStart(8,"0"),word,kind,text};
+  return lineId(word,kind,text);
 }
 
 export function seeds(word) {
   const {positive,quiet}=seedText(word);
-  return [...positive.map(s=>phrase(word,"positive",s)),...quiet.map(s=>phrase(word,"negative",s))].filter(Boolean);
+  return [...positive.map(s=>phrase(word,"positive",s)),...quiet.map(s=>phrase(word,"negative",s)),
+    ...endings.filter(p=>p.word===word)].filter(Boolean);
 }
 
 // Allocate at least one direct request per small selection. A larger
@@ -94,13 +113,15 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random) {
 
 // Keep one script fixed while the mic is hot. Only completed choices
 // influence the next draw. A slow network never blocks microphone access.
-export function practice(words,focus) {
+export function practice(words,focus,paired=false) {
   let pool=words.flatMap(seeds), recent=[];
   try { recent=JSON.parse(sessionStorage.getItem("recent-lines") || "[]"); } catch {}
   if (!Array.isArray(recent)) recent=[];
-  let script=draw(words,pool,recent,focus);
+  const next=()=>paired ? endings.filter(p=>words.includes(p.word)) : draw(words,pool,recent,focus);
+  let script=next();
   return {
     async refresh(release) {
+      if (paired) return;
       try {
         const res=await fetch("/api/phrases?words="+words.join(",")+(focus ? "&focus="+encodeURIComponent(focus) : ""),{
           credentials:"omit",signal:AbortSignal.timeout(4500),referrerPolicy:"no-referrer"});
@@ -111,7 +132,7 @@ export function practice(words,focus) {
         }
       } catch { /* The on-device bank remains playable. */ }
     },
-    start() { script=draw(words,pool,recent,focus); },
+    start() { script=next(); },
     focused() { return !focus || script[0]?.id===focus; },
     line(step) { return script[step]; },
     size() { return script.length; },

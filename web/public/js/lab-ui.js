@@ -42,7 +42,7 @@ export async function get(url,body) {
 }
 export function troubleRow(line) {
   const row=el("div","","line"), title=el("div");
-  const fails=line.misses+line.falseWakes;
+  const fails=line.failures ?? Math.min(line.trials,line.misses+line.falseWakes);
   const result=line.trials ? [fails+" of "+line.trials+" failed",line.misses && line.misses+" missed",
     line.falseWakes && line.falseWakes+" false "+(line.falseWakes===1?"wake":"wakes")].filter(Boolean).join(" · ") :
     (line.kind==="positive"?"Should wake":"Should stay quiet");

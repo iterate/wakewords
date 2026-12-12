@@ -43,6 +43,7 @@
           <li><b>Look for the pattern.</b> Two neural nets compare the last couple of seconds with patterns they learned from speech. Each wake word gets its own moving score. Watch the bar as you play a clip.</li>
           <li><b>Check the ending.</b> Crossing the little line is a possible match. A final network checks nearby sounds so “iterated” can stay quiet. Green means the detector actually fired.</li>
         </ol>
+        <p><a href="/?test=endings&words=iterate">Try “Iterate” and “Iterates”</a> with your voice. That last little sound still catches me out.</p>
         <details>
           <summary>What runs on my device?</summary>
           <p>This page runs the same C detector as the voice boards, compiled to WebAssembly. The six-word pack fits in 253,408 bytes. It works on 16 kHz mono audio and produces scores without transcribing the conversation.</p>

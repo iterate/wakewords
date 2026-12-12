@@ -148,7 +148,7 @@ async function practice() {
   }
   const data=await get("/api/phrases?words="+word);
   const rated=data.lines.filter(p=>p.trials);
-  const difficult=rated.filter(p=>p.misses+p.falseWakes);
+  const difficult=rated.filter(p=>p.failures ?? p.misses+p.falseWakes);
   const fresh=data.lines.filter(p=>!p.trials);
   $("practice-note").textContent=difficult.length ? "Last 30 days · Recurring mistakes come first. Small counts are early clues." :
     rated.length ? "No reported errors on these lines in 30 days." : "No mixed practice ratings for "+name+" yet.";
@@ -158,6 +158,8 @@ async function practice() {
   $("lines").textContent=data.lines.length+" practice lines for "+name+(suggested?" · "+suggested+" agent suggestions":"")+"."+
     (run?.state==="complete" ? " Updated "+new Date(run.at).toLocaleDateString()+"." : "");
   $("new-lines").replaceChildren(...fresh.slice(0,6).map(troubleRow),link("Try a mix",test,"button primary"));
+  if (word==="iterate" || word==="ok_iterate")
+    $("new-lines").append(link("Compare endings","/?test=endings&words="+word,"button good"));
 }
 function error(e) { $("status").textContent=e.message; }
 async function refresh() {

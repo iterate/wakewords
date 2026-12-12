@@ -155,7 +155,7 @@ export class WordLab extends DurableObject<Env> {
       const training=await this.update(word);
       const bank=this.curriculum.bank(word);
       const evidence={training,deckSize:bank.length,
-        trouble:bank.filter(p=>p.trials).slice(0,20).map(({text,trials,misses,falseWakes})=>({text,trials,misses,falseWakes})),
+        trouble:bank.filter(p=>p.trials).slice(0,20).map(({text,trials,failures,misses,falseWakes})=>({text,trials,failures,misses,falseWakes})),
         examples:bank.slice(0,14).map(p=>p.text)};
       const clips=owner ? this.data.clips(word,after,true).clips : [];
       const conversation=owner ? {

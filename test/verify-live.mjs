@@ -15,6 +15,7 @@ assert.equal(aggregate.format, "IKWW2");
 const assets = new Map([
   ["/", "index.html"],
   ["/?test=mix&words=computer,iterate","index.html"],
+  ["/?test=endings","index.html"],["/?test=endings&words=iterate","index.html"],
   ["/open","open.html"],["/manage","manage.html"],
   ["/about","about.html"],
   ["/?test=1", "index.html"],

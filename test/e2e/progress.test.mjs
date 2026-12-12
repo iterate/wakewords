@@ -54,7 +54,7 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
       assert.match(await page.innerText("#samples"),/No verified/);
       assert.equal(await page.innerText("#n-train"),"0");
       assert.equal(await page.getAttribute("#contribute-quiet","href"),"/?test=quiet&words=iterate");
-      assert.equal(await page.getAttribute("#contribute-endings","href"),"/studio?words=iterate&script=endings");
+      assert.equal(await page.getAttribute("#contribute-endings","href"),"/?test=endings&words=iterate");
       const release=(await (await mf.dispatchFetch(root+"/api/progress")).json()).release;
       const vote={ id:randomUUID(),round:randomUUID(),day:Math.floor(Date.now()/86400000),
         mode:"words", source:"quick",variant:"default",word:"iterate",target:"iterate" };

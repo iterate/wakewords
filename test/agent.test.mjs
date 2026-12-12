@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { testWorker } from "./lib/worker.mjs";
 import { access,auth,app } from "./lib/identity.mjs";
-import { draw,phrase,seeds } from "../web/public/js/phrases.js";
+import { draw,phrase,seeds,practice,endingWords,endings } from "../web/public/js/phrases.js";
 import { allModels } from "../web/public/js/links.js";
 import { publicConsent, recordingType, sha256 } from "../web/public/js/recording.js";
 import { take } from "./lib/contribution.mjs";
@@ -54,6 +54,18 @@ test("Six diverse banks, distinct IDs, bounded lines, no immediate repeats or ar
     assert.equal(phrase("computer","positive",bad),undefined);
 });
 
+test("The frozen endings exercise is addressable one line at a time, including offline",()=>{
+  const pair=practice(endingWords,null,true);
+  assert.equal(pair.size(),8);
+  for (const [index,line] of endings.entries()) {
+    assert.deepEqual(pair.line(index),line);
+    const single=practice([line.word],line.id);
+    assert.equal(single.size(),1);
+    assert.deepEqual(single.line(0),line);
+  }
+  assert.equal(phrase("iterate","negative","arbitrary"),undefined);
+});
+
 test("Revisions replace phrase failures, with no recording or phrase text in the log",async t=>{
   const mf=await testWorker();
   t.after(()=>mf.dispose());
@@ -72,7 +84,7 @@ test("Revisions replace phrase failures, with no recording or phrase text in the
   const other={...event,id:randomUUID(),word:"computer",label:"fp"};
   assert.equal(await post(other),200);
   const both=(await results()).find(l=>l.id===top.id);
-  assert.deepEqual([both.trials,both.misses,both.falseWakes],[1,1,1]);
+  assert.deepEqual([both.trials,both.failures,both.misses,both.falseWakes],[1,1,1,1]);
   assert.equal(await post({...other,revision:1,label:"removed"}),200);
   assert.equal(await post({...event,revision:1,label:"tn"}),200);
   const updated=(await results()).find(l=>l.id===top.id);
