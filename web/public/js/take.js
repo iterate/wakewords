@@ -164,6 +164,7 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
       : "We get your recorded turns for training. Muted time is left out. Models are public.") : (active
       ? "When you finish, we get the full test, including earlier audio, for training."
       : "We get the full test for training. Models are public.") +
+      (first.capture==="live" ? " The mic check and muted time are left out." : "") +
       (first.participant ? " Your test tag will be included." : "") +
       (first.transcription ? " Your transcript will be included." : "");
     find("#give").textContent = active ? "Publish clips when I finish" : "Share test & publish clips";
@@ -213,15 +214,18 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
     },
     seal() { document.querySelector(".recording-preview[open]")?.close(); dialog.close(); root.hidden = true; },
     async finish(recording, reason, review = false) {
+      // Quick tests first reach this control after the mic is off.
+      // Consent belongs only to the specific recording being finished.
+      const optedIn = active && rec === recording && agreed;
       active = false;
       dialog.close();
-      if (!recording || !["finished","stopped","limit"].includes(reason)) agreed = false;
+      agreed = false;
       rec = recording;
-      if (agreed && rec.audio.byteLength >= 6444) await send();
+      if (optedIn && rec && ["finished","stopped","limit"].includes(reason) && rec.audio.byteLength >= 6444) await send();
       if (review) rec = null;
       render();
     },
-    clear() { dialog.close(); rec = null; render(); },
+    clear() { dialog.close(); active = agreed = false; rec = null; render(); },
     busy() { return sending; },
   };
 }

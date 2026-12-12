@@ -95,7 +95,7 @@ async function play(button) {
         face.pose("sleep");
         $("what").textContent="I stayed quiet.";
       }
-      tile.review(false,null,true);
+      tile.showPeak();
       button.setAttribute("aria-pressed","false");
       playing=null;
     }

@@ -25,40 +25,16 @@ input[type=checkbox] { width:21px; height:21px; margin:0; flex:none; accent-colo
   letter-spacing:-.04em; font-size:20px; font-weight:730; min-height:44px; }
 .brand>a img { width:clamp(30px,9.6vw,39px); height:auto; }
 #controls { display:flex; margin-right:-7px; }
-#controls button { color:var(--muted); width:44px; height:44px; border-radius:50%; display:grid; place-items:center; }
+#controls > button { color:var(--muted); width:44px; height:44px; border-radius:50%; display:grid; place-items:center; }
 #controls button:active { transform:none; }
 @media (prefers-reduced-motion:no-preference) {
   #controls svg { transition:transform .14s ease; }
   #controls button:active svg { transform:scale(.9); }
 }
-#controls button[aria-pressed=true] { color:var(--ink); }
+#controls > button[aria-pressed=true] { color:var(--ink); }
 #stop-slot:not(:has(#mic-btn)) { display:none; }
-#stop-slot { display:flex; align-items:center; gap:12px; }
-#mute { justify-content:center; min-width:48px; color:var(--muted); }
-#talk { margin:18px auto 0; gap:10px; width:min(100%,320px); min-height:64px; font-size:19px;
-  touch-action:none; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
-  transition:transform .13s ease; }
-#talk * { pointer-events:none; }
-#talk kbd,#talk[aria-pressed=false] #talk-live,#talk[aria-pressed=true] #talk-label { display:none; }
-@media (pointer:fine) and (hover:hover) { #talk kbd { display:inline-block; } }
-#talk kbd { font:inherit; font-size:.87em; line-height:1.5; letter-spacing:.005em;
-  color:var(--ink); background:var(--paper); padding:0 14px; margin:0 3px 3px; border-radius:6px;
-  box-shadow:0 3px var(--muted); }
-@keyframes press-space {
-  0%,68%,100% { transform:translateY(0); box-shadow:0 3px var(--muted); }
-  28%,44% { transform:translateY(3px); box-shadow:0 0 var(--muted); }
-}
-@media (prefers-reduced-motion:no-preference) {
-  #talk:not([hidden])[aria-pressed=false] kbd { animation:press-space 1.25s ease-in-out 2.1s 2; }
-}
-#talk[aria-pressed=true] { background:var(--voice); color:#281910; }
-#talk[data-hit] { background:var(--green); color:var(--paper); }
-#talk[aria-pressed=true] ~ #prompt-options { visibility:hidden; }
-#local-take[data-muted=true] span::before { background:var(--muted); }
-@media (max-height:525px) {
-  #talk { margin-top:8px; min-height:50px; font-size:17px; }
-  body.listening:has(#talk:not([hidden])) #face { width:80px; }
-}
+#stop-slot { display:flex; align-items:center; gap:8px; }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(100%); white-space:nowrap; }
 main { width:min(100%,560px); margin:0 auto; padding-bottom:24px; text-align:center; }
 .stage { display:flex; flex-direction:column; align-items:center; padding-top:clamp(12px,10svh,104px); }
 .stage > * { flex:none; min-width:0; max-width:100%; }
@@ -91,13 +67,11 @@ body.finished .stage { padding-top:clamp(32px,13svh,148px); }
 body.listening #paths, body.finished #paths, body.finished #privacy,body.finished #live { display:none; }
 body.finished #sound, body.finished .more-tests a, body:not(.finished) #complete { display:none; }
 #complete { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(100%); white-space:nowrap; }
-#progress { display:flex; width:min(100%,248px); margin-bottom:8px; gap:4px; }
+#progress { display:flex; width:min(100%,248px); gap:4px; }
 #progress i { flex:1; height:5px; border-radius:6px; background:var(--rule); }
 #progress .now { background:var(--ink); }
 #progress .tp,#progress .tn { background:var(--green); }
 #progress .fp,#progress .fn { background:var(--voice); }
-#progress .skip { background:var(--muted); }
-#step { color:var(--muted); font-size:13px; font-weight:560; font-variant-numeric:tabular-nums; margin:0 0 8px; }
 :is(.listening,.finished) #face { width:clamp(136px,27svh,248px); }
 #deck { width:100%; }
 #cue { margin-top:clamp(6px,2svh,17px); font-size:clamp(28px,8vw,42px); overflow-wrap:anywhere; }
@@ -107,18 +81,15 @@ body.finished #sound, body.finished .more-tests a, body:not(.finished) #complete
 .row,.actions,.choices { display:flex; align-items:center; gap:12px; justify-content:space-between; }
 .actions,.choices { width:min(100%,370px); margin:18px auto 0; gap:9px; }
 .actions .btn { flex:1; font-size:17px; padding:0 12px; min-width:0; }
-#correct:not(:only-child) { background:var(--green); color:var(--paper); }
+#correct { background:var(--green); color:var(--paper); }
 .choices { display:grid; grid-template-columns:1fr 1fr; }
 .choices .btn { padding:0 5px; font-size:15px; min-height:45px; border-radius:12px; }
 #prompt-options { width:min(100%,380px); justify-content:center; gap:24px; margin:14px auto 0; }
 #prompt-options .btn { flex:1; }
 #prompt-options .link { min-width:58px; color:var(--muted); justify-content:center; }
 #prompt-options:has(> [hidden]:first-child) { margin-top:3px; }
-.meter { background:var(--rule); height:4px; border-radius:50px; overflow:hidden; display:none; }
-#level { background:var(--green); height:100%; transform-origin:left; transform:scaleX(0); }
 #live:is(.on,.warming) { min-height:1px; margin:7px 0 0; }
-#live.on #live-note:not(.warn) { position:absolute; height:1px; width:1px; clip-path:inset(100%); overflow:hidden; }
-#live-note.warn { color:var(--bad); }
+#live.on #live-note { color:var(--bad); }
 /* A finished test asks for one thing. Playback and the scorecard stay together. */
 .finished #face { width:clamp(172px,31svh,272px); }
 .finished #cue { font-size:clamp(30px,8.7vw,44px); font-variant-numeric:tabular-nums; }
@@ -148,10 +119,8 @@ body.finished #sound, body.finished .more-tests a, body:not(.finished) #complete
 #results-list li { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid var(--rule); font-size:15px; }
 #results-list li > span + span { color:var(--bad); font-weight:600; }
 #results-list li.pass > span + span { color:var(--green); }
-#results-list li.skip > span + span { color:var(--muted); font-weight:400; }
 #results #notice { margin:auto; }
 #results-list small { display:block; margin-top:3px; color:var(--muted); }
-#results-detail { font-size:13px; color:var(--muted); }
 #stats-after { text-decoration:underline; }
 #extra-test { justify-content:start; gap:0 16px; }
 
@@ -183,7 +152,7 @@ dialog label.contribute { display:flex; align-items:start; gap:10px; font-weight
 .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .word-card { background:var(--soft); text-decoration:none; padding:12px 10px; border-radius:12px; font-weight:550; font-size:15px; }
 .word-meta { font-size:12px; color:var(--muted); margin-top:5px; }
-.word-meta .dot,.word-meta .heard,.bar,.word-card.hit .acc { display:none; }
+.word-meta .dot,.word-meta .heard,.word-card.hit .acc { display:none; }
 .word-card.hit .heard { display:inline; }
 .hits { margin-left:8px; }
 #invite { text-align:center; padding-top:20px; }
@@ -197,7 +166,7 @@ dialog label.contribute { display:flex; align-items:start; gap:10px; font-weight
 .create-row .btn { min-height:44px; }
 #more footer { padding-top:12px; font-size:13px; }
 @media(hover:hover) {
-  #controls button:hover,.btn:not(.primary):hover { background:var(--rule); }
+  #controls > button:hover,.btn:not(.primary):hover { background:var(--rule); }
   .btn.primary:hover, .finished #contribute:hover { opacity:.88; }
   .link:hover,a:hover { text-decoration:underline; }
 }
@@ -212,9 +181,7 @@ dialog label.contribute { display:flex; align-items:start; gap:10px; font-weight
   #live #mic-btn { min-height:50px; }
   #paths { margin-top:0; }
   #prompt-options { margin-top:7px; }
-  #step { margin-bottom:0; }
   #cue { margin-top:5px; }
-  #progress { margin-bottom:5px; }
   .actions .btn,#target-miss { min-height:46px; font-size:16px; }
   body.finished .stage { padding-top:8svh; }
   .finished #face { width:clamp(112px,29svh,180px); }
@@ -224,10 +191,8 @@ dialog label.contribute { display:flex; align-items:start; gap:10px; font-weight
 @media(max-height:475px) {
   .stage,body.listening .stage,body.finished .stage { padding-top:0; }
   #privacy { margin-top:8px; }
-  #progress { height:3px; }
   .finished #local-take { margin-top:6px; gap:14px; }
   #results { margin-top:3px; }
-  #step { font-size:12px; }
   #face { width:clamp(92px,27svh,123px); }
   #cue { font-size:25px; }
   #cue[data-long=true] { font-size:21px; }
@@ -248,5 +213,4 @@ dialog label.contribute { display:flex; align-items:start; gap:10px; font-weight
 @media(prefers-reduced-motion:reduce) {
   .btn:active, button:active:not(:disabled) { transform:none; }
   * { transition:none!important; animation:none!important; }
-  #live.on .meter { display:block; width:96px; margin:auto; }
 }

@@ -11,6 +11,7 @@ export const EVENT_SCHEMA_VERSION = "2.0";
 /** Event types persisted in the local session (high-rate frame/audio events stay in-memory). */
 export const PERSISTED_EVENT_TYPES = new Set([
   "session.started",
+  "capture.paused",
   "detector.activated",
   "transcript.segment",
   "prompt.shown",

@@ -1,5 +1,5 @@
 // The same little listener appears on the quick test and recording invitations.
-// No looping render thread. Only the six meter bars move with incoming audio.
+// CSS handles idle motion. Only the meter bars need microphone frames.
 const art = `<svg viewBox="0 0 240 146" fill="none" aria-hidden="true" focusable="false">
   <g class="meter-bars" stroke="currentColor" stroke-width="10" stroke-linecap="round">
     <path d="M19 77v9"/><path d="M37 65v33"/><path d="M55 50v63"/>
@@ -32,6 +32,7 @@ const icons = {
   share: '<path d="M12 14V3m-4 4 4-4 4 4M7 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/>',
   menu: '<path stroke-width="3.5" d="M4.5 12h.1m7.4 0h.1m7.4 0h.1"/>',
   mic: '<rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4"/>',
+  micOff: '<path d="m3 3 18 18M8.5 8.5V12a3.5 3.5 0 0 0 6 2.5M9 4.2A3.5 3.5 0 0 1 15.5 6v5M5 11a7 7 0 0 0 12 5M19 11l-.2 1.7M12 18v4"/>',
   check: '<path d="m4.5 12.5 5 5 10-11"/>',
   close: '<path d="m6 6 12 12M6 18 18 6"/>',
   next: '<path d="M4 12h16m-6-6 6 6-6 6"/>',
@@ -58,7 +59,7 @@ export function listener(node) {
       for (const bar of bars) bar.style.removeProperty("transform");
     },
     level(rms) {
-      if (node.dataset.pose !== "listen" || reduced.matches || node.hidden) return;
+      if (!["listen","heard"].includes(node.dataset.pose) || reduced.matches || node.hidden) return;
       const value = Math.min(1, Math.sqrt(rms * 11));
       smooth += (value - smooth) * (value > smooth ? .7 : .3);
       if (++phase % 3 || (smooth < .005 && value === 0)) return;

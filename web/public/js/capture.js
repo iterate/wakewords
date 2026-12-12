@@ -117,7 +117,9 @@ export async function connectMic(ctx, stream, onFrame, frameLength = 320, onStal
     // Older WebViews and browsers where the Worklet module failed to load.
     resampler = new PCM16Stream(ctx.sampleRate, deliver, frameLength);
     node = ctx.createScriptProcessor(512, 1, 1);
-    node.onaudioprocess = (event) => resampler.push(event.inputBuffer.getChannelData(0));
+    node.onaudioprocess = (event) => {
+      if (!muted) resampler.push(event.inputBuffer.getChannelData(0));
+    };
   }
   source.connect(node);
   node.connect(ctx.destination); // output is always silent

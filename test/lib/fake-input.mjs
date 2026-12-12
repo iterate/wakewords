@@ -3,13 +3,8 @@ import path from "node:path";
 
 const synthetic = Array.from(readWav(path.join(ROOT, "test/fixtures/computer.wav")).samples);
 
-export async function fakeInput(page,{handsFree=false}={}) {
-  if (handsFree) await page.addInitScript(()=>{
-    document.addEventListener("DOMContentLoaded",()=>{
-      const option=document.querySelector("#hands-free");
-      if (option) option.checked=true;
-    });
-  });
+export async function fakeInput(page,{checked=false}={}) {
+  if (checked) await page.addInitScript(()=>sessionStorage.setItem("wake.checked","yes"));
   await page.addInitScript((pcm) => {
     const RealContext = window.AudioContext || window.webkitAudioContext;
     window.tones=[];

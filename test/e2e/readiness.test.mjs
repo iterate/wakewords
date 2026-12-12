@@ -24,7 +24,7 @@ for (const engine of [webkit, chromium]) {
       page.setDefaultTimeout(6500);
       const failures = [];
       page.on("pageerror", err => failures.push(err.message));
-      await fakeInput(page,{handsFree:true});
+      await fakeInput(page,{checked:true});
       await page.route("**/*", route => {
         const request = route.request();
         if (request.method()==="GET") return route.continue();

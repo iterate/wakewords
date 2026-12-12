@@ -26,7 +26,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
     try {
       const page = await browser.newPage({ viewport: { width,height }, hasTouch:true, isMobile:true, colorScheme });
       page.setDefaultTimeout(9500);
-      await fakeInput(page,{handsFree:true});
+      await fakeInput(page,{checked:true});
       const calls = [], events = [], errors = [];
       const tap = sel => page.locator(sel).tap();
       const snap = async label => {
@@ -69,7 +69,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await snap("idle");
       await tap("#mic-btn");
       await page.waitForSelector("#live.on");
-      assert.equal(await page.getAttribute("#local-take","data-sharing"),"false");
+      assert.equal(await page.isVisible("#contribute"),false);
       assert.deepEqual(calls,["/packs/iterate-pack.ikww"],"multi-word tests download the shared networks once");
       assert.deepEqual(await page.locator(".word-card.active").evaluateAll(nodes=>nodes.map(n=>n.dataset.word)),
         ["iterate","ok_iterate"],"only the requested heads run");
@@ -100,7 +100,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#mic-btn");
       await page.waitForSelector("#live.on");
       assert.equal(calls.at(-1),"/packs/iterate.ikww","a one-word test still uses the standalone file");
-      assert.equal(await page.innerText("#step"),"False wake check 1 / 1");
+      assert.equal(await page.getAttribute("#progress","aria-valuetext"),"False wake check 1 of 1");
       await page.evaluate(()=>{window.speak(true); return window.finishedSpeaking;});
       await tap("#correct");
       await page.waitForFunction(()=>window.testTrack.readyState==="ended");
@@ -116,10 +116,10 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#more-open");
       await tap("#again");
       await page.waitForSelector("#live.on");
-      await tap("#contribute");
-      await tap("#give");
       await page.evaluate(()=>{window.speak(true); return window.finishedSpeaking;});
       await tap("#correct");
+      await tap("#contribute");
+      await tap("#give");
       await page.getByText("We couldn’t confirm the upload.",{exact:true}).waitFor();
       assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended","even a failed final upload closes the mic");
       assert.equal(attempts,1);

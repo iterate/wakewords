@@ -114,7 +114,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), state);
     };
     try {
-      await fakeInput(page,{handsFree:true});
+      await fakeInput(page,{checked:true});
       await page.goto(origin + "/");
       await page.getByRole("link", { name: "History", exact: true }).tap();
       await visible("#view-sessions");
@@ -433,18 +433,19 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await visible("#live.on");
       await page.evaluate(() => { window.speak(false); return window.finishedSpeaking; });
       await visible("#correct");
+      assert.equal(await page.isVisible("#contribute"),false);
+      // A parent can pause to give instructions without losing the answer.
+      await tap("#mute");
+      await page.waitForTimeout(8200);
+      assert.ok(await page.isVisible("#correct"),"guided verdict expired while muted");
+      assert.equal(requests.length,2);
+      const quickHit = await rate("#correct","tp");
       await tap("#contribute");
       await tap(".permission .preview-link");
-      assert.match(await page.innerText(".recording-preview .preview-take"),/microphone is still on/);
-      assert.equal(await page.isVisible(".recording-preview .preview-take audio"),false);
+      assert.match(await page.innerText(".recording-preview .preview-take"),/Full recording/);
+      assert.equal(await page.isVisible(".recording-preview .preview-take audio"),true);
       await tap(".recording-preview .done");
-      // Deliberately exceed the 8 s free-listening timeout, as a tester
-      // reading the contribution details might do.
-      await page.waitForTimeout(8200);
       await tap("#give");
-      assert.ok(await page.isVisible("#correct"),"guided verdict expired behind the dialog");
-      assert.equal(requests.length, 2);
-      const quickHit = await rate("#correct","tp");
       await page.getByText("Recording sent. Thank you!", { exact:true }).waitFor();
       assert.equal(posts[2].status, 200);
       const {header:doc,audio} = await nextRecording();

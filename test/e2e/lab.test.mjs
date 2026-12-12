@@ -20,7 +20,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mixed practice, 
   t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:375,height:660},hasTouch:true,isMobile:true,colorScheme:engine===webkit?"light":"dark"});
   const failures=[],votes=[];
-  await fakeInput(page,{handsFree:true});
+  await fakeInput(page,{checked:true});
   page.setDefaultTimeout(7500);
   const shot=async name=>{
     if(process.env.WAKEWORDS_SCREENSHOTS)
@@ -42,7 +42,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mixed practice, 
   await shot("read");
   await page.evaluate(()=>{window.speak();return window.finishedSpeaking;});
   await page.tap("#correct");
-  await page.waitForFunction(()=>document.querySelector("#step").textContent.includes("False wake check"));
+  await page.waitForFunction(()=>document.querySelector("#progress").getAttribute("aria-valuetext").includes("False wake check"));
   await shot("quiet");
   await page.evaluate(()=>{window.speak(true);return window.finishedSpeaking;});
   await page.tap("#correct");

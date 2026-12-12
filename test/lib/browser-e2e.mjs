@@ -35,6 +35,7 @@ export async function runBrowser(wavPath, { seconds, url = process.env.WAKEWORDS
     // Observe real Chromium media APIs and the rendered cards. No hooks or
     // special test mode in the shipping page, no audio upload or transcription.
     await page.addInitScript(() => {
+      sessionStorage.setItem("wake.checked","yes");
       const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
       navigator.mediaDevices.getUserMedia = async (options) => {
         const stream = await original(options);
@@ -49,9 +50,6 @@ export async function runBrowser(wavPath, { seconds, url = process.env.WAKEWORDS
     });
     await page.goto(url || "http://127.0.0.1:" + server.address().port + "/");
     await page.waitForSelector("#mic-btn:enabled", { timeout: 15000 });
-    await page.click("#more-open");
-    await page.check("#hands-free");
-    await page.click("#more form button");
     await page.evaluate(() => {
       window.testHits = [];
       const before = performance.now();

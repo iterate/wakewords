@@ -36,6 +36,30 @@ test("Private holds keep the mic audio. Shared windows exclude cue playback and 
   assert.throws(()=>crop(3000,"two"));
 });
 
+test("Live clips cannot cross a mute, the previous prompt or a wake chime",()=>{
+  const events=[
+    {capture:"live"},
+    {type:"prompt.shown",id:"one",tMs:200},
+    {type:"capture.paused",tMs:900},
+    {type:"detector.activated",promptId:"one",tMs:1620,chime:true},
+    {type:"capture.paused",tMs:2200},
+    {type:"prompt.completed",promptId:"one",tMs:3000},
+    {type:"prompt.shown",id:"two",tMs:3000},
+  ];
+  const crop=windowsFor(events,4900);
+  assert.deepEqual(crop(860,"one"),{windowStartMs:200,windowEndMs:900});
+  assert.deepEqual(crop(900,"one"),{windowStartMs:200,windowEndMs:900});
+  assert.deepEqual(crop(1620,"one"),{windowStartMs:900,windowEndMs:1620});
+  assert.deepEqual(crop(2080,"one"),{windowStartMs:1940,windowEndMs:2200});
+  assert.deepEqual(crop(2920,"one"),{windowStartMs:2200,windowEndMs:3000});
+  assert.deepEqual(crop(3900,"two"),{windowStartMs:3000,windowEndMs:4300});
+  assert.throws(()=>crop(3100,"one"));
+  const free=windowsFor([{capture:"live"},events[2],{...events[3],promptId:null}],3500);
+  assert.deepEqual(free(1620,null),{windowStartMs:900,windowEndMs:1620});
+  const fast=windowsFor([events[0],events[1],{...events[3],tMs:2900},events[5],events[6]],4900);
+  assert.deepEqual(fast(3900,"two"),{windowStartMs:3220,windowEndMs:4300});
+});
+
 test("Mic check reports amplitude but bypasses detection, the event clock and storage",()=>{
   const bus=new EventBus(), mic=new AudioCaptureProcessor(bus);
   const amplitudes=[],audio=[];
@@ -75,7 +99,34 @@ function setup() {
   return { bus, sm, prompts, activate, at: t => { clock = t; } };
 }
 
-test("A prompt remains rateable across the contribution dialog but never across the next prompt",async()=>{
+test("Each wake can be rated independently, including repeats of one word",()=>{
+  const bus=new EventBus();
+  const feedback=new FeedbackStateMachine(bus,()=>({promptId:"test"}),{eachWake:true});
+  for (const [model,tMs] of [["computer",1300],["ok_computer",2900],["computer",4500]]) {
+    bus.emit("detector.activated",{model,tMs,promptId:"test"});
+  }
+  const [first,other,repeat]=feedback.wakes();
+  assert.equal(feedback.rate("computer","tp",true,other.id),false);
+  assert.equal(feedback.rate("computer","tp",true,first.id),true);
+  assert.equal(feedback.rate("computer","fp",true,first.id),false);
+  assert.equal(feedback.rate("computer","fp",true,repeat.id),true);
+  assert.equal(feedback.rate("ok_computer","fp",true,other.id),true);
+  const labels=bus.getPersistedEvents().slice(3);
+  assert.deepEqual(labels.map(e=>[e.activationEventId,e.anchorMs]),[[first.id,1300],[repeat.id,4500],[other.id,2900]]);
+  assert.equal(feedback.wakes().length,0);
+});
+
+test("Free listening pauses the feedback clock as well as the microphone",async()=>{
+  const bus=new EventBus();
+  const feedback=new FeedbackStateMachine(bus,()=>({promptId:null}),{eachWake:true});
+  bus.emit("detector.activated",{model:"computer",tMs:800,countdownMs:20,promptId:null});
+  await new Promise(resolve=>setTimeout(resolve,40));
+  assert.equal(feedback.wakes().length,1);
+  bus.emit("audio.chunk",{tMs:820,rms:0});
+  assert.equal(feedback.wakes().length,0);
+});
+
+test("A prompt remains rateable across a pause but never across the next prompt",async()=>{
   const { bus, sm, prompts, activate, at } = setup();
   activate(300,3);
   await new Promise(resolve=>setTimeout(resolve,20));
@@ -339,6 +390,35 @@ test("Operator export keeps the full timeline, crops votes once and keeps evalua
     await mf.dispose();
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test("Mute discards partial PCM, ongoing speech and queued audio before resuming",async()=>{
+  const fake=installFakeWebAudio({sampleRate:16000});
+  const bus=new EventBus(), mic=new AudioCaptureProcessor(bus);
+  const frames=[];
+  bus.on("audio.chunk",e=>frames.push(e));
+  await mic.start();
+  try {
+    const track=mic.stream.getAudioTracks()[0];
+    const feed=(length,level)=>fake.node.onaudioprocess({
+      inputBuffer:{getChannelData:()=>new Float32Array(length).fill(level)},
+    });
+    feed(480,.25); // One complete frame and half of a second frame.
+    mic.mute(true);
+    assert.equal(track.enabled,false);
+    feed(16000,-.6);
+    assert.equal(mic.durationMs(),20);
+    mic.mute(false);
+    assert.equal(track.enabled,true);
+    feed(3200,-.7);
+    assert.equal(mic.durationMs(),20);
+    feed(320,.125);
+    assert.equal(mic.durationMs(),40);
+    assert.deepEqual(frames.map(e=>e.rms),[.25,.125]);
+    const pcm=new Int16Array(await mic.exportWavBlob().arrayBuffer(),44);
+    assert.ok(pcm.subarray(0,320).every(x=>x===8192));
+    assert.ok(pcm.subarray(320).every(x=>x===4096));
+  } finally { mic.stop(); }
 });
 
 test("The five minute limit closes capture on an exact frame boundary", async () => {

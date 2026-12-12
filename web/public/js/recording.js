@@ -47,20 +47,39 @@ export function crop(anchorMs, durationMs) {
 // The sample clock pauses while muted. Two different speakers can be
 // adjacent in the WAV, so clip both ends to the current prompt.
 export function windowsFor(events,duration) {
-  if (events[0]?.capture!=="hold") return anchor=>crop(anchor,duration);
-  const turns=new Map();
+  const live=events[0]?.capture==="live";
+  if (!live && events[0]?.capture!=="hold") return anchor=>crop(anchor,duration);
+  const turns=new Map(), pauses=[];
+  let ringingUntil=0;
+  // Free listening and the brief lead-in have no prompt.
+  if (live) turns.set(null,{start:0,end:duration,ringingUntil,chimes:[]});
   for (const e of events) {
-    if (e.type==="prompt.shown") turns.set(e.id,{start:e.tMs,end:duration,chimes:[]});
+    if (e.type==="capture.paused") pauses.push(e.tMs);
+    if (e.type==="prompt.shown") {
+      if (live && turns.size===1) turns.get(null).end=e.tMs;
+      turns.set(e.id,{start:e.tMs,end:duration,ringingUntil,chimes:[]});
+    }
     if (e.type==="prompt.completed" && turns.has(e.promptId)) turns.get(e.promptId).end=e.tMs;
-    if (e.type==="detector.activated" && e.chime) turns.get(e.promptId)?.chimes.push(e.tMs);
+    if (e.type==="detector.activated" && e.chime) {
+      turns.get(e.promptId)?.chimes.push(e.tMs);
+      if (live) ringingUntil=e.tMs+320;
+    }
   }
   return (anchor,promptId)=>{
-    const turn=turns.get(promptId);
+    const turn=turns.get(promptId ?? null);
     if (!turn || anchor<turn.start || anchor>turn.end) throw Error("Invalid recording turn");
     // Stop at the decision, before the speaker can play the cue back into
     // this example. Give the 235 ms chime and room echo time to decay.
     let {start,end}=turn;
+    // Someone can tap Correct before the previous line's cue finishes.
+    if (turn.ringingUntil>anchor) return {windowStartMs:anchor,windowEndMs:anchor};
+    if (turn.ringingUntil>start) start=turn.ringingUntil;
+    for (const pause of pauses) {
+      if (pause>=anchor) { end=Math.min(end,pause); break; }
+      start=Math.max(start,pause);
+    }
     for (const chime of turn.chimes) {
+      if (chime<start || chime>end) continue;
       if (chime+400>=anchor) { end=Math.min(end,chime); break; }
       start=chime+320;
     }

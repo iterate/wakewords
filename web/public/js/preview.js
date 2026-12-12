@@ -44,6 +44,8 @@ function showData(data, header, rows) {
   };
   const first = header.events[0];
   add("Audio", "WAV · mono · 16 kHz · 16 bit");
+  if (first.capture==="live") add("Microphone", "The mic check and muted time are left out." +
+    (header.events.some(e=>e.chime) ? " The full recording can include wake sounds. Public clips are trimmed around them." : ""));
   if (first.capture==="hold") add("Hold to talk",header.events.some(e=>e.chime) ?
     "The full test can include wake sounds. The public clips are trimmed around those cues. The mic check and time between holds are omitted." :
     "The mic check and time between holds are omitted.");

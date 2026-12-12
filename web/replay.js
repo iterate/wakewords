@@ -35,9 +35,10 @@ export async function verify({ bus, detector }, pack, { summary, audio, events }
   const samples = audio.subarray(44);
   const aligned = samples.byteOffset % 2 ? new Uint8Array(samples) : samples;
   const pcm = new Int16Array(aligned.buffer, aligned.byteOffset, aligned.byteLength / 2);
-  const turns=events[0].capture==="hold" ? new Set(events.filter(e=>e.type==="prompt.shown").map(e=>e.tMs)) : null;
+  const reset = events[0].capture==="hold" ? "prompt.shown" : "capture.paused";
+  const turns = new Set(events.filter(e=>e.type===reset).map(e=>e.tMs));
   for (let i = 0; i < pcm.length; i += 320) {
-    if (turns?.has(i/16)) detector.reset();
+    if (turns.has(i/16)) detector.reset();
     bus.emit("audio.chunk", { samples16k: pcm.subarray(i, i + 320), tMs: (i + 320) / 16 });
   }
   const expected = events.filter(e => e.type === "detector.activated");

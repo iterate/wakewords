@@ -60,18 +60,22 @@
 </head>
 <body>
   <header class="brand">
-    <a href="/" aria-label="Wake words home"><img src="/voice.svg" width="39" height="26" alt="">Wake words</a>
+    <a href="/" aria-label="Wake words home"><img src="/voice.svg" width="39" height="26" alt=""><span>Wake words</span></a>
+    <div id="progress" hidden role="progressbar" aria-label="Test progress" aria-valuemin="1"></div>
     <nav id="controls" aria-label="Test controls">
       <button type="button" id="sound" title="Sound effects" aria-label="Sound effects" aria-pressed="true"></button>
       <button type="button" id="share" title="Share test" aria-label="Share test"><span data-icon="share"></span></button>
       <button type="button" id="more-open" aria-haspopup="dialog" title="More options" aria-label="More options"><span data-icon="menu"></span></button>
+      <div id="stop-slot">
+        <button type="button" class="btn" id="mute" aria-keyshortcuts="Space" aria-describedby="mic-status" hidden>
+          <span data-icon="mic"></span><span data-icon="micOff"></span><span id="mute-label">Mute</span>
+        </button>
+        <span id="mic-status" role="status" class="sr-only"></span>
+      </div>
     </nav>
-    <div id="stop-slot"><button type="button" class="link" id="mute" hidden>Mute</button></div>
   </header>
   <main>
     <section class="stage" aria-label="Wake word test">
-      <div id="progress" hidden aria-hidden="true"></div>
-      <div id="step" hidden></div>
       <div id="face" class="listener" data-pose="sleep" aria-hidden="true"></div>
       <div id="welcome" class="intro">
         <h1>Can you wake me up?</h1>
@@ -79,27 +83,29 @@
       </div>
       <div id="deck" hidden>
         <div aria-live="polite" aria-atomic="true">
-          <h2 id="cue"></h2>
+          <h2 id="cue" tabindex="-1"></h2>
           <p id="hint"></p>
+          <span id="announced" class="sr-only"></span>
           <span id="complete">Test complete. Microphone off.</span>
         </div>
-        <div id="pickup" role="meter" aria-label="Microphone level in dBFS" aria-valuemin="-80" aria-valuemax="0" aria-valuenow="-80" hidden></div>
-        <div id="word-tiles" role="group" aria-label="Wake word responses" hidden></div>
-        <button id="talk" class="btn primary" type="button" aria-pressed="false" aria-keyshortcuts="Space" hidden>
-          <span data-icon="mic"></span><span id="talk-label">Hold <kbd>Space</kbd> to talk</span>
-          <span id="talk-live" role="status">Listening…</span>
-        </button>
-        <button id="save-ratings" class="btn primary" type="button" hidden></button>
+        <details id="signals" hidden>
+          <summary title="Live detector scores" aria-label="Live detector scores">
+            <span id="pickup" role="meter" aria-label="Microphone level in dBFS" aria-valuemin="-80" aria-valuemax="0" aria-valuenow="-80"></span>
+            <span class="track" id="focus-track" aria-hidden="true"><b></b><em></em></span>
+          </summary>
+          <div id="word-tiles" role="group" aria-label="Live wake word scores"></div>
+        </details>
         <div class="actions" id="judge" hidden>
-          <button class="btn primary" type="button" id="correct">Correct</button>
-          <button class="btn" type="button" id="incorrect">Incorrect</button>
+          <button class="btn primary" type="button" id="correct"><span data-icon="check"></span><span id="correct-label">Correct</span></button>
+          <button class="btn" type="button" id="incorrect"><span data-icon="close"></span>Incorrect</button>
         </div>
+        <div id="responses" role="group" aria-label="Rate each wake" hidden></div>
         <div id="choices" class="choices" hidden></div>
-        <div id="prompt-options" class="row">
+        <div id="prompt-options" class="row" hidden>
           <button class="btn" id="target-miss" type="button" hidden>It missed me</button>
-          <button class="link" id="missed" type="button">Missed a word?</button>
-          <button class="link" id="skip" type="button">Skip</button>
+          <button class="link" id="missed" type="button" hidden>Missed a word?</button>
         </div>
+        <button id="save-ratings" class="btn primary" type="button" hidden>Next <span data-icon="next"></span></button>
       </div>
       <div id="live" class="live">
         <button id="mic-btn" type="button" class="btn primary" disabled>
@@ -107,7 +113,6 @@
           <span id="mic-label">Start test</span>
         </button>
         <div id="live-note" role="status"></div>
-        <div class="meter" aria-label="Microphone level"><div id="level"></div></div>
       </div>
       <div role="status" id="notice"></div>
       <div id="mic-help" hidden>
@@ -137,7 +142,6 @@
       <details id="results" hidden>
         <summary>Review this test</summary>
         <ul id="results-list"></ul>
-        <p id="results-detail"></p>
         <div class="review-links">
           <button class="link" id="share-score" type="button"><span data-icon="share"></span>Share score</button>
           <button class="link" id="copy-results" type="button" aria-label="Copy results without audio">Copy results</button>
@@ -155,18 +159,6 @@
     <div id="scores"></div>
     <a class="link" id="open-lab" href="/open">Models &amp; training data ↗</a>
   </section>
-  <dialog id="tile-dialog" aria-labelledby="tile-title" aria-describedby="tile-detail">
-    <div class="row">
-      <h2 id="tile-title" tabindex="-1" autofocus></h2>
-      <form method="dialog"><button type="submit" class="link">Cancel</button></form>
-    </div>
-    <p id="tile-detail"></p>
-    <button type="button" class="btn primary" data-rating="tp">Yes, I said it</button>
-    <button type="button" class="btn" data-rating="fp">No, false wake</button>
-    <button type="button" class="btn primary" data-rating="fn">No, you missed it</button>
-    <button type="button" class="btn" data-rating="tn">Yes, I didn’t say it</button>
-    <button type="button" class="link" data-rating="clear">Clear rating</button>
-  </dialog>
   <dialog id="model" aria-labelledby="model-title">
     <div class="row">
       <h2 id="model-title"></h2>
@@ -242,10 +234,7 @@
       <a href="/studio#sessions">My recordings</a>
     </nav>
     <button type="button" id="guide-toggle" class="link" aria-pressed="false">Switch to free listening</button>
-    <div id="capture-options">
-      <label class="contribute"><input id="hands-free" type="checkbox" autocomplete="off"> Hands-free test</label>
-      <p class="create-help">Keep listening between lines. Otherwise, hold to talk.</p>
-    </div>
+    <button type="button" class="link" id="rehearse">Mic check &amp; tips</button>
     <div id="compare-options" hidden>
       <label class="contribute"><input id="compare" type="checkbox" autocomplete="off" aria-describedby="compare-help"> Compare versions</label>
       <p id="compare-help" class="create-help">Both listen locally. The old version had no “OK, Computer”.</p>

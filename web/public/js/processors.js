@@ -1,6 +1,6 @@
 import { endingWords, endings } from "./phrases.js";
 import { allModels, spokenName, selection } from "./links.js";
-import { connectMic, prepareMic, micConstraints } from "./capture.js";
+import { connectMic, prepareMic, micConstraints, promptLeadSamples } from "./capture.js";
 
 import { feedbackTypes, maxDurationMs } from "./recording.js";
 
@@ -48,6 +48,7 @@ export class AudioCaptureProcessor {
 
   async start(onStop = () => this.stop(), ready, muted = false) {
     this.muted = muted;
+    this.drain = 0;
     this.recordedChunks = [];
     this.totalSamples = 0;
     const ctx = this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint:"interactive" });
@@ -68,6 +69,10 @@ export class AudioCaptureProcessor {
       if (interrupted()) throw new Error("Recording cancelled");
       const node = await connectMic(ctx, stream, (chunk) => {
         if (!this.running || this.muted || this.ctx !== ctx) return;
+        // WebKit can deliver queued source audio after re-enabling a track,
+        // even after the worklet and resampler have been reset. Drain real
+        // frames upstream of the probe, recorder, clock and detectors.
+        if (this.drain>0) { this.drain-=chunk.length; return; }
         this.append(chunk);
         if (this.durationMs() >= maxDurationMs) onStop("limit");
       }, 320, () => { if (this.ctx === ctx) onStop("interrupted"); });
@@ -106,16 +111,10 @@ export class AudioCaptureProcessor {
 
   mute(value) {
     if (!this.running || this.muted===value) return;
+    this.drain = value ? 0 : promptLeadSamples;
     this.muted=value;
     this.node.mute(value);
     for (const track of this.stream.getAudioTracks()) track.enabled=!value;
-  }
-
-  // Give the trailing verifier time to decide without recording any
-  // post-release speech. Replay sees the exact same 200 ms of digital silence.
-  flushTurn() {
-    const silence=new Int16Array(320);
-    for (let i=0;i<10 && this.running && this.muted && this.durationMs()<maxDurationMs;i++) this.append(silence);
   }
 
   stop() {
@@ -306,13 +305,21 @@ export class VadTranscribeProcessor {
 
 /** Live labels always require a choice. Unanswered detections remain reviewable. */
 export class FeedbackStateMachine {
-  constructor(bus, getContext) {
+  constructor(bus, getContext, { eachWake = false } = {}) {
     this.bus = bus;
     this.getContext = getContext;
+    this.eachWake = eachWake;
     this.pending = new Map();
     this.reset();
     bus.on("detector.activated", (evt) => this._onActivated(evt));
     bus.on("audio.chunk", (evt) => {
+      // Free listening counts captured milliseconds, so Mute also pauses
+      // the time available to rate a detection.
+      if (this.eachWake && this.pending.size && !this.getContext().promptId) {
+        for (const [id,{evt:wake}] of this.pending) {
+          if (evt.tMs-wake.tMs >= (wake.countdownMs || 8000)) this.expire(id,wake);
+        }
+      }
       this.floor += (evt.rms - this.floor) * (evt.rms < this.floor ? .16 : .003);
       if (evt.rms > Math.max(.003, this.floor * 2.4)) {
         if (this.lastVoice === null || evt.tMs - this.lastVoice > 800) this.firstVoice = evt.tMs;
@@ -340,34 +347,42 @@ export class FeedbackStateMachine {
   _onActivated(evt) {
     this.hadActivation = true;
     this.lastActivation = evt.tMs;
-    clearTimeout(this.pending.get(evt.model)?.timer);
+    const key = this.eachWake ? evt.id : evt.model;
+    clearTimeout(this.pending.get(key)?.timer);
     // A prompt already has an explicit boundary. Reading the contribution
     // dialog or pausing to think must not discard the answer.
-    const timer = evt.promptId ? null : setTimeout(() => {
-      if (this.pending.get(evt.model)?.evt !== evt) return;
-      this.pending.delete(evt.model);
-      this.bus.emit("ui.expired", { model: evt.model });
-    }, evt.countdownMs || 8000);
-    this.pending.set(evt.model, { evt, timer });
+    const timer = evt.promptId || this.eachWake ? null : setTimeout(() => this.expire(key,evt),evt.countdownMs || 8000);
+    this.pending.set(key, { evt, timer });
+  }
+
+  expire(key,evt) {
+    if (this.pending.get(key)?.evt !== evt) return;
+    this.pending.delete(key);
+    this.bus.emit("ui.expired", { model: evt.model, activationEventId: evt.id });
+  }
+
+  wakes() {
+    return Array.from(this.pending.values(), entry => entry.evt);
   }
 
   hasVoice() {
     return this.lastVoice !== null && (Boolean(this.getContext().promptId) || this.bus.nowMs()-this.lastVoice<=8000);
   }
 
-  rate(model, label, perWord=false) {
+  rate(model, label, perWord=false, activationId) {
     if (!["tp", "fp", "fn", "tn"].includes(label)) return false;
-    const pending = this.pending.get(model);
+    const key = this.eachWake ? activationId : model;
+    const pending = this.pending.get(key);
     let activation = null;
     let anchor;
     if (label === "tp" || label === "fp") {
-      if (!pending) return false;
+      if (!pending || pending.evt.model !== model) return false;
       clearTimeout(pending.timer);
-      this.pending.delete(model);
+      this.pending.delete(key);
       activation = pending.evt;
       anchor = activation.tMs;
     } else {
-      if (pending || (!this.hasVoice() && !(perWord && this.hadActivation))) return false;
+      if (this.wakes().some(e => e.model === model) || (!this.hasVoice() && !(perWord && this.hadActivation))) return false;
       if (label === "tn" && !perWord) {
         if (this.hadActivation || this.ratedQuiet) return false;
         this.ratedQuiet = true;
