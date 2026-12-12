@@ -447,6 +447,8 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
         await page.evaluate(()=>{ window.speak(); return window.finishedSpeaking; });
         await rate("#correct","tp");
         await visible("body.finished #contribute");
+        await tap("#results summary");
+        await visible("#play-local");
         await tap("#contribute");
         await history.bringToFront();
         await history.goto(origin+"/studio#sessions");
@@ -463,8 +465,12 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
         }
         await page.bringToFront();
         await tap("#give");
-        await page.locator("#local-take").filter({hasText:action==="delete"? "Recording deleted" : "Review changes"}).waitFor();
-        assert.equal(await page.isVisible("#contribute"),false);
+        await page.locator("#local-take").filter({hasText:"Upload cancelled."}).waitFor();
+        assert.equal(await page.innerText("#cue"),action==="delete" ? "Recording deleted" : "Test updated");
+        for (const id of ["contribute","results","play-local","share-score"]) {
+          assert.equal(await page.isVisible("#"+id),false,id);
+        }
+        assert.equal(await page.isVisible("#local-take a"),action==="edit");
         assert.equal(requests.length,4);
       }
       await tap("#local-take a");

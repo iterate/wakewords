@@ -14,7 +14,6 @@ const bus = new EventBus();
 const mic = new AudioCaptureProcessor(bus);
 const shelf = new SessionShelf();
 const takes = recorder(bus,mic,shelf);
-const donate = contribution($("local-take"),shelf,$("edit-take"));
 let promptId = null;
 const feedback = new FeedbackStateMachine(bus, () => ({promptId}));
 const face = listener($("face"));
@@ -71,6 +70,15 @@ $("play-local").onclick = () => {
   $("play-local").textContent = "Close playback";
   player.play().catch(() => {});
 };
+const donate = contribution($("local-take"),shelf,{
+  resultEditor:$("edit-take"),
+  onStale(reason) {
+    closePlayer();
+    lastTake = null;
+    $("play-local").hidden = $("results").hidden = true;
+    $("cue").textContent = reason === "deleted" ? "Recording deleted" : "Test updated";
+  },
+});
 let round, tally;
 let leadRemaining = 0;
 let step = 0;

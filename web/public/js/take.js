@@ -73,7 +73,7 @@ export async function donate(rec, shelf) {
 
 // One explicit choice per take, shared by short tests and custom scripts.
 // Until a normal stop, the choice is revocable and nothing has been sent.
-export function contribution(root, shelf, resultEditor) {
+export function contribution(root, shelf, {resultEditor, onStale} = {}) {
   const dialog = document.createElement("dialog");
   dialog.className = "permission";
   dialog.setAttribute("aria-labelledby","donation-title");
@@ -117,9 +117,11 @@ export function contribution(root, shelf, resultEditor) {
     if (active) state.textContent = agreed ? "Sharing at the end" : "Recording locally";
     else if (sending) state.textContent = "Sending recording…";
     else if (rec.receipt) state.textContent = "Recording sent. Thank you!";
-    else if (rec.stale === "deleted") state.textContent = "Upload cancelled. Recording deleted.";
-    else if (rec.stale) state.replaceChildren("Test changed. Upload cancelled. ",reviewLink("Review changes"));
-    else if (rec.pending) state.textContent = "We couldn’t confirm the upload.";
+    else if (rec.stale) {
+      onStale?.(rec.stale);
+      state.textContent = "Upload cancelled.";
+      if (rec.stale === "changed") state.append(" ",reviewLink("Review changes"));
+    } else if (rec.pending) state.textContent = "We couldn’t confirm the upload.";
     else if (!rec.saved) state.textContent = "Recording only in this tab";
     else if (finished) {
       state.textContent = action.hidden ? "Saved locally" : "Your voice can help me improve.";
