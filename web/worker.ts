@@ -181,11 +181,11 @@ export default {
     }
     const activity = url.pathname.match(/^\/api\/(events|dashboard)\/([0-9a-f]{64})$/);
     if (activity) {
+      const pack = activity[2];
+      const context = env.LAB.getByName(pack);
       return activity[1] === "events"
-        ? submitEvent(request, env.SESSIONS_R2, activity[2],async()=>{
-          if (activity[2]===release) await lab().append({type:"rating"});
-        })
-        : dashboard(request, env.SESSIONS_R2, activity[2]);
+        ? submitEvent(request,env.SESSIONS_R2,pack,entry=>context.append({type:"rating",entry}))
+        : dashboard(request,pack,exclude=>context.ratings(exclude));
     }
     if (url.pathname === "/api/recordings") {
       return receiveRecording(request, env.SESSIONS_R2,async(key,pack)=>{

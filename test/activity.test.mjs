@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { submitEvent } from "../web/activity.ts";
 import { testWorker } from "./lib/worker.mjs";
 import { compareSessions, report } from "../web/public/js/activity.js";
 
@@ -81,6 +82,41 @@ test("Events accept the closed vocabulary only, keep IDs private and isolate rel
     assert.deepEqual(Object.keys(payload).sort(),["day","label","mode","source","target","variant","word"]);
   }
   assert.doesNotMatch(JSON.stringify(result),/uuid|round|receipt|speaker|audio|private|updated|uploaded|revision/i);
+});
+
+test("A fresh lab restores committed votes and then updates without rescanning the log",async t=>{
+  const mf=await testWorker();
+  t.after(()=>mf.dispose());
+  const bucket=await mf.getR2Bucket("SESSIONS_R2");
+  const original=example({label:"wake"});
+  const submit = async (input,withLab=true) => {
+    const url = api+"events/"+release;
+    const init = {method:"POST",body:JSON.stringify(input),headers:{"Content-Type":"application/json"}};
+    const result = withLab ? await mf.dispatchFetch(url,init)
+      : await submitEvent(new Request(url,{...init,headers:{...init.headers,"Content-Length":String(init.body.length)}}),bucket,release);
+    assert.equal(result.status,200);
+  };
+  const view=async()=> (await mf.dispatchFetch(api+"dashboard/"+release)).json();
+  await submit(original,false);
+  await submit({...original,revision:2,label:"fp"},false);
+  await submit(example({day:today-30}),false);
+  const initial=await view();
+  assert.equal(initial.rows.length,1);
+  assert.equal(initial.rows[0].fp,1);
+  assert.equal(initial.sessions.length,1);
+  // Discard only the temporary fixture log. Both a new event and an
+  // out-of-order revision must project from the restored state.
+  for (const {key} of (await bucket.list()).objects) await bucket.delete(key);
+  await submit({...original,revision:1,label:"tp"});
+  await submit(example({word:"jeeves",target:"jeeves"}));
+  const during=await view();
+  assert.equal(during.sessions.length,2);
+  assert.equal(during.rows.find(r=>r.word==="iterate").fp,1);
+  await submit({...original,revision:3,label:"removed"});
+  await submit(original);
+  const after=await view();
+  assert.equal(after.sessions.length,1);
+  assert.deepEqual(after.sessions[0].words,[{word:"jeeves",tp:1}]);
 });
 
 test("An edit overtaking an unconfirmed detection keeps its own revision and one session token", async t => {

@@ -1,18 +1,16 @@
-import { SHARED_WORDS } from "./recordings";
+import { SHARED_WORDS } from "./recordings.ts";
 import { sha256 } from "./public/js/recording.js";
 
 const DAY = 86400000;
-const LIMIT = 10000;
 const SOURCES = ["studio", "quick"];
 const MODES = ["free", "words", "commands", "quiet", "guided", "custom"];
 const VARIANTS = ["default", "subset", "adjusted"];
 const LABELS = ["wake", "tp", "fp", "fn", "tn", "removed"] as const;
 type Label = typeof LABELS[number];
 type Vote = { day: number, word: string, target: string | null, source: string, mode: string, variant: string, label: Label };
-type Group = Omit<Vote, "label"> & Partial<Record<Label, number>>;
 type Input = Vote & { id: string, revision: number, round: string };
 type Word = Pick<Vote, "word"> & Partial<Record<Label, number>>;
-type Summary = Pick<Vote, "source" | "mode" | "variant" | "day"> & { words: Map<string,Word>, last: number };
+export type Rating = { key:string; vote:Vote; updated:number };
 const allowed = "day id label mode revision round source target variant word";
 const uuid = (s: string) => typeof s === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(s);
 const digest = (s: string) => sha256(new TextEncoder().encode(s));
@@ -32,7 +30,7 @@ function valid(v: Input, today: number) {
     LABELS.includes(v.label) && !(v.label === "removed" && v.revision === 0);
 }
 
-export async function submitEvent(request: Request, r2: R2Bucket, pack: string, committed?:()=>Promise<void>) {
+export async function submitEvent(request: Request, r2: R2Bucket, pack: string, committed?:(entry:Rating)=>Promise<void>) {
   if (request.method !== "POST") return response({ error: "POST only" }, 405);
   const origin = request.headers.get("Origin");
   if (origin && origin !== new URL(request.url).origin) return response({ error: "Origin" }, 403);
@@ -46,7 +44,8 @@ export async function submitEvent(request: Request, r2: R2Bucket, pack: string, 
   // A round is one practice run. It has no relationship to a recording receipt.
   const { id, revision, round, ...vote } = raw;
   const [run, opaque] = await Promise.all([digest(pack + round), digest(id)]);
-  const key = `activity/v1/${pack}/${datePrefix(vote.day)}/${run}/${opaque}/${String(revision).padStart(4, "0")}`;
+  const suffix = `${datePrefix(vote.day)}/${run}/${opaque}/${String(revision).padStart(4, "0")}`;
+  const key = "activity/v1/"+pack+"/"+suffix;
   const encoded = JSON.stringify(vote);
   // Distinct keys for revisions, so racing network requests cannot resurrect
   // obsolete labels. Replays of a request write exactly one event.
@@ -54,82 +53,121 @@ export async function submitEvent(request: Request, r2: R2Bucket, pack: string, 
     onlyIf: new Headers({ "If-None-Match": "*" }),
     httpMetadata: { contentType: "application/json" }, customMetadata: { vote: encoded },
   });
-  if (!stored && (await r2.head(key))?.customMetadata?.vote !== encoded) {
+  const object = stored || await r2.head(key);
+  if (!object || (!stored && object.customMetadata?.vote !== encoded)) {
     return response({ error: "Conflicting revision" }, 409);
   }
-  await committed?.();
+  await committed?.({key:suffix,vote,updated:object.uploaded.getTime()});
   return response({ ok: true });
 }
 
-export async function dashboard(request: Request, r2: R2Bucket, pack: string) {
+export async function dashboard(request: Request, pack: string, read: (exclude:string)=>Promise<object>) {
   if (request.method !== "GET") return response({ error: "GET only" }, 405);
   const omit = request.headers.get("X-Exclude-Round");
   if (omit !== null && !uuid(omit)) return invalid();
-  const exclude = omit ? await digest(pack + omit) : "";
-  return response(await readActivity(r2,pack,exclude));
+  return response(await read(omit ? await digest(pack + omit) : ""));
 }
 
-export async function readActivity(r2:R2Bucket, pack:string, exclude="") {
-  const today = Math.floor(Date.now() / DAY);
-  const prefix = `activity/v1/${pack}/`;
-  const cutoff = datePrefix(today - 29);
-  // R2 lists newest days first and revisions in ascending order within
-  // an interaction. Only a completed group can contribute to public totals.
-  const rows = new Map<string, Group>();
-  const rounds = new Map<string, Summary>();
-  let last = "", pending: Vote | undefined, read = 0, truncated = false, updated = 0;
-  function count() {
-    if (!pending || pending.label === "removed") return;
-    const { label, day, source, mode, variant, target, word } = pending;
-    const run = last.split("/")[1];
-    if (run === exclude || day > today) return;
-    const tags = { day, source, mode, variant, target, word };
-    const key = JSON.stringify(tags);
-    const row: Group = rows.get(key) || tags;
-    row[label] = (row[label] || 0) + 1;
-    rows.set(key, row);
-    // Only rated interactions enter the public session summaries. Never
-    // return a group identifier, an ordered trace, or its time of day.
-    if (label === "wake") return;
-    const group = [run, day, source, mode, variant].join("/");
-    const round = rounds.get(group) || { day, source, mode, variant, words: new Map<string,Word>(), last: 0 };
-    const outcome: Word = round.words.get(word) || { word };
-    outcome[label] = (outcome[label] || 0) + 1;
-    round.words.set(word, outcome);
-    round.last = Math.max(round.last, updated);
-    rounds.set(group, round);
+type Group = Omit<Vote,"label"> & { counts:string };
+type Summary = Omit<Vote,"target"|"label"|"word"> & { words:Word[] };
+const day = () => Math.floor(Date.now()/DAY);
+
+// One index per detector release. Store the newest revision even when it
+// removes a vote, so a delayed original cannot bring it back.
+export class Activity {
+  private store:DurableObjectStorage;
+  private scan?:Promise<boolean>;
+  private cache?:ReturnType<Activity["totals"]>;
+  private sessions?:ReturnType<Activity["rounds"]>;
+
+  constructor(store:DurableObjectStorage) {
+    this.store = store;
+    store.sql.exec(`CREATE TABLE IF NOT EXISTS verdict(
+      day INTEGER, run TEXT, id TEXT, rev INTEGER, updated INTEGER,
+      source TEXT, mode TEXT, variant TEXT, word TEXT, target TEXT, label TEXT,
+      PRIMARY KEY(day,run,id))`);
   }
-  let cursor: string | undefined;
-  scan: while (true) {
-    const page = await r2.list({ prefix, cursor, limit: 500, include: ["customMetadata"] });
-    for (const object of page.objects) {
-      const suffix = object.key.slice(prefix.length);
-      if (suffix.slice(0, 6) > cutoff) break scan;
-      const identity = suffix.slice(0, -5);
-      if (identity !== last) {
-        count();
-        pending = undefined;
-        last = identity;
-        if (read >= LIMIT) { truncated = true; break scan; }
+
+  add({key,vote:v,updated}:Rating) {
+    const [,run,id,revision] = key.split("/");
+    const changed = this.store.sql.exec(`INSERT INTO verdict VALUES(?,?,?,?,?,?,?,?,?,?,?)
+      ON CONFLICT(day,run,id) DO UPDATE SET rev=excluded.rev, updated=excluded.updated,
+      source=excluded.source, mode=excluded.mode, variant=excluded.variant,
+      word=excluded.word, target=excluded.target, label=excluded.label
+      WHERE excluded.rev>verdict.rev`,
+      v.day,run,id,Number(revision),updated,v.source,v.mode,v.variant,v.word,v.target,v.label).rowsWritten>0;
+    if (changed) { this.cache=undefined; this.sessions=undefined; }
+    return changed;
+  }
+
+  // Replay immutable log pages once on upgrade and daily for missed
+  // notifications. New live events may overtake replay without changing totals.
+  private async restore(bucket:R2Bucket,pack:string,today:number) {
+    const {sql,kv} = this.store;
+    if (kv.get<number>("activityDay")===today) return true;
+    sql.exec("DELETE FROM verdict WHERE day<?",today-29);
+    const prefix = "activity/v1/"+pack+"/";
+    const cutoff = datePrefix(today-29);
+    for (let page=0;page<4;page++) {
+      const batch = await bucket.list({prefix,limit:500,include:["customMetadata"],cursor:kv.get<string>("activityCursor")});
+      let done = !batch.truncated;
+      for (const obj of batch.objects) {
+        const key = obj.key.slice(prefix.length);
+        if (key.slice(0,6)>cutoff) { done=true; break; }
+        const raw = obj.customMetadata?.vote;
+        if (raw) this.add({key, vote:JSON.parse(raw), updated:obj.uploaded.getTime()});
       }
-      if (++read > LIMIT + 500) {
-        pending = undefined;
-        truncated = true;
-        break scan;
-      }
-      const raw = object.customMetadata?.vote;
-      if (raw) {
-        pending = JSON.parse(raw);
-        updated = object.uploaded.getTime();
+      if (batch.truncated && !done) kv.put("activityCursor",batch.cursor);
+      else {
+        kv.delete("activityCursor");
+        kv.put("activityDay",today);
+        return true;
       }
     }
-    if (!page.truncated) break;
-    cursor = page.cursor;
+    return false;
   }
-  count();
-  const sessions = [...rounds.values()].sort((a,b) => b.day - a.day || b.last - a.last)
-    .map(({ words, day, source, mode, variant }) => ({
-      day, source, mode, variant, words: [...words.values()].sort((a,b) => a.word.localeCompare(b.word)),
-    }));
-  return { pack_sha256:pack, today, truncated, rows:[...rows.values()], sessions };
+
+  private totals(today:number,exclude:string) {
+    const rows = this.store.sql.exec<Group>(`SELECT day,source,mode,variant,word,target,
+      json_group_object(label,n) AS counts FROM (
+        SELECT day,source,mode,variant,word,target,label,count(*) AS n FROM verdict
+        WHERE day BETWEEN ? AND ? AND run!=? AND label!='removed'
+        GROUP BY day,source,mode,variant,word,target,label)
+      GROUP BY day,source,mode,variant,word,target ORDER BY day DESC,word`,today-29,today,exclude)
+      .toArray().map(({counts,...tags})=>({...tags,...JSON.parse(counts)}));
+    return {today,rows};
+  }
+
+  private rounds(today:number,exclude:string) {
+    // Keep a session whole at the response boundary. The
+    // session key and time of day never enter the response.
+    const groups = new Map<string,Summary>();
+    const query = this.store.sql.exec<Group & {run:string}>(`SELECT day,run,source,mode,variant,word,
+      json_group_object(label,n) AS counts FROM (
+        SELECT day,run,source,mode,variant,word,label,count(*) AS n,max(updated) AS stamp
+        FROM verdict WHERE day BETWEEN ? AND ? AND run!=? AND label NOT IN ('removed','wake')
+        GROUP BY day,run,source,mode,variant,word,label)
+      GROUP BY day,run,source,mode,variant,word
+      ORDER BY day DESC,max(max(stamp)) OVER (PARTITION BY day,run,source,mode,variant) DESC,
+        run,source,mode,variant,word`,today-29,today,exclude);
+    for (const {day,run,word,source,mode,variant,counts} of query) {
+      const id = [day,run,source,mode,variant].join("/");
+      if (!groups.has(id) && groups.size>=5000) return {sessions:[...groups.values()],truncated:true};
+      const session:Summary = groups.get(id) ?? {day,source,mode,variant,words:[]};
+      session.words.push({word,...JSON.parse(counts)});
+      groups.set(id,session);
+    }
+    return {sessions:[...groups.values()],truncated:false};
+  }
+
+  async read(bucket:R2Bucket,pack:string,exclude="",withSessions=true) {
+    const today=day();
+    this.scan ??= this.restore(bucket,pack,today).finally(()=>{this.scan=undefined;});
+    const ready = await this.scan;
+    if (this.cache?.today!==today) { this.cache=undefined; this.sessions=undefined; }
+    const totals = exclude ? this.totals(today,exclude) : this.cache ??= this.totals(today,"");
+    const recent = !withSessions ? {sessions:[],truncated:false}
+      : exclude ? this.rounds(today,exclude) : this.sessions ??= this.rounds(today,"");
+    return {pack_sha256:pack,...totals,sessions:recent.sessions,restoring:!ready,truncated:!ready || recent.truncated};
+  }
 }

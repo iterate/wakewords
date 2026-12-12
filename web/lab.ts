@@ -1,12 +1,12 @@
 import { DurableObject } from "cloudflare:workers";
-import { readActivity } from "./activity";
+import { Activity, type Rating } from "./activity";
 import { Dataset, type Training } from "./dataset";
 import { loadDetector } from "./engine.js";
 import { examples } from "./features.js";
 import { benchmarks, publishBenchmarks, release } from "./insights";
 import type { Env } from "./worker";
 
-type Change = { type:"rating" } | { type:"contribution"; key:string };
+type Change = { type:"rating"; entry:Rating } | { type:"contribution"; key:string };
 const prefix = "private-recordings/v2/";
 const day = 86400000;
 
@@ -14,14 +14,14 @@ const day = 86400000;
 // commits. WebSockets receive invalidations, never private event payloads.
 export class WordLab extends DurableObject<Env> {
   private data:Dataset;
-  private scores?:ReturnType<typeof readActivity>;
-  private today = 0;
+  private activity:Activity;
   private chart?:ReturnType<typeof benchmarks>;
   private expires = 0;
 
   constructor(ctx:DurableObjectState, env:Env) {
     super(ctx,env);
     this.data = new Dataset(ctx.storage);
+    this.activity = new Activity(ctx.storage);
     ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS job (key TEXT PRIMARY KEY, state TEXT DEFAULT 'pending')");
   }
 
@@ -33,8 +33,7 @@ export class WordLab extends DurableObject<Env> {
 
   async append(event:Change) {
     if (event.type==="rating") {
-      this.scores = undefined;
-      this.changed("ratings");
+      if (this.activity.add(event.entry)) this.changed("ratings");
     } else {
       this.enqueue(event.key);
       await this.schedule();
@@ -113,18 +112,16 @@ export class WordLab extends DurableObject<Env> {
     return result;
   }
 
+  async ratings(exclude="",withSessions=true) {
+    const result=await this.activity.read(this.env.SESSIONS_R2,this.ctx.id.name!,exclude,withSessions);
+    if (result.restoring) this.changed("ratings");
+    return result;
+  }
+
   async progress() {
     this.ctx.waitUntil(this.recover());
-    const today = Math.floor(Date.now()/day);
-    if (!this.scores || this.today!==today) {
-      this.today = today;
-      this.scores = readActivity(this.env.SESSIONS_R2,release).catch(err=>{
-        this.scores = undefined;
-        throw err;
-      });
-    }
-    const [history,feedback] = await Promise.all([this.history(),this.scores]);
-    return { ...history, release, today, truncated:feedback.truncated, ratings:feedback.rows,
+    const [history,feedback] = await Promise.all([this.history(),this.ratings("",false)]);
+    return { ...history, release, today:feedback.today, truncated:feedback.truncated, ratings:feedback.rows,
       training:this.ctx.storage.kv.get<Training>("training") || {} };
   }
 
