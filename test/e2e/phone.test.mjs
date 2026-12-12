@@ -61,7 +61,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
     const browser = await engine.launch({ executablePath, headless: true,
       args: name === "chromium" ? ["--renderer-process-limit=1", "--num-raster-threads=1", "--disable-gpu"] : [],
     });
-    const errors = [], uploads = [];
+    const errors = [], uploads = [], ballots = [];
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true, colorScheme });
     page.setDefaultTimeout(8000);
     const tap = (selector) => page.locator(selector).tap();
@@ -75,6 +75,16 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await fakeInput(page);
       await page.route("**/*", async (route) => {
         const r = route.request();
+        const target = new URL(r.url()).pathname;
+        if (target.startsWith("/api/ratings/")) {
+          if (r.method() === "GET") return route.fulfill({ json: {
+            pack_sha256: target.split("/").pop(), tests: 1, ratings: 1,
+            by_word: { computer: { correct: 0, missed: 1, incorrect: 0, quiet: 0 } },
+          } });
+          ballots.push({ target, card: r.postDataJSON() });
+          if (ballots.length === 1) return route.fulfill({ status: 503 });
+          return route.fulfill({ json: { ok: true, count: r.postDataJSON().answers.length } });
+        }
         if (r.method() !== "POST") return route.continue();
         const pathname = new URL(r.url()).pathname;
         uploads.push({ pathname, body: r.postDataJSON() });
@@ -110,7 +120,19 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.equal(await page.isChecked("#contribute"), false);
       assert.match(await page.innerText("#feedback-note"), /stay on this device/);
       assert.equal(await page.isVisible("#conditions"), false);
+      // Consent must also clear the retained clip and pending decisions.
+      await page.evaluate(() => window.speak());
+      await visible("#correct");
+      await page.evaluate(() => window.finishedSpeaking);
+      await tap("#missed");
+      await visible("#choices");
       await tap("#contribute");
+      assert.equal(await page.isVisible("#choices"), false);
+      assert.equal(await page.isVisible("#correct"), false);
+      assert.match(await page.innerText("#notice"), /Sharing starts now/);
+      await tap("#missed");
+      assert.equal(await page.locator("[data-missed]").count(), 0);
+      assert.match(await page.innerText("#hint"), /No new audio/);
       await tap("#conditions summary");
       for (const key of ["accent", "distance", "background", "first_t"]) assert.equal(await page.inputValue("#test-" + key), "");
       await page.selectOption("#test-accent", "gb");
@@ -179,6 +201,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.match(await page.innerText("#hint"), /1 correct · 1 missed · 4 skipped/);
       await tap("#results summary");
       assert.equal(await page.locator("#results-list li").count(), 6);
+      assert.equal(await page.isVisible("#send-ratings"), false, "no second vote for shared clips");
       await tap("#copy-results");
       const copied = await page.evaluate(() => window.copied);
       assert.match(copied, /Computer — Correct\nCurrent · Computer\nPrevious · .+\nOK, Computer — Missed/);
@@ -338,6 +361,24 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.equal(await page.isChecked("#contribute"), false);
       await visible("#results");
       assert.equal(uploads.length, 8);
+      assert.equal(ballots.length, 0);
+      await tap("#results summary");
+      assert.match(await page.innerText("#send-summary"), /2 unsent ratings/);
+      await tap("#send-ratings");
+      await page.getByText("Retry without audio", { exact: true }).waitFor();
+      await tap("#send-ratings");
+      await page.getByText("Ratings sent", { exact: true }).waitFor();
+      assert.equal(await page.isDisabled("#send-ratings"), true);
+      assert.equal(ballots.length, 2);
+      assert.deepEqual(ballots[0], ballots[1]);
+      assert.equal(ballots[0].target, "/api/ratings/" + body.pack_sha256);
+      const { test_id, ...sent } = ballots[0].card;
+      assert.match(test_id, /^[0-9a-f-]{36}$/);
+      assert.deepEqual(sent, { mode: "words", answers: [
+        { step: 0, word: "computer", label: "tp" },
+        { step: 1, word: "ok_computer", label: "fn" },
+      ] });
+      await capture("ratings-sent");
       let offline = true;
       await page.route("**/api/models/*/checkpoints", (route) => {
         if (offline && route.request().url().includes("/jeeves/")) return route.fulfill({ status: 503 });
@@ -353,7 +394,8 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#ratings-refresh");
       await visible("#ratings");
       assert.equal(await page.locator("#ratings-body tr").count(), 6);
-      assert.deepEqual(await page.locator("#ratings-body tr").first().locator("td").allTextContents(), ["3", "1", "0", "2"]);
+      assert.deepEqual(await page.locator("#ratings-body tr").first().locator("td").allTextContents(), ["3", "2", "0", "2"]);
+      assert.match(await page.innerText("#ratings-status"), /1 rating without audio/);
       assert.ok((await page.innerText("#ratings-status")).includes(body.pack_sha256.slice(0, 10)));
       await page.locator("#ratings").scrollIntoViewIfNeeded();
       await capture("community");
@@ -393,6 +435,12 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
         assert.match(comparison[1], /^Previous · /);
       }
       await capture("six");
+      assert.equal(ballots.length, 2, "finishing an A/B test sends no ratings by default");
+      await tap("#send-ratings");
+      await page.getByText("Ratings sent", { exact: true }).waitFor();
+      assert.equal(ballots.length, 3);
+      assert.notEqual(ballots[2].card.test_id, test_id);
+      assert.deepEqual(ballots[2].card.answers, prompts.map(([word], step) => ({ step, word, label: "tp" })));
       assert.equal(uploads.length, 8);
       assert.equal(await page.evaluate(() => window.testTrack.readyState), "ended");
       assert.deepEqual(errors, []);

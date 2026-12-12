@@ -42,6 +42,7 @@ let capture, stream, ctx, session = 0, running = false;
 let step = 0, saved = 0, uploading = false;
 let right = 0, misses = 0;
 let responses = [], extraWakes = 0, resultsText = "";
+let ratingsCard;
 let heard, missed, pending, dismissTimer, noteTimer, lastSignal;
 let active = [];
 
@@ -111,6 +112,8 @@ function restartGuide() {
   previousWakes = [];
   responses = [];
   resultsText = "";
+  ratingsCard = null;
+  $("submit-summary").hidden = true;
   $("results").hidden = true;
   $("results").open = false;
   $("results-list").replaceChildren();
@@ -121,7 +124,7 @@ function describeWakes(wakes) {
   return wakes.slice(0, 4).map((w) => cards.get(w).title).join(" → ") + (wakes.length > 4 ? " …" : "");
 }
 
-function advance(label) {
+function advance(label, word, shared = false) {
   const target = targetWord();
   if (!target) return;
   const prompt = quiet ? quietPrompts[step][1] : commands ? requests[target] : cards.get(target).title;
@@ -133,7 +136,8 @@ function advance(label) {
     "Current · " + describeWakes(currentWakes),
     "Previous · " + describeWakes(previousWakes) + (target === "ok_computer" && !quiet ? " (no model for this phrase)" : ""),
   ] : [];
-  responses.push({ prompt, outcome, pass, comparison });
+  const rating = !shared && label !== "skip" && starter.models.includes(word) ? { step, word, label } : null;
+  responses.push({ prompt, outcome, pass, comparison, rating });
   currentWakes = [];
   previousWakes = [];
   ++step;
@@ -154,8 +158,54 @@ function advance(label) {
     $("results-list").append(li);
   }
   $("results-detail").textContent = footer;
+  const answers = responses.flatMap((r) => r.rating ? [r.rating] : []);
+  if (answers.length) {
+    ratingsCard = {
+      mode: quiet ? "quiet" : commands ? "commands" : "words",
+      answers,
+    };
+    $("submit-summary").hidden = false;
+    $("send-ratings").disabled = false;
+    $("send-ratings").textContent = "Send ratings without audio";
+    $("send-summary").textContent = "Contribute " + answers.length +
+      (answers.length === 1 ? " unsent rating" : " unsent ratings") +
+      " to Community feedback. Sends prompt numbers, phrases, outcomes, test type, pack and a random test ID. No voice, browser ID or comparison results.";
+  }
   $("results").hidden = false;
 }
+
+$("send-ratings").onclick = async () => {
+  const card = ratingsCard;
+  const button = $("send-ratings");
+  if (!card || button.disabled) return;
+  button.disabled = true;
+  button.textContent = "Sending ratings…";
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    card.test_id ??= crypto.randomUUID();
+    const response = await fetch("/api/ratings/" + starter.sha256, {
+      method: "POST", credentials: "omit", referrerPolicy: "no-referrer",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(card), signal: controller.signal,
+    });
+    if (!response.ok) throw new Error();
+    const saved = await response.json();
+    if (!saved.ok || saved.count !== card.answers.length) throw new Error();
+    if (card !== ratingsCard) return;
+    ratingsCard = null;
+    button.textContent = "Ratings sent";
+    $("send-summary").textContent = "Thanks. Your ratings were saved without audio.";
+    if ($("community").open) void community();
+  } catch {
+    if (card !== ratingsCard) return;
+    button.textContent = "Retry without audio";
+    $("send-summary").textContent = "Couldn’t confirm your ratings. Retrying sends the same test once.";
+    button.disabled = false;
+  } finally {
+    clearTimeout(timeout);
+  }
+};
 
 $("copy-results").onclick = async () => {
   try {
@@ -235,7 +285,8 @@ function render() {
     cue = "Test complete";
     hint = right + (quiet ? " stayed quiet · " : " correct · ") + misses +
       (quiet ? (misses === 1 ? " false wake · " : " false wakes · ") : " missed · ") +
-      (step - right - misses) + " skipped. Keep listening or repeat the test.";
+      (step - right - misses) + " skipped. " +
+      (ratingsCard ? "Open Review this test to send ratings without audio." : "Open Review this test for your results.");
   } else {
     cue = "Say a wake word";
     hint = "Try “Computer, set a timer for five minutes.”";
@@ -254,9 +305,9 @@ function render() {
   $("deck").classList.toggle("listening", Boolean(heard && !check && !missed && !pending));
 }
 
-function scoreRating(word, label) {
+function scoreRating(word, label, shared = false) {
   if (!targetWord()) return;
-  if (quiet || (word === targetWord() && label !== "fp")) advance(label);
+  if (quiet || (word === targetWord() && label !== "fp")) advance(label, word, shared);
   else if (label === "fp") ++extraWakes;
 }
 
@@ -270,7 +321,7 @@ async function send(item) {
     saved++;
     $("saved-count").textContent = saved + (saved === 1 ? " clip saved" : " clips saved");
     note("Saved · " + cards.get(item.word).title + " · " + ({ tp: "Correct", fp: "Incorrect", fn: "Missed", tn: "Stayed quiet" })[item.record.label], 2600);
-    scoreRating(item.word, item.record.label);
+    scoreRating(item.word, item.record.label, true);
     pending = null;
     clearFeedback();
   } catch {
@@ -328,8 +379,17 @@ function submit(word, label, pcm) {
 }
 
 $("contribute").onchange = () => {
-  if (!$("contribute").checked) clearSettings();
-  note("");
+  if ($("contribute").checked) {
+    // The old ring and any waiting decision predate the speaker's choice.
+    const repeat = heard || missed || audio.lastSpeech;
+    clearFeedback();
+    currentWakes = [];
+    previousWakes = [];
+    note(repeat ? "Sharing starts now. Say the prompt again before rating." : "", 5000);
+  } else {
+    clearSettings();
+    note("");
+  }
   render();
 };
 $("correct").onclick = () => {
@@ -598,6 +658,10 @@ async function community() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
+    const votes = await fetch("/api/ratings/" + starter.sha256, { cache: "no-store", signal: controller.signal });
+    if (!votes.ok) throw new Error();
+    const totals = await votes.json();
+    if (totals.pack_sha256 !== starter.sha256 || !totals.by_word || !Number.isSafeInteger(totals.ratings)) throw new Error();
     const rows = await Promise.all(starter.models.map(async (word) => {
       const response = await fetch("/api/models/" + encodeURIComponent(word) + "/checkpoints",
         { cache: "no-store", signal: controller.signal });
@@ -612,14 +676,15 @@ async function community() {
       label.append(link);
       row.append(label);
       for (const field of ["correct", "missed", "incorrect", "quiet"]) {
-        row.append(el("td", "", String(counts?.[field] ?? 0)));
+        row.append(el("td", "", String((counts?.[field] ?? 0) + (totals.by_word[word]?.[field] ?? 0))));
       }
       return { row, limited: clip_stats.at_list_limit };
     }));
     $("ratings-body").replaceChildren(...rows.map((r) => r.row));
     $("ratings").hidden = false;
     $("ratings-status").textContent = "Pack " + starter.sha256.slice(0, 10) +
-      (rows.some((r) => r.limited) ? " · Limited to the first 1,000 clips per phrase." : " · Shared ratings only.");
+      " · " + totals.ratings + (totals.ratings === 1 ? " rating" : " ratings") + " without audio included." +
+      (rows.some((r) => r.limited) || totals.at_list_limit ? " Up to 1,000 tests and 1,000 clips per phrase." : "");
   } catch {
     controller.abort();
     $("ratings").hidden = true;

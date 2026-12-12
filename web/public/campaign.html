@@ -418,7 +418,7 @@
       const live = stats.feedback_by_pack?.[starter?.sha256 || meta?.pack_sha256];
       $("live-summary").hidden = !live;
       if (live) {
-        $("live-summary").textContent = `Live feedback for this release · ${live.correct} correct · ${live.missed} missed · ${live.incorrect} incorrect`
+        $("live-summary").textContent = `Ratings with clips for this release · ${live.correct} correct · ${live.missed} missed · ${live.incorrect} incorrect`
           + (live.quiet ? ` · ${live.quiet} stayed quiet` : "")
           + (stats.at_list_limit ? " (first 1,000 clips)" : "");
       }

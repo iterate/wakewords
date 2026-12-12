@@ -18,7 +18,7 @@ To compare both versions on the same microphone, open the [side-by-side test](ht
 2. Say the prompt once. If a phrase lights up, choose **Correct** or **Incorrect**. If the detector missed you or heard the wrong phrase, **Missed a word?** lets you select the intended phrase. **Skip** advances without sending audio.
 3. Try [six short commands](https://wakewords.iterate.com/?test=commands). Read the whole line naturally and check that the right phrase lights up at the start. Mark an activation on a later word like “minutes” **Incorrect**.
 4. Try [Check for false wakes](https://wakewords.iterate.com/?test=quiet). Read each sentence once. Choose **It stayed quiet** for a correct rejection, or **Report false wake** if you read the prompt and the detector fired.
-5. After a test, stop the microphone and open **Review this test**. **Copy results without audio** copies prompt outcomes and the short pack hash. A new test replaces this local summary.
+5. After a test, stop the microphone and open **Review this test**. **Send ratings without audio** contributes your unsent prompt ratings to the community counts. It excludes skips and ratings already submitted with clips. **Copy results without audio** copies your own scorecard, including any comparison results and the short pack hash. A new test replaces this local summary.
 6. Use **Share test** or **Show test QR code** to invite someone else. Both preserve the test type and comparison option. For a longer collection, tap a phrase and choose **Record my voice**. These per-word campaigns include commands, different speaking styles, mid-sentence mentions and confusing words.
 7. Expand **Community feedback** below the phrases for voluntary ratings of this pack. Reports cover both guided tests and free listening. They exclude private scores and prompted recordings. They cannot establish an accuracy percentage or a rate per hour.
 
@@ -26,7 +26,9 @@ After turning on sharing you can open **Add test details**. Any English accent, 
 
 The live demo keeps a rolling buffer in memory. With sharing enabled, a rating or selecting a missed phrase sends up to 2.5 seconds of mono audio to iterate for improving the models, along with a random browser ID, the phrase, pack hash and available prompt and detection details. Stopping the microphone turns sharing off. On the separate invitation page, recording a prompt sends that clip. Avoid personal details or bystanders. Ordinary live listening sends no microphone audio. A failed rating upload can be retried or discarded. Stop listening before leaving the page.
 
-Each campaign shows submitted ratings for the current pack. They are voluntary reports with an unknown denominator. Prompted training clips and legacy submissions without a model fingerprint are excluded from those tallies. New browser IDs have one stable train/evaluation assignment across the six words. A browser ID cannot identify which person was speaking.
+Turning on sharing clears the audio buffer for feedback. If you just spoke, say the prompt again. The separate **Send ratings without audio** button sends the test type, prompt numbers, phrases, outcomes, model hash and a random identifier for that test. Retrying sends the same identifier. There is no audio, browser identifier, free text, optional detail or historical comparison in this submission. It cannot be used to train the detector.
+
+**Community feedback** combines ratings with and without clips for this release. Campaigns count clip ratings only. They are voluntary reports with an unknown denominator. Prompted training clips and legacy submissions without a model fingerprint are excluded from those tallies. New browser IDs have one stable train/evaluation assignment across the six words. A browser ID cannot identify which person was speaking.
 
 ## What runs
 

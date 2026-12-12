@@ -125,6 +125,40 @@ test("Worker stores one bounded clip per retry, keeps a contributor together and
       { label: "fp" }, { speaker_id: 123 }, { client_id: "?" },
     ]) assert.equal((await req("computer", "clips", { ...clip, ...change })).status, 400);
     assert.equal((await bucket.list()).objects.length, 9); // six misses, a false wake, a prompt and a rejection
+    const ratings = (data, sha = clip.pack_sha256) => mf.dispatchFetch(
+      "https://test.local/api/ratings/" + sha,
+      data ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) } : {},
+    );
+    const vote = {
+      test_id: randomUUID(), mode: "words", answers: [
+        { step: 0, word: "computer", label: "tp" }, { step: 3, word: "ok_iterate", label: "fn" },
+      ],
+    };
+    for (const change of [
+      { speaker_id: clip.speaker_id }, { pcm16_b64: clip.pcm16_b64 }, { test_id: "no" },
+      { mode: "other" }, { mode: "quiet" }, { answers: [] }, { answers: [vote.answers[0], vote.answers[0]] },
+      { answers: [{ ...vote.answers[0], word: "iterate" }] }, { answers: [{ ...vote.answers[1], text: "me" }] },
+      { answers: [{ ...vote.answers[1], step: 6 }] }, { answers: [{ ...vote.answers[1], label: "skip" }] },
+    ]) assert.equal((await ratings({ ...vote, ...change })).status, 400);
+    const receipt = await (await ratings(vote)).json();
+    assert.equal(receipt.count, 2);
+    assert.deepEqual(await (await ratings({ ...vote, answers: [...vote.answers].reverse() })).json(), receipt);
+    const raw = await (await bucket.get("ratings/" + clip.pack_sha256 + "/" + receipt.id + ".json")).json();
+    assert.deepEqual(raw, { mode: vote.mode, answers: vote.answers });
+    await ratings({ ...vote, test_id: randomUUID(), mode: "commands" });
+    await ratings({ test_id: randomUUID(), mode: "quiet", answers: [
+      { step: 6, word: "computer", label: "tn" }, { step: 3, word: "jeeves", label: "fp" },
+    ] });
+    const totals = await (await ratings()).json();
+    assert.deepEqual(totals, { pack_sha256: clip.pack_sha256, tests: 3, ratings: 6, at_list_limit: false,
+      by_word: {
+        computer: { correct: 2, missed: 0, incorrect: 0, quiet: 1 },
+        jeeves: { correct: 0, missed: 0, incorrect: 1, quiet: 0 },
+        ok_iterate: { correct: 0, missed: 2, incorrect: 0, quiet: 0 },
+      } });
+    assert.equal((await (await ratings(undefined, "b".repeat(64))).json()).ratings, 0);
+    assert.equal((await bucket.list({ prefix: "clips/" })).objects.length, 9);
+    assert.equal((await bucket.list({ prefix: "ratings/" })).objects.length, 3);
   } finally {
     await mf.dispose();
   }

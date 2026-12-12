@@ -1,5 +1,6 @@
 import { Container, getContainer } from "@cloudflare/containers";
 import { testConditions } from "./public/js/conditions.js";
+import { countRatings, submitRatings } from "./ratings";
 
 export class TrainerContainer extends Container {
   defaultPort = 8080;
@@ -166,6 +167,18 @@ export default {
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+
+    const feedback = url.pathname.match(/^\/api\/ratings\/([a-f0-9]{64})$/);
+    if (feedback) {
+      const prefix = "ratings/" + feedback[1] + "/";
+      if (request.method === "GET") {
+        const rows = await listAllObjects(env.SESSIONS_R2, prefix);
+        return jsonResponse({ pack_sha256: feedback[1], ...countRatings(rows) });
+      }
+      if (request.method !== "POST") return jsonResponse({ error: "Expected GET or POST" }, 405);
+      const saved = await submitRatings(request, env.SESSIONS_R2, prefix);
+      return saved ? jsonResponse(saved) : jsonResponse({ error: "Invalid ratings" }, 400);
     }
 
     // 1. Live transcription proxy via OpenAI gpt-4o-mini-transcribe

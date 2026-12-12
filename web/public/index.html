@@ -185,6 +185,9 @@
     #compare-options { margin: 0 0 12px; }
     #compare-options .create-help { margin: 0; }
     #results-detail { font-size: 13px; color: var(--muted); }
+    #send-ratings { padding: 12px; line-height: 1.25; width: 100%; margin-top: 4px; }
+    #send-summary { margin: 4px 0 12px; line-height: 1.45; }
+    #copy-results { min-height: 44px; }
     #community { margin: 12px 0 0; border-block: 1px solid var(--line); }
     #community summary { padding: 11px 0; font-weight: 550; }
     #community table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -299,6 +302,10 @@
       <summary>Review this test</summary>
       <ul id="results-list"></ul>
       <p id="results-detail"></p>
+      <div id="submit-summary" hidden>
+        <button class="btn" id="send-ratings" type="button" aria-describedby="send-summary">Send ratings without audio</button>
+        <p id="send-summary" class="create-help" role="status"></p>
+      </div>
       <button class="link" id="copy-results" type="button">Copy results without audio</button>
     </details>
     <div class="label"><span>Starter pack</span><span id="word-count"></span></div>

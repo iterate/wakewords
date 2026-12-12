@@ -61,4 +61,17 @@ for (const word of aggregate.models) {
   assert.ok(Number.isInteger(r.clip_stats.total_clips));
   assert.equal(typeof r.clip_stats.feedback_by_pack, "object");
 }
-console.log("Live release", aggregate.sha256, "at", origin, assets.size, "assets and", aggregate.models.length, "campaigns");
+const ratings = await (await get("/api/ratings/" + aggregate.sha256)).json();
+assert.equal(ratings.pack_sha256, aggregate.sha256);
+assert.ok(Number.isSafeInteger(ratings.tests) && ratings.tests >= 0);
+assert.ok(Number.isSafeInteger(ratings.ratings) && ratings.ratings >= ratings.tests);
+let votes = 0;
+for (const [word, totals] of Object.entries(ratings.by_word)) {
+  assert.ok(aggregate.models.includes(word));
+  for (const field of ["correct", "missed", "incorrect", "quiet"]) {
+    assert.ok(Number.isSafeInteger(totals[field]) && totals[field] >= 0);
+    votes += totals[field];
+  }
+}
+assert.equal(votes, ratings.ratings);
+console.log("Live release", aggregate.sha256, "at", origin, assets.size, "assets,", aggregate.models.length, "campaigns and ratings");
