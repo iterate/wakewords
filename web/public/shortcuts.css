@@ -5,11 +5,14 @@
   :is(#live #mic-btn,#begin,#judge button,#play-local-only)[aria-keyshortcuts]:enabled::after,
   a.play[aria-keyshortcuts]::after, #film-entry kbd, #controls #keyboard-help::before,
   #more .studio-links [aria-keyshortcuts]::after,
-  :is(#mute,#stop-slot #mic-btn,#listenBtn,.wake-row button)[aria-keyshortcuts]::after {
+  :is(#mute,#stop-slot #mic-btn,#listenBtn,.wake-row button,#nextPromptBtn,.ww-card .ww-btn)[aria-keyshortcuts]::after {
     content:attr(aria-keyshortcuts) / ""; display:inline-grid; place-items:center; box-sizing:border-box;
     font:600 12px/1 system-ui,sans-serif; letter-spacing:0; padding:0 5px; min-width:21px; height:21px;
     border:1px solid color-mix(in srgb,currentColor 40%,transparent); border-bottom-width:2px;
     border-radius:5px; color:inherit; opacity:.86; flex:none;
+  }
+  @container (max-width:230px) {
+    .ww-card .ww-btn[aria-keyshortcuts]::after { display:none; }
   }
   #film-entry kbd { content:normal; margin-left:4px; }
   #controls #keyboard-help { display:flex; justify-content:center; border-radius:22px; font-size:0; }

@@ -128,7 +128,10 @@ addEventListener("keydown",e=>{
   } else {
     if (target.closest?.(native) || (["Enter","Space"].includes(key) && target.closest?.(controls) &&
         target.getAttribute("aria-keyshortcuts")!==key)) return;
-    node=[...scope().querySelectorAll('[aria-keyshortcuts="'+key+'"]')].find(hit);
+    // Keep muscle memory for the old keys without taking over Film notes.
+    const vote=key==="Y" ? "J" : key==="N" ? "K" : "";
+    if (vote) node=[...scope().querySelectorAll(':is(#judge,#responses,.ww-card) [aria-keyshortcuts="'+vote+'"]')].find(hit);
+    node??=[...scope().querySelectorAll('[aria-keyshortcuts="'+key+'"]')].find(hit);
   }
   if (!node || !hit(node) || !scope().contains(node)) return;
   e.preventDefault();

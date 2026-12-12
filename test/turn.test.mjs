@@ -40,7 +40,7 @@ test("Only speech followed by a full pause advances a prompt with no wake",()=>{
   };
   push(600);
   push(5,.07); push(100);
-  push(14,.025); push(35); push(35,.045); push(40);
+  push(14,.025); push(35); push(35,.045); push(78);
   assert.deepEqual(events,[]);
   push(2); push(900);
   assert.deepEqual(events,["quiet"]);
@@ -61,10 +61,10 @@ test("A visible quiet countdown uses the exact remaining microphone frames",()=>
   push(50); push(12,.05);
   assert.equal(turn.progress(),"voice");
   push(22);
-  assert.equal(turn.progress(),20);
+  assert.equal(turn.progress(),58);
   push(3,.05);
   assert.equal(turn.progress(),"voice");
-  push(41);
+  push(79);
   assert.equal(turn.progress(),1);
   assert.equal(push(1),"quiet");
   assert.equal(turn.progress(),null);
@@ -126,7 +126,7 @@ test("An early tap never spends a second prompt on the tail of the first command
   push(40,.07); turn.wake(); push(3); turn.advance();
   push(40,.04); push(100);
   assert.deepEqual(events,[]);
-  push(25,.035); push(45);
+  push(25,.035); push(85);
   assert.deepEqual(events,["quiet"]);
 });
 
@@ -180,5 +180,41 @@ test("Matched rounds compare the same requests in both orders and cycle through 
       }
       for(let i=0;i<lines.length;i++) deck.shown(i);
     }
+  }
+});
+
+test("New lines wait for fresh speech, support long pauses and never time out a rating",()=>{
+  const turn=speechTurn(), results=[];
+  const push=(n,rms=0)=>{
+    for(let i=0;i<n;i++){
+      const end=turn.push(new Int16Array(320),rms,.001);
+      if(end && end!=="ready") results.push(end);
+    }
+  };
+  // A previous command spans the prompt boundary. The old clock could
+  // mark this as a miss after ~1.4 seconds and hear the real word later.
+  turn.wake(); turn.advance(); turn.prompt("Computer");
+  push(29,.04); push(42);
+  assert.deepEqual(results,[]);
+  push(22); turn.wake(); push(900);
+  assert.deepEqual(results,[]);
+  assert.equal(turn.progress(),null);
+  turn.advance(); turn.prompt("My computer froze.");
+  push(26,.04); push(180);
+  assert.deepEqual(results,[]);
+  push(10,.05); push(160);
+  assert.deepEqual(results,[]);
+  push(26,.05); push(70);
+  assert.equal(turn.progress(),10);
+  push(32,.06); push(79);
+  assert.deepEqual(results,[]);
+  push(1);
+  assert.deepEqual(results,["quiet"]);
+  for (const [line,min] of [["Jeeves",150],["Computer turn off the lights in the kitchen",217]]) {
+    turn.prompt(line);
+    push(18); push(30,.045); push(min-49);
+    assert.equal(results.length,1);
+    push(1);
+    assert.equal(results.pop(),"quiet");
   }
 });

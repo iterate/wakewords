@@ -178,7 +178,8 @@ export function quietCheck(status,pass,tray) {
     timer.hidden=!countdown;
     if (countdown) {
       ring.style.strokeDashoffset=String(100*(1-state/pauseFrames));
-      time.textContent=(Math.ceil(state/5)/10).toFixed(1)+"s";
+      const shown=(Math.ceil(state/5)/10).toFixed(1)+"s";
+      if (time.textContent!==shown) time.textContent=shown;
     }
   }
   return {

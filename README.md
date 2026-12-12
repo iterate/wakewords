@@ -22,9 +22,9 @@ Open [the test](https://wakewords.iterate.com/), tap **Start training** and allo
 
 Read the line aloud. The waveform follows your voice and the line below it shows the model score and threshold. Tap the waveform to see every model. A green flash and a rising chime signal a wake immediately. Tap **Correct** if it should have woken up, or **Wrong** for a false alarm. For hands-free feedback, finish your sentence, pause briefly, then say “yay” or “nay”. If several detectors wake, answer in order or rate each one separately. Repeat wakes count separately.
 
-When nothing wakes after speech and a short pause, the test moves on by itself. It scores a miss if the prompt called for a wake and a correct silence otherwise. It assumes you read the line. An empty room doesn’t earn points. Free listening has no script, so you can mark a missed wake yourself.
+Take your time reading. An activation waits for your rating on a guided line. If nothing wakes, the app waits for new speech and a 1.6-second pause. It gives you at least three seconds per line and more on longer sentences. Speaking again restarts the pause. It scores a miss if the prompt called for a wake and a correct silence otherwise. It assumes you read the line. An empty room doesn’t earn points. Free listening has no script, so you can mark a missed wake yourself.
 
-Tap **Mute** to give instructions and **Unmute** to resume the same line. Desktop buttons show key hints. Press **Enter** to start training or continue from the mic check, **Space** to toggle the microphone, **Y** or **N** to vote, **W** to choose words, **H** for your recordings and **?** to show shortcuts for the current controls. **Stop** releases the microphone.
+Tap **Mute** to give instructions and **Unmute** to resume the same line. Desktop buttons show key hints. Press **Enter** to start training or continue from the mic check, **Space** to toggle the microphone, **J** for Correct or **K** for Wrong, **W** to choose words, **H** for your recordings and **?** to show shortcuts for the current controls. **Stop** releases the microphone.
 
 ### Play on
 
@@ -156,7 +156,7 @@ Previous session URLs under `/api/sessions` are retired for reads and writes. To
 
 ### Spoken feedback
 
-A separate [small classifier](web/public/js/reaction.js) listens for a short English “yay” or “nay” after a wake and a pause. It runs locally, only while a decision is pending. The detector never uses this classifier to decide whether you said a wake word. The reply model compares 24 frequency bands across 32 time steps. At less than 97% confidence it leaves the choice open. You can repeat yourself, tap a button or press Y or N.
+A separate [small classifier](web/public/js/reaction.js) listens for a short English “yay” or “nay” after a wake and a pause. It runs locally, only while a decision is pending. The detector never uses this classifier to decide whether you said a wake word. The reply model compares 24 frequency bands across 32 time steps. At less than 97% confidence it leaves the choice open. You can repeat yourself, tap a button or press J or K.
 
 The [training recipe](tools/reactions.py) uses synthetic speakers and holds speakers out by ID. On the held-out synthetic test the [quantized model](web/public/replies-v1.json) got 502 of 568 replies right, abstained on 66 and never swapped the two votes. It misread 11 of 1,170 other utterances as a vote. These results do not measure people speaking over phone microphones. In particular, background conversations and strong accents can change the outcome.
 

@@ -111,6 +111,7 @@ let right = 0, misses = 0, falseWakes = 0;
 let responses = [], resultsText = "";
 let missed=false, noteTimer, lastSignal;
 const turn=speechTurn(reply);
+bus.on("prompt.shown",({text})=>turn.prompt(text));
 const quietUI=quietCheck($("quiet-check"),$("quiet-pass"),$("signals"));
 let active = [];
 
@@ -390,7 +391,8 @@ function mute() {
       bus.emit("capture.paused");
       lastPause = time;
     }
-    turn.reset(feedback.pending.size>0);
+    if (promptId && !feedback.pending.size) turn.prompt(line(targetWord()));
+    else turn.reset(feedback.pending.size>0);
     for (const engine of engines) engine.reset();
     previous?.reset();
     panel.clear();
@@ -468,7 +470,7 @@ function showRows(wakes) {
     }
     for (const btn of rows.get(evt.id).querySelectorAll("button")) {
       btn.setAttribute("aria-pressed",String(ratings.get(evt.id)?.label===btn.dataset.rating));
-      if (first && !ratings.has(evt.id)) btn.setAttribute("aria-keyshortcuts",btn.dataset.rating==="tp"?"Y":"N");
+      if (first && !ratings.has(evt.id)) btn.setAttribute("aria-keyshortcuts",btn.dataset.rating==="tp" ? "J" : "K");
       else btn.removeAttribute("aria-keyshortcuts");
     }
     if (!ratings.has(evt.id)) first=false;
@@ -536,6 +538,7 @@ function render() {
   $("begin").hidden=!(checking && hit);
   $("judge").hidden=!playing || missed || batch || !hit;
   $("responses").hidden=!batch || missed;
+  $("rating-pace").hidden=!playing || !guide || !hit || missed || paused;
   if (batch) showRows(wakes);
   $("choices").hidden=!missed;
   $("missed").hidden=!playing || guide || batch || (hit && active.length===1);
@@ -819,6 +822,7 @@ bus.on("audio.chunk", ({samples16k:frame,rms:level,tMs})=>{
   // Decide only after all selected detectors have seen this exact frame.
   if (!leadRemaining && !missed && (promptId || feedback.pending.size)) {
     const ending=turn.push(frame,level,feedback.floor);
+    if (ending==="ready") feedback.clearVoice();
     quietUI.update(turn);
     if (ending==="quiet" && promptId && !feedback.pending.size && feedback.hasVoice()) {
       const label=negative()?"tn":"fn";

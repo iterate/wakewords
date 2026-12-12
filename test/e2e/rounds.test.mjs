@@ -212,6 +212,11 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   await visible("#judge");
   assert.equal(await page.getAttribute("#face","data-pose"),"heard");
   assert.deepEqual(await page.locator("#judge button").allInnerTexts(),["Correct","Wrong"]);
+  assert.equal(await page.getAttribute("#correct","aria-keyshortcuts"),"J");
+  assert.equal(await page.getAttribute("#incorrect","aria-keyshortcuts"),"K");
+  await fill(12500);
+  await visible("#judge");
+  assert.equal(await text("#rating-pace"),"Rate when you’re ready");
   await voice("yay");
   assert.equal(await text("#cue"),"Say “OK, Computer”");
   await voice("computer");
@@ -221,9 +226,9 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   await voice("computer");
   await voice("jeeves");
   await visible("#responses");
-  await key("Y");
+  await key("J");
   assert.equal(await page.locator("#responses [aria-pressed=true]").count(),1);
-  await key("N");
+  await key("K");
   assert.equal(await text("#cue"),"Say “OK, Iterate”");
   await key("T");
   await visible("#local-take");
@@ -261,7 +266,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   await fill(560);
   await voice("computer");
   await visible('.ww-card[data-state=fired] .right');
-  assert.equal(await page.getAttribute('.ww-card[data-state=fired] .right','aria-keyshortcuts'),"Y");
+  assert.equal(await page.getAttribute('.ww-card[data-state=fired] .right','aria-keyshortcuts'),"J");
   await key("Space");
   assert.equal(await enabled(),false);
   await fill(1800);

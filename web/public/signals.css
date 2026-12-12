@@ -228,3 +228,8 @@ body.listening .stage { padding-top:clamp(4px,calc(33svh - 140px),165px); }
 @media(max-height:465px) {
   .listening:has(#signals[open]) #face { display:none; }
 }
+#rating-pace { margin-top:10px; font-size:14px; color:var(--muted); }
+@media (prefers-reduced-motion:no-preference) {
+  #rating-pace { animation:rating-ready .28s .9s both ease-out; }
+  @keyframes rating-ready { from { opacity:0; } }
+}

@@ -34,6 +34,7 @@ import {
 
 const bus = new EventBus();
 const turn = speechTurn(reply);
+bus.on("prompt.shown",({text})=>turn.prompt(text));
 let lastPause = 0;
 const audioProc = new AudioCaptureProcessor(bus);
 const vadProc = new VadTranscribeProcessor(bus);
@@ -387,6 +388,7 @@ function finishTurn({samples16k,rms}) {
   const first = feedbackSM.pending.keys().next().value;
   if (!p && !first) return;
   const end = turn.push(samples16k,rms,feedbackSM.floor);
+  if (end==="ready") feedbackSM.clearVoice();
   if (end === "quiet" && p?.expectedModel && cardRefs.has(p.expectedModel) && !feedbackSM.hadActivation) {
     // Free-form invitations have no target. In the manual editor leave
     // positive labels to the tester and only infer scripted rejections.
@@ -403,7 +405,7 @@ function replyKeys() {
   const first = feedbackSM.pending.keys().next().value;
   for (const [name,c] of cardRefs) {
     for (const b of c.root.querySelectorAll(".ww-btn")) {
-      if (name === first) b.setAttribute("aria-keyshortcuts",b.dataset.verdict === "right" ? "Y" : "N");
+      if (name === first) b.setAttribute("aria-keyshortcuts",b.dataset.verdict === "right" ? "J" : "K");
       else b.removeAttribute("aria-keyshortcuts");
     }
   }
@@ -665,7 +667,9 @@ const donate = contribution($("local-take"),shelf);
 $("mute-studio").onclick=()=>{
   if (!sessionActive) return;
   audioProc.mute(!audioProc.muted);
-  turn.reset(feedbackSM.pending.size>0);
+  const p=promptProc.current();
+  if (p && !feedbackSM.pending.size) turn.prompt(p.text);
+  else turn.reset(feedbackSM.pending.size>0);
   if (audioProc.muted) {
     const time = audioProc.durationMs();
     if (time > lastPause) {

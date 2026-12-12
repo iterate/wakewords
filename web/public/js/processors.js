@@ -341,7 +341,7 @@ export class FeedbackStateMachine {
   nextPrompt() {
     for (const { timer } of this.pending.values()) clearTimeout(timer);
     this.pending.clear();
-    this.firstVoice = this.lastVoice = null;
+    this.clearVoice();
     this.hadActivation = false;
     this.lastActivation = null;
     this.ratedQuiet = false;
@@ -367,6 +367,8 @@ export class FeedbackStateMachine {
   wakes() {
     return Array.from(this.pending.values(), entry => entry.evt);
   }
+
+  clearVoice() { this.firstVoice = this.lastVoice = null; }
 
   hasVoice() {
     return this.lastVoice !== null && (Boolean(this.getContext().promptId) || this.bus.nowMs()-this.lastVoice<=8000);

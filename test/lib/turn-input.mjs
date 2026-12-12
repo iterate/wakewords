@@ -26,7 +26,7 @@ export async function turnInput(page,options) {
     window.readLine=(ms=700,hz=220)=>{
       window.gap(400);
       window.feed(Int16Array.from({length:ms*16},(_,i)=>2100*Math.sin(i*2*Math.PI*hz/16000)));
-      window.gap(920);
+      window.gap(4800);
     };
   });
 }
