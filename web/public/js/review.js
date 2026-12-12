@@ -38,10 +38,9 @@ export function createReview({ shelf, phrase, esc, kb, downloadBlob, onUpdate })
   const file = () => new Blob([rec.audio], { type: "audio/wav" });
 
   function status() {
-    $("reviewStatus").textContent = [
-      rec.receipt ? "Shared for training" : rec.pending ? "Upload unconfirmed" : "Audio private",
-      rec.saved ? "Saved in this browser" : "Only in this tab · download before leaving",
-    ].join(" · ");
+    const state = rec.receipt ? "Shared for training" : rec.pending ? "Upload unconfirmed" : "";
+    $("reviewStatus").textContent = rec.saved ? state || "Private on this device" :
+      [state, "Only in this tab · download before leaving"].filter(Boolean).join(" · ");
     $("reviewStatus").classList.toggle("warning", !rec.saved);
   }
 
@@ -94,13 +93,13 @@ export function createReview({ shelf, phrase, esc, kb, downloadBlob, onUpdate })
         summary.models.map(m => m.name), counts);
     }, 250);
     $("reviewCounts").innerHTML = Object.entries(counts).map(([label, n]) =>
-      `<span data-label="${label}"><b>${n}</b> ${labels[label] || "Unrated"}</span>`).join("");
+      `<span data-label="${label}"${n ? "" : " hidden"}><b>${n}</b> ${labels[label] || "Unrated"}</span>`).join("");
     $("waveMarkers").innerHTML = rows.map(row =>
       `<i data-label="${row.label}" style="left:${100 * row.anchorMs / summary.duration_ms}%"></i>`).join("");
     $("timelineIntro").hidden = !rows.length;
     $("timelineIntro").querySelector("p").textContent = locked()
       ? "Replay the moments you shared. Shared labels are locked."
-      : "Replay a moment and correct the label. Unrated detections stay unrated.";
+      : "Tap a time to replay. Tap a label to change it.";
     $("moments").innerHTML = rows.map((row, i) => {
       const options = row.triggered ? ["tp", "fp", null] : ["fn", "tn", null];
       const decision = locked()
@@ -186,7 +185,7 @@ export function createReview({ shelf, phrase, esc, kb, downloadBlob, onUpdate })
     $("consentDetails").textContent = rec.receipt
       ? "The team received your full recording. Deleting the browser copy will leave the submitted copy in place."
       : tooShort ? "This take is too short to share."
-      : `Sends all ${kb(rec.audio.byteLength)} of audio, including background sounds, prompts, labels, model settings, optional details${summary.participant ? `, tag “${summary.participant}”` : ""}${summary.transcribed ? ", transcript" : ""} and a random browser ID to iterate. The team can listen and use the session to improve wake words. The recordings stay private. Trained models may be published.`;
+      : `iterate can listen to all ${kb(rec.audio.byteLength)} of audio, including background sounds. We also receive prompts, ratings, settings, optional details${summary.participant ? `, tag “${summary.participant}”` : ""}${summary.transcribed ? ", transcript" : ""} and a random browser ID. We keep recordings private.`;
     $("circumstances").hidden = locked() || tooShort;
     $("consentLabel").hidden = $("uploadCloudBtn").hidden = Boolean(rec.receipt || tooShort);
     $("jumpToShare").hidden = Boolean(rec.receipt || tooShort || uploading);
@@ -290,11 +289,11 @@ export function createReview({ shelf, phrase, esc, kb, downloadBlob, onUpdate })
     drawRows();
     const reason = {
       checkpoint: "Recovered autosave", limit: "5-minute limit", interrupted: "Microphone interrupted",
-      finished: "Script complete", stopped: "Stopped",
+      finished: "", stopped: "",
     }[summary.reason];
-    const progress = summary.prompts ? ` · ${summary.completed} prompts completed` : "";
+    const progress = summary.completed ? summary.completed + (summary.completed === 1 ? " line" : " lines") : "";
     const custom = summary.models.some(m => m.threshold !== m.originalThreshold);
-    $("reviewMeta").textContent = `${clock(summary.duration_ms)} · ${reason}${progress} · ${summary.models.length} cards${custom ? " · adjusted thresholds" : ""}`;
+    $("reviewMeta").textContent = [clock(summary.duration_ms),reason,progress,custom ? "Adjusted thresholds" : ""].filter(Boolean).join(" · ");
     $("markWord").innerHTML = summary.models.map(m =>
       `<option value="${esc(m.name)}">${esc(phrase(m.name))}</option>`).join("");
     seek.max = String(summary.duration_ms);

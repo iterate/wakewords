@@ -22,6 +22,29 @@ for (const key of ["period", "source", "variant", "script"]) {
   control.onchange = () => { selectedDay = null; render(true); };
 }
 
+for (const [button, panel] of [["choose-open","choose"],["filter-open","filters"]]) {
+  const dialog = $(panel);
+  $(button).onclick = () => {
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  };
+  dialog.onclick = event => {
+    if (event.target !== dialog) return;
+    const r = dialog.getBoundingClientRect();
+    if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
+  };
+}
+
+function updateScope() {
+  const labels = [words.length === allModels.length ? "All words" : words.length < 3 ?
+    words.map(displayName).join(" + ") : words.length + " words"];
+  for (const key of ["period","source","variant"]) {
+    if ($(key).value) labels.push($(key).selectedOptions[0].textContent);
+  }
+  $("scope").textContent = labels.filter(Boolean).join(" · ");
+  $("filter-open").classList.toggle("filtered", Boolean($("source").value || $("variant").value || $("period").value !== "7"));
+}
+
 function summarize(groups) {
   const counts = { tp: 0, tn: 0, fn: 0, fp: 0, wake: 0 };
   for (const row of groups) {
@@ -73,9 +96,15 @@ function invite(changed) {
   }
   $("selection").textContent = all ? "all six" : words.length === 1 ? displayName(words[0]) : words.length + " words";
   $("copy").disabled = $("share").disabled = !words.length;
+  updateScope();
   if (words.length) {
-    $("url").value = $("test").href = testLink(words, $("script").value);
-  } else $("test").removeAttribute("href");
+    $("url").value = $("test").href = $("test-choice").href = testLink(words, $("script").value);
+    $("quick-link").href = testLink(words, "quick-1");
+    $("studio-link").href = testLink(words, "words");
+  } else {
+    $("test").removeAttribute("href");
+    $("test-choice").removeAttribute("href");
+  }
   if (changed) {
     show = 4;
     $("result").textContent = "";
@@ -83,7 +112,7 @@ function invite(changed) {
     const qs = new URLSearchParams();
     if (!all) qs.set("words", words.join(","));
     for (const key of ["period", "source", "variant", "script"]) {
-      if ($(key).value !== ({ period:"7", script:"words" }[key] ?? "")) qs.set(key, $(key).value);
+      if ($(key).value !== ({ period:"7", script:"quick-1" }[key] ?? "")) qs.set(key, $(key).value);
     }
     history.replaceState(null, "", location.pathname + (qs.size ? "?" + qs.toString().replaceAll("%2C", ",") : ""));
   }
@@ -103,7 +132,14 @@ function render(changed = false) {
   $("csv").disabled = !rows.length;
   $("rate").textContent = score.rate;
   $("ratio").textContent = fmt(score.pass) + " of " + fmt(score.rated) + " ratings";
-  $("empty").hidden = !!score.rated;
+  $("empty").hidden = !!score.rated || !words.length;
+  $("summary").hidden = $("meaning").hidden = $("word-table").hidden = !rows.length;
+  $("pending").hidden = !score.wake;
+  if (!$("empty").hidden) $("try-words").replaceChildren(...words.map(name => {
+    const a = el("a",displayName(name),"button");
+    a.href = testLink([name],$("script").value);
+    return a;
+  }));
   $("pending").textContent = fmt(score.wake) + " unrated wake" + (score.wake === 1 ? "" : "s") + " excluded";
   $("breakdown").replaceChildren();
   $("bar").replaceChildren();
@@ -251,7 +287,7 @@ async function refresh() {
     report = data;
     render();
     $("problem").hidden = true;
-    $("pack").textContent = "· " + pack.sha256.slice(0,8);
+    $("pack").textContent = pack.sha256.slice(0,8);
     $("connection").className = "live";
     $("connection").textContent = "Updated " + new Date().toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" });
   } catch {

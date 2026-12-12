@@ -84,14 +84,14 @@ export function studioRating(rec, row, label) {
 
 // Peer comparisons omit this practice run on the server. The random token
 // stays out of URLs, recorder uploads and public responses.
-export async function compareSessions(node, pack, round, settings, names, score) {
+export async function compareSessions(node, pack, round, settings, names, score, { showOwn = true } = {}) {
   const marker = Symbol();
   node.marker = marker;
   node.textContent = "";
   const ownPass = score.tp + score.tn;
   const ownTotal = ownPass + score.fp + score.fn;
   if (!ownTotal || !round) return;
-  const mine = "This test · " + ownPass + " of " + ownTotal + " successful.";
+  const mine = showOwn ? "This test · " + ownPass + " of " + ownTotal + " successful." : "";
   node.textContent = mine;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
@@ -115,9 +115,10 @@ export async function compareSessions(node, pack, round, settings, names, score)
         total += good + (row.fn || 0) + (row.fp || 0);
       }
     }
-    node.textContent = mine + (sessions
-      ? " Other " + (sessions === 1 ? "session" : sessions + " sessions") + " in this mode · " + passed + " of " + total + " ratings successful in the last 30 days."
-      : " First rated test for these words in this mode in 30 days.");
+    const peers = sessions
+      ? (sessions === 1 ? "One other session" : sessions + " other sessions") + " · " + passed + " of " + total + " ratings successful in 30 days."
+      : "First test of these words in this mode in 30 days.";
+    node.textContent = [mine,peers].filter(Boolean).join(" ");
     if (data.truncated) node.textContent += " Recent reports only.";
   } catch { /* This test is still available offline. */ }
   finally { clearTimeout(timer); }

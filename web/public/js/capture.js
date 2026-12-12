@@ -75,6 +75,19 @@ export class PCM16Stream {
   }
 }
 
+// Start loading the capture module during the same tap as the permission
+// prompt. There is no audio connection until connectMic receives a stream.
+const worklets = new WeakMap();
+export function prepareMic(ctx) {
+  if (!ctx.audioWorklet || typeof AudioWorkletNode === "undefined") return;
+  if (!worklets.has(ctx)) {
+    const ready = Promise.resolve().then(() => ctx.audioWorklet.addModule("/js/mic-worklet.js"))
+      .then(() => null, error => error);
+    worklets.set(ctx,ready);
+  }
+  return worklets.get(ctx);
+}
+
 export async function connectMic(ctx, stream, onFrame, frameLength = 320, onStall) {
   const source = ctx.createMediaStreamSource(stream);
   let received = false;
@@ -85,7 +98,8 @@ export async function connectMic(ctx, stream, onFrame, frameLength = 320, onStal
   let node;
   if (ctx.audioWorklet && typeof AudioWorkletNode !== "undefined") {
     try {
-      await ctx.audioWorklet.addModule("/js/mic-worklet.js");
+      const error = await prepareMic(ctx);
+      if (error) throw error;
       node = new AudioWorkletNode(ctx, "wake-capture", {
         channelCount: 1, channelCountMode: "explicit", outputChannelCount: [1],
         processorOptions: { frameLength },

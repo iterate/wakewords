@@ -5,36 +5,61 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Compare wake word tests. Pick a word and try it.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Community results · iterate">
+  <meta property="og:description" content="Compare wake word tests. Pick a word and try it.">
+  <meta property="og:image" content="https://wakewords.iterate.com/wake-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A sleeping orange sound wave. Can you wake me up?">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Community results · iterate">
+  <meta name="twitter:description" content="Compare wake word tests. Pick a word and try it.">
+  <meta name="twitter:image" content="https://wakewords.iterate.com/wake-card.png">
+  <link rel="icon" type="image/svg+xml" href="/voice.svg">
+  <meta name="theme-color" media="(prefers-color-scheme:light)" content="#faf9f5">
+  <meta name="theme-color" media="(prefers-color-scheme:dark)" content="#161715">
   <title>Wake word feedback · iterate</title>
   <link href="/dashboard.css" rel="stylesheet">
+  <link rel="modulepreload" href="/js/links.js">
   <script src="/js/dashboard.js" type="module"></script>
 </head>
 <body>
   <header>
-    <a class="brand" href="/"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M2 10v4M7 5v14M12 2v20M17 7v10M22 11v2"/></svg>iterate <span>/ wake words</span></a>
-    <nav aria-label="Test modes"><a href="/?test=1">Quick test</a><a href="/studio">Studio</a></nav>
+    <a class="brand" href="/"><svg width="25" height="24" viewBox="0 0 25 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.1" aria-hidden="true"><path d="M2 10v4m5-8v12m5-16v20m5-15v10m5-7v4"/></svg>iterate <span>/ wake words</span></a>
+    <nav aria-label="Test modes"><a id="quick-link" href="/?test=1">Quick test</a><a id="studio-link" href="/studio">Studio</a></nav>
   </header>
   <main>
     <div class="row heading">
-      <div><h1>Feedback dashboard</h1><div class="status"><span id="connection" role="status">Loading reports…</span> <span id="pack"></span></div></div>
+      <div><h1>Community results</h1><div class="status"><span id="connection" role="status">Loading reports…</span></div></div>
       <button id="refresh" type="button" class="plain">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg>Refresh
       </button>
     </div>
     <div id="problem" class="notice" role="alert" hidden></div>
-    <section aria-label="Choose words and invite testers" class="choose">
+    <div class="toolbar">
+      <button id="choose-open" aria-haspopup="dialog" aria-label="Choose words and share a link" type="button">Words &amp; links</button>
+      <button id="filter-open" aria-haspopup="dialog" type="button">Filters</button>
+      <a id="test" class="button ink" href="/?test=1">Play <span aria-hidden="true">↗</span></a>
+    </div>
+    <p id="scope"></p>
+    <div id="invalid" class="notice" hidden>Some words aren’t available. Choose words to try another test.</div>
+    <dialog id="choose" aria-labelledby="choose-title" class="choose">
+      <div class="row"><h2 id="choose-title">Words &amp; links</h2>
+        <form method="dialog"><button>Done</button></form></div>
+      <p>Choose words for the results and test link.</p>
       <div id="chips" role="group" aria-label="Choose wake words"></div>
-      <div id="invalid" class="notice" hidden>Some requested words aren’t in this release. Select from the names above.</div>
       <div class="invite">
         <label><span>Send a test for <strong id="selection">all six</strong></span>
           <select id="script">
             <optgroup label="Quick test · no saved session">
-              <option value="quick-1">Quick test · names</option>
+              <option value="quick-1" selected>Quick test · names</option>
               <option value="quick-commands">Quick test · commands</option>
               <option value="quick-quiet">Quick test · near misses</option>
             </optgroup>
             <optgroup label="Studio · replay and edit">
-              <option value="words" selected>Studio · names</option>
+              <option value="words">Studio · names</option>
               <option value="commands">Studio · commands</option>
               <option value="full-suite">Studio · mixed test</option>
               <option value="">Studio · free listening</option>
@@ -42,33 +67,35 @@
           </select>
         </label>
         <div class="actions">
-          <a id="test" class="button ink" href="/studio?script=words">Open test <span aria-hidden="true">↗</span></a>
+          <a id="test-choice" class="button ink" href="/?test=1">Play ↗</a>
           <button id="copy" type="button">Copy link</button>
           <button id="share" type="button" hidden>Share</button>
         </div>
       </div>
       <input id="url" aria-label="Test link" type="text" readonly hidden>
       <span id="result" role="status"></span>
-    </section>
-    <div class="row tools">
+    </dialog>
+    <dialog id="filters" aria-labelledby="filters-title" class="tools">
+      <div class="row"><h2 id="filters-title">Filter results</h2>
+        <form method="dialog"><button>Done</button></form></div>
       <div class="filters">
-        <select id="period" aria-label="Reporting period">
+        <label>Time period<select id="period" aria-label="Reporting period">
           <option value="1">Today</option><option value="7" selected>7 days</option><option value="30">30 days</option>
-        </select>
-        <select id="source" aria-label="Test source">
+        </select></label>
+        <label>Test source<select id="source" aria-label="Test source">
           <option value="">All tests</option><option value="quick">Quick test</option><option value="studio">Studio</option>
-        </select>
-        <select id="variant" aria-label="Detector settings">
+        </select></label>
+        <label>Detector settings<select id="variant" aria-label="Detector settings">
           <option value="">All settings</option><option value="default">Default six</option><option value="subset">Subset</option><option value="adjusted">Tuned</option>
-        </select>
+        </select></label>
       </div>
       <button class="plain" type="button" id="csv" disabled>Export CSV <span aria-hidden="true">↓</span></button>
-    </div>
+    </dialog>
     <p class="notice" id="limit" hidden>High activity. These counts include only recent reports, so older days may be incomplete.</p>
     <div id="report" hidden>
-      <section class="summary" aria-label="Feedback overview">
+      <section id="summary" class="summary" aria-label="Feedback overview">
         <div class="total">
-          <h2>Rated successful</h2>
+          <h2>Successful ratings</h2>
           <strong id="rate">—</strong>
           <p id="ratio"></p>
         </div>
@@ -79,12 +106,13 @@
         </div>
       </section>
       <div id="pulse" hidden><strong id="roundCount"></strong><span id="popular"></span><a id="challenge"></a></div>
-      <p class="context">Success includes correct wakes and correct silence. These are voluntary ratings. A tester can rate more than once.</p>
+      <p class="context" id="meaning">Correct wakes and correct silence count as successes.</p>
       <div class="empty" id="empty" hidden>
-        <h2>No ratings for this view yet</h2>
-        <p>Open a test, allow microphone access and rate a card. You can keep the recording private.</p>
+        <h2>No ratings here yet</h2>
+        <p>Try a word and rate what you hear. Your audio can stay private.</p>
+        <div id="try-words"></div>
       </div>
-      <section class="panel">
+      <section class="panel" id="word-table">
         <div class="row"><h2>By wake word</h2><span class="context">Tap a name to test it</span></div>
         <div class="column-labels" aria-hidden="true">
           <span>Wake word</span><span>Correct</span><span>Quiet</span><span>Missed</span><span>False wake</span><span>Unrated</span><span>Success</span>
@@ -106,6 +134,7 @@
       </section>
       <details>
         <summary>How these counts work</summary>
+        <p>Detector <span id="pack"></span></p>
         <p>Quick test and Studio send button ratings and detections automatically for the current release. Changing a rating replaces it. Unrated wakes never count as successes. Misses and correct silence need a tap.</p>
         <p>If a different card fires, its rating counts against that card. The CSV includes the intended prompt word where known. The dashboard uses UTC days and refreshes every 30 seconds while visible.</p>
         <p>Default six uses the complete pack with its original thresholds. Subset uses selected words. Tuned includes changes to thresholds. The report can mix test conditions and doesn’t measure lab accuracy.</p>

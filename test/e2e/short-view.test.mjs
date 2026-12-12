@@ -1,0 +1,200 @@
+/** The browser chrome can contract part way through a shared voice test.
+ * Inspect bounds before tapping. A Playwright tap can scroll a broken layout
+ * into view, which would hide the very regression we want to catch.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { chromium, webkit } from "playwright-core";
+import { ROOT } from "../lib/shipped-path.mjs";
+import { findChromium } from "../lib/browser-e2e.mjs";
+import { startStaticServer } from "../lib/static-server.mjs";
+import { fakeInput } from "../lib/fake-input.mjs";
+
+const site = process.env.WAKEWORDS_URL;
+const screenshots = process.env.WAKEWORDS_SCREENSHOTS;
+for (const engine of [webkit,chromium]) {
+  const name = engine.name();
+  test(name + " shared links fit a changing viewport, respect motion and stop before sound", { timeout:90000 }, async t => {
+    const executablePath = engine === webkit ? process.env.WEBKIT_PATH || webkit.executablePath() : findChromium();
+    if (!executablePath || !existsSync(executablePath)) return t.skip("Install " + name);
+    const server = site ? null : await startStaticServer(path.join(ROOT,"web/public"),0);
+    const origin = site ? new URL(site).origin : "http://127.0.0.1:" + server.address().port;
+    const browser = await engine.launch({
+      executablePath, headless:true,
+      args:engine === webkit ? [] : ["--renderer-process-limit=1","--num-raster-threads=1","--disable-gpu"],
+    });
+    const page = await browser.newPage({viewport:{width:390,height:540}, hasTouch:true, isMobile:true,
+      colorScheme:engine === webkit ? "light" : "dark"});
+    page.setDefaultTimeout(8500);
+    const failures = [], ratings = [];
+    let empty = false;
+    const visible = sel => page.locator(sel).waitFor({state:"visible"});
+    const tap = sel => page.locator(sel).tap();
+    const resize = (width,height) => page.setViewportSize({width,height});
+    const snap = async label => {
+      if (screenshots) await page.screenshot({path:path.join(screenshots,name+"-short-"+label+".png")});
+    };
+    async function aboveFold(...selectors) {
+      const problems = await page.evaluate(async selectors => {
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        const out = [];
+        const height = Math.min(innerHeight,window.visualViewport?.height ?? innerHeight);
+        if (document.documentElement.scrollWidth > innerWidth+1 || Math.abs(scrollY)>1)
+          out.push({scrollY,width:document.documentElement.scrollWidth});
+        for (const s of selectors) {
+          const node = document.querySelector(s);
+          const {top,left,right,bottom,width,height:h} = node.getBoundingClientRect();
+          if (!width || !h || top < -1 || left < -1 || right > innerWidth+1 || bottom > height+1)
+            out.push({s,top,left,right,bottom,innerWidth,height});
+          if (node.matches("button,.btn") && h<43) out.push({s,tapHeight:h});
+        }
+        return out;
+      },selectors);
+      assert.deepEqual(problems,[],page.url() + " " + JSON.stringify(problems));
+    }
+
+    try {
+      await fakeInput(page);
+      page.on("pageerror",e=>failures.push(e.message));
+      await page.route("**/*", route => {
+        const req = route.request(), pathname = new URL(req.url()).pathname;
+        if (pathname.startsWith("/api/dashboard/")) {
+          const day = Math.floor(Date.now()/86400000);
+          const row = {day,word:"computer",target:"computer",mode:"commands",source:"quick",variant:"subset",tp:3,tn:0,fn:1,fp:1,wake:1};
+          return route.fulfill({json:{
+            pack_sha256:pathname.split("/").pop(), today:day, rows:empty ? [] : [row],
+            sessions:empty ? [] : [{...row,words:[row]}],
+          }});
+        }
+        if (req.method() === "GET") return route.continue();
+        if (pathname.startsWith("/api/events/")) ratings.push(req.postDataJSON());
+        else failures.push(pathname);
+        return route.fulfill({json:{ok:true}});
+      });
+      const link = origin + "/?test=commands&words=computer";
+      await page.goto(link+"&utm_source=x");
+      await visible("#mic-btn:enabled");
+      assert.equal(await page.evaluate(()=>Boolean(window.testTrack)),false);
+      assert.equal(await page.getAttribute("#sound","aria-pressed"),"false");
+      await aboveFold("#welcome","#mic-btn","#privacy","#paths");
+      await snap("start");
+      await resize(320,390);
+      await aboveFold("#mic-btn","#privacy","#paths");
+      await page.evaluate(()=>{
+        // Use a silent oscillator stub: observe the scheduling, never emit sound.
+        window.tones = [];
+        window.AudioContext.prototype.createOscillator = () => {
+          const tone = {};
+          return {
+            frequency:{}, connect:gain=>gain, disconnect:()=>{tone.disconnected=true;},
+            start:()=>{tone.mic=window.testTrack?.readyState || "off"; window.tones.push(tone);},
+            stop:()=>{},
+          };
+        };
+      });
+      await tap("#sound");
+      assert.equal(await page.evaluate(()=>window.tones.length),2);
+      await tap("#mic-btn");
+      await visible("#live.on");
+      assert.ok(await page.evaluate(()=>window.tones.every(t=>t.disconnected)));
+      await aboveFold("#mic-btn","#cue","#hint","#target-miss","#skip","#privacy");
+      assert.equal(await page.isVisible("#sound"),false);
+      await resize(390,510);
+      await aboveFold("#cue","#target-miss","#skip");
+      await page.evaluate(()=>{window.speak();return window.finishedSpeaking;});
+      await visible("#correct");
+      await resize(320,390);
+      await aboveFold("#cue","#hint","#correct","#incorrect","#skip");
+      assert.equal(await page.getAttribute("#face","data-pose"),"heard");
+      assert.equal(await page.evaluate(()=>window.tones.length),2);
+      await snap("heard");
+      await tap("#correct");
+      await visible("#again");
+      await aboveFold("#cue","#again","#share-score");
+      assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended");
+      assert.deepEqual(await page.evaluate(()=>window.tones.map(t=>t.mic)),["off","off","ended","ended","ended"]);
+      assert.equal(await page.getAttribute("#face","data-pose"),"finish");
+      await page.locator("#peer-result").filter({hasText:"3 of 5 ratings"}).waitFor();
+      await snap("score");
+      await tap("#share-score");
+      assert.equal(await page.evaluate(()=>window.shared),link);
+      assert.equal(await page.evaluate(()=>window.shareText),"I got 1/1 on the iterate voice test. How about you?");
+      assert.deepEqual(ratings.map(r=>r.label),["wake","tp"]);
+
+      await page.emulateMedia({reducedMotion:"reduce"});
+      await page.goto(origin+"/?test=1&words=iterate&compare=1&via=x");
+      await visible("#mic-btn:enabled");
+      assert.equal(await page.evaluate(()=>document.querySelector("#face").getAnimations({subtree:true}).length),0);
+      await page.evaluate(()=>{
+        window.denied = true;
+        navigator.clipboard.writeText = async () => { throw new Error("No clipboard"); };
+      });
+      await tap("#mic-btn");
+      await visible("#copy-test");
+      await aboveFold("#copy-test","#mic-btn");
+      await tap("#copy-test");
+      assert.equal(await page.inputValue("#copy-url"),origin+"/?test=1&words=iterate&compare=1");
+      await snap("blocked");
+
+      await page.goto(origin+"/studio?script=british-t&name=personal&via=x");
+      await visible("#listenBtn:enabled");
+      await aboveFold("#teleText","#listenBtn",".event-note");
+      await page.evaluate(()=>{window.denied=true;});
+      await tap("#listenBtn");
+      await visible("#copyTest");
+      await aboveFold("#micError","#copyTest");
+      await tap("#copyTest");
+      assert.equal(await page.evaluate(()=>window.copied),origin+"/studio?words=iterate,ok_iterate&script=british-t");
+      await page.evaluate(()=>{window.denied=false;});
+      await tap("#listenBtn");
+      await visible('#tele[data-state="positive"]');
+      for (let i=0;i<7;i++) {
+        await resize(360,445);
+        const quiet = i===3 || i===4;
+        const controls = quiet ? ["#quietBtn"] : ['.ww-card[data-expected="true"] .ww-hit'];
+        await aboveFold("#teleInstr","#teleText",...controls,"#listenBtn","#nextPromptBtn");
+        await resize(320,390);
+        await aboveFold("#teleInstr","#teleText",...controls,"#listenBtn","#nextPromptBtn");
+        if (i===0) assert.match(await page.innerText("#teleInstr"), /normal accent/);
+        if (i===2) await snap("prompt");
+        await tap("#nextPromptBtn");
+      }
+      await visible("#review[open]");
+      assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended");
+      assert.equal(await page.isChecked("#consent"),false);
+      await snap("review");
+      await tap("#reviewClose");
+
+      await page.goto(origin+"/studio");
+      await visible("#listenBtn:enabled");
+      await aboveFold("#listenBtn","#dockNote",".event-note");
+      await snap("studio");
+      await tap("#listenBtn");
+      await visible('.ww-card[data-model="computer"][data-state="listening"]');
+      await aboveFold("#cards","#listenBtn");
+      await snap("all-words");
+      await tap("#listenBtn");
+      await visible("#review[open]");
+
+      await page.goto(origin+"/dashboard");
+      await visible("#summary");
+      await aboveFold("#test","#choose-open","#filter-open","#summary","#roundCount");
+      await snap("results");
+      empty = true;
+      await tap("#refresh");
+      await visible("#empty");
+      await aboveFold("#test","#try-words");
+      await snap("empty");
+      assert.deepEqual(failures,[]);
+    } catch (error) {
+      await snap("failed");
+      t.diagnostic(JSON.stringify(failures));
+      throw error;
+    } finally {
+      await browser.close();
+      server?.close();
+    }
+  });
+}

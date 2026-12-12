@@ -77,7 +77,7 @@ export async function runBrowser(wavPath, { seconds, url = process.env.WAKEWORDS
     }));
     await page.click("#mic-btn");
     const stopped = await page.evaluate(() => window.testTrack.readyState === "ended" &&
-      !document.querySelector("#live.on") && document.querySelector("#mic-label").textContent === "Try live with microphone");
+      !document.querySelector("#live.on") && document.querySelector("#mic-label").textContent === "Start test");
     return { ...info, stopped, errors, posts, packs };
   } finally {
     await browser?.close();

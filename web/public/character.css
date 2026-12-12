@@ -1,0 +1,41 @@
+:root.quick, html.guided #view-listen, html.guided .topbar {
+  color-scheme: light dark;
+  --paper:#faf9f5; --ink:#202220; --muted:#62645f; --rule:#deded5; --surface:#fffefa;
+  --soft:#eeeee6; --green:#126442; --good:#deefe3; --bad:#b74b22; --voice:#fb6029;
+  --ui: ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+}
+@media(prefers-color-scheme:dark) {
+  :root.quick, html.guided #view-listen, html.guided .topbar { --paper:#161715; --ink:#f9f9f3; --muted:#b9b9b0; --rule:#40423a; --surface:#20211e;
+    --soft:#2b2c27; --green:#88d5a9; --good:#253c30; --bad:#ff916e; --voice:#ff7846; }
+}
+.listener { display:block; width:100%; height:100%; color:var(--voice,#ff652e); user-select:none; }
+.listener svg { display:block; height:100%; width:100%; overflow:visible; }
+.listener .sprite, .listener .eyes, .listener .meter-bars path, .listener .zzz, .listener .accent {
+  transform-box:fill-box; transform-origin:center;
+}
+.listener .meter-bars path { transition:transform .09s ease-out; }
+.listener :is(.zzz,.happy,.lid,.cheek,.accent,.flat,.oh) { display:none; }
+.listener[data-pose=sleep] .sprite { transform:translateY(6px) scale(1.04,.88); animation:nap 4s ease-in-out infinite; }
+.listener[data-pose=sleep] .zzz { display:block; animation:dream 4s ease-in-out infinite; }
+.listener[data-pose=sleep] .meter-bars path { transform:scaleY(.5); }
+.listener[data-pose=sleep] .lid, .listener[data-pose=sleep] .oh { display:block; }
+.listener:is([data-pose=sleep],[data-pose=heard],[data-pose=finish]) .eyes,
+.listener:is([data-pose=sleep],[data-pose=wait],[data-pose=think]) .smile { display:none; }
+.listener[data-pose=wait] .meter-bars path { transform:scaleY(.3); }
+.listener[data-pose=wait] .flat, .listener[data-pose=think] .oh { display:block; }
+.listener[data-pose=listen] .sprite { animation:perk .25s ease-out; }
+.listener[data-pose=listen] .eyes { animation:blink 5s ease-in-out infinite; }
+.listener[data-pose=listen] .meter-bars path { transform:scaleY(.3); }
+.listener:is([data-pose=heard],[data-pose=finish]) .sprite { animation:cheer .36s ease-out; }
+.listener:is([data-pose=heard],[data-pose=finish]) :is(.cheek,.happy,.accent) { display:block; }
+.listener:is([data-pose=heard],[data-pose=finish]) .accent { animation:perk .35s ease-out; }
+.listener[data-pose=think] .sprite { transform:rotate(-9deg); }
+[data-icon] { display:inline-flex; align-items:center; justify-content:center; }
+@keyframes nap { 50%{transform:translateY(2px) scale(1,.94)} }
+@keyframes dream { 50%{transform:translate(3px,-4px); opacity:.72} }
+@keyframes blink { 0%,45%,49%,100%{transform:scaleY(1)} 47%{transform:scaleY(.1)} }
+@keyframes perk { 0%{transform:translateY(4px) scale(.96,.83)} 60%{transform:translateY(-2px) scale(1.02,1.05)} }
+@keyframes cheer { 0%{transform:scale(1,.92)} 40%{transform:translateY(-7px) rotate(4deg)} 80%{transform:translateY(1px) rotate(-2deg)} }
+@media(prefers-reduced-motion:reduce) {
+  .listener *, .listener .meter-bars path { animation:none!important; transition:none!important; }
+}

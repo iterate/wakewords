@@ -1,4 +1,4 @@
-import { assemble } from "./bundle.js";
+import { assemble, unpackSelection } from "./bundle.js";
 
 async function download(url) {
   const response = await fetch(url, { cache: "no-cache", signal: AbortSignal.timeout?.(15000) });
@@ -13,13 +13,26 @@ async function fingerprint(bytes) {
 
 // Select real model heads. Hiding the untested cards alone would still let
 // a louder unselected word win the cooldown and suppress the intended phrase.
-export function loadSelection(models) {
-  const parts = models.map(async ({ name, pack_sha256 }) => {
-    const bytes = await download("/packs/" + encodeURIComponent(name) + ".ikww");
-    if (pack_sha256 !== await fingerprint(bytes)) throw new Error("A word has changed. Refresh to try again.");
-    return { name, bytes };
-  });
-  return createDetector(Promise.all(parts).then(files => assemble(files).bytes), models.map(m => m.name));
+export async function selectedPack(models, release, routes = {}) {
+  const names = models.map(m => m.name);
+  let parts;
+  if (names.length === 1) {
+    const name = names[0];
+    parts = [{ name, bytes:await download("/packs/" + encodeURIComponent(name) + ".ikww") }];
+  } else {
+    const bytes = await download("/packs/iterate-pack.ikww");
+    if (await fingerprint(bytes) !== release.sha256) throw new Error("The pack has changed. Refresh to retry.");
+    parts = unpackSelection(bytes, release.models, names);
+  }
+  await Promise.all(parts.map(async (part,i) => {
+    if (await fingerprint(part.bytes) !== models[i].pack_sha256) throw new Error("A word has changed. Refresh to try again.");
+    part.route = routes[part.name];
+  }));
+  return assemble(parts);
+}
+
+export function loadSelection(models, release) {
+  return createDetector(selectedPack(models, release).then(pack => pack.bytes), models.map(m => m.name));
 }
 
 /** Exactly the five historical files in Kit's offline comparison. */

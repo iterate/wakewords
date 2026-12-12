@@ -10,7 +10,8 @@
  * All audio, detection, feedback, prompt and storage logic lives in events.js and
  * processors.js. This file only renders UI from the EventBus and wires controls.
  */
-import { assemble } from "/js/bundle.js";
+import { listener } from "./character.js";
+import { selectedPack } from "./detector.js";
 import { promptLeadSamples } from "./capture.js";
 import { studioRating } from "./activity.js";
 import { SessionShelf } from "./sessions.js";
@@ -166,16 +167,9 @@ function builderRoutes() {
 }
 
 async function buildPackBytes(modelNames, routes = builderRoutes()) {
-  const parts = await Promise.all(modelNames.map(async (name) => {
-    const res = await fetch("/packs/" + encodeURIComponent(name) + ".ikww", { cache: "no-cache" });
-    if (!res.ok) throw new Error("Failed to load " + name);
-    const bytes = new Uint8Array(await res.arrayBuffer());
-    if (await sha256(bytes) !== CATALOG.models.find(m => m.name === name)?.pack_sha256) {
-      throw new Error("Pack changed. Reload this page.");
-    }
-    return { name, route: routes[name], bytes };
-  }));
-  return assemble(parts);
+  const models = modelNames.map(name => CATALOG.models.find(m => m.name === name));
+  if (models.some(m => !m)) throw new Error("Unknown wake word.");
+  return selectedPack(models, release, routes);
 }
 
 async function installBundle(u8, names, logMsg, expected) {
@@ -236,10 +230,49 @@ const ICON_CHECK = `<svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path 
 const ICON_X = `<svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg>`;
 
 /** Per state: the status line under the phrase, and the note in the card footer. */
+// A shared invitation shows one decision at a time. Keep the regular cards
+// and handlers so that an unexpected activation can still be rated by name.
+const face = listener($("studioFace"));
+let expanded = false;
+function focusCards() {
+  const p = sessionActive && !awaitingAudio ? promptProc.current() : null;
+  const target = p && !isNegative(p) ? p.expectedModel : null;
+  let fired = false, unexpected = false;
+  for (const [name, c] of cardRefs) {
+    const active = c.root.dataset.state === "fired";
+    if (active) {
+      fired = true;
+      if (target !== name) unexpected = true;
+    }
+    c.root.hidden = guided && (!p || !(expanded || active || name === target));
+    if (guided && c.root.dataset.state === "listening") {
+      c.note.textContent = expanded ? "Missed “" + phrase(name) + "”" : "It missed me";
+    }
+  }
+  const more = $("otherWords");
+  more.hidden = !guided || !p || (isNegative(p) && p.expectedModel) ||
+    (target && cardRefs.size < 2);
+  more.textContent = expanded ? "Show less" : target ? "Other words" : "Missed a word?";
+  more.setAttribute("aria-expanded",String(expanded));
+  $("cards").classList.toggle("expanded",expanded);
+  if (guided) face.pose(!sessionActive ? "sleep" : !p ? "wait" : !fired ? "listen" :
+    isNegative(p) || (target && unexpected) ? "think" : "heard");
+}
+$("otherWords").onclick = () => {
+  expanded = !expanded;
+  focusCards();
+};
+
+// In guided mode a rating moves to the next phrase. Let people finish
+// judging distinct simultaneous detections before clearing the cards.
+function advanceRated() {
+  if (guided && !feedbackSM.pending.size) advancePrompt();
+}
+
 const CARD_COPY = {
   idle: { status: "Ready", note: "" },
   waiting: { status: "Getting ready…", note: "" },
-  listening: { status: "Listening", note: "Tap if it missed you" },
+  listening: { status: "Listening", note: "Tap for a miss" },
   fired: { status: "Heard it", note: "" },
   tp: { status: "Right", note: `${ICON_CHECK}Saved as right` },
   fp: { status: "Wrong", note: `${ICON_CHECK}Saved as wrong` },
@@ -306,11 +339,12 @@ function setCardState(model, state, holdMs = 0) {
   const copy = CARD_COPY[state];
   c.status.textContent = state === "listening" && expected ? "Say it now" : copy.status;
   if (state === "idle") c.note.innerHTML = `<span class="ww-route">${esc(c.route)}</span>`;
-  else if (state === "listening" && expected) c.note.textContent = "Tap if it stays dark";
+  else if (state === "listening" && expected) c.note.textContent = "It missed me";
   else c.note.innerHTML = copy.note;
   c.hit.disabled = !(state === "listening" || state === "idle");
   c.hit.tabIndex = state === "listening" ? 0 : -1;
   if (state === "idle") c.fill.style.transform = "scaleX(0)";
+  if (guided) focusCards();
   if (holdMs) c.timer = setTimeout(() => setCardState(model, restingState()), holdMs);
 }
 
@@ -331,25 +365,27 @@ function onCardMiss(model, e) {
   if (c.root.dataset.state !== "listening" || feedbackSM.pending.has(model)) return;
   c.lastTap = now;
   if (!feedbackSM.rate(model, "fn")) {
-    toast("Say it once, then tap the card that missed you.");
+    toast("Say the phrase first, then report a miss.");
     return;
   }
   setCardState(model, "fn", 1600);
+  advanceRated();
 }
 
 function onCardVerdict(model, verdict) {
   const c = cardRefs.get(model);
   if (!sessionActive || !c || c.root.dataset.state !== "fired") return;
   c.lastTap = performance.now();
-  if (feedbackSM.rate(model, verdict === "right" ? "tp" : "fp") && verdict === "wrong") {
-    setCardState(model, "fp", 1600);
-  }
+  if (!feedbackSM.rate(model, verdict === "right" ? "tp" : "fp")) return;
+  if (verdict === "wrong") setCardState(model, "fp", 1600);
+  advanceRated();
 }
 
 $("quietBtn").addEventListener("click", () => {
   const p = promptProc.current();
   if (!sessionActive || !p?.expectedModel || !isNegative(p)) return;
   if (!feedbackSM.rate(p.expectedModel, "tn")) toast("Read the line out loud first.");
+  else advanceRated();
   renderDock();
 });
 
@@ -370,6 +406,7 @@ let lastTeleText = "";
 
 function renderTele() {
   const tele = $("tele");
+  expanded = false;
   const total = promptProc.prompts.length;
   tele.hidden = total === 0;
   renderDock();
@@ -401,10 +438,14 @@ function renderTele() {
     // Presets annotate negatives ("Hard negative (should NOT trigger)"); the cue line says that in plain words.
     $("teleInstr").textContent = neg ? "Read naturally" : instr || "Say";
     text = quote;
-    $("teleCue").innerHTML = neg
-      ? "Nothing should light up. If a card does, tap <b>Wrong</b>."
-      : p.expectedModel ? `<b>${esc(phrase(p.expectedModel))}</b> should light up` : "A card should light up";
-    $("nextPromptLabel").textContent = p.index + 1 >= total ? "Finish" : guided ? "Next phrase" : "Next";
+    if (guided) {
+      $("teleCue").textContent = neg ? "I should stay quiet." : "";
+      $("nextPromptLabel").textContent = p.index + 1 >= total ? "Finish" : "Skip";
+    } else {
+      $("teleCue").textContent = neg ? "I should stay quiet. Mark any wake as Wrong." :
+        p.expectedModel ? `${phrase(p.expectedModel)} should light up` : "A word should light up";
+      $("nextPromptLabel").textContent = p.index + 1 >= total ? "Finish" : "Next";
+    }
     markExpected(neg ? null : p.expectedModel);
   } else if (finished) {
     tele.dataset.state = "done";
@@ -416,16 +457,23 @@ function renderTele() {
   } else {
     const who = $("participantInput").value.trim();
     tele.dataset.state = "ready";
-    $("teleStep").textContent = guided ? (who ? `Hi ${who}` : "Voice test") : plural;
+    $("teleStep").textContent = guided ? (who ? `Hi ${who}` : "") : plural;
     $("teleInstr").textContent = guided ? "" : "Script";
-    text = guided ? `Read ${plural} out loud` : scriptTitle();
-    $("teleCue").textContent = guided
-      ? "Start recording, wait a second, then read each line. You decide what to share."
-      : "Start recording, wait a second, then read each prompt aloud.";
+    if (guided) {
+      const first = promptProc.prompts[0].expectedModel;
+      const names = new Set(promptProc.prompts.map(p => p.expectedModel?.replace(/^ok_/,"")));
+      text = first && names.size === 1 ? `Test “${phrase(first.replace(/^ok_/,""))}”` : "Can you wake me up?";
+      $("teleCue").textContent = `Read ${total === 1 ? "one short line" : total + " short lines"} aloud.`;
+    } else {
+      text = scriptTitle();
+      $("teleCue").textContent = "Read each line when it appears.";
+    }
     markExpected(null);
   }
   const el = $("teleText");
   el.textContent = text;
+  el.dataset.long = String(text.length > 22);
+  focusCards();
   if (text !== lastTeleText) {
     // Retrigger the entrance so each new prompt reads as a new step.
     lastTeleText = text;
@@ -435,7 +483,8 @@ function renderTele() {
   }
   // Switching from the invitation to the recorder can anchor a short phone
   // viewport on the Start button and leave the first line above the screen.
-  if (p) tele.scrollIntoView({ block: "nearest" });
+  if (p && guided && window.scrollY) window.scrollTo(0,0);
+  else if (p && !guided) tele.scrollIntoView({ block: "nearest" });
 }
 
 function markExpected(model) {
@@ -544,6 +593,7 @@ function updateCounters() {
 
 const LEVEL_WEIGHTS = [0.55, 0.85, 1, 0.75, 0.5];
 function setLevel(rms) {
+  if (guided) face.level(rms);
   const lvl = Math.min(1, rms * 4.5);
   const bars = $("level").children;
   for (let i = 0; i < bars.length; i++) {
@@ -578,7 +628,7 @@ function renderDock() {
   $("dockNote").textContent = $("transcribeChk").checked
     ? "Live transcription sends speech to OpenAI. Review your recording before sharing it."
     : sessionActive ? "Stop to review the recording. Ends at 5 minutes."
-    : "Audio stays here until you share it. Up to 5 minutes.";
+    : "Audio stays here until shared. Up to 5 minutes.";
   $("transcript").hidden = !(sessionActive && $("transcribeChk").checked);
 }
 
@@ -605,10 +655,30 @@ const review = createReview({
   },
 });
 
+$("copyTest").onclick = async () => {
+  // Reopen the same words and script in a standalone browser. Leave private
+  // tags, unrelated query parameters, and recording identifiers behind.
+  const url = new URL("/studio",location.origin);
+  if (wwProc.models.length !== release.models.length)
+    url.searchParams.set("words", wwProc.models.map(m => m.name).join(","));
+  if (promptProc.scriptId === "custom")
+    url.searchParams.set("prompts",promptProc.prompts.map(p => p.text).join("|"));
+  else if (promptProc.scriptId) url.searchParams.set("script",promptProc.scriptId);
+  const text = url.href.replace(/^(.*?\?words=[^&]+)/, m => m.replaceAll("%2C",","));
+  try {
+    await navigator.clipboard.writeText(text);
+    $("copyTest").textContent = "Link copied";
+  } catch {
+    $("copyAddress").hidden = false;
+    $("copyAddress").value = text;
+    $("copyAddress").select();
+  }
+};
+
 function micErrorMessage(err) {
-  if (!navigator.mediaDevices?.getUserMedia) return "This browser cannot open the microphone here. Use https in a current browser.";
+  if (!navigator.mediaDevices?.getUserMedia) return "No mic access here. Open in Safari or Chrome.";
   if (err?.name === "NotAllowedError" || err?.name === "SecurityError") {
-    return "Microphone access is blocked. Allow it for this site in your browser settings, then try again.";
+    return "Mic blocked. Allow access or open this test in Safari or Chrome.";
   }
   if (err?.name === "NotFoundError" || err?.name === "OverconstrainedError") return "No microphone was found. Connect one and try again.";
   return `Microphone error: ${err?.message || err}`;
@@ -632,6 +702,8 @@ async function startSession() {
   const serial = ++startSerial;
   starting = true;
   $("micError").hidden = true;
+  $("copyHelp").hidden = $("copyAddress").hidden = true;
+  $("copyTest").textContent = "Copy test link";
   renderDock();
   try {
     wwProc.reset();
@@ -645,6 +717,8 @@ async function startSession() {
     if (serial !== startSerial) return;
     audioProc.stop();
     micError(micErrorMessage(err));
+    $("copyHelp").hidden = Boolean(navigator.mediaDevices?.getUserMedia) &&
+      err.name !== "NotAllowedError" && err.name !== "SecurityError";
     starting = false;
     renderDock();
     return;
@@ -675,6 +749,7 @@ async function startSession() {
   setTranscript(idleTranscriptText(), true);
   for (const m of wwProc.models) setCardState(m.name, "waiting");
   renderTele();
+  if (window.scrollY) window.scrollTo(0,0);
   nextSaveAt = 3000;
   timerId = setInterval(() => {
     const duration = audioProc.durationMs();
@@ -823,7 +898,7 @@ bus.on("audio.chunk", (evt) => {
 
 bus.on("detector.frame", (evt) => {
   const c = cardRefs.get(evt.model);
-  if (c) c.fill.style.transform = `scaleX(${Math.min(1, Math.max(0, evt.smooth)).toFixed(3)})`;
+  if (c && !guided) c.fill.style.transform = `scaleX(${Math.min(1, Math.max(0, evt.smooth)).toFixed(3)})`;
   if (!drawerOpen) return;
   const r = thRefs.get(evt.model);
   if (r) {
@@ -847,7 +922,7 @@ bus.on("detector.activated", (evt) => {
   $("quietBtn").hidden = true;
   setCardState(evt.model, "fired");
   const c = cardRefs.get(evt.model);
-  if (c) {
+  if (c && !guided && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     c.anim = c.countdown.animate(
       [{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }],
       { duration: evt.countdownMs || 8000, easing: "linear", fill: "forwards" },
@@ -1044,7 +1119,7 @@ function updateShare() {
     : Object.hasOwn(PRESET_SCRIPTS, share.script) && path === "/studio?script=" + share.script);
   $("studioQr").hidden = !standard;
   if (standard) {
-    $("studioQrImage").src = "/invite/studio-" + (share.script || "free") + ".png";
+    if ($("studioQr").open) $("studioQrImage").src = "/invite/studio-" + (share.script || "free") + ".png";
     $("studioQrLink").href = "https://wakewords.iterate.com" + path;
     $("studioQrLink").textContent = $("studioQrLink").href;
   } else {
@@ -1241,7 +1316,10 @@ $("shareNameInput").addEventListener("input", (e) => { share.name = e.target.val
 $("copyDeepLinkBtn").addEventListener("click", (e) => copyText(updateShare(), "Tester link", e.currentTarget));
 
 $("studioQr").addEventListener("toggle", e => {
-  if (e.currentTarget.open) e.currentTarget.scrollIntoView({ block: "nearest" });
+  if (e.currentTarget.open) {
+    updateShare();
+    e.currentTarget.scrollIntoView({ block: "nearest" });
+  }
 });
 $("nativeInvite").addEventListener("click", async () => {
   try {
@@ -1261,7 +1339,7 @@ async function boot() {
   if (dl.scriptId === "custom") customPrompts = dl.prompts.slice();
   if (dl.participant) $("participantInput").value = dl.participant;
   $("transcribeChk").checked = false;
-  $("guidedTag").textContent = guided ? "Guided session" : "";
+  $("guidedTag").textContent = guided ? "Voice test" : "";
   loading = true;
   renderScriptSelect();
   renderTele();
@@ -1270,10 +1348,7 @@ async function boot() {
   try {
     const [mod, catalog] = await Promise.all([
       window.createWakeWordModule({ locateFile: file => "/" + file + "?v=2" }),
-      fetch("/packs/index.json", { cache: "no-cache" }).then((r) => {
-        if (!r.ok) throw new Error(`Catalog HTTP ${r.status}`);
-        return r.json();
-      }),
+      window.wakeCatalog,
     ]);
     release = catalog.packs.find(p => p.filename === DEFAULT_PACK && p.format === "IKWW2");
     CATALOG = {

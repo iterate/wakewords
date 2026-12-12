@@ -1,5 +1,5 @@
 import { allModels, displayName, selection } from "./links.js";
-import { connectMic, micConstraints } from "./capture.js";
+import { connectMic, prepareMic, micConstraints } from "./capture.js";
 
 import { feedbackTypes, maxDurationMs } from "./recording.js";
 
@@ -51,6 +51,7 @@ export class AudioCaptureProcessor {
     const ctx = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
     const interrupted = () => this.ctx !== ctx || globalThis.document?.hidden;
     try {
+      prepareMic(ctx);
       await ctx.resume?.();
       if (interrupted()) throw new Error("Recording cancelled");
       const stream = await navigator.mediaDevices.getUserMedia(micConstraints);

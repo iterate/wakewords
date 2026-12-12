@@ -371,3 +371,24 @@ test("streaming chunks do not change the number or identity of activations", () 
   for (const n of [1, 137, 319, 320, 641, 960, 1600]) assert.deepEqual(count(n), ["iterate"]);
   detector._unsub();
 });
+
+test("every nonempty selection is byte-identical from one shared download", async () => {
+  const { unpackSelection, assemble } = await import("../web/public/js/bundle.js");
+  const pack = readPack();
+  const single = name => ({ name, bytes:readPack(name + ".ikww") });
+  for (let mask = 1; mask < (1 << MODELS.length); mask++) {
+    const names = MODELS.filter((_,i) => (1 << i) & mask);
+    const parts = unpackSelection(pack, MODELS, names);
+    assert.deepEqual(parts,names.map(single));
+    assert.deepEqual(assemble(parts),assemble(names.map(single)));
+  }
+  const names = ["iterate","computer"];
+  const parts = unpackSelection(pack,MODELS,names);
+  parts[1].route = "/agents/custom";
+  assert.deepEqual(assemble(parts),assemble([single("iterate"),{ ...single("computer"),route:"/agents/custom" }]));
+  assert.throws(() => unpackSelection(pack,MODELS,["other"]),/Unknown/);
+  assert.throws(() => unpackSelection(pack,[...MODELS].reverse(),names),/order/);
+  assert.throws(() => unpackSelection(pack.subarray(0,-1),MODELS,names),/Invalid/);
+  pack[42] ^= 1;
+  assert.throws(() => unpackSelection(pack,MODELS,names),/Invalid/);
+});

@@ -59,14 +59,18 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await page.waitForURL(invite);
       await page.waitForSelector("#mic-btn:enabled");
       assert.equal(await page.locator("#word-grid .word-card").count(),2);
+      await tap("#more-open");
       assert.ok(!await page.isVisible("#show-code"));
+      await tap("#more > .row form button");
       await tap("#share");
       assert.equal(await page.evaluate(()=>window.shared),invite);
       await snap("idle");
       await tap("#mic-btn");
       await page.waitForSelector("#live.on");
       assert.equal(await page.isChecked("#contribute"),false);
-      assert.deepEqual(calls.sort(),["/packs/iterate.ikww","/packs/ok_iterate.ikww"]);
+      assert.deepEqual(calls,["/packs/iterate-pack.ikww"],"multi-word tests download the shared networks once");
+      assert.deepEqual(await page.locator(".word-card.active").evaluateAll(nodes=>nodes.map(n=>n.dataset.word)),
+        ["iterate","ok_iterate"],"only the requested heads run");
       await page.evaluate(()=>{ window.speak(); return window.finishedSpeaking; });
       assert.equal(events.length,0,"unselected Computer never ran");
       for (const file of ["iterate","ok_iterate"]) {
@@ -76,9 +80,13 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
         await tap("#correct");
       }
       assert.match(await page.innerText("#hint"), /2 correct · 0 missed/);
-      await tap("#mic-btn");
+      await page.waitForFunction(()=>window.testTrack.readyState==="ended");
       await tap("#results summary");
-      await page.waitForFunction(()=>document.querySelector("#peer-result").textContent.includes("2 of 2"));
+      assert.equal(await page.innerText("#cue"),"2 / 2");
+      assert.equal(await page.isVisible("#hint"),false);
+      assert.equal(await page.isVisible("#share"),false);
+      await tap("#share-score");
+      assert.equal(await page.evaluate(()=>window.shared),invite);
       assert.deepEqual(events.filter(x=>x.label==="tp").map(x=>[x.word,x.mode,x.variant]),[
         ["iterate","commands","subset"],["ok_iterate","commands","subset"],
       ]);
@@ -89,10 +97,11 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await page.waitForSelector("#mic-btn:enabled");
       await tap("#mic-btn");
       await page.waitForSelector("#live.on");
+      assert.equal(calls.at(-1),"/packs/iterate.ikww","a one-word test still uses the standalone file");
       assert.equal(await page.innerText("#step"),"False wake check 1 / 1");
       await page.evaluate(()=>{window.speak(true); return window.finishedSpeaking;});
       await tap("#correct");
-      await tap("#mic-btn");
+      await page.waitForFunction(()=>window.testTrack.readyState==="ended");
       assert.equal(events.at(-1).label,"tn");
       // An unconfirmed optional clip must never swallow or double the
       // verdict. Only this explicitly opted-in step can post any audio.
@@ -102,20 +111,25 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
         return route.fulfill({ status:503 });
       });
       const ratings = events.length;
-      await tap("#mic-btn");
+      await tap("#again");
       await page.waitForSelector("#live.on");
+      await tap("#audio-open");
       await tap("#contribute");
+      await tap("#audio-panel form button");
       await page.evaluate(()=>{window.speak(true); return window.finishedSpeaking;});
       await tap("#correct");
+      await page.waitForSelector("#discard");
+      assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended","even a failed final upload closes the mic");
       await tap("#discard");
       assert.equal(attempts,1);
       assert.match(await page.innerText("#hint"), /1 stayed quiet · 0 false wakes/);
       assert.match(await page.innerText("#notice"), /rating still counts/);
-      await tap("#mic-btn");
+      await page.waitForFunction(()=>window.testTrack.readyState==="ended");
       assert.equal(events.length,ratings+1);
       assert.equal(events.at(-1).label,"tn");
       await page.goto(origin+"/?test=1&word=OK%20Computer&compare=1");
       await page.waitForSelector("#mic-btn:enabled");
+      await tap("#more-open");
       assert.equal(await page.isVisible("#compare-options"),false);
       await page.goto(origin+"/?test=1&words=nonsense");
       await page.waitForSelector("#notice:not(:empty)");

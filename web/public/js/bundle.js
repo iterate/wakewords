@@ -17,11 +17,11 @@ export function crc32Bytes(u8) {
 // The shared block includes the optional ending verifier. Inspect the
 // length before reading any settings. A pair of single-head files must
 // share the verifier as well as the underlying networks.
-function sharedBlock(bytes, view) {
+function sharedBlock(bytes, view, records = 1) {
   const verifier = 32480;
   for (const count of [1, 2]) {
     const end = 32 + count * 109536;
-    const size = bytes.length - end - 96 - count * 104;
+    const size = bytes.length - end - records * (96 + count * 104);
     if (size !== 0 && size !== verifier) continue;
     const group = bytes[end + size + 95];
     if (size) {
@@ -40,6 +40,34 @@ function sharedBlock(bytes, view) {
     return bytes.subarray(32, end + size);
   }
   throw new Error("Unexpected IKWW2 length.");
+}
+
+// Extract complete, independently verifiable files from one released pack.
+// The shared networks and verifier account for almost all of each download.
+// The frame engine must never see heads the recipient did not select.
+export function unpackSelection(bytes, names, wanted) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+  if (bytes.length < 32 || !names.length || names.length > 16 ||
+      String.fromCharCode(...bytes.subarray(0, 8)) !== "IKWW2\0\0\0" ||
+      dv.getUint32(8,true) !== 2 || dv.getUint32(12,true) !== names.length ||
+      dv.getUint32(16,true) !== bytes.length || dv.getUint32(20,true) !== crc32Bytes(bytes.subarray(32)) ||
+      bytes.subarray(24,32).some(v => v !== 0)) throw new Error("Invalid shared pack.");
+  const offset = 32 + sharedBlock(bytes,dv,names.length).length;
+  const stride = (bytes.length - offset) / names.length;
+  return wanted.map(name => {
+    const i = names.indexOf(name);
+    if (i < 0) throw new Error("Unknown wake word.");
+    const part = new Uint8Array(offset + stride);
+    part.set(bytes.subarray(0,offset));
+    part.set(bytes.subarray(offset + i*stride,offset + (i+1)*stride),offset);
+    if (String.fromCharCode(...part.subarray(offset,offset+24)).split("\0")[0] !== name)
+      throw new Error("Unexpected model order.");
+    const view = new DataView(part.buffer);
+    view.setUint32(12,1,true);
+    view.setUint32(16,part.length,true);
+    view.setUint32(20,crc32Bytes(part.subarray(32)),true);
+    return { name, bytes:part };
+  });
 }
 
 /** Stitch complete IKWW1 records or compatible IKWW2 heads. Never duplicate a trunk. */

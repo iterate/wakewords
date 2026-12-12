@@ -4,14 +4,46 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="theme-color" content="#0a0b0d" />
+<link rel="icon" type="image/svg+xml" href="/voice.svg">
+<meta name="theme-color" media="(prefers-color-scheme:light)" content="#faf9f5">
+<meta name="theme-color" media="(prefers-color-scheme:dark)" content="#161715">
 <title>Session studio · iterate Wake Words</title>
-<meta name="referrer" content="no-referrer" />
-<meta name="referrer" content="no-referrer" />
-<meta name="description" content="Test, tune and download on-device wake words for ESP32-S3, running live in your browser." />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230a0b0d'/%3E%3Cg fill='%23f1f2f4'%3E%3Crect x='4' y='9.5' width='2.6' height='5' rx='1.3'/%3E%3Crect x='8.6' y='6' width='2.6' height='12' rx='1.3'/%3E%3Crect x='13.2' y='8' width='2.6' height='8' rx='1.3'/%3E%3Crect x='17.8' y='10.5' width='2.6' height='3' rx='1.3'/%3E%3C/g%3E%3C/svg%3E" />
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Read a few lines aloud. Keep the recording private or share it to improve wake words.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Record a voice test · iterate">
+<meta property="og:description" content="Read a few lines aloud. Keep the recording private or share it to improve wake words.">
+<meta property="og:image" content="https://wakewords.iterate.com/wake-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A sleeping orange sound wave. Can you wake me up?">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Record a voice test · iterate">
+<meta name="twitter:description" content="Read a few lines aloud. Keep the recording private or share it to improve wake words.">
+<meta name="twitter:image" content="https://wakewords.iterate.com/wake-card.png">
+  <script>
+    // Load the small catalog alongside the UI. No models or microphone
+    // permissions are needed to show the first screen.
+    window.wakeCatalog = fetch("/packs/index.json", {cache:"no-cache"})
+      .then(r => r.ok ? r.json() : null).catch(() => null);
+  </script>
+  <link rel="modulepreload" href="/js/character.js">
+  <link rel="modulepreload" href="/js/activity.js">
+  <link rel="modulepreload" href="/js/capture.js">
+  <link rel="modulepreload" href="/js/links.js">
+  <link rel="modulepreload" href="/js/detector.js">
+  <link rel="modulepreload" href="/js/feedback.js">
+  <link rel="modulepreload" href="/js/conditions.js">
+  <link rel="modulepreload" href="/js/bundle.js">
+  <link rel="modulepreload" href="/js/recording.js">
+  <link rel="modulepreload" href="/js/review.js">
+  <link rel="modulepreload" href="/js/sessions.js">
+  <link rel="modulepreload" href="/js/processors.js?studio=2">
+  <link rel="modulepreload" href="/js/events.js?studio=2">
 <link rel="stylesheet" href="/styles.css" />
 <link rel="stylesheet" href="/studio.css" />
+<link rel="stylesheet" href="/character.css" />
+<link rel="stylesheet" href="/guided.css" />
 <script>
   /* Deep-linked testers (?script= / ?prompts=) get the guided layout before first paint. */
   (function () {
@@ -28,10 +60,7 @@
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="/" aria-label="Back to the quick wake-word test">
-      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="3" y="9" width="3" height="6" rx="1.5" /><rect x="8.5" y="5" width="3" height="14" rx="1.5" />
-        <rect x="14" y="7.5" width="3" height="9" rx="1.5" /><rect x="19.5" y="10" width="3" height="4" rx="1.5" />
-      </svg>
+      <svg width="25" height="24" viewBox="0 0 25 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.1" aria-hidden="true"><path d="M2 10v4m5-8v12m5-16v20m5-15v10m5-7v4"/></svg>
       <span class="brand-name">iterate <span>wake words</span></span>
     </a>
 
@@ -62,7 +91,7 @@
       <div class="listen-head full-only">
         <div>
           <h1>Record a session</h1>
-          <p class="lede">Mark a lit card Right or Wrong. Tap a dark card to report a miss.</p>
+          <p class="lede">Rate what I hear. Tap a word if I miss it.</p>
         </div>
         <label class="select">
           <span class="sr-only">Script</span>
@@ -78,6 +107,7 @@
           <span class="tele-step" id="teleStep"></span>
           <div class="tele-segs" id="teleSegs" aria-hidden="true"></div>
         </div>
+        <div id="studioFace" class="listener" data-pose="sleep" aria-hidden="true"></div>
         <p class="tele-instr" id="teleInstr"></p>
         <p class="tele-text" id="teleText" aria-live="polite"></p>
         <p class="tele-cue" id="teleCue"></p>
@@ -93,12 +123,14 @@
       </section>
 
       <!-- Wake-word cards (only the loaded models) -->
-      <p class="cards-caption" id="cardsCaption">Mark lit cards Right or Wrong. Tap a dark card for a miss.</p>
+      <p class="cards-caption" id="cardsCaption">Tap a word to report a miss.</p>
       <div class="cards" id="cards" data-cols="3">
         <div class="ww-card is-skeleton"></div>
         <div class="ww-card is-skeleton"></div>
         <div class="ww-card is-skeleton"></div>
       </div>
+
+      <button class="link-btn" id="otherWords" aria-controls="cards" aria-expanded="false" type="button" hidden>Other words</button>
 
       <!-- Live transcript (only while recording, and only when the server can transcribe) -->
       <div class="transcript" id="transcript" hidden>
@@ -130,8 +162,13 @@
         </div>
       </div>
       <p class="dock-note" id="dockNote">Audio stays here until you share it. Up to 5 minutes.</p>
-      <p class="event-note">Detections and session scores go to the public <a href="/dashboard" target="_blank" rel="noreferrer">dashboard</a> automatically, without voice or names. <span data-event-status role="status"></span></p>
+      <p class="event-note"><span>Scores are <a href="/dashboard" target="_blank" rel="noreferrer">public</a>. <span class="guided-privacy">Recordings stay here until shared.</span></span><span data-event-status role="status"></span></p>
       <p class="dock-error" id="micError" role="alert" hidden></p>
+
+      <div id="copyHelp" hidden>
+        <button type="button" class="btn sm" id="copyTest">Copy test link</button>
+        <input id="copyAddress" class="input" aria-label="Test link" readonly hidden>
+      </div>
 
       <div class="listen-foot full-only">
         <button class="link-btn" id="tuningBtn" type="button" aria-expanded="false" aria-controls="drawer">
@@ -144,7 +181,7 @@
       </div>
 
       <p class="guided-foot">
-        <button class="link-btn" id="exitGuidedBtn" type="button">Open the full app</button>
+        <button class="link-btn" id="exitGuidedBtn" type="button">Open studio</button>
       </p>
     </div>
   </section>
@@ -318,17 +355,17 @@
 <dialog id="review" aria-labelledby="reviewTitle">
   <header class="review-top">
     <div>
-      <h2 id="reviewTitle">Review session</h2>
+      <h2 id="reviewTitle" tabindex="-1" autofocus>Your recording</h2>
       <p id="reviewStatus" role="status"></p>
     </div>
     <div class="review-actions">
-      <button type="button" id="jumpToShare" class="link-btn">Share…</button>
+      <button type="button" id="jumpToShare" class="link-btn">Share audio</button>
       <button type="button" id="reviewClose" class="btn sm">Done</button>
     </div>
   </header>
   <div class="review-body">
     <p id="reviewMeta" class="review-note"></p>
-    <p class="review-note activity-note">Label changes update the <a href="/dashboard" rel="noreferrer" target="_blank">dashboard</a> automatically. <span data-event-status role="status"></span></p>
+    <p class="review-note activity-note">Ratings update the <a href="/dashboard" rel="noreferrer" target="_blank">dashboard</a>. <span data-event-status role="status"></span></p>
     <p id="reviewCounts" class="review-counts"></p>
     <p class="review-note" id="peerResult" role="status"></p>
     <div class="wave">
@@ -339,13 +376,13 @@
     </div>
     <audio id="playback" controls preload="metadata" aria-label="Your complete session"></audio>
     <div id="timelineIntro">
-      <h3>Check what it heard</h3>
+      <h3>What I heard</h3>
       <p class="review-note">Replay a moment and correct the label. Unrated detections stay unrated.</p>
     </div>
     <ol id="moments"></ol>
     <details id="addMoment">
       <summary>Add a miss or a quiet example</summary>
-      <p class="review-note">Pause just after the word or sound. Choose the card that stayed dark.</p>
+      <p class="review-note">Pause just after the word or sound. Choose the word I missed or ignored.</p>
       <label class="review-word">At <output id="markTime">0:00</output><select id="markWord" aria-label="Card that stayed dark"></select></label>
       <div class="review-buttons">
         <button class="btn sm" type="button" id="markMiss">Missed me</button>

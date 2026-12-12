@@ -37,7 +37,7 @@ export async function fakeInput(page) {
       return sink.stream;
     };
     Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia: capture } });
-    Object.defineProperty(navigator, "share", { value: async (options) => { window.shared = options.url; } });
+    Object.defineProperty(navigator, "share", { value: async (options) => { window.shared = options.url; window.shareText = options.text; } });
     Object.defineProperty(navigator, "clipboard", { value: { writeText: async (s) => { window.copied = s; } } });
   }, synthetic);
 }

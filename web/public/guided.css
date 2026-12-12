@@ -1,0 +1,122 @@
+/* The invitation and the live test have a single column on every screen.
+   Full Studio, its library and the review tools keep their own layout. */
+html:not(.guided) :is(#studioFace,.guided-privacy) { display:none; }
+#copyHelp { order:8; text-align:center; }
+#copyHelp .btn { min-height:44px; }
+#copyAddress { margin-top:6px; }
+.event-note [data-event-status]:not(:empty) { display:block; }
+html.guided { scroll-padding-top:0; }
+html.guided body { padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px,env(safe-area-inset-left)); }
+html.guided body:has(#view-listen:not([hidden])) { background:#faf9f5; }
+@media(prefers-color-scheme:dark) {
+  html.guided body:has(#view-listen:not([hidden])) { background:#161715; }
+}
+html.guided .topbar { position:static; background:none; border:0; backdrop-filter:none; -webkit-backdrop-filter:none;
+  height:clamp(52px,10svh,90px); font-family:var(--ui); }
+html.guided .topbar-inner { max-width:1000px; padding:0; }
+html.guided .brand { gap:7px; color:var(--ink); font-size:20px; font-weight:730; letter-spacing:-.04em; }
+html.guided .brand svg { width:22px; }
+html.guided .brand-name span { display:none; }
+html.guided .guided-tag { color:var(--muted); }
+html.guided.recording .topbar, html.guided.recording .guided-foot { display:none; }
+html.guided #view-listen {
+  animation:none;
+  --text:var(--ink); --text-2:var(--muted); --text-3:var(--muted); --accent:var(--ink);
+  --font:var(--ui); --surface-2:var(--soft); --surface-3:var(--rule); --line-strong:var(--rule);
+  color:var(--ink); background:var(--paper); font:16px/1.35 var(--ui);
+}
+html.guided #view-listen .listen { padding:clamp(8px,10svh,100px) 0 16px; width:min(100%,540px); gap:9px; text-align:center; }
+html.guided.recording #view-listen .listen { padding-top:clamp(6px,5svh,42px); gap:12px; }
+html.guided #tele { padding:0; border:0; background:none; box-shadow:none; }
+html.guided #tele .tele-top { flex-direction:column-reverse; gap:6px; }
+html.guided #teleStep { font-size:13px; font-weight:560; text-transform:none; letter-spacing:normal; }
+html.guided #teleSegs { width:min(100%,248px); margin:0 auto; flex:none; }
+html.guided #teleSegs .done { background:var(--muted); }
+html.guided #tele[data-state=ready] :is(#teleSegs,.tele-top:has(#teleStep:empty)) { display:none; }
+html.guided #studioFace { width:clamp(154px,33svh,260px); height:auto; aspect-ratio:240/146; max-width:70%; margin:0 auto; }
+html.guided.recording #studioFace { width:clamp(94px,24svh,202px); margin:9px auto; }
+html.guided #teleText { color:var(--ink); font-size:clamp(27px,8vw,42px); font-weight:710; letter-spacing:-.045em;
+  line-height:1.12; margin:6px auto 0; animation:none; }
+html.guided #teleText[data-long=true] { font-size:clamp(23px,6.6vw,34px); line-height:1.18; }
+html.guided #teleInstr, html.guided #teleCue { color:var(--muted); font-size:16px; margin:8px auto 0;
+  line-height:1.35; padding:0; font-weight:440; overflow-wrap:anywhere; }
+html.guided #teleCue::before { content:none; }
+html.guided #tele[data-state=ready] #teleText { margin-top:clamp(8px,2.7svh,22px); }
+html.guided #quietBtn, html.guided #copyTest { background:var(--soft); border:0; border-radius:30px;
+  color:var(--ink); min-height:46px; padding:0 20px; font-size:16px; }
+html.guided #quietBtn { background:var(--green); color:var(--paper); width:min(100%,340px); }
+html.guided .dock-note, html.guided #cardsCaption, html.guided .ww-status, html.guided .ww-meter,
+html.guided #cards:not(:has(> :not([hidden]))) { display:none; }
+html.guided #cards { display:flex; flex-direction:column; gap:9px; width:min(100%,360px); margin:auto; }
+html.guided #cards .ww-card { padding:0; border:0; color:var(--ink); background:transparent;
+  box-shadow:none; border-radius:0; transition:none; animation:none; }
+html.guided #cards .ww-card[data-state=fired] { order:-1; }
+html.guided #cards .ww-card:not([data-state=fired]) .ww-head { display:none; }
+html.guided #cards .ww-phrase { color:var(--ink); font-size:16px; font-weight:550; margin-bottom:9px; }
+html.guided #cards .ww-phrase::before { content:"Heard “"; }
+html.guided #cards .ww-phrase::after { content:"”"; }
+html.guided #cards .ww-foot { margin:0; min-height:46px; justify-content:center; }
+html.guided #cards .ww-card:not([data-state=fired]) { border-radius:99px; background:var(--soft); }
+html.guided #cards .ww-note { color:var(--ink); font-size:16px; font-weight:610; }
+html.guided #cards .ww-verdict { gap:9px; }
+html.guided #cards .ww-btn { font-size:16px; height:48px; border:0; border-radius:99px; }
+html.guided #cards .right { color:var(--paper); background:var(--green); }
+html.guided #cards .wrong { color:var(--ink); background:var(--soft); }
+html.guided #otherWords { order:8; margin:-6px auto 0; min-height:44px; min-width:110px; text-align:center; justify-content:center; }
+
+html.guided #dock { width:min(100%,360px); border:none; }
+html.guided #dock[data-state=idle] { width:min(100%,320px); margin-top:clamp(5px,3.2svh,28px); }
+html.guided #dock[data-state=idle] .dock-actions { width:100%; }
+html.guided #dock[data-state=idle] #listenBtn { min-width:0; width:100%; height:54px; box-shadow:none;
+  font-size:18px; padding:0 12px; }
+html.guided:not(.is-finished) #dock[data-state=idle] #listenBtn { color:var(--paper); background:var(--ink); }
+html.guided #dock[data-state=active] { flex-flow:row nowrap; justify-content:space-between; gap:7px; padding:0;
+  position:static; margin:0; border-radius:0; background:var(--paper); box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
+html.guided #dock[data-state=active] .dock-meta { gap:8px; padding:0; width:auto; }
+html.guided #dock .rec { gap:6px; font-size:14px; }
+html.guided #dock .level, html.guided #dock .autosave:not([data-state=failed]) { display:none; }
+html.guided #dock[data-state=active] .dock-actions { width:auto; gap:6px; }
+html.guided #dock[data-state=active] .btn { height:44px; padding:0 12px; gap:5px; font-size:15px; flex:none; }
+html.guided #dock #nextPromptBtn { background:var(--soft); color:var(--ink); }
+html.guided #dock #nextPromptBtn kbd { display:none; }
+html.guided #dock[data-state=active] #listenBtn { background:none; color:var(--ink); border:1px solid var(--rule); }
+html.guided #dock[data-state=active] #listenBtn .btn-glyph { background:var(--voice); }
+html.guided #view-listen .event-note { color:var(--muted); margin:4px auto 0; font-size:13px; text-wrap:wrap; }
+html.guided .event-note a { color:inherit; }
+html.guided.recording #view-listen .event-note:has([data-event-status]:empty),
+html.guided.recording #view-listen .event-note > span:first-child { display:none; }
+html.guided .guided-foot .link-btn { min-height:44px; color:var(--muted); }
+html.guided #micError { color:var(--bad); }
+html.guided #view-listen:has(#copyHelp:not([hidden])) #studioFace { display:none; }
+html.guided #summary { text-align:left; border-color:var(--rule); flex-wrap:wrap; }
+html.guided #summary button { min-height:44px; }
+html.guided #cards .cards-error { padding:10px; }
+@media(max-height:620px) {
+  html.guided #view-listen .listen { padding-top:clamp(4px,3svh,16px); gap:7px; }
+  html.guided.recording #view-listen .listen { padding-top:8px; gap:7px; }
+  html.guided #studioFace { width:clamp(108px,29svh,184px); }
+  html.guided.recording #studioFace { width:clamp(84px,20svh,124px); margin:3px auto; }
+  html.guided #teleText { font-size:clamp(24px,7.7vw,32px); margin-top:4px; }
+  html.guided #teleText[data-long=true] { font-size:clamp(21px,6vw,28px); }
+  html.guided #teleInstr, html.guided #teleCue { margin-top:4px; font-size:15px; }
+  html.guided #dock[data-state=idle] #listenBtn { height:50px; }
+  html.guided #dock[data-state=idle] { margin-top:8px; }
+  html.guided #cards .ww-phrase { margin-bottom:6px; }
+  html.guided #cards .ww-btn { height:46px; }
+}
+@media(max-height:490px) {
+  html.guided #view-listen .listen { padding-top:1px; }
+  html.guided #studioFace { width:clamp(84px,27svh,122px); }
+  html.guided #teleStep { font-size:12px; }
+  html.guided #tele .tele-top { gap:2px; }
+  html.guided #teleText[data-long=true] { font-size:21px; }
+  html.guided.recording #studioFace { width:72px; }
+  html.guided.recording .listen:has(.ww-card[data-state=fired]):has(.ww-card[data-expected=true][data-state=listening]) #studioFace { display:none; }
+  html.guided #teleInstr, html.guided #teleCue { font-size:14px; }
+}
+@media(max-height:365px) {
+  html.guided.recording #studioFace { display:none; }
+}
+@media(prefers-reduced-motion:reduce) {
+  html.guided #view-listen * { transition:none!important; animation:none!important; }
+}

@@ -169,6 +169,8 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await page.goto(origin + "/?script=full-suite");
       await visible("#listenBtn:enabled");
       assert.equal(new URL(page.url()).pathname, "/studio");
+      assert.equal(await page.locator(".ww-card:visible").count(),0);
+      await snap("invite");
       await tap("#listenBtn");
       await visible('#tele[data-state="positive"]');
       const promptVisible = () => page.evaluate(async () => {
@@ -181,6 +183,11 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
           r.height > 15 && line.scrollWidth <= line.clientWidth + 1 && getComputedStyle(line).opacity === "1";
       });
       assert.ok(await promptVisible(), "the entire first line must be visible above the controls");
+      assert.equal(await page.locator(".ww-card:visible").count(),1);
+      await tap("#otherWords");
+      assert.equal(await page.locator(".ww-card:visible").count(),6);
+      assert.match(await page.locator('[data-model="jeeves"] .ww-note').textContent(), /Missed “Jeeves”/);
+      await tap("#otherWords");
       await snap("guided");
       await page.evaluate(() => window.speak());
       await visible('[data-model="computer"][data-state="fired"] .right');
@@ -191,8 +198,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await page.evaluate(() => window.speak(true));
       await page.evaluate(() => window.finishedSpeaking);
       await tap("#quietBtn");
-      assert.ok(await page.locator("#quietBtn").isDisabled());
-      await tap("#nextPromptBtn");
+      assert.equal(await page.innerText("#teleStep"), "Phrase 8 of 9");
       await tap("#nextPromptBtn");
       await tap("#nextPromptBtn");
       await visible("#review[open]");
@@ -244,6 +250,8 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await tap("#listenBtn");
       await visible("#micError");
       assert.match(await page.innerText("#micError"), /blocked/);
+      await tap("#copyTest");
+      assert.equal(await page.evaluate(()=>window.copied), origin+"/studio?words=iterate,ok_iterate");
       await page.evaluate(() => {
         window.denied = false;
         const open = navigator.mediaDevices.getUserMedia;
@@ -272,10 +280,13 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       assert.equal(await page.locator("#sessionList article").count(),2);
       assert.doesNotMatch(await page.innerText("#sessionList"),/kitchen-1|speaker|receipt/i);
       await snap("dashboard");
+      await tap("#filter-open");
       await page.selectOption("#source","quick");
       await visible("#empty");
       assert.equal(await page.isDisabled("#csv"), true);
       await page.selectOption("#source","studio");
+      await tap("#filters form button");
+      await tap("#choose-open");
       await tap('#chips [data-word="iterate"]');
       await tap('#chips [data-word="ok_iterate"]');
       await page.selectOption("#script","quick-commands");
@@ -291,6 +302,8 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       assert.equal(await page.evaluate(() => window.copied), link);
       await tap("#share");
       assert.equal(await page.evaluate(() => window.shared), link);
+      await tap("#choose form button");
+      await tap("#filter-open");
       const csvPromise = page.waitForEvent("download");
       await tap("#csv");
       const csv = await csvPromise;
@@ -321,7 +334,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await page.waitForFunction(() => document.querySelector("#recTime").textContent === "00:01");
       await page.evaluate(() => { window.speak(true); return window.finishedSpeaking; });
       await tap('[data-model="iterate"] .ww-hit');
-      await tap("#nextPromptBtn");
+      await page.waitForFunction(()=>window.testTrack.readyState==="ended");
       await visible("#review[open]");
       assert.deepEqual([activity.at(-1).label,activity.at(-1).word,activity.at(-1).variant],["fn","iterate","subset"]);
       await page.goto(origin + "/studio?words=invalid");

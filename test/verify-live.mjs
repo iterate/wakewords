@@ -20,6 +20,9 @@ const assets = new Map([
   ["/?test=commands&words=iterate,ok_iterate", "index.html"],
   ["/?test=1&words=iterate", "index.html"],
   ["/?test=quiet", "index.html"],
+  ["/?test=free&words=iterate,jeeves", "index.html"],
+  ["/studio?script=british-t", "studio.html"],
+  ["/dashboard?words=iterate,ok_iterate", "dashboard.html"],
   ["/c/computer", "campaign.html"],
   ["/c/computer/join", "join.html"],
   ["/forge", "forge.html"],
@@ -32,6 +35,7 @@ for (const name of [
   "packs/index.json", "packs/benchmark.json", "packs/neg_bank.bin", "wakeword.wasm", "wakeword.js",
   "wakeword_train.js", "wakeword_train.wasm", "js/mic-worklet.js", "js/demo.js",
   "js/feedback.js", "js/detector.js", "js/capture.js", "js/bundle.js", "js/forge-worker.js",
+  "voice.svg", "wake-card.png", "character.css", "js/character.js", "quick.css", "guided.css",
   "dashboard.css", "js/dashboard.js", "js/links.js", "js/activity.js",
   "styles.css", "studio.css", "js/events.js", "js/recording.js", "js/sessions.js", "js/review.js",
   "js/processors.js", "js/app.js", "js/conditions.js",
@@ -63,6 +67,15 @@ for (const [url, file] of assets) {
   const response = await get(url);
   const bytes = Buffer.from(await response.arrayBuffer());
   assert.equal(digest(bytes), digest(await local(file)), "Stale or modified " + url);
+  if (file === "wake-card.png") {
+    assert.match(response.headers.get("content-type"), /^image\/png/);
+    assert.equal(bytes.readUInt32BE(16),1200);
+    assert.equal(bytes.readUInt32BE(20),630);
+  }
+  if (["index.html","studio.html","dashboard.html"].includes(file)) {
+    assert.match(bytes.toString(), /name="twitter:card" content="summary_large_image"/);
+    assert.match(bytes.toString(), /property="og:image" content="https:\/\/wakewords\.iterate\.com\/wake-card\.png"/);
+  }
   if (file.endsWith(".wasm")) assert.match(response.headers.get("content-type"), /^application\/wasm/);
   console.log("Verified", url, bytes.length, "bytes");
 }

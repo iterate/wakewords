@@ -142,7 +142,7 @@ body:has(#review[open]) { overflow: hidden; }
 @media(max-height: 670px) and (max-width: 720px) {
   html.recording .topbar { display: none; }
   html.recording .cards { gap: 6px; }
-  html.recording .tele-instr { display: none; }
+  html.recording .tele-instr { margin-top: 3px; }
   html.recording .tele-cue { margin-top: 2px; }
   html.recording .listen { padding-top: 6px; gap: 7px; }
   html.recording .ww-card { padding: 6px 6px 3px; }
@@ -184,3 +184,54 @@ html.guided:not(.recording):not(.is-finished) .event-note { order: 1; margin-top
 html.recording .event-note { margin-top: -3px; }
 @media(max-width: 720px) { .event-note { font-size: 12px; margin-top: -5px; } }
 @media(max-width: 350px) { .tab { padding-inline: 2px; } }
+
+#reviewTitle:focus { outline:0; }
+#review #timelineIntro h3 { text-transform:none; letter-spacing:-.02em; }
+#reviewCounts:has(> span:not([hidden])) + #peerResult:not(:empty) { margin-top:6px; }
+#reviewCounts:not(:has(> span:not([hidden]))) { display:none; }
+@media(max-height:520px) {
+  .review-top { padding:6px 12px; }
+  .review-body { padding:8px 12px max(12px,env(safe-area-inset-bottom)); }
+  #review .wave { height:46px; margin-top:9px; }
+  #review .review-note { font-size:13px; }
+  #reviewCounts { margin-top:6px; }
+  #reviewStatus { margin-top:1px; }
+  #playback { margin-bottom:6px; }
+}
+
+/* A direct link to free recording still needs a visible Start and Stop.
+   Signal meters and routing detail only become relevant after Start. */
+#view-listen { animation:none; overflow-anchor:none; }
+@media(max-width:720px) {
+  html:not(.guided):not(.recording) #view-listen .listen { gap:10px; }
+  html:not(.guided):not(.recording) #dock { order:2; margin-top:0; }
+  html:not(.guided):not(.recording) :is(.dock-note,.event-note,#micError,#copyHelp) { order:2; margin:0; }
+  html:not(.guided):not(.recording) .ww-card[data-state=idle] :is(.ww-meter,.ww-foot,.ww-status) { display:none; }
+  html:not(.guided):not(.recording) .ww-card { padding:10px; min-height:44px; justify-content:center; }
+  html:not(.guided):not(.recording) .cards { margin-top:5px; gap:6px; }
+  html:not(.guided) .listen-head { margin-bottom:4px; }
+  html:not(.guided) .listen-head .lede { margin-top:2px; font-size:14px; }
+  html:not(.guided) #scriptSelect { font-size:16px; }
+  #review h3 { text-transform:none; letter-spacing:-.02em; }
+}
+@media(max-height:500px) and (max-width:720px) {
+  html:not(.guided).recording .ww-card { padding:5px 6px 3px; }
+  html:not(.guided).recording .ww-meter { margin-top:4px; }
+  html:not(.guided).recording .ww-foot { margin-top:2px; min-height:44px; }
+  html:not(.guided).recording #dock { margin-top:1px; }
+  html:not(.guided).recording .ww-phrase { line-height:1.15; font-size:15px; }
+  html:not(.guided) .listen { padding-inline:10px; }
+  html:not(.guided) .listen-head { gap:6px; }
+}
+@media(max-width:720px) {
+  html:not(.guided).recording #cardsCaption { display:block; color:var(--text-2); margin:0; }
+  html:not(.guided).recording .ww-card:is([data-state=listening],[data-state=waiting]) .ww-foot { display:none; }
+  html:not(.guided).recording .ww-card:is([data-state=listening],[data-state=waiting]) {
+    min-height:62px; padding:10px; justify-content:center;
+  }
+  html:not(.guided).recording .ww-card .ww-meter { margin-top:8px; }
+  html:not(.guided).recording .ww-note { color:var(--text-2); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .btn:active,.ww-btn:active,.ww-card[data-state=listening]:active { transform:none; }
+}
