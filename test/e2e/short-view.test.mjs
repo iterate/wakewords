@@ -111,15 +111,29 @@ for (const engine of [webkit,chromium]) {
       assert.equal(await page.evaluate(()=>window.tones.length),2);
       await snap("heard");
       await tap("#correct");
-      await visible("#again");
-      await aboveFold("#cue","#again","#share-score");
+      await visible("body.finished #contribute");
+      await aboveFold("#cue","#contribute","#results summary");
+      assert.deepEqual(await page.locator("main button:visible").allTextContents(),["Contribute recording"]);
+      for (const id of ["step","progress","hint","sound","again","play-local","share-score","stats-after","peer-result"]) {
+        assert.equal(await page.isVisible("#"+id),false,id + " crowded the score");
+      }
+      assert.equal(await page.innerText("#cue"),"I got it right!");
+      assert.match(await page.innerText("#complete"),/Microphone off/);
       assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended");
       assert.deepEqual(await page.evaluate(()=>window.tones.map(t=>t.mic)),["off","off","ended","ended","ended"]);
       assert.equal(await page.getAttribute("#face","data-pose"),"finish");
-      await page.locator("#peer-result").filter({hasText:"3 of 5 ratings"}).waitFor();
-      await aboveFold("#again","#share-score","#results summary","#stats-after");
-      assert.equal(await page.getAttribute("#stats-after","href"),"/dashboard?words=computer");
       await snap("score");
+      await tap("#contribute");
+      await visible(".permission[open]");
+      await aboveFold("#donation-title","#give","#keep");
+      await snap("confirm");
+      await tap("#keep");
+      await aboveFold("#contribute","#results summary");
+      await tap("#results summary");
+      await page.locator("#peer-result").filter({hasText:"3 of 5 ratings"}).waitFor();
+      assert.equal(await page.getAttribute("#stats-after","href"),"/dashboard?words=computer");
+      assert.ok(await page.isVisible("#play-local"));
+      assert.ok(await page.isVisible("#edit-take a"));
       await tap("#share-score");
       assert.equal(await page.evaluate(()=>window.shared),link);
       assert.equal(await page.evaluate(()=>window.shareText),"I got 1/1 on the wake word test. How about you?");

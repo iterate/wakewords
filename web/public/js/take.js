@@ -72,15 +72,15 @@ export async function donate(rec, shelf) {
 
 // One explicit choice per take, shared by short tests and custom scripts.
 // Until a normal stop, the choice is revocable and nothing has been sent.
-export function contribution(root, shelf) {
+export function contribution(root, shelf, resultEditor) {
   const dialog = document.createElement("dialog");
   dialog.className = "permission";
   dialog.setAttribute("aria-labelledby","donation-title");
-  dialog.innerHTML = `<h2 id="donation-title">Help train wake words?</h2>
+  dialog.innerHTML = `<h2 id="donation-title" tabindex="-1" autofocus>Help train wake words?</h2>
     <p id="scope"></p>
-    <p>We may listen, train and test wake words, and publish models. Audio stays private. We include prompts, ratings, settings and a random browser ID.</p>
+    <p>We may listen to the audio, train and test models, and publish them. Your audio stays private.</p>
+    <p>We include prompts, ratings, settings and a random browser ID.</p>
     <details><summary>Accent and room (optional)</summary></details>
-    <p>Only share if everyone recorded agrees.</p>
     <button type="button" id="give"></button>
     <button type="button" id="keep">Keep it local</button>`;
   document.body.append(dialog);
@@ -91,27 +91,36 @@ export function contribution(root, shelf) {
   let rec, active, agreed, sending;
   function render() {
     root.hidden = !rec;
+    resultEditor?.replaceChildren();
     if (!rec) return;
+    const finished = resultEditor && !active && rec.events.at(-1).reason === "finished";
+    const cancel = active && agreed;
     root.dataset.live = String(active);
-    root.dataset.sharing = String(agreed || Boolean(rec.receipt));
-    state.textContent = active ? (agreed ? "Sharing at the end" : "Recording locally")
-      : sending ? "Sending recording…" : rec.receipt ? "Contributed. Thank you!"
-      : rec.pending ? "Upload unconfirmed" : rec.saved ? "Saved locally" : "In this tab";
-    if (!active && rec.saved && !sending && !rec.receipt && !rec.pending) {
+    root.dataset.sharing = String(cancel || Boolean(rec.receipt));
+    root.classList.toggle("retry",Boolean(rec.pending && !sending));
+    action.hidden = Boolean(rec.receipt || sending || (!active && rec.audio.byteLength < 6444) ||
+      rec.events[0].models.some(m => !allModels.includes(m.name)));
+    action.setAttribute("aria-haspopup", rec.pending || cancel ? "false" : "dialog");
+    action.textContent = cancel ? "Cancel sharing" : rec.pending ? "Retry upload" :
+      finished ? "Contribute recording" : "Contribute to training";
+    if (active) state.textContent = agreed ? "Sharing at the end" : "Recording locally";
+    else if (sending) state.textContent = "Sending recording…";
+    else if (rec.receipt) state.textContent = "Recording sent. Thank you!";
+    else if (rec.pending) state.textContent = "We couldn’t confirm the upload.";
+    else if (!rec.saved) state.textContent = "Recording only in this tab";
+    else {
+      state.textContent = finished && !action.hidden ? "Your voice can help me improve." : "Saved locally";
       const link = document.createElement("a");
       link.href = "/studio#sessions";
-      link.textContent = state.textContent;
-      link.setAttribute("aria-label","Saved locally. Review recording and ratings");
+      link.textContent = finished ? "Edit ratings" : "Saved locally";
+      if (!finished) link.setAttribute("aria-label","Saved locally. Review recording and ratings");
       // The destination opens the same take in this tab only. Its private
       // identifier must never appear in a URL, even in a copied link.
       link.onclick = () => {
         try { sessionStorage.setItem("review-take",rec.id); } catch { /* Open History. */ }
       };
-      state.replaceChildren(link);
+      (finished ? resultEditor : state).replaceChildren(link);
     }
-    action.hidden = Boolean(rec.receipt || sending || (!active && rec.audio.byteLength < 6444) ||
-      rec.events[0].models.some(m => !allModels.includes(m.name)));
-    action.textContent = agreed && active ? "Cancel sharing" : rec.pending ? "Retry upload" : "Contribute to training";
   }
   async function send() {
     const current = rec;
@@ -127,11 +136,11 @@ export function contribution(root, shelf) {
     if (rec.pending) return void send();
     const first = rec.events[0];
     find("#scope").textContent = (active
-      ? "When this test ends, send the whole recording, including what you’ve said so far."
-      : "Send this test’s full recording for training and evaluation.") +
+      ? "Send the whole recording when the test ends, including what you’ve already said. Only share if everyone recorded agrees."
+      : "Only send the full recording if everyone in it agrees.") +
       (first.participant ? " Your test tag will be included." : "") +
       (first.transcription ? " Your transcript will be included." : "");
-    find("#give").textContent = active ? "Contribute when I finish" : "Contribute this recording";
+    find("#give").textContent = active ? "Contribute when I finish" : "Send recording";
     fields.open = false;
     for (const old of fields.querySelectorAll("label")) old.remove();
     for (const [key,[name,choices]] of Object.entries(conditions)) {

@@ -180,12 +180,11 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#incorrect");
       assert.equal(uploads.length,0);
       for (let i = 0; i < 4; i++) await tap("#skip");
-      assert.match(await page.innerText("#step"), /Complete/);
-      assert.match(await page.innerText("#hint"), /1 correct · 1 missed · 1 false wake · 4 skipped/);
-      await page.getByText("Upload unconfirmed",{exact:true}).waitFor();
+      assert.equal(await page.innerText("#cue"),"I got 1 of 3 right");
+      await page.getByText("We couldn’t confirm the upload.",{exact:true}).waitFor();
       assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended");
       await tap("#contribute");
-      await page.getByText("Contributed. Thank you!",{exact:true}).waitFor();
+      await page.getByText("Recording sent. Thank you!",{exact:true}).waitFor();
       assert.equal(uploads.length,2);
       assert.deepEqual(uploads[0], uploads[1]);
       const {size,header:body}=uploads[0];
@@ -206,9 +205,14 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       const release = body.events[0].release_sha256;
       await tap("#results summary");
       assert.equal(await page.locator("#results-list li").count(), 6);
+      assert.deepEqual(await page.locator("#results-list li > span:last-child").allTextContents(),
+        ["Correct","Missed","Skipped","Skipped","Skipped","Skipped"]);
       assert.equal(decisions().length, 3, "upload retry does not count twice");
       assert.equal(new Set(decisions().map(d => d.id)).size, 3);
+      assert.equal(await page.innerText("#results-detail"),"1 additional incorrect wake");
+      assert.equal(await page.locator("#results-list .skip").count(),4);
       await tap("#copy-results");
+      await visible("#results #notice");
       const copied = await page.evaluate(() => window.copied);
       assert.match(copied, /Computer — Correct\nCurrent · Jeeves → Computer\nPrevious · .+\nOK, Computer — Missed/);
       assert.match(copied, /no model for this phrase/);
@@ -220,6 +224,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await page.locator("#peer-result").filter({hasText:"2 of 3 ratings"}).waitFor();
       await capture("results");
       assert.equal(await page.evaluate(() => window.testTrack.readyState), "ended");
+      await tap("#more-open");
       await tap("#test-next");
       await visible("#live.on");
       assert.equal(await page.isVisible("#results"), false);
@@ -263,14 +268,17 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.deepEqual([wrong.label,wrong.target,wrong.word],["fp","ok_computer","computer"]);
       assert.equal(uploads.length,2);
       for (let i = 0; i < 5; i++) await tap("#skip");
-      assert.match(await page.innerText("#hint"), /1 stayed quiet · 1 false wake · 5 skipped/);
+      assert.equal(await page.innerText("#cue"),"I got 1 of 2 right");
       await tap("#results summary");
-      await page.getByText("Contributed. Thank you!",{exact:true}).waitFor();
+      assert.deepEqual(await page.locator("#results-list li > span:last-child").allTextContents(),
+        ["Stayed quiet","False wake",...Array(5).fill("Skipped")]);
+      await page.getByText("Recording sent. Thank you!",{exact:true}).waitFor();
       assert.equal(uploads.length,3);
       assert.equal(uploads[2].header.speaker_id,body.speaker_id);
       assert.deepEqual(uploads[2].header.details,{});
       assert.equal(uploads[2].header.events[0].scriptId,"quick-quiet");
       assert.equal(await page.evaluate(() => window.testTrack.readyState), "ended");
+      await tap("#more-open");
       await tap("#test-next");
       await visible("#live.on");
       assert.equal(await page.innerText("#cue"), "Say “Computer”");
@@ -313,7 +321,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       for (let i = 0; i < 5; i++) await tap("#skip");
       await visible("#results");
       assert.equal(await page.evaluate(() => window.testTrack.readyState), "ended");
-      await tap("#results summary");
+      await tap("#more-open");
       await tap("#test-commands");
       await visible("#live.on");
       assert.equal(await page.innerText("#cue"), "Say “Computer”");
@@ -328,9 +336,9 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await page.waitForTimeout(1100);
       await tap("#target-miss");
       for (let i = 0; i < 4; i++) await tap("#skip");
-      assert.match(await page.innerText("#hint"), /1 correct · 1 missed · 4 skipped/);
+      assert.equal(await page.innerText("#cue"),"I got 1 of 2 right");
       assert.equal(await page.evaluate(() => window.testTrack.readyState), "ended");
-      await page.getByText("Saved locally",{exact:true}).waitFor();
+      await visible("body.finished #contribute");
       await visible("#results");
       assert.equal(uploads.length, 3);
       const latest = decisions().slice(-2);
@@ -390,7 +398,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
         assert.equal(await page.innerText("#cue"), "Heard “" + title + "”");
         await tap("#correct");
       }
-      assert.match(await page.innerText("#hint"), /6 correct · 0 missed · 0 skipped/);
+      assert.equal(await page.innerText("#cue"),"I got 6 of 6 right");
       assert.equal(await page.evaluate(() => window.testTrack.readyState), "ended");
       await tap("#results summary");
       const rows = page.locator("#results-list li");
@@ -419,7 +427,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#incorrect");
       assert.match(await page.innerText("#step"), /Command 2/);
       for (let i = 0; i < 5; i++) await tap("#skip");
-      assert.match(await page.innerText("#hint"), /0 correct · 0 missed · 1 false wake · 5 skipped/);
+      assert.equal(await page.innerText("#cue"),"I woke up by mistake");
       assert.equal(await page.evaluate(() => window.testTrack.readyState), "ended");
       await tap("#results summary");
       assert.match(await page.innerText("#results-list"), /Heard “Jeeves”/);

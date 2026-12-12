@@ -81,10 +81,10 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
         await page.waitForSelector("#correct:visible");
         await tap("#correct");
       }
-      assert.match(await page.innerText("#hint"), /2 correct · 0 missed/);
+      assert.equal(await page.innerText("#cue"),"I got 2 of 2 right");
       await page.waitForFunction(()=>window.testTrack.readyState==="ended");
       await tap("#results summary");
-      assert.equal(await page.innerText("#cue"),"2 / 2");
+      assert.equal(await page.locator("#results-list .pass").count(),2);
       assert.equal(await page.isVisible("#hint"),false);
       assert.equal(await page.isVisible("#share"),false);
       await tap("#share-score");
@@ -112,17 +112,22 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
         return route.fulfill({ status:503 });
       });
       const ratings = events.length;
-      await page.getByText("Saved locally",{exact:true}).waitFor();
+      await page.waitForSelector("body.finished #contribute");
+      await tap("#more-open");
       await tap("#again");
       await page.waitForSelector("#live.on");
       await tap("#contribute");
       await tap("#give");
       await page.evaluate(()=>{window.speak(true); return window.finishedSpeaking;});
       await tap("#correct");
-      await page.getByText("Upload unconfirmed",{exact:true}).waitFor();
+      await page.getByText("We couldn’t confirm the upload.",{exact:true}).waitFor();
       assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended","even a failed final upload closes the mic");
       assert.equal(attempts,1);
-      assert.match(await page.innerText("#hint"), /1 stayed quiet · 0 false wakes/);
+      assert.equal(await page.innerText("#cue"),"I got it right!");
+      assert.equal(await page.innerText("#contribute"),"Retry upload");
+      assert.equal(await page.getAttribute("#local-take","data-sharing"),"false");
+      await tap("#results summary");
+      assert.match(await page.innerText("#results-list"), /Stayed quiet/);
       assert.equal(events.length,ratings+1);
       assert.equal(events.at(-1).label,"tn");
       await page.goto(origin+"/?test=1&word=OK%20Computer&compare=1");

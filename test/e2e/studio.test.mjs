@@ -360,7 +360,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       assert.ok(await page.isVisible("#correct"),"guided verdict expired behind the dialog");
       assert.equal(requests.length, 2);
       await tap("#correct");
-      await page.getByText("Contributed. Thank you!", { exact:true }).waitFor();
+      await page.getByText("Recording sent. Thank you!", { exact:true }).waitFor();
       assert.equal(posts[2].status, 200);
       const latest = (await bucket.list({ prefix: "private-recordings/v2/" })).objects;
       assert.equal(latest.length, 2);
@@ -376,6 +376,8 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
 
       // Move from a result straight to this take. Correct the verdict
       // without creating a second attempt or ever sending the audio.
+      assert.equal(await page.isVisible("#contribute"),false);
+      await tap("#more-open");
       await tap("#again");
       await visible("#live.on");
       await page.evaluate(() => { window.speak(false); return window.finishedSpeaking; });
@@ -386,9 +388,11 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
         return (await received).request().postDataJSON();
       };
       const vote = await rate("#correct","tp");
-      await visible("#local-take a");
-      assert.equal(await page.getAttribute("#local-take a","href"),"/studio#sessions");
-      await tap("#local-take a");
+      await visible("body.finished #contribute");
+      await tap("#results summary");
+      await visible("#edit-take a");
+      assert.equal(await page.getAttribute("#edit-take a","href"),"/studio#sessions");
+      await tap("#edit-take a");
       await visible("#review[open]");
       assert.equal(page.url(),origin+"/studio#sessions");
       assert.equal(await page.evaluate(()=>sessionStorage.getItem("review-take")),null);
@@ -397,6 +401,37 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await tap("#reviewClose");
       assert.deepEqual(fix,{...vote,revision:vote.revision+1,label:"fp"});
       assert.equal(requests.length,3);
+
+      // The main action on the finished screen opens consent. Cancelling
+      // leaves the full local take available for a later, explicit upload.
+      await page.goto(origin + "/?test=1&words=computer,iterate");
+      await tap("#mic-btn");
+      await visible("#live.on");
+      await page.evaluate(() => { window.speak(); return window.finishedSpeaking; });
+      await rate("#correct","tp");
+      await page.evaluate(() => { window.speak(true); return window.finishedSpeaking; });
+      await rate("#target-miss","fn");
+      await visible("body.finished #contribute");
+      assert.equal(await page.innerText("#cue"),"I got 1 of 2 right");
+      assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended");
+      const votes = activity.length;
+      await tap("#contribute");
+      await tap("#keep");
+      await tap("#contribute");
+      assert.equal(requests.length,3);
+      await tap("#give");
+      await page.getByText("Recording sent. Thank you!", {exact:true}).waitFor();
+      assert.equal(await page.isVisible("#contribute"),false);
+      assert.equal(posts[3].status,200);
+      assert.equal(activity.length,votes);
+      const submitted = (await bucket.list({prefix:"private-recordings/v2/"})).objects;
+      assert.equal(submitted.length,3);
+      const donation = submitted.find(o=>!latest.some(old=>old.key===o.key));
+      const bytes = Buffer.from(await (await bucket.get(donation.key)).arrayBuffer());
+      const boundary = bytes.indexOf(10);
+      const saved = JSON.parse(bytes.subarray(0,boundary).toString());
+      assert.deepEqual([saved.summary.counts.tp,saved.summary.counts.fn],[1,1]);
+      assert.equal(await replay({...saved,audio:bytes.subarray(boundary+1)}),"matched");
 
       // Storage is optional. Denial must still allow review and local export.
       await page.addInitScript(() => Object.defineProperty(window, "indexedDB", {
@@ -418,7 +453,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       page.once("dialog", d => d.accept());
       await tap("#deleteTake");
       await visible(".empty-takes");
-      assert.equal(requests.length, 3);
+      assert.equal(requests.length, 4);
       assert.deepEqual(failures, []);
     } finally {
       await browser.close();

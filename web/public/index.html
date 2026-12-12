@@ -77,6 +77,7 @@
         <div aria-live="polite" aria-atomic="true">
           <h2 id="cue"></h2>
           <p id="hint"></p>
+          <span id="complete">Test complete. Microphone off.</span>
         </div>
         <div class="actions" id="judge" hidden>
           <button class="btn primary" type="button" id="correct">Correct</button>
@@ -97,13 +98,6 @@
         <div id="live-note" role="status"></div>
         <div class="meter" aria-label="Microphone level"><div id="level"></div></div>
       </div>
-      <div id="done-panel" hidden>
-        <p class="create-help" id="peer-result" role="status"></p>
-        <div class="actions">
-          <button id="again" class="btn primary" type="button"><span data-icon="again"></span>Again</button>
-          <button id="share-score" class="btn" type="button"><span data-icon="share"></span>Share</button>
-        </div>
-      </div>
       <div role="status" id="notice"></div>
       <div id="mic-help" hidden>
         <p>If it’s blocked here, try Safari or Chrome.</p>
@@ -115,26 +109,29 @@
       <div id="status" role="status"><span data-event-status></span></div>
     </section>
     <div class="after">
-      <button hidden id="play-local" class="link" type="button">Listen back</button>
-      <audio id="listen-back" controls hidden preload="none" aria-label="This test"></audio>
+      <div id="playback">
+        <div class="review-links">
+          <button hidden id="play-local" class="link" type="button">Listen back</button>
+          <span id="edit-take"></span>
+        </div>
+        <audio id="listen-back" controls hidden preload="none" aria-label="This test"></audio>
+      </div>
       <nav id="paths" aria-label="Other tests">
         <button type="button" class="link" id="pick-open" aria-haspopup="dialog">Choose words</button>
         <span aria-hidden="true">·</span>
         <a class="link" id="history-link" href="/studio#sessions">History</a>
       </nav>
-      <div class="score-tools">
-        <details id="results" hidden>
-          <summary>Review this test</summary>
-          <ul id="results-list"></ul>
-          <p id="results-detail"></p>
-          <button class="link" id="copy-results" type="button">Copy results without audio</button>
-          <div id="extra-test" class="row" hidden>
-            <button class="link" id="test-next" type="button">Check false wakes</button>
-            <button class="link" id="test-commands" type="button">Try commands</button>
-          </div>
-        </details>
-        <a id="stats-after" class="link stats-link" href="/dashboard" hidden>See all scores ↗</a>
-      </div>
+      <details id="results" hidden>
+        <summary>Review this test</summary>
+        <ul id="results-list"></ul>
+        <p id="results-detail"></p>
+        <div class="review-links">
+          <button class="link" id="share-score" type="button"><span data-icon="share"></span>Share score</button>
+          <button class="link" id="copy-results" type="button" aria-label="Copy results without audio">Copy results</button>
+        </div>
+        <p id="peer-result"></p>
+        <a id="stats-after" class="link stats-link" href="/dashboard">See all scores ↗</a>
+      </details>
     </div>
   </main>
   <section id="bench" aria-label="Model scores" hidden>
@@ -204,6 +201,11 @@
   <dialog id="more" aria-labelledby="menu-title">
     <div class="row"><h2 id="menu-title">Wake words</h2>
       <form method="dialog"><button type="submit" class="link">Close</button></form></div>
+    <div id="extra-test" class="review-links" hidden>
+      <button type="button" class="link" id="again">Test again</button>
+      <button type="button" class="link" id="test-next">Check false wakes</button>
+      <button type="button" class="link" id="test-commands">Try commands</button>
+    </div>
     <button type="button" class="link" id="pick-more" aria-haspopup="dialog">Choose words</button>
     <nav class="studio-links" aria-label="Recording tools">
       <a href="/studio#share">Make a custom test</a>

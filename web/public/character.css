@@ -55,6 +55,7 @@ dialog.permission { width:min(390px,calc(100vw - 24px)); box-sizing:border-box; 
 dialog.permission::backdrop { background:#1218147a; }
 dialog.permission h2 { font:720 22px/1.15 var(--ui); letter-spacing:-.03em; margin:0; }
 dialog.permission p { margin:12px 0; color:var(--muted); }
+dialog.permission h2:focus { outline:none; }
 dialog.permission #scope { color:var(--ink); }
 dialog.permission #give { border-radius:35px; background:var(--ink); color:var(--paper); font-weight:640; min-height:48px; }
 dialog.permission :is(button,select) { font:inherit; cursor:pointer; display:block; color:inherit; width:100%; min-height:44px;
@@ -62,6 +63,13 @@ dialog.permission :is(button,select) { font:inherit; cursor:pointer; display:blo
 dialog.permission select { padding:0 10px; font-size:16px; border:1px solid var(--rule); border-radius:12px; margin-top:4px; }
 dialog.permission label { display:block; margin:8px 0; }
 dialog.permission summary { cursor:pointer; padding:11px 0; color:var(--green); }
+dialog.permission details { margin:0 0 12px; }
+@media(max-height:475px) {
+  dialog.permission { font-size:14px; padding:13px 17px 5px; }
+  dialog.permission h2 { font-size:20px; }
+  dialog.permission p { margin:7px 0; }
+  dialog.permission details { margin:0 0 5px; }
+}
 @media(max-width:349px) {
   .local-take:not([hidden]) { font-size:12px; gap:7px; }
 }

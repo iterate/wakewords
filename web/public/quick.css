@@ -46,7 +46,7 @@ main { width:min(100%,560px); margin:0 auto; padding-bottom:24px; text-align:cen
 #stop-slot .btn { font-size:15px; min-height:44px; padding:0 17px; color:var(--ink); background:var(--soft); }
 #privacy { color:var(--muted); font-size:13px; line-height:1.4; margin-top:13px; text-wrap:balance; }
 #listen-back { display:block; margin:6px auto 0; width:min(100%,350px); }
-#play-local { color:var(--muted); text-decoration:underline; }
+#play-local,#edit-take a { display:inline-flex; align-items:center; min-height:44px; font-size:15px; font-weight:560; text-decoration:underline; }
 #notice,#status { font-size:14px; max-width:370px; text-wrap:pretty; overflow-wrap:anywhere; color:var(--muted); }
 #notice:not(:empty),#status span:not(:empty) { display:block; padding-top:9px; }
 #status { font-size:12px; }
@@ -55,10 +55,11 @@ main { width:min(100%,560px); margin:0 auto; padding-bottom:24px; text-align:cen
 .after { max-width:430px; margin:auto; }
 #paths { display:flex; color:var(--muted); gap:14px; justify-content:center; align-items:center; margin-top:clamp(8px,4svh,34px); }
 #paths span { opacity:.55; }
-body.listening .stage, body.finished .stage { padding-top:clamp(10px,4svh,50px); }
+body.listening .stage { padding-top:clamp(10px,4svh,50px); }
+body.finished .stage { padding-top:clamp(32px,13svh,148px); }
 body.listening #paths, body.finished #paths, body.finished #privacy,body.finished #live { display:none; }
-body.finished .after { display:flex; flex-direction:column; align-items:center; }
-body.finished .score-tools { order:-1; }
+body.finished #sound, body.finished .more-tests a, body:not(.finished) #complete { display:none; }
+#complete { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(100%); white-space:nowrap; }
 #progress { display:flex; width:min(100%,248px); margin-bottom:8px; gap:4px; }
 #progress i { flex:1; height:5px; border-radius:6px; background:var(--rule); }
 #progress .now { background:var(--ink); }
@@ -87,21 +88,37 @@ body.finished .score-tools { order:-1; }
 #live:is(.on,.warming) { min-height:1px; margin:7px 0 0; }
 #live.on #live-note:not(.warn) { position:absolute; height:1px; width:1px; clip-path:inset(100%); overflow:hidden; }
 #live-note.warn { color:var(--bad); }
-#done-panel { width:100%; }
-.finished #cue { font-size:clamp(42px,10vw,60px); font-variant-numeric:tabular-nums; }
+/* A finished test asks for one thing. Playback and the scorecard stay together. */
+.finished #face { width:clamp(172px,31svh,272px); }
+.finished #cue { font-size:clamp(30px,8.7vw,44px); font-variant-numeric:tabular-nums; }
+.finished #local-take { flex-direction:column; width:min(100%,320px); margin-top:10px; gap:clamp(18px,4svh,32px);
+  font:400 clamp(16px,4.3vw,18px)/1.4 var(--ui); text-wrap:balance; }
+.finished #contribute { width:100%; min-height:56px; border-radius:999px; background:var(--ink); color:var(--paper);
+  text-decoration:none; font-weight:630; font-size:18px; letter-spacing:-.02em; }
+.finished #local-take[data-sharing=true] span { font-weight:600; }
+#local-take.retry span { color:var(--bad); }
 #peer-result { font-size:14px; margin:6px auto 0; max-width:360px; }
-#peer-result:empty { display:none; }
-.score-tools { display:grid; grid-template-columns:1fr 1fr; width:min(100%,370px); margin:6px auto 0; }
-#results { grid-column:1 / -1; grid-row:1; text-align:left; }
-#results summary { width:50%; text-align:center; color:var(--muted); padding:12px 0; line-height:20px; font-size:14px; }
-#results-list { list-style:none; padding:0; margin:2px 0 10px; }
+#peer-result:empty,#edit-take:empty { display:none; }
+#results { margin:8px auto 0; }
+#results summary { display:inline-flex; align-items:center; gap:9px; min-height:44px; padding:0 12px;
+  font-size:15px; color:var(--muted); font-weight:520; list-style:none; }
+#results summary::-webkit-details-marker { display:none; }
+#results summary::after { content:""; width:6px; height:6px; border:solid currentColor; border-width:0 1.7px 1.7px 0;
+  transform:translateY(-2px) rotate(45deg); transition:transform .18s ease; }
+#results[open] summary::after { transform:translateY(2px) rotate(225deg); }
+.review-links { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:0 22px; }
+#share-score { gap:5px; }
+#share-score svg { width:17px; }
+#results-list { list-style:none; padding:0; margin:8px 0 10px; text-align:left; }
 #results-list li { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid var(--rule); font-size:15px; }
 #results-list li > span + span { color:var(--bad); font-weight:600; }
 #results-list li.pass > span + span { color:var(--green); }
+#results-list li.skip > span + span { color:var(--muted); font-weight:400; }
+#results #notice { margin:auto; }
 #results-list small { display:block; margin-top:3px; color:var(--muted); }
-#results-detail,#extra-test .link { font-size:13px; color:var(--muted); }
-#stats-after { grid-column:2; grid-row:1; place-self:start center; text-decoration:underline; }
-#extra-test { justify-content:center; gap:16px; }
+#results-detail { font-size:13px; color:var(--muted); }
+#stats-after { text-decoration:underline; }
+#extra-test { justify-content:start; gap:0 16px; }
 
 /* Optional tools share the same reachable, scrollable dialog. */
 body:has(dialog[open]) { overflow:hidden; }
@@ -146,7 +163,7 @@ dialog label.contribute { display:flex; align-items:start; gap:10px; font-weight
 #more footer { padding-top:12px; font-size:13px; }
 @media(hover:hover) {
   #controls button:hover,.btn:not(.primary):hover { background:var(--rule); }
-  .btn.primary:hover { opacity:.88; }
+  .btn.primary:hover, .finished #contribute:hover { opacity:.88; }
   .link:hover,a:hover { text-decoration:underline; }
 }
 @media(max-height:620px) {
@@ -164,15 +181,17 @@ dialog label.contribute { display:flex; align-items:start; gap:10px; font-weight
   #cue { margin-top:5px; }
   #progress { margin-bottom:5px; }
   .actions .btn,#target-miss { min-height:46px; font-size:16px; }
-  .finished #cue { font-size:36px; }
+  body.finished .stage { padding-top:8svh; }
+  .finished #face { width:clamp(112px,29svh,180px); }
+  .finished #contribute { min-height:50px; }
   #peer-result { margin-top:3px; font-size:13px; }
 }
 @media(max-height:475px) {
   .stage,body.listening .stage,body.finished .stage { padding-top:0; }
   #privacy { margin-top:8px; }
   #progress { height:3px; }
-  .finished #face { width:71px; }
-  .finished #local-take { margin-bottom:-4px; }
+  .finished #local-take { margin-top:6px; gap:14px; }
+  #results { margin-top:3px; }
   #step { font-size:12px; }
   #face { width:clamp(92px,27svh,123px); }
   #cue { font-size:25px; }

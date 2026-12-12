@@ -118,6 +118,7 @@ export async function compareSessions(node, pack, round, settings, names, score,
         total += good + (row.fn || 0) + (row.fp || 0);
       }
     }
+    if (!sessions && !showOwn) return;
     const peers = sessions
       ? (sessions === 1 ? "One other session" : sessions + " other sessions") + " · " + passed + " of " + total + " ratings successful in 30 days."
       : "First test of these words in this mode in 30 days.";

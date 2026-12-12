@@ -14,7 +14,7 @@ const bus = new EventBus();
 const mic = new AudioCaptureProcessor(bus);
 const shelf = new SessionShelf();
 const takes = recorder(bus,mic,shelf);
-const donate = contribution($("local-take"),shelf);
+const donate = contribution($("local-take"),shelf,$("edit-take"));
 let promptId = null;
 const feedback = new FeedbackStateMachine(bus, () => ({promptId}));
 const face = listener($("face"));
@@ -81,6 +81,7 @@ let active = [];
 
 function note(message, duration = 0) {
   clearTimeout(noteTimer);
+  if (message) ($("results").open ? $("peer-result") : $("mic-help")).before($("notice"));
   $("notice").textContent = message;
   if (duration) noteTimer = setTimeout(() => { $("notice").textContent = ""; }, duration);
 }
@@ -173,6 +174,7 @@ function restartGuide() {
   resultsText = "";
   $("results").hidden = true;
   $("results").open = false;
+  $("paths").before($("playback"));
   $("peer-result").marker = null;
   $("peer-result").textContent = "";
   $("results-list").replaceChildren();
@@ -218,22 +220,28 @@ function advance(label, word) {
   // Keep the finished scorecard on screen after stopping the mic. No IDs,
   // audio or time stamps belong in a result someone may choose to copy.
   const heading = quiet ? "False wake checks" : commands ? "Commands" : "Wake words";
+  const extra = extraWakes ? extraWakes + " additional incorrect " + (extraWakes === 1 ? "wake" : "wakes") : "";
   const footer = "Pack " + mainEngine.sha256.slice(0, 10) +
-    (previous ? " · Previous " + previous.sha256.slice(0, 10) : "") +
-    (extraWakes ? " · " + extraWakes + " additional incorrect " + (extraWakes === 1 ? "wake" : "wakes") : "");
+    (previous ? " · Previous " + previous.sha256.slice(0, 10) : "") + (extra ? " · " + extra : "");
   resultsText = [heading, ...responses.flatMap((r) => [r.prompt + " — " + r.outcome, ...r.comparison]), footer].join("\n");
   for (const r of responses) {
-    const li = el("li", r.pass ? "pass" : "");
+    const li = el("li", r.pass ? "pass" : r.label);
     const line = el("span", "", r.prompt);
     for (const detail of r.comparison) line.append(el("small", "comparison", detail));
     li.append(line, el("span", "", r.outcome));
     $("results-list").append(li);
   }
-  $("results-detail").textContent = footer;
-  void compareSessions($("peer-result"), starter.sha256, round, {
+  $("results-list").before($("playback"));
+  $("results-detail").textContent = extra;
+}
+
+$("results").ontoggle = () => {
+  if (!$("results").open) return closePlayer();
+  const peer = $("peer-result");
+  if (!peer.marker) void compareSessions(peer, starter.sha256, round, {
     source: "quick", variant, mode: quiet ? "quiet" : commands ? "commands" : "words",
   }, words, tally, { showOwn:false });
-}
+};
 
 $("copy-results").onclick = async () => {
   try {
@@ -268,11 +276,10 @@ function render() {
   $("controls").hidden = running || starting;
   $("privacy").hidden = running || starting || completed;
   $("deck").hidden = !showDeck;
-  $("done-panel").hidden = $("extra-test").hidden = $("stats-after").hidden = !completed;
-  $("results").hidden = !completed;
+  $("extra-test").hidden = $("results").hidden = !completed;
   $("guide-toggle").disabled = running || starting;
-  $("step").hidden = !showDeck;
-  $("progress").hidden = !showDeck || !guide || promptCount() < 2 || promptCount() > 10;
+  $("step").hidden = !showDeck || completed;
+  $("progress").hidden = $("step").hidden || !guide || promptCount() < 2 || promptCount() > 10;
   if (!showDeck) {
     face.pose(running ? "wait" : "sleep");
     return;
@@ -283,8 +290,7 @@ function render() {
     $("progress").replaceChildren(...pieces);
   }
   const label = check ? "False wake check" : commands ? "Command" : "Phrase";
-  $("step").textContent = completed ? "Complete · Mic off" :
-    !guide ? "Listening" : label + " " + (step + 1) + " / " + size;
+  if (!$("step").hidden) $("step").textContent = !guide ? "Listening" : label + " " + (step + 1) + " / " + size;
   $("test-next").textContent = quiet ? "Try names" : "Check false wakes";
   $("test-commands").textContent = commands ? "Try names" : "Try commands";
   $("judge").hidden = completed || !(heard || check) || Boolean(missed);
@@ -306,11 +312,9 @@ function render() {
   let cue, hint;
   if (completed) {
     const rated = right + misses + falseWakes + extraWakes;
-    const errors = falseWakes + extraWakes;
-    const skipped = step - right - misses - falseWakes;
-    cue = rated ? right + " / " + rated : "All skipped";
-    hint = (quiet ? right + " stayed quiet" : right + " correct · " + misses + " missed") +
-      (errors || quiet ? " · " + errors + (errors === 1 ? " false wake" : " false wakes") : "") + " · " + skipped + " skipped";
+    cue = !rated ? "All skipped" : rated > 1 ? `I got ${right} of ${rated} right` :
+      right ? "I got it right!" : misses ? "I missed it" : "I woke up by mistake";
+    hint = "";
   } else if (missed) {
     cue = "What did you say?";
     hint = "Pick the word I missed.";
@@ -338,7 +342,6 @@ function render() {
         "If you said “" + cards.get(target).title + "”, tap Missed a word.";
     }
   }
-  $("hint").hidden = completed && right === step && !extraWakes;
   $("cue").textContent = cue;
   $("cue").dataset.long = String(cue.length > 23);
   $("hint").textContent = hint;
@@ -412,8 +415,8 @@ $("guide-toggle").onclick = () => {
   changeTest(guide ? "free" : "words");
 };
 $("again").onclick = () => void start();
-$("test-next").onclick = () => { changeTest(quiet ? "words" : "quiet"); void start(); };
-$("test-commands").onclick = () => { changeTest(commands ? "words" : "commands"); void start(); };
+$("test-next").onclick = () => void start(quiet ? "words" : "quiet");
+$("test-commands").onclick = () => void start(commands ? "words" : "commands");
 let picked = [...words];
 function updatePick() {
   const all = picked.length === allModels.length;
@@ -482,6 +485,7 @@ $("show-code").onclick = () => {
   $("invite").showModal();
 };
 function manualCopy(text) {
+  ($("results").open ? $("notice") : $("mic-help")).after($("copy-url"));
   $("copy-url").hidden = false;
   $("copy-url").value = text;
   $("copy-url").select();
@@ -626,7 +630,8 @@ function stop(reason = "stopped") {
   render();
 }
 
-async function start() {
+async function start(mode) {
+  $("more").close();
   if (running || starting || !starter) return;
   if (ending || donate.busy()) return note("Finishing the previous test…",1500);
   if (shelf.unsaved.size >= 3) return note("Storage unavailable. Save your recordings before starting another test.");
@@ -638,7 +643,7 @@ async function start() {
   feedback.reset();
   const id = ++session;
   sounds.quiet();
-  restartGuide();
+  if (mode) changeTest(mode); else restartGuide();
   starting = true;
   $("mic-help").hidden = $("copy-url").hidden = true;
   if (window.scrollY) window.scrollTo(0,0);
