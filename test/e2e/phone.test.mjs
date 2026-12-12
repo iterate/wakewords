@@ -443,6 +443,30 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.deepEqual(ballots[2].card.answers, prompts.map(([word], step) => ({ step, word, label: "tp" })));
       assert.equal(uploads.length, 8);
       assert.equal(await page.evaluate(() => window.testTrack.readyState), "ended");
+      // A second trigger while reading a command, on a different phrase.
+      // Mark the trigger once and attribute it to the head that fired.
+      await page.goto(origin + "/?test=commands");
+      await visible("#mic-btn:enabled");
+      await tap("#mic-btn");
+      await visible("#live.on");
+      for (const file of ["computer", "jeeves"]) {
+        const samples = Array.from(readWav(path.join(ROOT, "test/fixtures", file + ".wav")).samples);
+        await page.evaluate((data) => { window.speak(false, data); return window.finishedSpeaking; }, samples);
+      }
+      await page.getByText(/Heard 2 wakes/).waitFor();
+      await tap("#incorrect");
+      assert.match(await page.innerText("#step"), /Command 2/);
+      for (let i = 0; i < 5; i++) await tap("#skip");
+      assert.match(await page.innerText("#hint"), /0 correct · 0 missed · 1 false wake · 5 skipped/);
+      await tap("#mic-btn");
+      await tap("#results summary");
+      assert.match(await page.innerText("#results-list"), /Heard “Jeeves”/);
+      await tap("#send-ratings");
+      await page.getByText("Ratings sent", { exact: true }).waitFor();
+      assert.equal(ballots.length, 4);
+      assert.equal(ballots[3].card.mode, "commands");
+      assert.deepEqual(ballots[3].card.answers, [{ step: 0, word: "jeeves", label: "fp" }]);
+      assert.equal(uploads.length, 8);
       assert.deepEqual(errors, []);
     } catch (error) {
       t.diagnostic(JSON.stringify({ errors, notice: await page.textContent("#notice", { timeout: 500 }).catch(() => null) }));

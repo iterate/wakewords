@@ -145,15 +145,18 @@ test("Worker stores one bounded clip per retry, keeps a contributor together and
     assert.deepEqual(await (await ratings({ ...vote, answers: [...vote.answers].reverse() })).json(), receipt);
     const raw = await (await bucket.get("ratings/" + clip.pack_sha256 + "/" + receipt.id + ".json")).json();
     assert.deepEqual(raw, { mode: vote.mode, answers: vote.answers });
-    await ratings({ ...vote, test_id: randomUUID(), mode: "commands" });
+    const tail = { step: 0, word: "jeeves", label: "fp" };
+    assert.equal((await ratings({ ...vote, answers: [tail] })).status, 400);
+    assert.equal((await ratings({ ...vote, mode: "commands", answers: [{ ...tail, label: "tn" }] })).status, 400);
+    await ratings({ ...vote, test_id: randomUUID(), mode: "commands", answers: [tail, vote.answers[1]] });
     await ratings({ test_id: randomUUID(), mode: "quiet", answers: [
       { step: 6, word: "computer", label: "tn" }, { step: 3, word: "jeeves", label: "fp" },
     ] });
     const totals = await (await ratings()).json();
     assert.deepEqual(totals, { pack_sha256: clip.pack_sha256, tests: 3, ratings: 6, at_list_limit: false,
       by_word: {
-        computer: { correct: 2, missed: 0, incorrect: 0, quiet: 1 },
-        jeeves: { correct: 0, missed: 0, incorrect: 1, quiet: 0 },
+        computer: { correct: 1, missed: 0, incorrect: 0, quiet: 1 },
+        jeeves: { correct: 0, missed: 0, incorrect: 2, quiet: 0 },
         ok_iterate: { correct: 0, missed: 2, incorrect: 0, quiet: 0 },
       } });
     assert.equal((await (await ratings(undefined, "b".repeat(64))).json()).ratings, 0);

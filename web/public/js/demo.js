@@ -40,7 +40,7 @@ const promptCount = () => quiet ? quietPrompts.length : starter.models.length;
 let starter, mainEngine, optionalEngines;
 let capture, stream, ctx, session = 0, running = false;
 let step = 0, saved = 0, uploading = false;
-let right = 0, misses = 0;
+let right = 0, misses = 0, falseWakes = 0;
 let responses = [], extraWakes = 0, resultsText = "";
 let ratingsCard;
 let heard, missed, pending, dismissTimer, noteTimer, lastSignal;
@@ -107,7 +107,7 @@ function guideLabel() {
 }
 
 function restartGuide() {
-  step = right = misses = extraWakes = 0;
+  step = right = misses = falseWakes = extraWakes = 0;
   currentWakes = [];
   previousWakes = [];
   responses = [];
@@ -131,11 +131,13 @@ function advance(label, word, shared = false) {
   const outcome = { tp: "Correct", tn: "Stayed quiet", fn: "Missed", fp: "False wake", skip: "Skipped" }[label];
   const pass = label === "tp" || label === "tn";
   if (pass) ++right;
-  else if (label !== "skip") ++misses;
+  else if (label === "fn") ++misses;
+  else if (label === "fp") ++falseWakes;
   const comparison = previous && label !== "skip" ? [
     "Current · " + describeWakes(currentWakes),
     "Previous · " + describeWakes(previousWakes) + (target === "ok_computer" && !quiet ? " (no model for this phrase)" : ""),
   ] : [];
+  if (label === "fp" && !previous) comparison.push("Heard “" + cards.get(word).title + "”");
   const rating = !shared && label !== "skip" && starter.models.includes(word) ? { step, word, label } : null;
   responses.push({ prompt, outcome, pass, comparison, rating });
   currentWakes = [];
@@ -283,9 +285,10 @@ function render() {
     hint = "Pause briefly and say it once. If nothing happens, tap Missed a word.";
   } else if (done) {
     cue = "Test complete";
-    hint = right + (quiet ? " stayed quiet · " : " correct · ") + misses +
-      (quiet ? (misses === 1 ? " false wake · " : " false wakes · ") : " missed · ") +
-      (step - right - misses) + " skipped. " +
+    const errors = falseWakes + (falseWakes === 1 ? " false wake · " : " false wakes · ");
+    hint = (quiet ? right + " stayed quiet · " + errors :
+      right + " correct · " + misses + " missed · " + (falseWakes ? errors : "")) +
+      (step - right - misses - falseWakes) + " skipped. " +
       (ratingsCard ? "Open Review this test to send ratings without audio." : "Open Review this test for your results.");
   } else {
     cue = "Say a wake word";
@@ -307,7 +310,9 @@ function render() {
 
 function scoreRating(word, label, shared = false) {
   if (!targetWord()) return;
-  if (quiet || (word === targetWord() && label !== "fp")) advance(label, word, shared);
+  // An incorrect wake anywhere in a command is the outcome for that prompt.
+  // In word practice an accidental wake leaves the target available to retry.
+  if (quiet || (commands && label === "fp") || (word === targetWord() && label !== "fp")) advance(label, word, shared);
   else if (label === "fp") ++extraWakes;
 }
 

@@ -21,11 +21,13 @@ function card(mode: unknown, answers: unknown): Card | undefined {
     const { step, word, label } = answer;
     if (typeof step !== "number" || !Number.isInteger(step) || step < 0 || step >= prompts.length ||
         clean.some((a) => a.step === step) || typeof word !== "string" || !PHRASES.includes(word)) return;
-    if (mode === "quiet") {
-      // A false wake belongs to the phrase that actually lit up.
-      if (label !== "fp" && label !== "tn") return;
-      if (label === "tn" && prompts[step] !== word) return;
-      clean.push({ step, word, label });
+    if (label === "fp" && mode !== "words") {
+      // A false wake, including one on a command tail, belongs to the
+      // phrase that actually lit up. The step identifies the original prompt.
+      clean.push({ step, word, label: "fp" });
+    } else if (mode === "quiet") {
+      if (label !== "tn" || prompts[step] !== word) return;
+      clean.push({ step, word, label: "tn" });
     } else {
       if (label !== "tp" && label !== "fn") return;
       if (prompts[step] !== word) return;
