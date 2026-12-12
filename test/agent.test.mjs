@@ -141,6 +141,8 @@ test("The scheduled agent receives aggregate evidence and private answers stay i
   assert.ok(state.clips.every(c=>!c.excluded));
   const line=(await get("phrases?words=computer")).lines.find(p=>p.suggested);
   assert.equal(line.text,"Computer, is my coffee hot?");
+  assert.equal((await get("phrases?words=computer")).runs.computer.added,1);
+  assert.equal(state.history.find(e=>e.kind==="agent.replied").added,1);
   for (let i=0;i<3;i++) await mf.dispatchFetch(api+"events/"+release,{method:"POST",headers,body:JSON.stringify(vote("computer",line))});
   assert.equal((await get("phrases?words=computer")).lines[0].misses,3);
   assert.ok((await get("owner/computer")).due>Date.now()+5*3600000);

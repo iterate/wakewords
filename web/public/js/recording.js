@@ -44,10 +44,28 @@ export function crop(anchorMs, durationMs) {
   return { windowStartMs: Math.max(0, end - 2500), windowEndMs: end };
 }
 
+// The sample clock pauses while muted. Two different speakers can be
+// adjacent in the WAV, so clip both ends to the current prompt.
+export function windowsFor(events,duration) {
+  if (events[0]?.capture!=="hold") return anchor=>crop(anchor,duration);
+  const turns=new Map();
+  for (const e of events) {
+    if (e.type==="prompt.shown") turns.set(e.id,{start:e.tMs,end:duration});
+    if (e.type==="prompt.completed" && turns.has(e.promptId)) turns.get(e.promptId).end=e.tMs;
+  }
+  return (anchor,promptId)=>{
+    const turn=turns.get(promptId);
+    if (!turn || anchor<turn.start || anchor>turn.end) throw Error("Invalid recording turn");
+    const window=crop(anchor-turn.start,turn.end-turn.start);
+    return {windowStartMs:turn.start+window.windowStartMs,windowEndMs:turn.start+window.windowEndMs};
+  };
+}
+
 // Checkpoints have a real, playable WAV end even if the tab never runs Stop.
 export function closeTimeline(events, durationMs, reason) {
   const started = events[0];
-  const timeline = events.map(evt => isLabel(evt) ? { ...evt, ...crop(evt.anchorMs, durationMs) } : evt);
+  const window=windowsFor(events,durationMs);
+  const timeline = events.map(evt => isLabel(evt) ? { ...evt, ...window(evt.anchorMs,evt.promptId) } : evt);
   timeline.push({
     schema: EVENT_SCHEMA_VERSION, id: makeEventId("session"), type: "session.ended",
     sessionId: started.sessionId, tMs: durationMs, durationMs, reason, wallIso: new Date().toISOString(),
@@ -58,7 +76,7 @@ export function closeTimeline(events, durationMs, reason) {
 export function reviewRows(events) {
   const prompts = new Map(events.filter(e => e.type === "prompt.shown").map(e => [e.id, e]));
   const votes = new Map(events.filter(e => isLabel(e) && e.activationEventId).map(e => [e.activationEventId, e]));
-  const duration = events.at(-1).durationMs;
+  const window=windowsFor(events,events.at(-1).durationMs);
   return events.filter(e => e.type === "detector.activated" || (isLabel(e) && !e.activationEventId)).map(e => {
     const triggered = e.type === "detector.activated";
     const vote = triggered ? votes.get(e.id) : e;
@@ -66,7 +84,7 @@ export function reviewRows(events) {
     return {
       id: e.id, anchorMs, model: e.model, triggered,
       prompt: prompts.get(e.promptId), label: vote ? labelOf[vote.type] : null,
-      score: e.score, ...crop(anchorMs, duration),
+      score: e.score, ...window(anchorMs,e.promptId),
     };
   }).sort((a, b) => a.anchorMs - b.anchorMs);
 }
@@ -99,7 +117,8 @@ export function revise(events, row, label) {
       schema: EVENT_SCHEMA_VERSION, id: row.triggered ? makeEventId("feedback") : row.id,
       type: feedbackTypes[label], tMs: anchorMs, wallIso: new Date().toISOString(),
       model, anchorMs, promptId: row.prompt?.id ?? null, reviewed: true,
-      activationEventId: row.triggered ? row.id : null, ...crop(anchorMs, events.at(-1).durationMs),
+      activationEventId: row.triggered ? row.id : null,
+      ...windowsFor(events,events.at(-1).durationMs)(anchorMs,row.prompt?.id),
     };
     revised.splice(revised.length - 1, 0, vote);
   }

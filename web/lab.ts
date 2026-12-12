@@ -54,6 +54,13 @@ export class WordLab extends DurableObject<Env> {
   releases(word:string,after:string,requested=""):object { return this.data.releases(word,after,requested); }
   published(word:string,id:string,ext:string) { return this.data.published(word,id,ext); }
 
+  receipt(id:string) {
+    const key=prefix+id+".iwr";
+    const job=this.ctx.storage.sql.exec<{state:string}>("SELECT state FROM job WHERE key=?",key).toArray()[0];
+    if (!job) return null;
+    return {state:job.state,...this.data.receipt(key)};
+  }
+
   async append(event:Change) {
     if (event.type==="rating") {
       if (this.activity.add(event.entry)) {
@@ -150,7 +157,7 @@ export class WordLab extends DurableObject<Env> {
             const sample=clips[e.sample-1];
             return sample && Number.isInteger(e.sample) ? [{id:sample.id,action:e.action}] : [];
           }) : [];
-          record("agent.replied",{message:turn.message.slice(0,1600),action,added,edits,model:turn.model});
+          record("agent.replied",{message:turn.message.slice(0,1600),action,inserted:added,edits,model:turn.model});
           if (!owner) this.contexts.summarize(word,"complete",added);
           if (added) this.changed("models");
           if (owner && action==="refresh") this.contexts.schedule(word);

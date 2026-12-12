@@ -20,7 +20,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mixed practice, 
   t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:375,height:660},hasTouch:true,isMobile:true,colorScheme:engine===webkit?"light":"dark"});
   const failures=[],votes=[];
-  await fakeInput(page);
+  await fakeInput(page,{handsFree:true});
   page.setDefaultTimeout(7500);
   const shot=async name=>{
     if(process.env.WAKEWORDS_SCREENSHOTS)

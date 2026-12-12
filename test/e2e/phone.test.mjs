@@ -35,7 +35,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
     };
     page.on("pageerror", (error) => errors.push(error.message));
     try {
-      await fakeInput(page);
+      await fakeInput(page,{handsFree:true});
       // WebKit's network interception does not expose Blob bodies. Observe
       // the actual fetch payload before transport and never send test audio.
       await page.exposeFunction("takeReceived", obj => uploads.push(obj));
@@ -55,6 +55,10 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await page.route("**/*", async (route) => {
         const r = route.request();
         const target = new URL(r.url()).pathname;
+        if (target==="/api/contribution-status") {
+          if (r.postData()!=="a".repeat(64) || r.headers().referer || r.headers().cookie) errors.push("Unexpected receipt request");
+          return route.fulfill({json:{state:"complete",split:"test",verified:1,active:1,shared:1}});
+        }
         if (target.startsWith("/api/dashboard/")) {
           if (!r.headers()["x-exclude-round"]) return route.fulfill({ status:503 });
           return route.fulfill({ json: { pack_sha256: target.split("/").pop(), sessions: [

@@ -90,12 +90,13 @@ export function prepareMic(ctx) {
 
 export async function connectMic(ctx, stream, onFrame, frameLength = 320, onStall) {
   const source = ctx.createMediaStreamSource(stream);
-  let received = false;
+  let received = false, muted = false, generation = 0, acknowledged = 0;
   const deliver = (frame) => {
+    if (muted || acknowledged!==generation) return;
     received = true;
     onFrame(frame);
   };
-  let node;
+  let node,resampler;
   if (ctx.audioWorklet && typeof AudioWorkletNode !== "undefined") {
     try {
       const error = await prepareMic(ctx);
@@ -104,14 +105,17 @@ export async function connectMic(ctx, stream, onFrame, frameLength = 320, onStal
         channelCount: 1, channelCountMode: "explicit", outputChannelCount: [1],
         processorOptions: { frameLength },
       });
-      node.port.onmessage = (event) => deliver(event.data);
+      node.port.onmessage = (event) => {
+        if (typeof event.data==="number") acknowledged=event.data;
+        else deliver(event.data);
+      };
     } catch (error) {
       if (!ctx.createScriptProcessor || ctx.state === "closed") throw error;
     }
   }
   if (!node) {
     // Older WebViews and browsers where the Worklet module failed to load.
-    const resampler = new PCM16Stream(ctx.sampleRate, deliver, frameLength);
+    resampler = new PCM16Stream(ctx.sampleRate, deliver, frameLength);
     node = ctx.createScriptProcessor(512, 1, 1);
     node.onaudioprocess = (event) => resampler.push(event.inputBuffer.getChannelData(0));
   }
@@ -121,8 +125,9 @@ export async function connectMic(ctx, stream, onFrame, frameLength = 320, onStal
   // the context. Digital silence is still a valid stream of frames.
   let inactive = 0;
   const timer = onStall && setInterval(() => {
-    const muted = stream.getAudioTracks().every((t) => t.muted || t.readyState === "ended");
-    inactive = received && !muted ? 0 : inactive + 1;
+    if (muted) { inactive=0; return; }
+    const stalled = stream.getAudioTracks().every((t) => t.muted || t.readyState === "ended");
+    inactive = received && !stalled ? 0 : inactive + 1;
     received = false;
     if (inactive === 5) {
       clearInterval(timer);
@@ -130,6 +135,14 @@ export async function connectMic(ctx, stream, onFrame, frameLength = 320, onStal
     }
   }, 1000);
   return {
+    // The track is also disabled by the caller. Drop queued messages
+    // and reset the resampler so a partial frame cannot cross turns.
+    mute(value) {
+      muted=value;
+      inactive=0;
+      if (node.port) node.port.postMessage({muted,generation:++generation});
+      else resampler=new PCM16Stream(ctx.sampleRate,deliver,frameLength);
+    },
     disconnect() {
       if (timer !== undefined) clearInterval(timer);
       if (node.port) node.port.close();

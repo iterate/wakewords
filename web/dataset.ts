@@ -33,6 +33,7 @@ export class Dataset {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS sample(
       hash TEXT, word TEXT, fold TEXT, donor TEXT, body TEXT, PRIMARY KEY(hash,word));
       CREATE INDEX IF NOT EXISTS by_word ON sample(word,fold,donor);
+      CREATE INDEX IF NOT EXISTS by_receipt ON sample(json_extract(body,'$.key'));
       CREATE TABLE IF NOT EXISTS model(
       word TEXT, version INTEGER, digest TEXT, weights TEXT, PRIMARY KEY(word,version), UNIQUE(word,digest));
       CREATE TABLE IF NOT EXISTS publication(word TEXT,id TEXT,ext TEXT,body TEXT,PRIMARY KEY(word,id));
@@ -68,6 +69,13 @@ export class Dataset {
   visible(word:string,id:string,owner=false) {
     return Boolean(this.sql.exec(`SELECT 1 FROM catalog WHERE hash=? AND word=? AND public=1
       AND (excluded=0 OR ?)`,id,word,Number(owner)).toArray().length);
+  }
+
+  receipt(key:string) {
+    return this.sql.exec<{split:string,verified:number,active:number,shared:number}>(
+      `SELECT fold AS split,count(*) AS verified,sum(excluded=0) AS active,
+        sum(CASE WHEN public=1 AND excluded=0 THEN 1 ELSE 0 END) AS shared
+        FROM catalog WHERE json_extract(body,'$.key')=? GROUP BY fold`,key).toArray()[0];
   }
 
   edit(word:string,id:string,action:string) {

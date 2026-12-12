@@ -63,7 +63,7 @@
       <button type="button" id="share" title="Share test" aria-label="Share test"><span data-icon="share"></span></button>
       <button type="button" id="more-open" aria-haspopup="dialog" title="More options" aria-label="More options"><span data-icon="menu"></span></button>
     </nav>
-    <div id="stop-slot"></div>
+    <div id="stop-slot"><button type="button" class="link" id="mute" hidden>Mute</button></div>
   </header>
   <main>
     <section class="stage" aria-label="Wake word test">
@@ -80,6 +80,9 @@
           <p id="hint"></p>
           <span id="complete">Test complete. Microphone off.</span>
         </div>
+        <button id="talk" class="btn primary" type="button" aria-pressed="false" hidden>
+          <span data-icon="mic"></span><span id="talk-label">Hold to talk</span>
+        </button>
         <div class="actions" id="judge" hidden>
           <button class="btn primary" type="button" id="correct">Correct</button>
           <button class="btn" type="button" id="incorrect">Incorrect</button>
@@ -217,6 +220,10 @@
       <a href="/studio#sessions">My recordings</a>
     </nav>
     <button type="button" id="guide-toggle" class="link" aria-pressed="false">Switch to free listening</button>
+    <div id="capture-options">
+      <label class="contribute"><input id="hands-free" type="checkbox" autocomplete="off"> Hands-free test</label>
+      <p class="create-help">Keep listening between lines. Otherwise, hold to talk.</p>
+    </div>
     <div id="compare-options" hidden>
       <label class="contribute"><input id="compare" type="checkbox" autocomplete="off" aria-describedby="compare-help"> Compare versions</label>
       <p id="compare-help" class="create-help">Both listen locally. The old version had no “OK, Computer”.</p>

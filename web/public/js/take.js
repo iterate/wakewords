@@ -3,7 +3,7 @@
 import { allModels } from "./links.js";
 import { closeTimeline, labelOf, publicConsent } from "./recording.js";
 import { studioRating } from "./activity.js";
-import { shareRecording } from "./sessions.js";
+import { shareRecording,receiptStatus } from "./sessions.js";
 import { speakerId } from "./feedback.js";
 import { conditions, testConditions } from "./conditions.js";
 import { previewRecording, previewChanged } from "./preview.js";
@@ -96,7 +96,7 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
   learn.setAttribute("aria-haspopup","dialog");
   learn.textContent = "What would I share?";
   root.append(learn);
-  let rec, active, agreed, sending;
+  let rec, active, agreed, sending, muted;
   function reviewLink(label) {
     const link = document.createElement("a");
     link.href = "/studio#sessions";
@@ -108,12 +108,14 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
     return link;
   }
   function render() {
+    root.querySelector(".receipt-status")?.remove();
     root.hidden = !rec;
     resultEditor?.replaceChildren();
     if (!rec) return;
     const finished = resultEditor && !active && rec.events.at(-1).reason === "finished";
     const cancel = active && agreed;
     root.dataset.live = String(active);
+    root.dataset.muted = String(active && muted);
     root.dataset.sharing = String(cancel || Boolean(rec.receipt));
     root.classList.toggle("retry",Boolean(rec.pending && !sending));
     action.hidden = Boolean(rec.stale || rec.receipt || sending || (!active && rec.audio.byteLength < 6444) ||
@@ -122,9 +124,13 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
     action.setAttribute("aria-haspopup", rec.pending || cancel ? "false" : "dialog");
     action.textContent = cancel ? "Cancel sharing" : rec.pending ? "Retry upload" :
       finished ? "Contribute recording" : "Contribute to training";
-    if (active) state.textContent = agreed ? "Sharing at the end" : "Recording locally";
+    if (active) state.textContent = muted ? (agreed ? "Muted · Sharing at end" : "Mic muted") :
+      agreed ? "Sharing at the end" : "Recording locally";
     else if (sending) state.textContent = "Sending recording…";
-    else if (rec.receipt) state.textContent = "Recording sent. Thank you!";
+    else if (rec.receipt) {
+      state.textContent = "Recording sent. Thank you!";
+      root.append(receiptStatus(rec));
+    }
     else if (rec.stale) {
       onStale?.(rec.stale);
       state.textContent = "Upload cancelled.";
@@ -153,7 +159,9 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
     if (agreed && active) { agreed = false; rec.details = {}; delete rec.consent; render(); return; }
     if (rec.pending) return void send();
     const first = rec.events[0];
-    find("#scope").textContent = (active
+    find("#scope").textContent = first.capture==="hold" ? (active
+      ? "When you finish, we get all your recorded turns for training, including earlier ones. Muted time is left out."
+      : "We get your recorded turns for training. Muted time is left out. Models are public.") : (active
       ? "When you finish, we get the full test, including earlier audio, for training."
       : "We get the full test for training. Models are public.") +
       (first.participant ? " Your test tag will be included." : "") +
@@ -182,7 +190,7 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
     const target = models.find(m => m.name.endsWith("iterate")) || models[0];
     return testConditions(Object.fromEntries(answers),target.name) || {};
   }
-  find(".preview-link").onclick = () => previewRecording(rec,{live:active, details:selectedDetails()});
+  find(".preview-link").onclick = () => previewRecording(rec,{live:active, muted, details:selectedDetails()});
   find("#keep").onclick = () => dialog.close();
   find("#give").onclick = () => {
     if (!rec || !dialog.open || sending) return;
@@ -195,8 +203,10 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
     if (active) render(); else void send();
   };
   return {
+    mute(value) { muted=value; render(); },
     start(recording) {
       rec = recording;
+      muted=rec.events[0].capture==="hold";
       active = true;
       sending = agreed = false;
       render();

@@ -177,6 +177,16 @@ export default {
       return new Response("Not found", { status: 404, headers: { "Cache-Control":"private, no-store" } });
     }
     const lab = () => env.LAB.getByName(release);
+    // The contributor already holds a random-looking SHA-256 receipt.
+    // Never put it in URLs or return identifiers, labels, prompts or audio.
+    if (url.pathname==="/api/contribution-status") {
+      if (request.method!=="POST") return answer({error:"POST only"},405);
+      if (request.headers.get("Origin")!==url.origin) return answer({error:"Origin"},403);
+      if (request.headers.get("Content-Length")!=="64") return answer({error:"Receipt required"},400);
+      const id=await request.text();
+      if (!/^[0-9a-f]{64}$/.test(id)) return answer({error:"Receipt required"},400);
+      return answer(await lab().receipt(id) || {state:"unavailable"});
+    }
     if (url.pathname==="/api/phrases") {
       if (request.method!=="GET") return new Response(null,{status:405});
       const requested=url.searchParams.get("words")?.split(",") || [...SHARED_WORDS];

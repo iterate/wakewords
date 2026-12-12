@@ -40,7 +40,7 @@ for (const name of [
   "wakeword_train.js", "wakeword_train.wasm", "js/mic-worklet.js", "js/demo.js",
   "js/feedback.js", "js/detector.js", "js/capture.js", "js/bundle.js", "js/forge-worker.js",
   "voice.svg", "wake-card.png", "character.css", "js/character.js", "quick.css", "guided.css",
-  "js/open.js","js/phrases.js","js/lab-ui.js","js/manage.js","js/cohort.js","lab.css","packs/models.json",
+  "js/open.js","js/phrases.js","js/lab-ui.js","js/manage.js","js/cohort.js","js/hold.js","lab.css","packs/models.json",
   "progress.css","js/live.js","js/plot.js","js/progress.js","packs/history.json",
   "dashboard.css", "js/dashboard.js", "js/links.js", "js/activity.js", "js/take.js", "js/preview.js",
   "styles.css", "studio.css", "js/events.js", "js/recording.js", "js/sessions.js", "js/review.js",

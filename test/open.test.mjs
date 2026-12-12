@@ -62,6 +62,13 @@ test("Only the opted-in rated WAVs match preview and public weights never carry 
     await pause(80);
   }
   assert.equal(clips.length,2);
+  const status=async (receipt,origin=app)=>mf.dispatchFetch(app+"/api/contribution-status",{
+    method:"POST",headers:{origin},body:receipt});
+  assert.deepEqual(await (await status(id)).json(),{state:"complete",split:"train",verified:2,active:2,shared:2});
+  assert.deepEqual(await (await status(privateId)).json(),{state:"complete",split:"train",verified:2,active:2,shared:0});
+  assert.deepEqual(await (await status("f".repeat(64))).json(),{state:"unavailable"});
+  assert.equal((await status(id,"https://example.org")).status,403);
+  assert.equal((await status(id.slice(1))).status,400);
   const data=Buffer.from(body),line=data.indexOf(10);
   const header=JSON.parse(data.subarray(0,line));
   for (const {row,sound} of labelledClips(header.events,data.subarray(line+1))) {

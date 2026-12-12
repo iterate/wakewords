@@ -56,7 +56,7 @@ for (const engine of [webkit,chromium]) {
     }
 
     try {
-      await fakeInput(page);
+      await fakeInput(page,{handsFree:true});
       page.on("pageerror",e=>failures.push(e.message));
       await page.route("**/*", route => {
         const req = route.request(), pathname = new URL(req.url()).pathname;

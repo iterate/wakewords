@@ -44,6 +44,11 @@ export async function plan(key:string,word:string,evidence:object,conversation?:
 }
 
 const hour=3600000;
+// The first six runs stored rowsWritten, which included one primary-key
+// index write per line. New runs count returned IDs directly.
+function lineCount({inserted,added,...event}:Record<string,any>) {
+  return {...event,added:inserted ?? (added || 0)/2};
+}
 export type Run={word:string,kind:"schedule"|"owner",message?:string};
 export class WordContexts {
   private sql:SqlStorage;
@@ -61,16 +66,20 @@ export class WordContexts {
   read(word:string) {
     const history=this.sql.exec<{n:number,at:number,kind:string,body:string}>(
       "SELECT n,at,kind,body FROM journal WHERE word=? ORDER BY n DESC LIMIT 60",word)
-      .toArray().reverse().map(({body,...e})=>({...e,...JSON.parse(body)}));
+      .toArray().reverse().map(({body,...e})=>{
+        const data=JSON.parse(body);
+        return {...e,...(e.kind==="agent.replied" ? lineCount(data) : data)};
+      });
     return {history,due:this.sql.exec("SELECT due FROM agenda WHERE word=?",word).toArray()[0]?.due || null,
       model,instructions};
   }
   // This projection never includes the transcript or owner activity.
   summary(word:string) {
-    return this.kv.get<{at:number,added:number,state:string,model:string}>("public-run/"+word) || null;
+    const run=this.kv.get<Record<string,unknown>>("public-run/"+word);
+    return run ? lineCount(run) : null;
   }
   summarize(word:string,state:string,added=0) {
-    this.kv.put("public-run/"+word,{at:Date.now(),state,added,model});
+    this.kv.put("public-run/"+word,{at:Date.now(),state,inserted:added,model});
   }
   schedule(word:string,delay=15000) {
     const due=Math.max(Date.now()+delay,this.kv.get<number>("cooldown/"+word) || 0);

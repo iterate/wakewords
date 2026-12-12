@@ -1,5 +1,5 @@
 import { EVENT_SCHEMA_VERSION } from "./public/js/events.js";
-import { isLabel, labelOf, crop, summarize, maxDurationMs, recordingType, consent, publicConsent, sha256 } from "./public/js/recording.js";
+import { isLabel, labelOf, windowsFor, summarize, maxDurationMs, recordingType, consent, publicConsent, sha256 } from "./public/js/recording.js";
 import { testConditions } from "./public/js/conditions.js";
 
 export const SHARED_WORDS = new Set(["computer", "ok_computer", "iterate", "ok_iterate", "jeeves", "ok_jeeves"]);
@@ -55,6 +55,7 @@ function checkEvents(events: any[], duration: number, allowed: Set<string>) {
     models.set(m.name, m);
   }
   const all = new Set(), voted = new Set(), activations = new Map(), prompts = new Map();
+  const held=start.capture==="hold", bounds=windowsFor(events,duration);
   const time = (n: number) => Number.isInteger(n) && n >= 0 && n <= duration;
   let active = null, lastDetection = -1, nextPrompt = 0, scriptLength = 0, lastPromptTime = 0;
   for (const event of events) {
@@ -65,10 +66,12 @@ function checkEvents(events: any[], duration: number, allowed: Set<string>) {
         !text(type, 32)) return false;
     all.add(id);
     if (event === start) {
-      if (!has("sessionId models scriptId participant transcription inputRate pack_sha256 release_sha256")) return false;
+      if (!has("sessionId models scriptId participant transcription inputRate pack_sha256 release_sha256 capture") ||
+          ("capture" in start && (!held || !/^quick-(mix|commands|quiet|words)$/.test(start.scriptId)))) return false;
     } else if (event === end) {
       if (!has("sessionId durationMs reason")) return false;
     } else if (type === "prompt.shown") {
+      if (held && (tMs!==lastPromptTime || tMs%20)) return false;
       if (!has("index total kind expectedModel text phraseId") ||
           ("phraseId" in event && (start.scriptId!=="quick-mix" || !text(event.phraseId,9) || !/^p[a-f0-9]{8}$/.test(event.phraseId))) || active || !text(event.text, 200) ||
           !Number.isInteger(event.total) || event.total < 1 || event.total > 40 ||
@@ -81,6 +84,7 @@ function checkEvents(events: any[], duration: number, allowed: Set<string>) {
       lastPromptTime = tMs;
       prompts.set(id, event);
     } else if (type === "prompt.completed") {
+      if (held && tMs%20) return false;
       if (!has("promptId index") || !active || active !== promptId ||
           tMs < lastPromptTime || event.index !== prompts.get(active).index) return false;
       active = null;
@@ -91,7 +95,8 @@ function checkEvents(events: any[], duration: number, allowed: Set<string>) {
           !Number.isInteger(event.modelIdx) || !unit(event.score) || !unit(event.threshold) ||
           event.route !== models.get(model).route || event.countdownMs !== 8000 ||
           Math.abs(event.threshold - models.get(model).threshold) > .00051 ||
-          tMs < lastPromptTime || tMs <= lastDetection || tMs % 20 || promptId !== active) return false;
+          tMs < lastPromptTime || tMs <= lastDetection || tMs % 20 || promptId !== active ||
+          (held && (!active || tMs===lastPromptTime))) return false;
       lastDetection = tMs;
       activations.set(id, event);
     } else if (type === "transcript.segment") {
@@ -102,7 +107,7 @@ function checkEvents(events: any[], duration: number, allowed: Set<string>) {
           !models.has(model) || !time(anchorMs) || tMs < anchorMs ||
           (event.reviewed !== undefined && event.reviewed !== true) ||
           (promptId !== null && (!prompts.has(promptId) || prompts.get(promptId).tMs > anchorMs))) return false;
-      const window = crop(anchorMs, duration);
+      const window = bounds(anchorMs,promptId);
       if (event.windowStartMs !== window.windowStartMs || event.windowEndMs !== window.windowEndMs) return false;
       if (["tp", "fp"].includes(labelOf[type])) {
         const act = activations.get(activationEventId);

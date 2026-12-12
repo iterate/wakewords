@@ -7,6 +7,7 @@ import { EventBus } from "./events.js?studio=2";
 import { AudioCaptureProcessor, FeedbackStateMachine } from "./processors.js";
 import { SessionShelf } from "./sessions.js";
 import { practice } from "./phrases.js";
+import { holdToTalk } from "./hold.js";
 import { recorder, contribution } from "./take.js";
 
 const $ = (id) => document.getElementById(id);
@@ -59,6 +60,7 @@ const targetWord = () => !guide ? undefined : mixed ? deck.line(step)?.word : qu
 const promptCount = () => mixed ? deck.size() : quiet ? quietPrompts.length : words.length;
 let starter, mainEngine, optionalEngines;
 let session = 0, running = false, starting = false, ending = false;
+let hold=false,turn="ready",pressedAt=0,quietTap=false;
 let lastTake, engines = [], clippedUntil = 0;
 const player = $("listen-back");
 function closePlayer() {
@@ -125,6 +127,7 @@ function makeCard(model) {
 }
 
 function guideLabel() {
+  $("capture-options").hidden=!guide;
   $("compare-options").hidden = Boolean(resultsText) || running || !guide || !canCompare;
   $("guide-toggle").setAttribute("aria-pressed", String(guide));
   $("guide-toggle").textContent = guide ? "Switch to free listening" : subset ? "Test in order" : "Test all six in order";
@@ -205,6 +208,12 @@ function describeWakes(wakes) {
 function showPrompt() {
   const target = targetWord();
   if (!target) return;
+  if (hold) {
+    turn="ready";
+    quietTap=false;
+    for (const engine of engines) engine.reset();
+    previous?.reset();
+  }
   promptId = bus.emit("prompt.shown", {
     index:step, total:promptCount(), expectedModel:target,
     text:line(target),
@@ -278,6 +287,47 @@ function clearFeedback() {
   $("choices").replaceChildren();
 }
 
+function mute(value) {
+  mic.mute(value);
+  donate.mute(value);
+  $("mute").textContent=value ? "Unmute" : "Mute";
+  $("live").classList.toggle("on",!value && !leadRemaining);
+  $("live-note").textContent="";
+  $("live-note").classList.remove("warn");
+  $("level").style.transform="scaleX(0)";
+  face.level(0);
+  lastSignal=mic.durationMs();
+}
+$("mute").onclick=()=>{
+  if (!running || hold) return;
+  mute(!mic.muted);
+  render();
+};
+const releaseTalk=holdToTalk($("talk"),()=>{
+  if (!running || !hold || turn!=="ready" || document.hidden || document.querySelector("dialog[open]")) return false;
+  pressedAt=mic.durationMs();
+  turn="speaking";
+  quietTap=false;
+  mute(false);
+  render();
+  return true;
+},()=>{
+  if (!running || !mic.running || turn!=="speaking") return;
+  mute(true);
+  const elapsed=mic.durationMs()-pressedAt;
+  if (elapsed) mic.flushTurn();
+  quietTap=!heard && (elapsed<200 || !feedback.hasVoice());
+  turn=quietTap ? "ready" : "rate";
+  if (quietTap) feedback.nextPrompt();
+  $("live-note").textContent="";
+  render();
+  if (turn==="rate") {
+    const choice=$(!$("judge").hidden ? ($("correct").hidden ? "incorrect" : "correct") : "target-miss");
+    if (document.activeElement===$("talk") || document.activeElement===document.body)
+      choice.focus({preventScroll:true});
+  }
+});
+
 function render() {
   guideLabel();
   const completed = guide && Boolean(resultsText);
@@ -288,6 +338,11 @@ function render() {
   }
   const target = targetWord();
   const check = negative() && Boolean(target);
+  const waitingToRate=running && hold && turn!=="rate";
+  $("talk").hidden=!waitingToRate;
+  $("talk").setAttribute("aria-pressed",String(waitingToRate && !mic.muted));
+  $("talk-label").textContent=mic.muted ? "Hold to talk" : "Listening…";
+  $("mute").hidden=!running || hold;
   const showDeck = (running && !leadRemaining) || completed;
   document.body.classList.toggle("finished",completed);
   scores?.pause(running || starting || completed);
@@ -313,7 +368,7 @@ function render() {
   if (!$("step").hidden) $("step").textContent = !guide ? "Listening" : label + " " + (step + 1) + " / " + size;
   $("test-next").textContent = quiet ? "Try names" : "Check false wakes";
   $("test-commands").textContent = commands ? "Try names" : "Try commands";
-  $("judge").hidden = completed || !(heard || check) || Boolean(missed);
+  $("judge").hidden = completed || waitingToRate || !(heard || check) || Boolean(missed);
   $("correct").hidden = Boolean(check && heard);
   $("correct").textContent = check ? "It stayed quiet" : "Correct";
   $("incorrect").hidden = check && !heard;
@@ -322,11 +377,11 @@ function render() {
   $("prompt-options").hidden = completed;
   $("skip").hidden = !(guide || heard || missed);
   $("skip").textContent = missed ? "Cancel" : heard && !target ? "Dismiss" : "Skip";
-  $("target-miss").hidden = !target || check || Boolean(missed || heard);
-  $("missed").hidden = Boolean(check || missed || (target && (!heard || heard.word === target)));
+  $("target-miss").hidden = waitingToRate || !target || check || Boolean(missed || heard);
+  $("missed").hidden = waitingToRate || Boolean(check || missed || (target && (!heard || heard.word === target)));
   $("missed").textContent = "Missed a word?";
   const waiting = !heard && !check && !missed;
-  face.pose(completed ? "finish" : missed ? "think" : heard ?
+  face.pose(completed ? "finish" : waitingToRate ? (mic.muted ? "wait" : heard ? "heard" : "listen") : missed || (hold && !heard && !check) ? "think" : heard ?
     (check || (target && heard.word !== target) ? "think" : "heard") : "listen");
 
   let cue, hint;
@@ -362,6 +417,15 @@ function render() {
         "If you said “" + cards.get(target).title + "”, tap Missed a word.";
     }
   }
+  if (waitingToRate) {
+    cue="“"+line(target)+"”";
+    hint=quietTap ? "I didn’t hear you. Hold as you speak." :
+      !mic.muted ? "Release when you finish." : check ? "I should stay quiet." : "I should wake up.";
+  } else if (running && hold && target && !missed) {
+    cue=heard ? "I heard “"+cards.get(heard.word).title+"”" : "I stayed quiet";
+    hint=check ? (heard ? "I should have stayed quiet." : "Did you say the line?") :
+      heard ? "Did I get it right?" : "Did you say “"+cards.get(target).title+"”?";
+  }
   $("cue").textContent = cue;
   $("cue").dataset.long = String(cue.length > 23);
   $("hint").textContent = hint;
@@ -373,11 +437,12 @@ function scoreRating(word, label) {
   if (!targetWord()) return;
   // An incorrect wake anywhere in a command is the outcome for that prompt.
   // In word practice an accidental wake leaves the target available to retry.
-  if (negative() || ((commands || mixed) && label === "fp") || (word === targetWord() && label !== "fp")) advance(label, word);
+  if (negative() || hold || ((commands || mixed) && label === "fp") || (word === targetWord() && label !== "fp")) advance(label, word);
   else if (label === "fp") ++extraWakes;
 }
 
 function submit(word, label) {
+  if (hold && turn!=="rate") return;
   if (!running || !feedback.rate(word,label)) {
     $("hint").textContent = label === "tn" ? "Say the sentence first, then tap It stayed quiet." : "No new audio. Say the phrase first.";
     return;
@@ -387,6 +452,7 @@ function submit(word, label) {
   clearFeedback();
   note("");
   render();
+  if (running && hold) $("talk").focus({preventScroll:true});
 }
 $("correct").onclick = () => {
   if (negative() && targetWord() && !heard) submit(targetWord(),"tn");
@@ -415,6 +481,7 @@ $("missed").onclick = () => {
   render();
 };
 $("skip").onclick = () => {
+  if (hold && turn==="speaking") return;
   if (!missed && guide) {
     if (step < promptCount()) advance("skip");
     else if (!heard) restartGuide();
@@ -624,8 +691,10 @@ async function finish(reason) {
 function stop(reason = "stopped") {
   ++session;
   mic.stop();
+  releaseTalk();
   if (running) void finish(reason);
   starting = running = false;
+  hold=false;
   mainEngine?.reset();
   previous?.reset();
   for (const engine of optionalEngines || []) engine.reset();
@@ -666,6 +735,7 @@ async function start(mode) {
   sounds.quiet();
   if (mode) changeTest(mode); else restartGuide();
   starting = true;
+  hold=guide && !$("hands-free").checked;
   $("mic-help").hidden = $("copy-url").hidden = true;
   if (window.scrollY) window.scrollTo(0,0);
   $("copy-test").textContent = "Copy test link";
@@ -689,7 +759,7 @@ async function start(mode) {
       if (id !== session) return;
       stop(reason);
       note(reason === "limit" ? "Five-minute test saved." : "Microphone interrupted. Tap Start to try again.");
-    },ready);
+    },ready,hold);
     const [engine,other,old] = await ready;
     if (id !== session) return;
     mainEngine = engine;
@@ -715,6 +785,7 @@ async function start(mode) {
     }
     const mode = currentMode();
     const rec = takes.begin({
+      ...(hold ? {capture:"hold"} : {}),
       models:engines.flatMap(e => e.models), transcription:false, participant:"",
       scriptId:"quick-"+mode, pack_sha256:mainEngine.sha256, release_sha256:starter.sha256,
     },round);
@@ -723,12 +794,15 @@ async function start(mode) {
     lastSignal = clippedUntil = 0;
     running = true;
     document.body.classList.add("listening");
-    leadRemaining = promptLeadSamples;
-    $("live").classList.add("warming");
+    leadRemaining = hold ? 0 : promptLeadSamples;
+    if (hold) showPrompt();
+    else $("live").classList.add("warming");
     $("stop-slot").append($("mic-btn"));
     $("mic-label").textContent = "Stop";
-    $("live-note").textContent = "Waiting for microphone audio…";
+    $("mute").textContent="Mute";
+    $("live-note").textContent = hold ? "" : "Waiting for microphone audio…";
     render();
+    if (hold) $("talk").focus({preventScroll:true});
   } catch (err) {
     if (id !== session) return;
     stop();

@@ -45,7 +45,8 @@ export class AudioCaptureProcessor {
     this.running = false;
   }
 
-  async start(onStop = () => this.stop(), ready) {
+  async start(onStop = () => this.stop(), ready, muted = false) {
+    this.muted = muted;
     this.recordedChunks = [];
     this.totalSamples = 0;
     const ctx = this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint:"interactive" });
@@ -59,21 +60,14 @@ export class AudioCaptureProcessor {
           stream.getTracks().forEach(t => t.stop());
           throw new Error("Recording cancelled");
         }
+        if (muted) for (const track of stream.getAudioTracks()) track.enabled=false;
         return this.stream = stream;
       });
       const [stream] = await Promise.all([opened,ctx.resume?.(),ready]);
       if (interrupted()) throw new Error("Recording cancelled");
       const node = await connectMic(ctx, stream, (chunk) => {
-        if (!this.running || this.ctx !== ctx) return;
-        let sq = 0;
-        for (const sample of chunk) sq += (sample / 32768) ** 2;
-        this.recordedChunks.push(chunk);
-        this.totalSamples += chunk.length;
-        this.bus.emit("audio.chunk", {
-          tMs: this.durationMs(),
-          rms: Math.sqrt(sq / chunk.length),
-          samples16k: chunk,
-        });
+        if (!this.running || this.muted || this.ctx !== ctx) return;
+        this.append(chunk);
         if (this.durationMs() >= maxDurationMs) onStop("limit");
       }, 320, () => { if (this.ctx === ctx) onStop("interrupted"); });
       if (interrupted()) {
@@ -81,6 +75,7 @@ export class AudioCaptureProcessor {
         throw new Error("Recording cancelled");
       }
       this.node = node;
+      if (muted) node.mute(true);
       ctx.onstatechange = () => {
         if (this.ctx === ctx && (ctx.state === "interrupted" || ctx.state === "suspended")) onStop("interrupted");
       };
@@ -92,6 +87,30 @@ export class AudioCaptureProcessor {
       if (this.ctx === ctx) this.stop();
       throw err;
     }
+  }
+
+  append(chunk) {
+    let sq = 0;
+    for (const sample of chunk) sq += (sample / 32768) ** 2;
+    this.recordedChunks.push(chunk);
+    this.totalSamples += chunk.length;
+    this.bus.emit("audio.chunk", {
+      tMs: this.durationMs(),rms:Math.sqrt(sq/chunk.length),samples16k:chunk,
+    });
+  }
+
+  mute(value) {
+    if (!this.running || this.muted===value) return;
+    this.muted=value;
+    this.node.mute(value);
+    for (const track of this.stream.getAudioTracks()) track.enabled=!value;
+  }
+
+  // Give the trailing verifier time to decide without recording any
+  // post-release speech. Replay sees the exact same 200 ms of digital silence.
+  flushTurn() {
+    const silence=new Int16Array(320);
+    for (let i=0;i<10 && this.running && this.muted && this.durationMs()<maxDurationMs;i++) this.append(silence);
   }
 
   stop() {

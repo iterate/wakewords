@@ -49,6 +49,9 @@ export async function runBrowser(wavPath, { seconds, url = process.env.WAKEWORDS
     });
     await page.goto(url || "http://127.0.0.1:" + server.address().port + "/");
     await page.waitForSelector("#mic-btn:enabled", { timeout: 15000 });
+    await page.click("#more-open");
+    await page.check("#hands-free");
+    await page.click("#more form button");
     await page.evaluate(() => {
       window.testHits = [];
       const before = performance.now();

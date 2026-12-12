@@ -27,7 +27,20 @@ input[type=checkbox] { width:21px; height:21px; margin:0; flex:none; accent-colo
 #controls { display:flex; margin-right:-7px; }
 #controls button { color:var(--muted); width:44px; height:44px; border-radius:50%; display:grid; place-items:center; }
 #controls button[aria-pressed=true] { color:var(--ink); }
-#stop-slot:empty { display:none; }
+#stop-slot:not(:has(#mic-btn)) { display:none; }
+#stop-slot { display:flex; align-items:center; gap:12px; }
+#mute { justify-content:center; min-width:48px; color:var(--muted); }
+#talk { margin:18px auto 0; gap:10px; width:min(100%,320px); min-height:64px; font-size:19px;
+  touch-action:none; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
+  transition:background-color .13s ease,transform .13s ease; }
+#talk * { pointer-events:none; }
+#talk[aria-pressed=true] { background:var(--green); color:var(--paper); }
+#talk[aria-pressed=true] ~ #prompt-options { visibility:hidden; }
+#local-take[data-muted=true] span::before { background:var(--muted); }
+@media (max-height:525px) {
+  #talk { margin-top:8px; min-height:50px; font-size:17px; }
+  body.listening:has(#talk:not([hidden])) #face { width:80px; }
+}
 main { width:min(100%,560px); margin:0 auto; padding-bottom:24px; text-align:center; }
 .stage { display:flex; flex-direction:column; align-items:center; padding-top:clamp(12px,10svh,104px); }
 .stage > * { flex:none; min-width:0; max-width:100%; }

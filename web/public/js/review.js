@@ -2,6 +2,7 @@ import { conditions, testConditions } from "./conditions.js";
 import { reviewRows, summarize, revise, markAt, wantsPublic, publicConsent } from "./recording.js";
 import { compareSessions, studioRating, studioSettings } from "./activity.js";
 import { donate } from "./take.js";
+import { receiptStatus } from "./sessions.js";
 import { previewRecording, previewChanged } from "./preview.js";
 
 const $ = id => document.getElementById(id);
@@ -38,7 +39,7 @@ export function createReview({ shelf, phrase, esc, downloadBlob, onUpdate }) {
   const file = () => new Blob([rec.audio], { type: "audio/wav" });
 
   function status() {
-    const state = rec.receipt ? "Shared for training" : rec.pending ? "Upload unconfirmed" : "";
+    const state = rec.receipt ? "Recording received" : rec.pending ? "Upload unconfirmed" : "";
     $("reviewStatus").textContent = rec.saved ? state || "Private on this device" :
       [state, "Only in this tab · download before leaving"].filter(Boolean).join(" · ");
     if (rec.stale && !rec.receipt) $("reviewStatus").textContent = rec.stale === "deleted"
@@ -206,7 +207,7 @@ export function createReview({ shelf, phrase, esc, downloadBlob, onUpdate }) {
     $("uploadCloudBtn").textContent = uploading ? "Sending…" : rec.pending ? "Retry sharing" : "Share test & publish clips";
     $("deleteTake").disabled = uploading || Boolean(rec.stale);
     $("reviewClose").disabled = uploading;
-    if (rec.receipt) $("uploadResult").textContent = "Receipt · " + rec.receipt;
+    if (rec.receipt) $("uploadResult").replaceChildren("Receipt · " + rec.receipt.slice(0,10),receiptStatus(rec));
     status();
   }
 

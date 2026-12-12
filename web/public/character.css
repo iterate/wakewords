@@ -49,6 +49,8 @@
 .local-take button { font:inherit; padding:0; color:var(--green,#7ee1ad); font-weight:650; cursor:pointer;
   min-height:44px; text-decoration:underline; text-underline-offset:3px; background:none; border:0; }
 .local-take[data-sharing=true] span { color:var(--green,#7ee1ad); }
+.receipt-status { display:block; color:var(--muted,inherit); font-size:14px; line-height:1.4; }
+#uploadResult .receipt-status { margin-top:6px; }
 dialog.permission { width:min(390px,calc(100vw - 24px)); box-sizing:border-box; max-height:calc(100dvh - 18px);
   overflow:auto; overscroll-behavior:contain; padding:20px 22px 9px; border:1px solid var(--rule);
   background:var(--paper); color:var(--ink); margin:auto; border-radius:22px; font:15px/1.38 var(--ui); }

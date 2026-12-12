@@ -636,7 +636,7 @@ function showSummary() {
   $("summary").hidden = !last || sessionActive;
   if (last) {
     const { duration_ms, counts } = summarize(last.events);
-    $("summaryTitle").textContent = last.receipt ? "Shared for training" : last.pending ? "Sending unconfirmed"
+    $("summaryTitle").textContent = last.receipt ? "Recording received" : last.pending ? "Sending unconfirmed"
       : last.saved ? "Saved in this browser" : "Only in this tab";
     $("summaryMeta").textContent = `${fmtDuration(duration_ms)} · ${counts.tp} right · ${counts.fp} wrong · ${counts.fn} missed · ${counts.tn} quiet · ${counts.unrated} unrated`;
   }

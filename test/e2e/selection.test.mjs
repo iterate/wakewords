@@ -26,7 +26,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
     try {
       const page = await browser.newPage({ viewport: { width,height }, hasTouch:true, isMobile:true, colorScheme });
       page.setDefaultTimeout(9500);
-      await fakeInput(page);
+      await fakeInput(page,{handsFree:true});
       const calls = [], events = [], errors = [];
       const tap = sel => page.locator(sel).tap();
       const snap = async label => {

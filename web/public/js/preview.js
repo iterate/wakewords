@@ -63,7 +63,7 @@ function showData(data, header, rows) {
   };
 }
 
-export function previewRecording(rec, { live = false, details = rec.details, proceed, changed } = {}) {
+export function previewRecording(rec, { live = false, muted = false, details = rec.details, proceed, changed } = {}) {
   const first = rec.events[0];
   const dialog = document.createElement("dialog");
   dialog.className = "permission recording-preview";
@@ -118,8 +118,8 @@ export function previewRecording(rec, { live = false, details = rec.details, pro
   text(".benefit", benefit(rows, first.models, rec.pending || rec.receipt));
   if (live) {
     player.hidden = data.hidden = true;
-    text(".preview-take strong", "Your microphone is still on");
-    text(".preview-take p", "The whole test includes what you’ve already said, background sounds and anyone nearby. To listen first, keep it local and decide when the test ends.");
+    text(".preview-take strong", muted ? "Microphone muted" : "Your microphone is still on");
+    text(".preview-take p", (first.capture==="hold" ? "Only audio from while you hold the button is recorded, including nearby voices." : "The whole test includes what you’ve already said, background sounds and anyone nearby.")+" To listen first, keep it local and decide when the test ends.");
     text(".included", "Prompts, detections, ratings, times, settings, any details you choose, your consent and random test and browser IDs.");
   } else {
     if (changed) text("#preview-title", "Browser ID changed. Please review again.");
@@ -127,6 +127,7 @@ export function previewRecording(rec, { live = false, details = rec.details, pro
     const seconds = (rec.events.at(-1).durationMs / 1000).toFixed(1);
     text(".preview-take strong", "Full recording · " + seconds + " s · " + (rec.audio.byteLength / 1024).toFixed(1) + " KB");
     text(".preview-take p", rec.receipt ? "This is your local copy of the audio you sent, including background voices and sounds." :
+      first.capture==="hold" ? "Only your holds are included, with a short silent gap between them. Listening here won’t send your audio." :
       "Includes background voices and sounds. Listening here won’t send your audio.");
     text(".included", [count(rec.events.filter(e => e.type === "prompt.shown").length, "prompt"),
       count(rows.filter(r => r.triggered).length, "detection"), count(rows.filter(r => r.label).length, "rating")].join(" · ") +

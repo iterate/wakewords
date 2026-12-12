@@ -20,8 +20,8 @@ export class Curriculum {
     let added=0;
     for (const line of lines.slice(0,32)) {
       const p=phrase(word,line.kind,line.body);
-      if (p && !starter.has(p.id)) added+=this.sql.exec("INSERT OR IGNORE INTO phrase VALUES(?,?,?,?,?)",
-        p.id,word,p.kind,p.text,Date.now()).rowsWritten;
+      if (p && !starter.has(p.id) && this.sql.exec("INSERT OR IGNORE INTO phrase VALUES(?,?,?,?,?) RETURNING id",
+        p.id,word,p.kind,p.text,Date.now()).toArray().length) added++;
     }
     return added;
   }

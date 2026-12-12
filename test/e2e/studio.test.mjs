@@ -39,14 +39,15 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
 
       const chunks = [];
       for await (const chunk of req) chunks.push(chunk);
-      if ((req.method === "GET" && req.url.startsWith("/api/phrases?words=")) || req.url === "/api/progress" || /^\/api\/(dashboard|events)\//.test(req.url)) {
+      if ((req.method === "GET" && req.url.startsWith("/api/phrases?words=")) || req.url === "/api/progress" ||
+          req.url==="/api/contribution-status" || /^\/api\/(dashboard|events)\//.test(req.url)) {
         const data = req.method === "POST" ? Buffer.concat(chunks) : undefined;
         const result = await mf.dispatchFetch(origin + req.url, {
           method: req.method, body: data,
           headers: { Origin: req.headers.origin || origin, "Content-Type": "application/json",
             ...(req.headers["x-exclude-round"] ? { "X-Exclude-Round": req.headers["x-exclude-round"] } : {}) },
         });
-        if (data) {
+        if (data && req.url!=="/api/contribution-status") {
           if (result.status !== 200 || req.headers.cookie || req.headers.referer) failures.push("Event " + result.status);
           activity.push(JSON.parse(data));
         }
@@ -113,7 +114,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), state);
     };
     try {
-      await fakeInput(page);
+      await fakeInput(page,{handsFree:true});
       await page.goto(origin + "/");
       await page.getByRole("link", { name: "History", exact: true }).tap();
       await visible("#view-sessions");
@@ -207,7 +208,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await page.reload();
       await tap("#sessionList [data-id]");
       await visible("#review[open]");
-      assert.match(await page.locator("#reviewStatus").textContent(), /Shared for training/);
+      assert.match(await page.locator("#reviewStatus").textContent(), /Recording received/);
       assert.equal(await page.locator("#uploadCloudBtn").isVisible(), false);
       assert.equal(await page.innerText("#previewShare"),"What did I share?");
       const checkSent = await inspectPreview("#previewShare");
@@ -549,7 +550,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await tap("#jumpToShare");
       await tap("#consent");
       await tap("#uploadCloudBtn");
-      await page.locator("#reviewStatus").filter({hasText:"Shared for training"}).waitFor();
+      await page.locator("#reviewStatus").filter({hasText:"Recording received"}).waitFor();
       assert.equal(posts[4].status,200);
       const {header:corrected,audio:updatedAudio} = await nextRecording();
       const {counts} = corrected.summary;

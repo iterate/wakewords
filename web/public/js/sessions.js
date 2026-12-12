@@ -150,3 +150,34 @@ export async function shareRecording(rec) {
   }
   throw new Error("No upload confirmation");
 }
+
+// Counts only. A receipt confirms storage before the replay job finishes.
+export function receiptStatus(recording) {
+  const status=document.createElement("small");
+  status.className="receipt-status";
+  status.setAttribute("role","status");
+  status.textContent="Checking clips…";
+  async function check() {
+    try {
+      for (const delay of [0,800,1800,3600]) {
+        if (delay) await new Promise(resolve=>setTimeout(resolve,delay));
+        if (delay && !status.isConnected) return;
+        const res=await fetch("/api/contribution-status",{method:"POST",body:recording.receipt,
+          credentials:"omit",referrerPolicy:"no-referrer",redirect:"error",signal:AbortSignal.timeout(6000)});
+        if (!res.ok) break;
+        const {state,split,verified,active,shared}=await res.json();
+        if (state==="pending") continue;
+        if (state==="unavailable") break;
+        if (state==="failed") { status.textContent="Replay failed. Your test is saved."; return; }
+        if (!verified || !active) { status.textContent="No eligible clips from this test."; return; }
+        const purpose={train:"training",validation:"validation · used to compare models",test:"testing · kept out of training"}[split];
+        status.textContent=active+" verified "+(active===1?"clip":"clips")+" for "+purpose+". "+
+          (shared ? shared+" public." : "Audio kept private.");
+        return;
+      }
+    } catch { /* An upload receipt stays valid even if the check is offline. */ }
+    status.textContent="Clip status unavailable. Check History later.";
+  }
+  void check();
+  return status;
+}
