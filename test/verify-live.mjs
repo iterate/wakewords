@@ -21,11 +21,17 @@ const assets = new Map([
   ["/c/computer", "campaign.html"],
   ["/c/computer/join", "join.html"],
   ["/forge", "forge.html"],
+  ["/studio", "studio.html"],
+  ["/dashboard", "dashboard.html"],
+  ["/studio?words=iterate,ok_iterate&script=words", "studio.html"],
+  ["/studio?script=full-suite", "studio.html"],
 ]);
 for (const name of [
   "packs/index.json", "packs/benchmark.json", "wakeword.wasm", "wakeword.js",
   "wakeword_train.js", "wakeword_train.wasm", "js/mic-worklet.js", "js/demo.js",
   "js/feedback.js", "js/detector.js", "js/capture.js", "js/bundle.js", "js/forge-worker.js",
+  "dashboard.css", "js/dashboard.js", "js/links.js", "js/activity.js",
+  "styles.css", "studio.css", "js/events.js", "js/recording.js", "js/sessions.js", "js/review.js",
   "js/processors.js", "js/app.js", "js/conditions.js",
   "legacy/iterate-pack.ikww", "legacy/computer.ikww", "legacy/iterate.ikww", "legacy/ok_iterate.ikww",
   "legacy/jeeves.ikww", "legacy/ok_jeeves.ikww",
@@ -35,6 +41,10 @@ for (const mode of ["1", "quiet", "commands"]) {
     const name = "invite/" + mode + suffix + ".png";
     assets.set("/" + name, name);
   }
+}
+for (const script of ["free", "words", "commands", "full-suite", "british-t", "computer", "jeeves"]) {
+  const name = "invite/studio-" + script + ".png";
+  assets.set("/" + name, name);
 }
 for (const p of catalog.packs.filter((item) => item.format === "IKWW2")) {
   assert.equal(digest(await local("packs/" + p.filename)), p.sha256);
@@ -75,3 +85,31 @@ for (const [word, totals] of Object.entries(ratings.by_word)) {
 }
 assert.equal(votes, ratings.ratings);
 console.log("Live release", aggregate.sha256, "at", origin, assets.size, "assets,", aggregate.models.length, "campaigns and ratings");
+
+const report = await (await get("/api/dashboard/" + aggregate.sha256)).json();
+assert.equal(report.pack_sha256, aggregate.sha256);
+assert.ok(Array.isArray(report.rows) && Number.isInteger(report.today));
+for (const row of report.rows) {
+  assert.ok(aggregate.models.includes(row.word));
+  assert.ok(Object.keys(row).every(k => ["day", "source", "mode", "variant", "word", "target", "tp", "tn", "fp", "fn", "wake"].includes(k)));
+}
+console.log("Verified aggregate dashboard", report.rows.length, "groups");
+
+assert.ok(Array.isArray(report.sessions));
+for (const session of report.sessions) {
+  assert.deepEqual(Object.keys(session).sort(), ["day", "mode", "source", "variant", "words"]);
+  for (const row of session.words) {
+    assert.ok(aggregate.models.includes(row.word));
+    assert.ok(Object.keys(row).every(k => ["word", "tp", "tn", "fp", "fn"].includes(k)));
+  }
+}
+console.log("Verified public session summaries", report.sessions.length);
+
+for (const path of ["/api/sessions","/api/sessions/legacy/audio.wav","/api/sessions/legacy/events.jsonl",
+    "/api/sessions/legacy/summary.json","/sessions/legacy/audio.wav","/private-recordings/v2/test.iwr"]) {
+  const r = await fetch(origin + path, { cache: "no-store", signal: AbortSignal.timeout(10000) });
+  assert.equal(r.status, 404, "Unexpectedly reachable: " + path);
+  assert.match(r.headers.get("cache-control"), /no-store/);
+  await r.body?.cancel();
+}
+console.log("Verified closure of historical recording endpoints");

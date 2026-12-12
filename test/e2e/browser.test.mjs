@@ -42,7 +42,8 @@ test("Chromium fake-mic session triggers each wake word once and nothing on the 
   const r = await runBrowser(wav, { seconds: total / 16000 + 1.5 });
   t.diagnostic(JSON.stringify(r));
   assert.deepEqual(r.errors, []);
-  assert.deepEqual(r.posts, []);
+  assert.equal(r.posts.length, EXPECTED.length);
+  for (const p of r.posts) assert.match(p, /^\/api\/events\/[a-f0-9]{64}$/);
   assert.deepEqual(r.packs, ["/packs/iterate-pack.ikww"]);
   assert.equal(r.activeCards, EXPECTED.length);
   assert.equal(r.constraints.channelCount, 1);

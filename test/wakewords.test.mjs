@@ -68,7 +68,8 @@ test("capture path requests the same getUserMedia constraints and records exactl
     audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true },
   });
   const n = res.captured.chunks.reduce((a, c) => a + c.length, 0);
-  assert.ok(Math.abs(n - samples.length) < 2 * 960, `captured ${n} samples for ${samples.length} input samples`);
+  assert.ok(res.captured.chunks.every(c => c.length === 320));
+  assert.ok(Math.abs(n - samples.length) < 2 * 320, `captured ${n} samples for ${samples.length} input samples`);
 });
 
 test("10 s of room-like background noise triggers nothing", async () => {

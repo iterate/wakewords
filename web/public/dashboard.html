@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>Wake word feedback · iterate</title>
+  <link href="/dashboard.css" rel="stylesheet">
+  <script src="/js/dashboard.js" type="module"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M2 10v4M7 5v14M12 2v20M17 7v10M22 11v2"/></svg>iterate <span>/ wake words</span></a>
+    <nav aria-label="Test modes"><a href="/?test=1">Quick test</a><a href="/studio">Studio</a></nav>
+  </header>
+  <main>
+    <div class="row heading">
+      <div><h1>Feedback dashboard</h1><div class="status"><span id="connection" role="status">Loading reports…</span> <span id="pack"></span></div></div>
+      <button id="refresh" type="button" class="plain">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg>Refresh
+      </button>
+    </div>
+    <div id="problem" class="notice" role="alert" hidden></div>
+    <section aria-label="Choose words and invite testers" class="choose">
+      <div id="chips" role="group" aria-label="Choose wake words"></div>
+      <div id="invalid" class="notice" hidden>Some requested words aren’t in this release. Select from the names above.</div>
+      <div class="invite">
+        <label><span>Send a test for <strong id="selection">all six</strong></span>
+          <select id="script">
+            <option value="words">Wake words only</option>
+            <option value="commands">Commands only</option>
+            <option value="full-suite">Commands &amp; near misses</option>
+            <option value="">Free listening</option>
+          </select>
+        </label>
+        <div class="actions">
+          <a id="test" class="button ink" href="/studio?script=words">Open test <span aria-hidden="true">↗</span></a>
+          <button id="copy" type="button">Copy link</button>
+          <button id="share" type="button" hidden>Share</button>
+        </div>
+      </div>
+      <input id="url" aria-label="Test link" type="text" readonly hidden>
+      <span id="result" role="status"></span>
+    </section>
+    <div class="row tools">
+      <div class="filters">
+        <select id="period" aria-label="Reporting period">
+          <option value="1">Today</option><option value="7" selected>7 days</option><option value="30">30 days</option>
+        </select>
+        <select id="source" aria-label="Test source">
+          <option value="">All tests</option><option value="quick">Quick test</option><option value="studio">Studio</option>
+        </select>
+        <select id="variant" aria-label="Detector settings">
+          <option value="">All settings</option><option value="default">Default six</option><option value="subset">Subset</option><option value="adjusted">Tuned</option>
+        </select>
+      </div>
+      <button class="plain" type="button" id="csv" disabled>Export CSV <span aria-hidden="true">↓</span></button>
+    </div>
+    <p class="notice" id="limit" hidden>High activity. These counts include only recent reports, so older days may be incomplete.</p>
+    <div id="report" hidden>
+      <section class="summary" aria-label="Feedback overview">
+        <div class="total">
+          <h2>Rated successful</h2>
+          <strong id="rate">—</strong>
+          <p id="ratio"></p>
+        </div>
+        <div>
+          <div id="breakdown"></div>
+          <div id="bar" class="bar" aria-hidden="true"></div>
+          <p id="pending"></p>
+        </div>
+      </section>
+      <div id="pulse" hidden><strong id="roundCount"></strong><span id="popular"></span><a id="challenge"></a></div>
+      <p class="context">Success includes correct wakes and correct silence. These are voluntary ratings. A tester can rate more than once.</p>
+      <div class="empty" id="empty" hidden>
+        <h2>No ratings for this view yet</h2>
+        <p>Open a test above, tap Start recording and rate a card. You can keep the recording private.</p>
+      </div>
+      <section class="panel">
+        <div class="row"><h2>By wake word</h2><span class="context">Tap a name to test it</span></div>
+        <div class="column-labels" aria-hidden="true">
+          <span>Wake word</span><span>Correct</span><span>Quiet</span><span>Missed</span><span>False wake</span><span>Unrated</span><span>Success</span>
+        </div>
+        <div id="byWord"></div>
+        <p class="context" id="confusion" hidden></p>
+      </section>
+      <section id="recent" class="panel" hidden>
+        <div class="row"><h2>Recent sessions</h2><span class="context">Rated outcomes only</span></div>
+        <div id="sessionList"></div>
+        <button type="button" class="plain" id="more" hidden>Show more sessions</button>
+        <p class="context">Each score counts the selected words in one test. The same tester can play again.</p>
+      </section>
+      <section id="trend" class="panel" hidden>
+        <div class="row"><h2>Daily ratings</h2><span class="key"><span class="good">Succeeded</span><span class="bad">Failed</span></span></div>
+        <div id="chart"></div>
+        <div id="dates"></div>
+        <p id="detail" aria-live="polite"></p>
+      </section>
+      <details>
+        <summary>How these counts work</summary>
+        <p>Quick test and Studio send button ratings and detections automatically for the current release. Changing a rating replaces it. Unrated wakes never count as successes. Misses and correct silence need a tap.</p>
+        <p>If a different card fires, its rating counts against that card. The CSV includes the intended prompt word where known. The dashboard uses UTC days and refreshes every 30 seconds while visible.</p>
+        <p>Default six uses the complete pack with its original thresholds. Subset uses selected words. Tuned includes changes to thresholds. The report can mix test conditions and doesn’t measure lab accuracy.</p>
+        <p>A new random code groups ratings for each test. Public session summaries show the day, test mode, settings and per-word counts. Automatic reports have no voice, transcript, participant name or persistent tester ID. Recordings can be contributed separately. <a href="/studio#sessions">Review recordings on this device</a>.</p>
+      </details>
+    </div>
+    <noscript>Enable JavaScript to view reports and build invitations.</noscript>
+  </main>
+  <footer><a href="/studio#share">Custom invitations</a><a href="/?test=commands">Test commands</a><a href="/?test=quiet">Test near misses</a></footer>
+</body>
+</html>

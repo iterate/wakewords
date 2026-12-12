@@ -85,7 +85,7 @@ int main(int argc, char **argv) {
   for (int m = 0; m < n; ++m) trig_times[m][0] = 0;
 
   /* Feed one 20 ms hop per call so the per-frame values are exact. Triggering logic is
-   * chunk-size independent, so this matches the browser's 960-sample chunks. */
+   * chunk-size independent, so this matches the browser's 320-sample chunks. */
   const int hop = 320;
   long frame = 0;
   if (dump_frames) {

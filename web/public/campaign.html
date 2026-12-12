@@ -121,6 +121,7 @@
       background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; user-select: all;
     }
+    .quiet[hidden] { display:none; }
     .quiet { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; }
     .quiet a { color: var(--muted); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
     .quiet a:hover { color: var(--text); }
@@ -198,8 +199,13 @@
       <div class="meter"><div id="test-fill" class="meter-fill"></div></div>
     </div>
 
+    <div class="quiet" hidden id="feedback-links">
+      <a id="guided-link">Test &amp; rate this phrase</a>
+      <a id="stats-link">Public session scores</a>
+    </div>
+
     <section>
-      <div class="label"><span>Invite</span></div>
+      <div class="label"><span>Invite people to record training clips</span></div>
       <div class="invite-row">
         <div class="invite-url" id="invite-url"></div>
         <button id="copy-btn" class="btn" type="button">
@@ -419,6 +425,11 @@
         ? `${stats.total_clips}${stats.at_list_limit ? "+" : ""} recordings from ${spk} contributor ${spk === 1 ? "ID" : "IDs"}.`
         : "No recordings yet. Send the invite link to collect voices.";
       const starter = idxRes.packs?.find((p) => p.id === "iterate-pack" && p.models.includes(word));
+      if (starter) {
+        $("feedback-links").hidden = false;
+        $("guided-link").href = "/studio?words=" + word + "&script=words";
+        $("stats-link").href = "/dashboard?words=" + word;
+      }
       const live = stats.feedback_by_pack?.[starter?.sha256 || meta?.pack_sha256];
       $("live-summary").hidden = !live;
       if (live) {

@@ -1,5 +1,7 @@
 import { Container, getContainer } from "@cloudflare/containers";
-import { testConditions } from "./public/js/conditions.js";
+import { clipConsent, testConditions } from "./public/js/conditions.js";
+import { countSessionRatings, fnv1a32, receiveRecording, SHARED_WORDS, sharedCohort } from "./recordings";
+import { dashboard, submitEvent } from "./activity";
 import { countRatings, submitRatings } from "./ratings";
 
 export class TrainerContainer extends Container {
@@ -13,10 +15,6 @@ export interface Env {
   TRAINER_CONTAINER: DurableObjectNamespace<TrainerContainer>;
   OPENAI_API_KEY?: string;
 }
-
-// These heads are released atomically with a shared IKWW2 trunk. Existing
-// IKWW1 training and A/B checkpoints stay accessible as separate experiments.
-const SHARED_WORDS = new Set(["computer", "ok_computer", "iterate", "ok_iterate", "jeeves", "ok_jeeves"]);
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -33,16 +31,6 @@ function jsonResponse(data: unknown, status = 200): Response {
 
 const VALID_ID = /^[a-zA-Z0-9_-]{4,64}$/;
 const VALID_WORD = /^[a-z0-9_]{2,24}$/;
-const VALID_FILES = new Set(["audio.wav", "events.jsonl", "summary.json"]);
-
-function fnv1a32(str: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h >>> 0;
-}
 
 function bytesToBase64(bytes: Uint8Array): string {
   let bin = "";
@@ -165,6 +153,21 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
+    // Historical donations stay in R2. No public listing, reads or writes,
+    // even for someone holding an old audio URL. Operators use R2 directly.
+    if (/^\/(?:api\/sessions|sessions|private-recordings|activity|clips)(?:\/|$)/.test(url.pathname) ||
+        url.pathname.startsWith("/api/recordings/")) {
+      return new Response("Not found", { status: 404, headers: { "Cache-Control":"private, no-store" } });
+    }
+    const activity = url.pathname.match(/^\/api\/(events|dashboard)\/([0-9a-f]{64})$/);
+    if (activity) {
+      return activity[1] === "events"
+        ? submitEvent(request, env.SESSIONS_R2, activity[2])
+        : dashboard(request, env.SESSIONS_R2, activity[2]);
+    }
+    if (url.pathname === "/api/recordings") {
+      return receiveRecording(request, env.SESSIONS_R2);
+    }
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
@@ -173,8 +176,15 @@ export default {
     if (feedback) {
       const prefix = "ratings/" + feedback[1] + "/";
       if (request.method === "GET") {
-        const rows = await listAllObjects(env.SESSIONS_R2, prefix);
-        return jsonResponse({ pack_sha256: feedback[1], ...countRatings(rows) });
+        const [rows, recordings] = await Promise.all([
+          listAllObjects(env.SESSIONS_R2, prefix),
+          listAllObjects(env.SESSIONS_R2, "private-recordings/v2/"),
+        ]);
+        const studio = countSessionRatings(recordings, feedback[1], SHARED_WORDS);
+        return jsonResponse({
+          pack_sha256: feedback[1], ...countRatings(rows),
+          studio: studio.sessions || studio.at_list_limit ? studio : undefined,
+        });
       }
       if (request.method !== "POST") return jsonResponse({ error: "Expected GET or POST" }, 405);
       const saved = await submitRatings(request, env.SESSIONS_R2, prefix);
@@ -343,6 +353,7 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
     if (clipsMatch && request.method === "POST") {
       const word = clipsMatch[1];
       const body = (await request.json().catch(() => null)) as {
+        consent?: string;
         pcm16_b64?: string;
         wav_b64?: string;
         is_pos?: boolean;
@@ -363,6 +374,9 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
       };
       if (!body || (!body.pcm16_b64 && !body.wav_b64)) {
         return jsonResponse({ error: "Missing pcm16_b64 or wav_b64" }, 400);
+      }
+      if (body.consent !== clipConsent) {
+        return jsonResponse({ error: "Permission to contribute this clip is required. Reload the page to review." }, 400);
       }
       if ((body.speaker_id && typeof body.speaker_id !== "string") ||
           (body.label && typeof body.label !== "string") ||
@@ -389,8 +403,7 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
       // browser IDs predate the holdout policy and may have trained V1.
       let split: "train" | "eval";
       if (SHARED_WORDS.has(word)) {
-        const historical = /^(?:web|join)_[a-z0-9]{1,8}$/i.test(speakerId);
-        split = !historical && fnv1a32(speakerId) % 5 === 0 ? "eval" : "train";
+        split = sharedCohort(speakerId);
       } else {
         const prior = await listAllObjects(env.SESSIONS_R2, "clips/" + word + "/");
         const speakers = new Map(prior.map((o) => [o.customMetadata?.speaker_id, o.customMetadata?.split]));
@@ -410,6 +423,7 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
       const category = (body.category || (isPos ? "pos_solo" : "neg")).slice(0, 24);
       const record = {
         id: clipId,
+        consent: body.consent,
         word,
         speaker_id: speakerId,
         split,
@@ -665,45 +679,6 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
       manifest.promoted_version = ver;
       await saveManifest(env.SESSIONS_R2, word, manifest);
       return jsonResponse({ ok: true, word, promoted_version: ver });
-    }
-
-    // 3. List recorded training sessions from R2
-    if (url.pathname === "/api/sessions" && request.method === "GET") {
-      const listed = await env.SESSIONS_R2.list({ prefix: "sessions/", limit: 200 });
-      const byId = new Map<string, { id: string; files: string[]; uploaded: string }>();
-      for (const obj of listed.objects) {
-        const parts = obj.key.split("/");
-        if (parts.length !== 3) continue;
-        const [, id, fname] = parts;
-        const rec = byId.get(id) ?? { id, files: [], uploaded: obj.uploaded.toISOString() };
-        rec.files.push(fname);
-        if (obj.uploaded.toISOString() > rec.uploaded) rec.uploaded = obj.uploaded.toISOString();
-        byId.set(id, rec);
-      }
-      const sessions = [...byId.values()].sort((a, b) => b.uploaded.localeCompare(a.uploaded));
-      return jsonResponse({ sessions });
-    }
-
-    // 3b. Upload / download session artifacts (audio.wav, events.jsonl, summary.json)
-    const sessionMatch = url.pathname.match(/^\/api\/sessions\/([^/]+)\/([^/]+)$/);
-    if (sessionMatch) {
-      const [, id, filename] = sessionMatch;
-      if (!VALID_ID.test(id) || !VALID_FILES.has(filename)) {
-        return jsonResponse({ error: "Invalid session path" }, 400);
-      }
-      const key = `sessions/${id}/${filename}`;
-      if (request.method === "PUT") {
-        const contentType = request.headers.get("Content-Type") || "application/octet-stream";
-        await env.SESSIONS_R2.put(key, request.body, { httpMetadata: { contentType } });
-        return jsonResponse({ ok: true, key });
-      }
-      if (request.method === "GET") {
-        const obj = await env.SESSIONS_R2.get(key);
-        if (!obj) return jsonResponse({ error: "Not found" }, 404);
-        const headers = new Headers(CORS_HEADERS);
-        obj.writeHttpMetadata(headers);
-        return new Response(obj.body, { headers });
-      }
     }
 
     // 4. Transparent promoted checkpoint serving for /packs/:word.ikww

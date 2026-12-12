@@ -1,0 +1,91 @@
+// Common session format for the recorder, review screen and upload validator.
+// Milliseconds always refer to 16 kHz PCM, never to the browser's wall clock.
+import { EVENT_SCHEMA_VERSION, makeEventId } from "./events.js?studio=2";
+
+export const maxDurationMs = 5 * 60 * 1000;
+export const recordingType = "application/vnd.iterate.recording.v2";
+export const consent = "full-session-training-evaluation-and-model-release-v1";
+export const feedbackTypes = {
+  tp: "feedback.confirmed_tp", fp: "feedback.false_positive",
+  fn: "feedback.missed", tn: "feedback.correct_rejection",
+};
+export const labelOf = Object.fromEntries(Object.entries(feedbackTypes).map(([k, v]) => [v, k]));
+export const isLabel = e => Object.hasOwn(labelOf, e.type);
+
+export function crop(anchorMs, durationMs) {
+  const end = Math.min(durationMs, Math.max(400, anchorMs + 400));
+  return { windowStartMs: Math.max(0, end - 2500), windowEndMs: end };
+}
+
+// Checkpoints have a real, playable WAV end even if the tab never runs Stop.
+export function closeTimeline(events, durationMs, reason) {
+  const started = events[0];
+  const timeline = events.map(evt => isLabel(evt) ? { ...evt, ...crop(evt.anchorMs, durationMs) } : evt);
+  timeline.push({
+    schema: EVENT_SCHEMA_VERSION, id: makeEventId("session"), type: "session.ended",
+    sessionId: started.sessionId, tMs: durationMs, durationMs, reason, wallIso: new Date().toISOString(),
+  });
+  return timeline;
+}
+
+export function reviewRows(events) {
+  const prompts = new Map(events.filter(e => e.type === "prompt.shown").map(e => [e.id, e]));
+  const votes = new Map(events.filter(e => isLabel(e) && e.activationEventId).map(e => [e.activationEventId, e]));
+  const duration = events.at(-1).durationMs;
+  return events.filter(e => e.type === "detector.activated" || (isLabel(e) && !e.activationEventId)).map(e => {
+    const triggered = e.type === "detector.activated";
+    const vote = triggered ? votes.get(e.id) : e;
+    const anchorMs = triggered ? e.tMs : e.anchorMs;
+    return {
+      id: e.id, anchorMs, model: e.model, triggered,
+      prompt: prompts.get(e.promptId), label: vote ? labelOf[vote.type] : null,
+      score: e.score, ...crop(anchorMs, duration),
+    };
+  }).sort((a, b) => a.anchorMs - b.anchorMs);
+}
+
+export function summarize(events) {
+  const counts = { tp: 0, fp: 0, fn: 0, tn: 0, unrated: 0 };
+  for (const row of reviewRows(events)) counts[row.label || "unrated"]++;
+  const first = events[0], last = events.at(-1);
+  return {
+    id: first.sessionId, started: first.wallIso, duration_ms: last.durationMs,
+    reason: last.reason, sample_rate: 16000, models: first.models, script: first.scriptId,
+    pack_sha256: first.pack_sha256, release_sha256: first.release_sha256,
+    participant: first.participant, transcribed: first.transcription, counts,
+    prompts: events.filter(e => e.type === "prompt.shown").length,
+    completed: events.filter(e => e.type === "prompt.completed").length,
+  };
+}
+
+// Replace a decision in the review copy, e.g. correcting a premature live tap.
+// A withdrawn decision leaves the raw detection in the timeline, always unrated.
+export function revise(events, row, label) {
+  if (!(row.triggered ? ["tp", "fp", null] : ["fn", "tn", null]).includes(label)) {
+    throw new Error("Invalid choice");
+  }
+  const revised = events.filter(e => !isLabel(e) ||
+    (row.triggered ? e.activationEventId !== row.id : e.id !== row.id));
+  if (label) {
+    const { model, anchorMs } = row;
+    const vote = {
+      schema: EVENT_SCHEMA_VERSION, id: row.triggered ? makeEventId("feedback") : row.id,
+      type: feedbackTypes[label], tMs: anchorMs, wallIso: new Date().toISOString(),
+      model, anchorMs, promptId: row.prompt?.id ?? null, reviewed: true,
+      activationEventId: row.triggered ? row.id : null, ...crop(anchorMs, events.at(-1).durationMs),
+    };
+    revised.splice(revised.length - 1, 0, vote);
+  }
+  return revised;
+}
+
+export function markAt(events, model, anchorMs, label) {
+  const t = Math.max(0, Math.min(events.at(-1).durationMs, Math.round(anchorMs)));
+  const prompt = events.filter(e => e.type === "prompt.shown" && e.tMs <= t).at(-1);
+  return revise(events, { id: makeEventId("feedback"), model, anchorMs: t, prompt, triggered: false }, label);
+}
+
+export async function sha256(bytes) {
+  const result = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(result), x => x.toString(16).padStart(2, "0")).join("");
+}

@@ -149,7 +149,7 @@
   <main class="view" id="view-intro">
     <h1 id="intro-title">Lend your voice to “Computer”</h1>
     <p class="sub">
-      Help a device recognise this phrase. Each tap on Record sends up to 2.5 seconds of audio and a random browser ID to iterate for training.
+      Help a device recognise this phrase. Each recording sends up to 2.5 seconds of audio and a random browser ID to iterate for training and evaluation. The resulting models may be published.
     </p>
     <ul class="facts">
       <li><span class="k">90s</span><span>About a minute and a half, start to finish.</span></li>
@@ -159,7 +159,7 @@
     <div>
       <button id="start-btn" class="btn" type="button">
         <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.75" y="1.5" width="4.5" height="8" rx="2.25"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2"/></svg>
-        Start
+        Start sharing clips
       </button>
     </div>
     <div id="intro-stats" class="fine">Your browser will ask to use the microphone.</div>
@@ -205,6 +205,7 @@
   </main>
 
   <script type="module">
+    import { clipConsent } from "/js/conditions.js";
     import { connectMic, micConstraints } from "/js/capture.js";
     import { speakerId, encodePCM, uploadClip } from "/js/feedback.js";
     const $ = (id) => document.getElementById(id);
@@ -216,7 +217,7 @@
     $("intro-title").textContent = `Lend your voice to “${wordPhrase}”`;
     $("view-campaign-btn").href = `/c/${encodeURIComponent(wordSlug)}`;
 
-    const participant = speakerId();
+    let participant;
 
     let prompts = [
       { text: wordPhrase, is_pos: true, category: "pos_solo", delivery: "In your normal voice", hint: "Say it clearly, the way you normally would." },
@@ -367,14 +368,14 @@
       try {
         if (pcm.length < 3200 || !pcm.some((v) => Math.abs(v) > 4)) throw new Error("No audio");
         const result = await uploadClip(wordSlug, {
-          client_id: crypto.randomUUID(),
+          client_id: crypto.randomUUID(), consent: clipConsent,
           pcm16_b64: encodePCM(pcm),
           is_pos: p.is_pos,
           word_end_ms: -1,
           text: p.text,
           category: p.category,
           label: p.is_pos ? "tp" : "tn",
-          speaker_id: participant,
+          speaker_id: participant ??= speakerId(),
           guided: true,
         });
         if (id !== generation) return;

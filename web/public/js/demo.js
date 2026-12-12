@@ -1,7 +1,8 @@
+import { compareSessions, report } from "./activity.js";
 import { connectMic, micConstraints } from "./capture.js";
 import { loadDetector, loadPreviousDetector } from "./detector.js";
 import { RecentAudio, encodePCM, speakerId, uploadClip } from "./feedback.js";
-import { conditions, testConditions } from "./conditions.js";
+import { clipConsent, conditions, testConditions } from "./conditions.js";
 
 const $ = (id) => document.getElementById(id);
 const cards = new Map();
@@ -39,10 +40,10 @@ const targetWord = () => !guide ? undefined : quiet ? quietPrompts[step]?.[0] : 
 const promptCount = () => quiet ? quietPrompts.length : starter.models.length;
 let starter, mainEngine, optionalEngines;
 let capture, stream, ctx, session = 0, running = false;
+let round, tally;
 let step = 0, saved = 0, uploading = false;
 let right = 0, misses = 0, falseWakes = 0;
 let responses = [], extraWakes = 0, resultsText = "";
-let ratingsCard;
 let heard, missed, pending, dismissTimer, noteTimer, lastSignal;
 let active = [];
 
@@ -99,21 +100,21 @@ function guideLabel() {
   $("compare-options").hidden = running || !guide;
   $("guide-toggle").setAttribute("aria-pressed", String(guide));
   $("guide-toggle").textContent = guide ? "Switch to free listening" : "Test all six in order";
-  if (!running) $("live-note").textContent = quiet ? "Seven checks. Sharing clips is optional." :
-    guide ? "Six prompts. Sharing clips is optional." : idle;
+  if (!running) $("live-note").textContent = quiet ? "Seven checks. Public ratings, optional audio." :
+    guide ? "Six prompts. Public ratings, optional audio." : idle;
   $("intro").textContent = quiet ? "Read short sentences that should stay quiet, then report what happened." :
     commands ? "Try six short commands. Listen for a wake at the start. No actions will run." :
     "Pause for a second, then say a phrase on its own or before a command.";
 }
 
 function restartGuide() {
+  round = crypto.randomUUID();
+  tally = { tp:0, tn:0, fp:0, fn:0 };
   step = right = misses = falseWakes = extraWakes = 0;
   currentWakes = [];
   previousWakes = [];
   responses = [];
   resultsText = "";
-  ratingsCard = null;
-  $("submit-summary").hidden = true;
   $("results").hidden = true;
   $("results").open = false;
   $("results-list").replaceChildren();
@@ -124,7 +125,7 @@ function describeWakes(wakes) {
   return wakes.slice(0, 4).map((w) => cards.get(w).title).join(" → ") + (wakes.length > 4 ? " …" : "");
 }
 
-function advance(label, word, shared = false) {
+function advance(label, word) {
   const target = targetWord();
   if (!target) return;
   const prompt = quiet ? quietPrompts[step][1] : commands ? requests[target] : cards.get(target).title;
@@ -138,8 +139,7 @@ function advance(label, word, shared = false) {
     "Previous · " + describeWakes(previousWakes) + (target === "ok_computer" && !quiet ? " (no model for this phrase)" : ""),
   ] : [];
   if (label === "fp" && !previous) comparison.push("Heard “" + cards.get(word).title + "”");
-  const rating = !shared && label !== "skip" && starter.models.includes(word) ? { step, word, label } : null;
-  responses.push({ prompt, outcome, pass, comparison, rating });
+  responses.push({ prompt, outcome, pass, comparison });
   currentWakes = [];
   previousWakes = [];
   ++step;
@@ -160,54 +160,11 @@ function advance(label, word, shared = false) {
     $("results-list").append(li);
   }
   $("results-detail").textContent = footer;
-  const answers = responses.flatMap((r) => r.rating ? [r.rating] : []);
-  if (answers.length) {
-    ratingsCard = {
-      mode: quiet ? "quiet" : commands ? "commands" : "words",
-      answers,
-    };
-    $("submit-summary").hidden = false;
-    $("send-ratings").disabled = false;
-    $("send-ratings").textContent = "Send ratings without audio";
-    $("send-summary").textContent = "Contribute " + answers.length +
-      (answers.length === 1 ? " unsent rating" : " unsent ratings") +
-      " to Community feedback. Sends prompt numbers, phrases, outcomes, test type, pack and a random test ID. No voice, browser ID or comparison results.";
-  }
   $("results").hidden = false;
+  void compareSessions($("peer-result"), starter.sha256, round, {
+    source: "quick", variant: "default", mode: quiet ? "quiet" : commands ? "commands" : "words",
+  }, starter.models, tally);
 }
-
-$("send-ratings").onclick = async () => {
-  const card = ratingsCard;
-  const button = $("send-ratings");
-  if (!card || button.disabled) return;
-  button.disabled = true;
-  button.textContent = "Sending ratings…";
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
-  try {
-    card.test_id ??= crypto.randomUUID();
-    const response = await fetch("/api/ratings/" + starter.sha256, {
-      method: "POST", credentials: "omit", referrerPolicy: "no-referrer",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(card), signal: controller.signal,
-    });
-    if (!response.ok) throw new Error();
-    const saved = await response.json();
-    if (!saved.ok || saved.count !== card.answers.length) throw new Error();
-    if (card !== ratingsCard) return;
-    ratingsCard = null;
-    button.textContent = "Ratings sent";
-    $("send-summary").textContent = "Thanks. Your ratings were saved without audio.";
-    if ($("community").open) void community();
-  } catch {
-    if (card !== ratingsCard) return;
-    button.textContent = "Retry without audio";
-    $("send-summary").textContent = "Couldn’t confirm your ratings. Retrying sends the same test once.";
-    button.disabled = false;
-  } finally {
-    clearTimeout(timeout);
-  }
-};
 
 $("copy-results").onclick = async () => {
   try {
@@ -259,8 +216,8 @@ function render() {
   $("conditions").hidden = !sharing;
   for (const { input } of settings) input.disabled = Boolean(pending);
   $("feedback-note").textContent = sharing ?
-    "Each rating sends up to 2.5 seconds of audio and a random browser ID to iterate. Skip sends nothing." :
-    "Ratings stay on this device. Sharing sends up to 2.5 seconds of audio per rating and a random browser ID to iterate.";
+    "Each rating sends up to 2.5 seconds of audio and a random browser ID for training and evaluation. Resulting models may be published. Skip sends no clip." :
+    "Detections and ratings go to the dashboard. Audio stays here unless you choose to share clips for training and model release.";
   let cue, hint;
   if (pending) {
     cue = uploading ? "Sending feedback…" : "Clip hasn’t been saved";
@@ -289,7 +246,7 @@ function render() {
     hint = (quiet ? right + " stayed quiet · " + errors :
       right + " correct · " + misses + " missed · " + (falseWakes ? errors : "")) +
       (step - right - misses - falseWakes) + " skipped. " +
-      (ratingsCard ? "Open Review this test to send ratings without audio." : "Open Review this test for your results.");
+      "Open Review this test for your results.";
   } else {
     cue = "Say a wake word";
     hint = "Try “Computer, set a timer for five minutes.”";
@@ -308,11 +265,20 @@ function render() {
   $("deck").classList.toggle("listening", Boolean(heard && !check && !missed && !pending));
 }
 
-function scoreRating(word, label, shared = false) {
+function eventFor(word, label, token) {
+  if (!starter.models.includes(word)) return;
+  if (label !== "wake") tally[label]++;
+  return report(starter.sha256, token, {
+    round, source: "quick", mode: !targetWord() ? "free" : quiet ? "quiet" : commands ? "commands" : "words",
+    variant: "default", word, label, target: targetWord(),
+  });
+}
+
+function scoreRating(word, label) {
   if (!targetWord()) return;
   // An incorrect wake anywhere in a command is the outcome for that prompt.
   // In word practice an accidental wake leaves the target available to retry.
-  if (quiet || (commands && label === "fp") || (word === targetWord() && label !== "fp")) advance(label, word, shared);
+  if (quiet || (commands && label === "fp") || (word === targetWord() && label !== "fp")) advance(label, word);
   else if (label === "fp") ++extraWakes;
 }
 
@@ -326,7 +292,7 @@ async function send(item) {
     saved++;
     $("saved-count").textContent = saved + (saved === 1 ? " clip saved" : " clips saved");
     note("Saved · " + cards.get(item.word).title + " · " + ({ tp: "Correct", fp: "Incorrect", fn: "Missed", tn: "Stayed quiet" })[item.record.label], 2600);
-    scoreRating(item.word, item.record.label, true);
+    scoreRating(item.word, item.record.label);
     pending = null;
     clearFeedback();
   } catch {
@@ -350,10 +316,12 @@ function submit(word, label, pcm) {
     return;
   }
   const info = cards.get(word);
+  const verdict = label === "tp" || label === "fp";
+  eventFor(word, label, verdict ? heard?.vote : null);
   if (!$("contribute").checked) {
     scoreRating(word, label);
     clearFeedback();
-    note("Rated on this device. No clip sent.", 2000);
+    note("Rated. No clip sent.", 2000);
     render();
     return;
   }
@@ -366,6 +334,7 @@ function submit(word, label, pcm) {
       client_id: crypto.randomUUID(),
       pcm16_b64: encodePCM(pcm),
       label, is_pos: label === "tp" || label === "fn", word_end_ms: -1,
+      consent: clipConsent,
       // An accidental wake says nothing about which words were actually spoken.
       text: check ? check[1] : label === "fp" ? "" : request || info.title,
       category: check ? check[2] : label === "fp" ? "neg" : request ? "pos_cmd" : "pos_solo",
@@ -487,9 +456,10 @@ function activate(word, score) {
   c.card.classList.add("hit");
   clearTimeout(c.timer);
   c.timer = setTimeout(() => c.card.classList.remove("hit"), 1000);
+  const vote = eventFor(word, "wake");
   if (missed || pending) return;
   clearTimeout(dismissTimer);
-  heard = { word, score, pcm: audio.snapshot(), tail: 0, count: (heard?.count || 0) + 1 };
+  heard = { word, score, vote, pcm: audio.snapshot(), tail: 0, count: (heard?.count || 0) + 1 };
   if (!(quiet && targetWord())) dismissTimer = setTimeout(() => { resetChoice(); render(); }, 9500);
   render();
 }
@@ -664,33 +634,29 @@ async function community() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
-    const votes = await fetch("/api/ratings/" + starter.sha256, { cache: "no-store", signal: controller.signal });
+    const votes = await fetch("/api/dashboard/" + starter.sha256, { cache: "no-store", signal: controller.signal });
     if (!votes.ok) throw new Error();
     const totals = await votes.json();
-    if (totals.pack_sha256 !== starter.sha256 || !totals.by_word || !Number.isSafeInteger(totals.ratings)) throw new Error();
-    const rows = await Promise.all(starter.models.map(async (word) => {
-      const response = await fetch("/api/models/" + encodeURIComponent(word) + "/checkpoints",
-        { cache: "no-store", signal: controller.signal });
-      if (!response.ok) throw new Error();
-      const { clip_stats } = await response.json();
-      const counts = clip_stats.feedback_by_pack[starter.sha256];
+    if (totals.pack_sha256 !== starter.sha256 || !Array.isArray(totals.rows)) throw new Error();
+    const rows = starter.models.map(word => {
+      const scores = totals.rows.filter(r => r.word === word && r.variant === "default");
       const row = el("tr", "");
       const label = el("th", "");
       label.scope = "row";
       const link = el("a", "", cards.get(word).title);
-      link.href = cards.get(word).card.href;
+      link.href = "/dashboard?words=" + word;
       label.append(link);
       row.append(label);
-      for (const field of ["correct", "missed", "incorrect", "quiet"]) {
-        row.append(el("td", "", String((counts?.[field] ?? 0) + (totals.by_word[word]?.[field] ?? 0))));
+      for (const field of ["tp", "fn", "fp", "tn"]) {
+        row.append(el("td", "", String(scores.reduce((n, r) => n + (r[field] || 0), 0))));
       }
-      return { row, limited: clip_stats.at_list_limit };
-    }));
-    $("ratings-body").replaceChildren(...rows.map((r) => r.row));
+      return row;
+    });
+    $("ratings-body").replaceChildren(...rows);
     $("ratings").hidden = false;
     $("ratings-status").textContent = "Pack " + starter.sha256.slice(0, 10) +
-      " · " + totals.ratings + (totals.ratings === 1 ? " rating" : " ratings") + " without audio included." +
-      (rows.some((r) => r.limited) || totals.at_list_limit ? " Up to 1,000 tests and 1,000 clips per phrase." : "");
+      " · Last 30 days, all six enabled at default thresholds." +
+      (totals.truncated ? " Recent reports only." : "");
   } catch {
     controller.abort();
     $("ratings").hidden = true;

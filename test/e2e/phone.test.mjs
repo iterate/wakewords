@@ -8,48 +8,10 @@ import { ROOT, readWav } from "../lib/shipped-path.mjs";
 import { findChromium } from "../lib/browser-e2e.mjs";
 import { startStaticServer } from "../lib/static-server.mjs";
 
-const synthetic = Array.from(readWav(path.join(ROOT, "test/fixtures/computer.wav")).samples);
+import { fakeInput } from "../lib/fake-input.mjs";
+
 const screenshotDir = process.env.WAKEWORDS_SCREENSHOTS;
 const site = process.env.WAKEWORDS_URL;
-
-async function fakeInput(page) {
-  await page.addInitScript((pcm) => {
-    const RealContext = window.AudioContext || window.webkitAudioContext;
-    window.AudioContext = class extends RealContext {
-      constructor(options) {
-        super(options);
-        window.testContext = this;
-        if (location.pathname.includes("join") && this.audioWorklet) {
-          this.audioWorklet.addModule = async () => { throw new Error("Simulated module failure"); };
-        }
-      }
-    };
-    // Play the synthetic fixture through a real MediaStream, microphone graph,
-    // browser resampler and WASM. This also works in WebKit without a fake device.
-    const capture = async () => {
-      if (window.denied) throw new DOMException("Not allowed", "NotAllowedError");
-      const ctx = window.testContext;
-      const sink = ctx.createMediaStreamDestination();
-      window.testTrack = sink.stream.getAudioTracks()[0];
-      window.speak = (miss = false, audio = pcm) => {
-        const buffer = ctx.createBuffer(1, miss ? 11200 : audio.length, 16000);
-        const samples = buffer.getChannelData(0);
-        if (miss) {
-          for (let i = 0; i < samples.length; ++i) samples[i] = .05 * Math.sin(2*Math.PI*220*i/16000);
-        } else samples.set(audio.map((n) => n / 32768));
-        const source = ctx.createBufferSource();
-        source.buffer = buffer;
-        source.connect(sink);
-        window.finishedSpeaking = new Promise((resolve) => { source.onended = () => resolve(true); });
-        source.start(ctx.currentTime + .3);
-      };
-      return sink.stream;
-    };
-    Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia: capture } });
-    Object.defineProperty(navigator, "share", { value: async (options) => { window.shared = options.url; } });
-    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (s) => { window.copied = s; } } });
-  }, synthetic);
-}
 
 for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"], [chromium, 320, 568, "dark"]]) {
   const name = engine.name();
@@ -61,7 +23,8 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
     const browser = await engine.launch({ executablePath, headless: true,
       args: name === "chromium" ? ["--renderer-process-limit=1", "--num-raster-threads=1", "--disable-gpu"] : [],
     });
-    const errors = [], uploads = [], ballots = [];
+    const errors = [], uploads = [], activity = [];
+    const decisions = () => activity.filter(v => v.label !== "wake");
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true, colorScheme });
     page.setDefaultTimeout(8000);
     const tap = (selector) => page.locator(selector).tap();
@@ -76,14 +39,20 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await page.route("**/*", async (route) => {
         const r = route.request();
         const target = new URL(r.url()).pathname;
-        if (target.startsWith("/api/ratings/")) {
-          if (r.method() === "GET") return route.fulfill({ json: {
-            pack_sha256: target.split("/").pop(), tests: 1, ratings: 1,
-            by_word: { computer: { correct: 0, missed: 1, incorrect: 0, quiet: 0 } },
-          } });
-          ballots.push({ target, card: r.postDataJSON() });
-          if (ballots.length === 1) return route.fulfill({ status: 503 });
-          return route.fulfill({ json: { ok: true, count: r.postDataJSON().answers.length } });
+        if (target.startsWith("/api/dashboard/")) {
+          if (!r.headers()["x-exclude-round"]) return route.fulfill({ status:503 });
+          return route.fulfill({ json: { pack_sha256: target.split("/").pop(), sessions: [
+            { source:"quick", mode:"words", variant:"default", words:[{word:"iterate",tp:2,fn:1}] },
+          ] } });
+        }
+        if (target.startsWith("/api/events/")) {
+          const vote = r.postDataJSON();
+          const fields = Object.keys(vote).sort().join(" ");
+          if (fields !== "day id label mode revision round source target variant word" ||
+              vote.source !== "quick" || vote.variant !== "default" || r.headers()["referer"] ||
+              r.headers()["cookie"] || !/^\/api\/events\/[a-f0-9]{64}$/.test(target)) errors.push("Unsafe automatic payload");
+          activity.push(vote);
+          return route.fulfill({ json: { ok: true } });
         }
         if (r.method() !== "POST") return route.continue();
         const pathname = new URL(r.url()).pathname;
@@ -129,7 +98,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await visible("#live.on");
       await capture("speak");
       assert.equal(await page.isChecked("#contribute"), false);
-      assert.match(await page.innerText("#feedback-note"), /stay on this device/);
+      assert.match(await page.innerText("#feedback-note"), /Audio stays here/);
       assert.equal(await page.isVisible("#conditions"), false);
       // Consent must also clear the retained clip and pending decisions.
       await page.evaluate(() => window.speak());
@@ -204,6 +173,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.equal(uploads[3].body.category, "neg");
       for (const { body: item } of uploads) {
         assert.equal(item.speaker_id, body.speaker_id);
+        assert.equal(item.consent, "clip-training-evaluation-and-model-release-v1");
         const bytes = Buffer.from(item.pcm16_b64, "base64");
         assert.ok(bytes.length >= 6400 && bytes.length <= 80000 && bytes.some((b) => b));
       }
@@ -212,7 +182,8 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.match(await page.innerText("#hint"), /1 correct · 1 missed · 4 skipped/);
       await tap("#results summary");
       assert.equal(await page.locator("#results-list li").count(), 6);
-      assert.equal(await page.isVisible("#send-ratings"), false, "no second vote for shared clips");
+      assert.equal(decisions().length, 3, "clip retry does not count twice");
+      assert.equal(new Set(decisions().map(d => d.id)).size, 3);
       await tap("#copy-results");
       const copied = await page.evaluate(() => window.copied);
       assert.match(copied, /Computer — Correct\nCurrent · Computer\nPrevious · .+\nOK, Computer — Missed/);
@@ -222,6 +193,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.match(copied, /1 additional incorrect wake/);
       assert.ok(copied.includes(body.pack_sha256.slice(0, 10)));
       assert.ok(!copied.includes(body.speaker_id) && !copied.includes(body.pcm16_b64));
+      await page.locator("#peer-result").filter({hasText:"2 of 3 ratings"}).waitFor();
       await capture("results");
       await tap("#test-next");
       assert.equal(await page.isVisible("#results"), false);
@@ -242,6 +214,8 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await visible("#live-summary");
       assert.match(await page.innerText("#live-summary"), /2 correct · 1 missed · 0 incorrect/);
       assert.equal(await page.getAttribute("#join-btn", "href"), "/c/computer/join");
+      assert.equal(await page.getAttribute("#guided-link", "href"), "/studio?words=computer&script=words");
+      assert.equal(await page.getAttribute("#stats-link", "href"), "/dashboard?words=computer");
       await capture("campaign");
       await tap("#test-btn");
       await visible("#test-box.on");
@@ -268,6 +242,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.equal(uploads.length, 5);
       assert.equal(uploads[4].body.speaker_id, body.speaker_id);
       assert.equal(uploads[4].body.label, "tp");
+      assert.equal(uploads[4].body.consent, "clip-training-evaluation-and-model-release-v1");
       assert.equal(uploads[4].body.category, "pos_solo");
       assert.equal(uploads[4].pathname, pathname);
       await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
@@ -372,31 +347,23 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.equal(await page.isChecked("#contribute"), false);
       await visible("#results");
       assert.equal(uploads.length, 8);
-      assert.equal(ballots.length, 0);
+      const latest = decisions().slice(-2);
+      assert.deepEqual(latest.map(v => [v.word, v.mode, v.label]), [
+        ["computer","words","tp"], ["ok_computer","words","fn"],
+      ]);
+      assert.equal(latest[0].revision, 1);
+      assert.ok(activity.some(v => v.label === "wake" && v.id === latest[0].id && v.revision === 0));
+      assert.equal(latest[1].revision, 0);
       await tap("#results summary");
-      assert.match(await page.innerText("#send-summary"), /2 unsent ratings/);
-      await tap("#send-ratings");
-      await page.getByText("Retry without audio", { exact: true }).waitFor();
-      await tap("#send-ratings");
-      await page.getByText("Ratings sent", { exact: true }).waitFor();
-      assert.equal(await page.isDisabled("#send-ratings"), true);
-      assert.equal(ballots.length, 2);
-      assert.deepEqual(ballots[0], ballots[1]);
-      assert.equal(ballots[0].target, "/api/ratings/" + body.pack_sha256);
-      const { test_id, ...sent } = ballots[0].card;
-      assert.match(test_id, /^[0-9a-f-]{36}$/);
-      assert.deepEqual(sent, { mode: "words", answers: [
-        { step: 0, word: "computer", label: "tp" },
-        { step: 1, word: "ok_computer", label: "fn" },
-      ] });
       await capture("ratings-sent");
       let offline = true;
-      await page.route("**/api/models/*/checkpoints", (route) => {
-        if (offline && route.request().url().includes("/jeeves/")) return route.fulfill({ status: 503 });
-        return route.fulfill({ json: { clip_stats: { feedback_by_pack: {
-          previous: { correct: 1000, missed: 20, incorrect: 3, quiet: 7 },
-          [body.pack_sha256]: { correct: 3, missed: 1, incorrect: 0, quiet: 2 },
-        } } } });
+      await page.route("**/api/dashboard/**", (route) => {
+        if (offline) return route.fulfill({ status: 503 });
+        return route.fulfill({ json: { pack_sha256: body.pack_sha256, rows: [
+          { word: "computer", variant: "default", tp: 3, fn: 1, tn: 2 },
+          { word: "computer", variant: "default", tp: 1, fn: 1, fp: 1 },
+          { word: "computer", variant: "adjusted", tp: 1000 },
+        ] } });
       });
       await tap("#community summary");
       await page.getByText(/Couldn’t load all six/).waitFor();
@@ -405,8 +372,8 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#ratings-refresh");
       await visible("#ratings");
       assert.equal(await page.locator("#ratings-body tr").count(), 6);
-      assert.deepEqual(await page.locator("#ratings-body tr").first().locator("td").allTextContents(), ["3", "2", "0", "2"]);
-      assert.match(await page.innerText("#ratings-status"), /1 rating without audio/);
+      assert.deepEqual(await page.locator("#ratings-body tr").first().locator("td").allTextContents(), ["4", "2", "1", "2"]);
+      assert.match(await page.innerText("#ratings-status"), /Last 30 days/);
       assert.ok((await page.innerText("#ratings-status")).includes(body.pack_sha256.slice(0, 10)));
       await page.locator("#ratings").scrollIntoViewIfNeeded();
       await capture("community");
@@ -414,6 +381,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
 
       // Open the actual share link. Walk all six fixtures through one
       // continuous microphone stream with the historical comparison on.
+      const beforeSix = decisions().length;
       await page.goto(origin + "/?test=1&compare=1");
       await visible("#mic-btn:enabled");
       assert.equal(await page.isChecked("#compare"), true);
@@ -446,12 +414,8 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
         assert.match(comparison[1], /^Previous · /);
       }
       await capture("six");
-      assert.equal(ballots.length, 2, "finishing an A/B test sends no ratings by default");
-      await tap("#send-ratings");
-      await page.getByText("Ratings sent", { exact: true }).waitFor();
-      assert.equal(ballots.length, 3);
-      assert.notEqual(ballots[2].card.test_id, test_id);
-      assert.deepEqual(ballots[2].card.answers, prompts.map(([word], step) => ({ step, word, label: "tp" })));
+      assert.deepEqual(decisions().slice(beforeSix).map(v => [v.word, v.label, v.revision]),
+        prompts.map(([word]) => [word, "tp", 1]));
       assert.equal(uploads.length, 8);
       assert.equal(await page.evaluate(() => window.testTrack.readyState), "ended");
       // A second trigger while reading a command, on a different phrase.
@@ -472,11 +436,8 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#mic-btn");
       await tap("#results summary");
       assert.match(await page.innerText("#results-list"), /Heard “Jeeves”/);
-      await tap("#send-ratings");
-      await page.getByText("Ratings sent", { exact: true }).waitFor();
-      assert.equal(ballots.length, 4);
-      assert.equal(ballots[3].card.mode, "commands");
-      assert.deepEqual(ballots[3].card.answers, [{ step: 0, word: "jeeves", label: "fp" }]);
+      const final = decisions().at(-1);
+      assert.deepEqual([final.mode, final.target, final.word, final.label], ["commands","computer","jeeves","fp"]);
       assert.equal(uploads.length, 8);
       assert.deepEqual(errors, []);
     } catch (error) {

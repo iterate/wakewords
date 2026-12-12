@@ -3,8 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
-import { build } from "esbuild";
-import { Miniflare, convertV4MiniflareOptions } from "miniflare";
+import { testWorker } from "./lib/worker.mjs";
 import { ROOT, readWav } from "./lib/shipped-path.mjs";
 import { RecentAudio, encodePCM } from "../web/public/js/feedback.js";
 import { connectMic } from "../web/public/js/capture.js";
@@ -121,17 +120,11 @@ test("a missed long command keeps its beginning until another request or expiry"
 });
 
 test("Worker stores one bounded clip per retry, keeps a contributor together and pins all six routes", async () => {
-  const output = await build({
-    entryPoints: [path.join(ROOT, "web/worker.ts")],
-    external: ["cloudflare:*"], format: "esm", bundle: true, write: false,
-  });
-  const mf = new Miniflare(convertV4MiniflareOptions({
-    name: "iterate-wakewords", script: output.outputFiles[0].text,
-    modules: true, r2Buckets: ["SESSIONS_R2"], compatibilityDate: "2026-04-01", cf: false,
-  }));
+  const mf = await testWorker();
   const req = (slug, path, data) => mf.dispatchFetch("https://test.local/api/models/" + slug + "/" + path,
     data ? { method: "POST", body: JSON.stringify(data) } : {});
   const clip = {
+    consent: "clip-training-evaluation-and-model-release-v1",
     client_id: randomUUID(), speaker_id: "web_" + randomUUID(),
     label: "fn", is_pos: true, pack_sha256: "a".repeat(64),
     guided: true, prompt: "ok_computer", detected_word: "computer",
@@ -151,6 +144,7 @@ test("Worker stores one bounded clip per retry, keeps a contributor together and
       assert.equal(two.split, split);
       const obj = await bucket.get("clips/" + word + "/" + one.id + ".json");
       const record = await obj.json();
+      assert.equal(record.consent, clip.consent);
       assert.equal(record.pcm16_b64, clip.pcm16_b64);
       assert.equal(record.sample_rate, 16000);
       assert.equal(record.pack_sha256, clip.pack_sha256);
@@ -186,7 +180,7 @@ test("Worker stores one bounded clip per retry, keeps a contributor together and
     assert.deepEqual(quiet.stats.feedback_by_pack[clip.pack_sha256], { correct: 0, missed: 1, incorrect: 1, quiet: 1 });
     for (const change of [
       { pcm16_b64: "malformed!" }, { pcm16_b64: "AA==" }, { pcm16_b64: Buffer.alloc(80002).toString("base64") },
-      { label: "fp" }, { speaker_id: 123 }, { client_id: "?" },
+      { consent: undefined }, { consent: "yes" }, { label: "fp" }, { speaker_id: 123 }, { client_id: "?" },
     ]) assert.equal((await req("computer", "clips", { ...clip, ...change })).status, 400);
     assert.equal((await bucket.list()).objects.length, 9); // six misses, a false wake, a prompt and a rejection
     const ratings = (data, sha = clip.pack_sha256) => mf.dispatchFetch(

@@ -1,0 +1,386 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { randomUUID } from "node:crypto";
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { exportTakes, extract } from "../tools/recordings.mjs";
+import { sharedCohort } from "../web/recordings.ts";
+import { testWorker } from "./lib/worker.mjs";
+import { installFakeWebAudio, readWav, readPack, loadWasmModule, ROOT } from "./lib/shipped-path.mjs";
+import { EventBus } from "../web/public/js/events.js";
+import { AudioCaptureProcessor, WakeWordWasmProcessor, VadTranscribeProcessor, FeedbackStateMachine, PromptTeleprompterProcessor, encodeWav16k } from "../web/public/js/processors.js";
+import { recordingBody } from "../web/public/js/sessions.js";
+import { closeTimeline, markAt, revise, reviewRows, sha256, summarize, recordingType } from "../web/public/js/recording.js";
+
+function setup() {
+  let clock = 0;
+  const bus = new EventBus();
+  bus.startClock(() => clock);
+  const prompts = new PromptTeleprompterProcessor(bus);
+  const sm = new FeedbackStateMachine(bus, () => ({ promptId: prompts.activePromptId }));
+  bus.emit("session.started", {
+    sessionId: randomUUID(), inputRate: 44100, scriptId: "custom", participant: "", transcription: false,
+    models: [{ name: "computer", threshold: .61, originalThreshold: .61, window: 5, route: "voice" }],
+    pack_sha256: "b".repeat(64), release_sha256: "a".repeat(64),
+  });
+  prompts.loadFromUrlParams("?prompts=Computer.|Read%3A+commuter");
+  prompts.start();
+  const activate = (ms, countdownMs = 8000) => {
+    clock = ms;
+    return bus.emit("detector.activated", {
+      model: "computer", modelIdx: 0, route: "voice", score: .93, threshold: .61,
+      countdownMs, promptId: prompts.activePromptId,
+    });
+  };
+  return { bus, sm, prompts, activate, at: t => { clock = t; } };
+}
+
+test("Only explicit votes count, even on expiry, a repeated detection, next prompt or Stop", async () => {
+  const { bus, sm, prompts, activate, at } = setup();
+  assert.equal(sm.rate("computer", "fn"), false);
+  activate(200, 3);
+  await new Promise(done => setTimeout(done, 20));
+  assert.equal(sm.rate("computer", "tp"), false);
+  activate(1020);
+  activate(2020);
+  assert.ok(sm.rate("computer", "fp"));
+  activate(3040);
+  prompts.next();
+  assert.equal(sm.rate("computer", "tp"), false);
+  at(3500);
+  bus.emit("audio.chunk", { rms: .08 });
+  at(4900);
+  assert.ok(sm.rate("computer", "tn"));
+  assert.equal(sm.rate("computer", "tn"), false);
+  activate(5100);
+  sm.nextPrompt();
+  const events = closeTimeline(bus.getPersistedEvents(), 5200, "stopped");
+  assert.deepEqual(summarize(events).counts, { tp: 0, fp: 1, fn: 0, tn: 1, unrated: 4 });
+  const [, , wrong, , quiet] = reviewRows(events);
+  assert.equal(quiet.anchorMs, 3500);
+  assert.equal(wrong.prompt.text, "Computer.");
+  assert.equal(quiet.prompt.kind, "negative");
+  assert.ok(events.every(e => e.type !== "audio.chunk"));
+  const revised = revise(revise(events, wrong, "tp"), quiet, null);
+  const marked = markAt(revised, "computer", 5201, "fn");
+  assert.deepEqual(summarize(marked).counts, { tp: 1, fp: 0, fn: 1, tn: 0, unrated: 4 });
+  assert.equal(reviewRows(marked).at(-1).windowEndMs, 5200);
+});
+
+test("Guided links accept only available words and bounded scripts", () => {
+  const p = new PromptTeleprompterProcessor(new EventBus());
+  assert.equal(p.loadFromUrlParams("?script=constructor").scriptId, "");
+  assert.deepEqual(p.loadFromUrlParams("?models=bad,iterate,iterate&script=computer").models,
+    ["iterate"]);
+  const subset = p.loadFromUrlParams("?word=Iterate&words=Okay%20Iterate,iterate&script=full-suite");
+  assert.deepEqual(subset.models, ["iterate", "ok_iterate"]);
+  assert.deepEqual(subset.prompts.map(p => p.expectedModel), ["iterate", "ok_iterate", "iterate"]);
+  assert.deepEqual(p.loadFromUrlParams("?word=OK,-computer&script=words").models, []);
+  assert.equal(p.loadFromUrlParams("?word=OK,%20Computer&script=words").prompts[0].text, "Okay, Computer.");
+  assert.equal(p.loadFromUrlParams("?words=Jeeves,computer&script=commands").prompts.length, 2);
+  assert.equal(p.loadFromUrlParams("?word=nonsense").unknown, true);
+  const custom = p.loadFromUrlParams("?prompts=" + encodeURIComponent(("Say: Read my emails|" + "a".repeat(300) + "|").repeat(30)));
+  assert.equal(custom.prompts[0].kind, "positive");
+  assert.equal(custom.prompts[1].text.length, 200);
+  assert.equal(custom.prompts.length, 40);
+  const all = p.loadFromUrlParams("?script=full-suite");
+  assert.equal(all.models.length, 6);
+  assert.ok(all.prompts.every(q => all.models.includes(q.expectedModel)));
+});
+
+test("A private session round trips atomically, stays separate from the public list and pins cohorts", async () => {
+  const mf = await testWorker();
+  try {
+    const bucket = await mf.getR2Bucket("SESSIONS_R2");
+    const url = "https://test.local/api/recordings";
+    const send = async (blob, extra = {}) => mf.dispatchFetch(url, {
+      method: "POST", body: await blob.arrayBuffer(),
+      headers: { "content-type": recordingType, ...extra },
+    });
+    const { bus, sm, prompts, activate, at } = setup();
+    activate(900);
+    sm.rate("computer", "tp");
+    at(1300);
+    prompts.next();
+    at(2000);
+    bus.emit("audio.chunk", { rms: .1 });
+    sm.rate("computer", "tn");
+    at(2500);
+    prompts.next();
+    const events = closeTimeline(bus.getPersistedEvents(), 2500, "finished");
+    const audio = await encodeWav16k([new Int16Array(40000).fill(-3276)]).arrayBuffer();
+    const rec = { events, audio, speaker_id: "web_" + randomUUID(), details: { distance: "nearby" } };
+    const blob = recordingBody(rec);
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const header = JSON.parse(new TextDecoder().decode(bytes.subarray(0, bytes.indexOf(10))));
+    const bad = async mutate => {
+      const copy = structuredClone(header);
+      mutate(copy);
+      assert.equal((await send(new Blob([JSON.stringify(copy), "\n", audio]))).status, 400);
+    };
+    await bad(d => { delete d.consent; });
+    await bad(d => d.speaker_id = "not-a-browser");
+    await bad(d => d.split = "train");
+    await bad(d => d.details.first_t = "tap");
+    await bad(d => d.events.at(-1).tMs++);
+    await bad(d => d.events[0].models[0].threshold = .8);
+    await bad(d => d.events[3].activationEventId = "nonexistent");
+    await bad(d => d.events[3].windowStartMs++);
+    await bad(d => d.events[3].model = "jeeves");
+    await bad(d => d.events.splice(4, 0, { ...d.events[3], id: "double_vote" }));
+    await bad(d => d.events.splice(4, 0, { ...d.events[3], id: "mic", type: "audio.chunk" }));
+    assert.equal((await send(blob.slice(0, -2))).status, 400);
+    assert.equal((await send(recordingBody({ ...rec, audio: new ArrayBuffer(audio.byteLength) }))).status, 400);
+    assert.equal((await send(blob, { origin: "https://other.local" })).status, 403);
+    assert.equal((await send(blob, { "content-type": "text/plain" })).status, 415);
+    assert.equal((await bucket.list()).objects.length, 0);
+    const resp = await send(blob);
+    assert.equal(resp.status, 200);
+    const { receipt } = await resp.json();
+    assert.match(receipt, /^[a-f0-9]{64}$/);
+    assert.equal((await (await send(blob)).json()).receipt, receipt);
+    const conflict = recordingBody({ ...rec, events: revise(events, reviewRows(events)[0], "fp") });
+    assert.equal((await send(conflict)).status, 409);
+    const key = "private-recordings/v2/" + receipt + ".iwr";
+    const data = new Uint8Array(await (await bucket.get(key)).arrayBuffer());
+    const split = data.indexOf(10);
+    const stored = JSON.parse(new TextDecoder().decode(data.subarray(0, split)));
+    assert.deepEqual(data.subarray(split + 1), new Uint8Array(audio));
+    assert.deepEqual(stored.summary, summarize(events));
+    assert.deepEqual(stored.events, events);
+    assert.deepEqual(stored.details, rec.details);
+    assert.equal((await bucket.list()).objects.length, 1);
+    assert.equal((await mf.dispatchFetch(url)).status, 405);
+    assert.equal((await mf.dispatchFetch(url + "/" + receipt)).status, 404);
+    assert.equal((await mf.dispatchFetch("https://test.local/" + key)).status, 404);
+    assert.equal((await mf.dispatchFetch("https://test.local/api/sessions")).status,404);
+    const ratings = async pack => (await mf.dispatchFetch("https://test.local/api/ratings/" + pack)).json();
+    const result = await ratings("b".repeat(64));
+    assert.deepEqual(result.studio, {
+      sessions: 1, ratings: 2, at_list_limit: false,
+      by_word: { computer: { correct: 1, missed: 0, incorrect: 0, quiet: 1 } },
+    });
+    assert.ok(!JSON.stringify(result).includes(rec.speaker_id));
+    assert.equal((await ratings("a".repeat(64))).studio, undefined);
+    const tuned = structuredClone(rec);
+    tuned.events[0].sessionId = tuned.events.at(-1).sessionId = randomUUID();
+    tuned.events[0].models[0].originalThreshold = .8;
+    assert.equal((await send(recordingBody(tuned))).status, 200);
+    assert.deepEqual(await ratings("b".repeat(64)), result);
+    const clipResponse = await mf.dispatchFetch("https://test.local/api/models/iterate/clips", {
+      method: "POST", body: JSON.stringify({ consent: "clip-training-evaluation-and-model-release-v1", speaker_id: rec.speaker_id, label: "tp", is_pos: true, pcm16_b64: "AAAA" }),
+    });
+    assert.equal((await clipResponse.json()).split, stored.split);
+  } finally {
+    await mf.dispose();
+  }
+});
+
+test("Operator export keeps the full timeline, crops votes once and keeps evaluation off the listening page", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "wake-studio-"));
+  const input = path.join(root, "input");
+  const destination = path.join(root, "human");
+  const mf = await testWorker();
+  try {
+    await mkdir(input);
+    const bucket = await mf.getR2Bucket("SESSIONS_R2");
+    const ids = {};
+    const pack = readPack("computer.ikww");
+    const fixture = readWav(path.join(ROOT, "test/fixtures/computer.wav")).samples;
+    const wasm = await loadWasmModule();
+    const length = 6400;
+    for (const kind of ["eval", "train", "tuned", "inconsistent"]) {
+      const bus = new EventBus();
+      const ww = new WakeWordWasmProcessor(bus, wasm);
+      const [model] = ww.loadBundle(pack);
+      const sm = new FeedbackStateMachine(bus, () => ({ promptId: null }));
+      let t = 0;
+      bus.startClock(() => t);
+      bus.emit("session.started", {
+        sessionId: randomUUID(), inputRate: 48000, scriptId: "", transcription: false,
+        participant: "</script><img onerror=alert(1)>",
+        models: [{ name: model.name, window: model.window, route: model.route,
+          threshold: model.threshold, originalThreshold: model.threshold }],
+        release_sha256: await sha256(readPack()), pack_sha256: await sha256(pack),
+      });
+      const pcm = new Int16Array(length * 16);
+      pcm.set(fixture, kind === "eval" ? 3200 : 0);
+      pcm.set(fixture, 3200 * 16);
+      for (let i = 0; i < pcm.length; i += 320) {
+        t += 20;
+        bus.emit("audio.chunk", { rms: 0, samples16k: pcm.subarray(i, i + 320) });
+        if (t === 2800) assert.ok(sm.rate("computer", "tp"));
+      }
+      sm.nextPrompt();
+      const events = closeTimeline(bus.getPersistedEvents(), length, "stopped");
+      if (kind === "tuned") {
+        events[0].models[0].threshold = .8;
+        for (const e of events) if (e.type === "detector.activated") e.threshold = .8;
+      }
+      if (kind === "inconsistent") pcm.fill(0);
+      let speaker_id;
+      do { speaker_id = "web_" + randomUUID(); } while (sharedCohort(speaker_id) !== (kind === "eval" ? "eval" : "train"));
+      const audio = await encodeWav16k([pcm]).arrayBuffer();
+      const resp = await mf.dispatchFetch("https://test.local/api/recordings", {
+        method: "POST", headers: { "Content-Type": recordingType },
+        body: await recordingBody({ events, speaker_id, audio }).arrayBuffer(),
+      });
+      assert.equal(resp.status, 200);
+      const { receipt } = await resp.json();
+      ids[kind] = receipt;
+      const stored = Buffer.from(await (await bucket.get("private-recordings/v2/" + receipt + ".iwr")).arrayBuffer());
+      await writeFile(path.join(input, receipt + ".iwr"), stored);
+      const { clips, meta } = await extract(stored, receipt);
+      assert.equal(meta.verification, kind === "inconsistent" ? "different-detections" : kind === "tuned" ? "adjusted" : "matched");
+      assert.equal(clips.length, kind === "tuned" || kind === "inconsistent" ? 0 : 1);
+      if (clips.length) {
+        const [clip] = clips;
+        assert.equal(clip.split, kind);
+        assert.match(clip.id, /^web_[a-f0-9]{64}$/);
+        assert.equal(clip.word_end_ms, -1);
+        assert.equal(clip.label, "tp");
+        assert.equal(clip.is_pos, true);
+        assert.equal(clip.speaker_id, speaker_id);
+        assert.deepEqual(Buffer.from(clip.pcm16_b64, "base64"), Buffer.from(audio).subarray(44, 44 + (events[1].tMs + 400) * 32));
+      }
+      await assert.rejects(extract(stored, "b".repeat(64)), /Mismatched/);
+      const modified = Buffer.from(stored.toString("latin1").replace('"split":"' + sharedCohort(speaker_id), '"split":"bad'), "latin1");
+      await assert.rejects(extract(modified, receipt), /cohort/);
+    }
+    const out = await exportTakes({ destination, input, reserveGiB: 0 });
+    assert.deepEqual({ ...out, index: "" }, {
+      index: "", sessions: 4, new_sessions: 4, train_clips: 1, eval_clips: 1, adjusted: 1, unmatched: 1, unrated: 4,
+    });
+    const page = await readFile(out.index, "utf8");
+    assert.ok(page.includes(ids.train) && !page.includes(ids.eval));
+    assert.ok(!page.includes("onerror") && !page.includes("speaker_id"));
+    assert.equal((await readdir(path.join(destination, "feedback"))).length, 2);
+    assert.equal((await readFile(path.join(destination, "studio", ids.train, "audio.wav"))).length, 44 + length * 32);
+    const again = await exportTakes({ destination, input, reserveGiB: 0 });
+    assert.deepEqual(again, { ...out, new_sessions: 0 });
+    await assert.rejects(exportTakes({ input, destination: path.join(root, "limited"), reserveGiB: 99999999 }), /budget/);
+  } finally {
+    await mf.dispose();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("The five minute limit closes capture on an exact frame boundary", async () => {
+  const fake = installFakeWebAudio({ sampleRate: 16000 });
+  const bus = new EventBus();
+  const mic = new AudioCaptureProcessor(bus);
+  let reason, frames = 0;
+  bus.on("audio.chunk", () => { frames++; });
+  await mic.start(stop => {
+    reason = stop;
+    mic.stop();
+  });
+  const input = new Float32Array(512);
+  const next = () => fake.node.onaudioprocess({ inputBuffer: { getChannelData: () => input } });
+  for (let i = 0; i < 9374; i++) next();
+  assert.equal(mic.running, true);
+  next();
+  assert.equal(frames, 15000);
+  assert.equal(reason, "limit");
+  assert.equal(mic.running, false);
+  assert.equal(mic.durationMs(), 300000);
+  assert.equal(mic.exportWavBlob().size, 9600044);
+  assert.equal(fake.node.onaudioprocess, null);
+  assert.deepEqual(bus.getPersistedEvents(), []);
+});
+
+test("Transcription starts off, cannot attach a stale response to another take and keeps sample offsets", async () => {
+  const original = globalThis.fetch;
+  let reply;
+  const requests = [];
+  globalThis.fetch = (url, options) => {
+    requests.push({ url, ...options });
+    return new Promise(resolve => {
+      reply = () => resolve(Response.json({ text: "computer" }));
+    });
+  };
+  try {
+    const bus = new EventBus();
+    const vad = new VadTranscribeProcessor(bus);
+    let time = 0;
+    const utterance = () => {
+      for (let i = 0; i < 65; i++) {
+        time += 20;
+        bus.emit("audio.chunk", { rms: i < 16 || i >= 32 ? 0 : .12, tMs: time, samples16k: new Int16Array(320) });
+      }
+    };
+    utterance();
+    assert.equal(requests.length, 0);
+    vad.enabled = true;
+    utterance();
+    assert.equal(requests[0].url, "/api/transcribe");
+    vad.reset();
+    assert.ok(requests[0].signal.aborted);
+    reply();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(bus.getPersistedEvents(), []);
+    time = 0;
+    utterance();
+    reply();
+    await new Promise(resolve => setImmediate(resolve));
+    const [event] = bus.getPersistedEvents();
+    assert.equal(event.type, "transcript.segment");
+    assert.equal(event.endMs, time);
+    assert.equal(requests[1].body.get("file").size, 44 + (event.endMs - event.startMs) * 32);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("A legacy link cannot list, download or replace private audio. Authenticated export preserves bytes", async t => {
+  const mf = await testWorker();
+  const bucket = await mf.getR2Bucket("SESSIONS_R2");
+  const destination = await mkdtemp(path.join(tmpdir(), "wake-archive-"));
+  t.after(async () => {
+    await mf.dispose();
+    await rm(destination, { recursive: true, force: true });
+  });
+  const key = "sessions/test_session/audio.wav";
+  const bytes = Buffer.from("fixture, never public");
+  await bucket.put(key, bytes);
+  for (const method of ["GET", "HEAD", "PUT", "POST", "OPTIONS"]) {
+    for (const path of ["api/sessions","api/sessions/","api/" + key,key,"api/sessions/test_session/events.jsonl","api/sessions/test_session/summary.json"]) {
+      const resp = await mf.dispatchFetch("https://test.local/" + path, {
+        method, body: ["POST","PUT"].includes(method) ? "changed" : undefined,
+      });
+      assert.equal(resp.status,404);
+      assert.match(resp.headers.get("cache-control"),/no-store/);
+      assert.ok(!(await resp.text()).includes("fixture"));
+    }
+  }
+  assert.deepEqual(Buffer.from(await (await bucket.get(key)).arrayBuffer()),bytes);
+  const old = [process.env.CLOUDFLARE_ACCOUNT_ID, process.env.CLOUDFLARE_API_TOKEN];
+  t.after(() => {
+    for (const [i,k] of ["CLOUDFLARE_ACCOUNT_ID","CLOUDFLARE_API_TOKEN"].entries()) {
+      if (old[i] === undefined) delete process.env[k];
+      else process.env[k] = old[i];
+    }
+  });
+  process.env.CLOUDFLARE_ACCOUNT_ID = "1".repeat(32);
+  process.env.CLOUDFLARE_API_TOKEN = "test-token";
+  let objectKey = key;
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    assert.equal(opts.headers.Authorization,"Bearer test-token");
+    assert.equal(opts.redirect,"error");
+    const u = new URL(url);
+    assert.equal(u.host,"api.cloudflare.com");
+    if (u.pathname.endsWith("/" + key)) return new Response(bytes);
+    assert.equal(u.searchParams.get("prefix"), "sessions/");
+    return Response.json({ success:true, result:[{key:objectKey,size:bytes.length}] });
+  });
+  assert.deepEqual(await exportTakes({destination, legacy:true, reserveGiB:0}), { archived:1, files:1, bytes:bytes.length });
+  const file = path.join(destination,"r2_sessions","test_session","audio.wav");
+  assert.deepEqual(await readFile(file),bytes);
+  objectKey = "sessions/../audio.wav";
+  await assert.rejects(() => exportTakes({destination,legacy:true}),/Invalid historical/);
+  await writeFile(file,"edited");
+  objectKey = key;
+  await assert.rejects(() => exportTakes({destination,legacy:true}),/Snapshot differs/);
+  assert.equal(await readFile(file,"utf8"),"edited");
+});

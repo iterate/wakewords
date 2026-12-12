@@ -1,14 +1,14 @@
 /**
  * Versioned Event Contracts & Typed EventBus for iterate Wake-Word Training Sessions.
  *
- * Every state transition, detection, transcript segment, prompt, and Tinder-style
- * TP/FP/FN user label flows through this bus as an immutable, timestamped event.
- * Persisted events are serialized 1-to-1 as append-only JSONL for training pipelines.
+ * Every state transition, detection, transcript segment, prompt, and explicit
+ * user label flows through this bus as an immutable, timestamped event.
+ * The reviewer can change labels in a local copy before submitting it.
  */
 
-export const EVENT_SCHEMA_VERSION = "1.0";
+export const EVENT_SCHEMA_VERSION = "2.0";
 
-/** Event types persisted to sessions/<id>/events.jsonl (high-rate frame/audio events stay in-memory). */
+/** Event types persisted in the local session (high-rate frame/audio events stay in-memory). */
 export const PERSISTED_EVENT_TYPES = new Set([
   "session.started",
   "detector.activated",
@@ -18,6 +18,7 @@ export const PERSISTED_EVENT_TYPES = new Set([
   "feedback.confirmed_tp",
   "feedback.false_positive",
   "feedback.missed",
+  "feedback.correct_rejection",
   "session.ended",
 ]);
 
@@ -35,13 +36,15 @@ export class EventBus {
     this._sessionStartWallMs = 0;
   }
 
-  startClock() {
+  startClock(sampleClock) {
+    this.sampleClock = sampleClock;
     this._sessionStartWallMs = performance.now();
     this._log = [];
   }
 
   /** Milliseconds elapsed since session start. */
   nowMs() {
+    if (this.sampleClock) return this.sampleClock();
     return this._sessionStartWallMs ? Math.round(performance.now() - this._sessionStartWallMs) : 0;
   }
 

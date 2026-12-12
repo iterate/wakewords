@@ -1,14 +1,7 @@
+import { allModels, displayName, selection } from "./links.js";
 import { connectMic, micConstraints } from "./capture.js";
 
-/**
- * Modular Stream Processors for iterate Wake-Word Interactive Sessions:
- *   1. AudioCaptureProcessor      — 48k->16k PCM16 stream + full session WAV recorder
- *   2. WakeWordWasmProcessor      — exact C99 ESP32-S3 INT8 engine in WebAssembly
- *   3. VadTranscribeProcessor     — energy VAD utterance segmenter -> gpt-4o-mini-transcribe
- *   4. FeedbackStateMachine       — Tinder-style TP (auto-confirm countdown) / FP / FN labels
- *   5. PromptTeleprompterProcessor— deep-linkable guided prompts & preset scripts
- *   6. SessionStorageProcessor    — persists audio.wav + events.jsonl + summary.json to R2
- */
+import { feedbackTypes, maxDurationMs } from "./recording.js";
 
 export function encodeWav16k(int16Chunks, sampleRate = 16000) {
   let totalSamples = 0;
@@ -52,29 +45,44 @@ export class AudioCaptureProcessor {
     this.running = false;
   }
 
-  async start() {
+  async start(onStop = () => this.stop()) {
     this.recordedChunks = [];
     this.totalSamples = 0;
-    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const interrupted = () => this.ctx !== ctx || globalThis.document?.hidden;
     try {
-      await this.ctx.resume?.();
-      this.stream = await navigator.mediaDevices.getUserMedia(micConstraints);
-      this.running = true;
-      // Session/VAD timing is defined in 60 ms chunks, three detection hops.
-      this.node = await connectMic(this.ctx, this.stream, (chunk) => {
-        if (!this.running) return;
+      await ctx.resume?.();
+      if (interrupted()) throw new Error("Recording cancelled");
+      const stream = await navigator.mediaDevices.getUserMedia(micConstraints);
+      if (interrupted()) {
+        stream.getTracks().forEach(t => t.stop());
+        throw new Error("Recording cancelled");
+      }
+      this.stream = stream;
+      const node = await connectMic(ctx, stream, (chunk) => {
+        if (!this.running || this.ctx !== ctx) return;
         let sq = 0;
         for (const sample of chunk) sq += (sample / 32768) ** 2;
         this.recordedChunks.push(chunk);
         this.totalSamples += chunk.length;
         this.bus.emit("audio.chunk", {
-          tMs: Math.round(this.totalSamples / 16),
+          tMs: this.durationMs(),
           rms: Math.sqrt(sq / chunk.length),
           samples16k: chunk,
         });
-      }, 960);
+        if (this.durationMs() >= maxDurationMs) onStop("limit");
+      }, 320, () => { if (this.ctx === ctx) onStop("interrupted"); });
+      if (interrupted()) {
+        node.disconnect();
+        throw new Error("Recording cancelled");
+      }
+      this.node = node;
+      for (const track of stream.getAudioTracks()) {
+        track.addEventListener("ended", () => { if (this.ctx === ctx) onStop("interrupted"); }, { once: true });
+      }
+      this.running = true;
     } catch (err) {
-      this.stop();
+      if (this.ctx === ctx) this.stop();
       throw err;
     }
   }
@@ -96,12 +104,13 @@ export class AudioCaptureProcessor {
 }
 
 export class WakeWordWasmProcessor {
-  constructor(bus, wasmModule) {
+  constructor(bus, wasmModule, promptId = () => null) {
+    this.promptId = promptId;
     this.bus = bus;
     this.ww = wasmModule;
     this.models = [];
     this.pcmPtr = this.ww._malloc(1600 * 2);
-    this.countdownMs = 4500;
+    this.countdownMs = 8000;
     this._unsub = this.bus.on("audio.chunk", (evt) => this._onAudio(evt));
   }
 
@@ -161,6 +170,7 @@ export class WakeWordWasmProcessor {
           score: Number(smooth.toFixed(4)),
           threshold: Number(m.threshold.toFixed(3)),
           route: m.route,
+          promptId: this.promptId(),
           countdownMs: this.countdownMs,
         });
       }
@@ -175,18 +185,20 @@ export class WakeWordWasmProcessor {
 export class VadTranscribeProcessor {
   constructor(bus) {
     this.bus = bus;
-    this.enabled = true;
+    this.enabled = false;
+    this.requests = new Set();
     this.inSpeech = false;
     this.preRoll = [];
     this.speechChunks = [];
     this.startMs = 0;
     this.silenceChunks = 0;
-    this.inFlight = 0;
     this.lastTranscript = "";
     this.bus.on("audio.chunk", (evt) => this._onAudio(evt));
   }
 
   reset() {
+    for (const controller of this.requests) controller.abort();
+    this.requests.clear();
     this.inSpeech = false;
     this.preRoll = [];
     this.speechChunks = [];
@@ -199,11 +211,12 @@ export class VadTranscribeProcessor {
     const isVoice = evt.rms > 0.014;
     if (!this.inSpeech) {
       this.preRoll.push(evt.samples16k);
-      if (this.preRoll.length > 5) this.preRoll.shift(); // ~300 ms pre-roll
+      if (this.preRoll.length > 15) this.preRoll.shift(); // ~300 ms pre-roll
       if (isVoice) {
         this.inSpeech = true;
         this.speechChunks = [...this.preRoll];
-        this.startMs = Math.max(0, evt.tMs - this.preRoll.length * 60);
+        this.startMs = Math.max(0, evt.tMs - this.preRoll.length * 20);
+        this.preRoll = [];
         this.silenceChunks = 0;
       }
     } else {
@@ -215,7 +228,7 @@ export class VadTranscribeProcessor {
       }
       // Flush after ~660 ms of silence OR max 6.5 s utterance
       const durChunks = this.speechChunks.length;
-      if (this.silenceChunks >= 11 || durChunks >= 108) {
+      if (this.silenceChunks >= 33 || durChunks >= 324) {
         const chunks = this.speechChunks;
         const startMs = this.startMs;
         const endMs = evt.tMs;
@@ -230,17 +243,18 @@ export class VadTranscribeProcessor {
   }
 
   async _transcribe(chunks, startMs, endMs) {
-    if (this.inFlight >= 3) return;
-    this.inFlight += 1;
+    if (this.requests.size >= 3) return;
+    const controller = new AbortController();
+    this.requests.add(controller);
     try {
       const wav = encodeWav16k(chunks, 16000);
       const fd = new FormData();
       fd.append("file", wav, "utterance.wav");
-      const res = await fetch("/api/transcribe", { method: "POST", body: fd });
+      const res = await fetch("/api/transcribe", { method: "POST", signal: controller.signal, body: fd });
       if (!res.ok) return;
       const data = await res.json();
-      const text = (data.text || "").trim();
-      if (text) {
+      const text = (data.text || "").trim().slice(0, 500);
+      if (text && this.enabled && !controller.signal.aborted) {
         this.lastTranscript = text;
         this.bus.emit("transcript.segment", {
           tMs: endMs,
@@ -253,148 +267,151 @@ export class VadTranscribeProcessor {
     } catch (e) {
       // Non-fatal: transcription is best-effort live feedback
     } finally {
-      this.inFlight -= 1;
+      this.requests.delete(controller);
     }
   }
 }
 
-/**
- * Tinder-style feedback state machine:
- * - On `detector.activated`: opens a 4.5s countdown. Auto-commits `feedback.confirmed_tp`
- *   when countdown ends UNLESS the user taps the card -> `feedback.false_positive`.
- * - If user taps a card that is NOT in countdown -> `feedback.missed` (False Negative!).
- */
+/** Live labels always require a choice. Unanswered detections remain reviewable. */
 export class FeedbackStateMachine {
   constructor(bus, getContext) {
     this.bus = bus;
     this.getContext = getContext;
-    this.pending = new Map(); // model -> { activationEvt, expiresAt, durationMs, timerId }
-    this.stats = { tp: 0, fp: 0, fn: 0 };
-    this.bus.on("detector.activated", (evt) => this._onActivated(evt));
+    this.pending = new Map();
+    this.reset();
+    bus.on("detector.activated", (evt) => this._onActivated(evt));
+    bus.on("audio.chunk", (evt) => {
+      this.floor += (evt.rms - this.floor) * (evt.rms < this.floor ? .16 : .003);
+      if (evt.rms > Math.max(.003, this.floor * 2.4)) {
+        if (this.lastVoice === null || evt.tMs - this.lastVoice > 800) this.firstVoice = evt.tMs;
+        this.lastVoice = evt.tMs;
+      }
+    });
+    bus.on("prompt.shown", () => this.nextPrompt());
   }
 
   reset() {
-    for (const p of this.pending.values()) clearTimeout(p.timerId);
+    this.nextPrompt();
+    this.floor = .002;
+    this.stats = { tp: 0, fp: 0, fn: 0, tn: 0 };
+  }
+
+  nextPrompt() {
+    for (const { timer } of this.pending.values()) clearTimeout(timer);
     this.pending.clear();
-    this.stats = { tp: 0, fp: 0, fn: 0 };
+    this.firstVoice = this.lastVoice = null;
+    this.hadActivation = false;
+    this.ratedQuiet = false;
   }
 
   _onActivated(evt) {
-    const existing = this.pending.get(evt.model);
-    if (existing) {
-      clearTimeout(existing.timerId);
-      this._commitTp(existing.activationEvt);
-    }
-    const durationMs = evt.countdownMs || 4500;
-    const expiresAt = performance.now() + durationMs;
-    const timerId = setTimeout(() => {
-      if (this.pending.get(evt.model)?.activationEvt.id === evt.id) {
-        this.pending.delete(evt.model);
-        this._commitTp(evt);
-      }
-    }, durationMs);
-    this.pending.set(evt.model, { activationEvt: evt, expiresAt, durationMs, timerId });
+    this.hadActivation = true;
+    clearTimeout(this.pending.get(evt.model)?.timer);
+    const timer = setTimeout(() => {
+      if (this.pending.get(evt.model)?.evt !== evt) return;
+      this.pending.delete(evt.model);
+      this.bus.emit("ui.expired", { model: evt.model });
+    }, evt.countdownMs || 8000);
+    this.pending.set(evt.model, { evt, timer });
   }
 
-  _commitTp(actEvt) {
-    this.stats.tp += 1;
-    const ctx = this.getContext();
-    this.bus.emit("feedback.confirmed_tp", {
-      activationEventId: actEvt.id,
-      model: actEvt.model,
-      score: actEvt.score,
-      windowStartMs: Math.max(0, actEvt.tMs - 2200),
-      windowEndMs: actEvt.tMs + 400,
-      promptId: ctx.promptId,
-      transcript: ctx.lastTranscript,
-    });
-  }
-
-  /** User clicked/tapped a wake-word card. Returns "false_positive" or "missed". */
-  onCardTap(modelName) {
-    const ctx = this.getContext();
-    const p = this.pending.get(modelName);
-    if (p) {
-      clearTimeout(p.timerId);
-      this.pending.delete(modelName);
-      this.stats.fp += 1;
-      this.bus.emit("feedback.false_positive", {
-        activationEventId: p.activationEvt.id,
-        model: modelName,
-        score: p.activationEvt.score,
-        windowStartMs: Math.max(0, p.activationEvt.tMs - 2200),
-        windowEndMs: p.activationEvt.tMs + 400,
-        promptId: ctx.promptId,
-        transcript: ctx.lastTranscript,
-      });
-      return "false_positive";
-    }
-    this.stats.fn += 1;
-    const nowMs = this.bus.nowMs();
-    this.bus.emit("feedback.missed", {
-      model: modelName,
-      windowStartMs: Math.max(0, nowMs - 2600),
-      windowEndMs: nowMs,
-      promptId: ctx.promptId,
-      transcript: ctx.lastTranscript,
-    });
-    return "missed";
-  }
-
-  /** Flush any pending activations as confirmed TPs when session stops. */
-  flushAllAsTp() {
-    for (const [model, p] of [...this.pending.entries()]) {
-      clearTimeout(p.timerId);
+  rate(model, label) {
+    if (!["tp", "fp", "fn", "tn"].includes(label)) return false;
+    const now = this.bus.nowMs();
+    const pending = this.pending.get(model);
+    let activation = null;
+    let anchor;
+    if (label === "tp" || label === "fp") {
+      if (!pending) return false;
+      clearTimeout(pending.timer);
       this.pending.delete(model);
-      this._commitTp(p.activationEvt);
+      activation = pending.evt;
+      anchor = activation.tMs;
+    } else {
+      if (pending || this.lastVoice === null || now - this.lastVoice > 8000) return false;
+      if (label === "tn") {
+        if (this.hadActivation || this.ratedQuiet) return false;
+        this.ratedQuiet = true;
+      }
+      // Include the beginning of longer commands instead of a tail such as "minutes".
+      anchor = Math.min(this.lastVoice, this.firstVoice + 1550);
     }
-  }
-
-  getCountdownProgress(modelName) {
-    const p = this.pending.get(modelName);
-    if (!p) return null;
-    const rem = Math.max(0, p.expiresAt - performance.now());
-    return { remainingMs: rem, ratio: rem / p.durationMs };
+    this.stats[label]++;
+    this.bus.emit(feedbackTypes[label], {
+      anchorMs: anchor, model, promptId: activation ? activation.promptId : this.getContext().promptId,
+      activationEventId: activation?.id ?? null,
+    });
+    return true;
   }
 }
 
+
+const command = (model, text) => ({ kind: "positive", expectedModel: model, text });
+const nearMiss = (model, text) => ({ kind: "negative", expectedModel: model, text });
 export const PRESET_SCRIPTS = {
+  "full-suite": {
+    title: "Commands and near misses",
+    models: allModels,
+    prompts: [
+      command("computer", "Computer, turn on the lights."),
+      command("ok_computer", "Okay, Computer, what time is it?"),
+      command("iterate", "Iterate, set a timer for five minutes."),
+      command("ok_iterate", "Okay, Iterate, play some music."),
+      command("jeeves", "Jeeves, dim the lights."),
+      command("ok_jeeves", "Okay, Jeeves, what’s on my calendar?"),
+      nearMiss("iterate", "We should iterate on this design by Friday."),
+      nearMiss("ok_jeeves", "Okay, cheese."),
+      nearMiss("ok_computer", "Okay, commuter."),
+    ],
+  },
   "british-t": {
-    title: "British /t/ & Mid-Sentence Sprint",
+    title: "Iterate · clear T and a quick tap",
     models: ["iterate", "ok_iterate"],
     prompts: [
-      { kind: "positive", expectedModel: "iterate", text: 'Say clearly: "Iterate, turn on the lights."' },
-      { kind: "positive", expectedModel: "iterate", text: 'Say briskly: "Iterate, set a timer for five minutes."' },
-      { kind: "mid_sentence", expectedModel: null, text: 'Read naturally (should NOT trigger): "We need to iterate on this design before Friday."' },
-      { kind: "positive", expectedModel: "ok_iterate", text: 'Say: "Okay, iterate, what is the weather today?"' },
-      { kind: "mid_sentence", expectedModel: null, text: 'Read naturally (should NOT trigger): "Good teams iterate quickly based on real feedback."' },
-      { kind: "positive", expectedModel: "iterate", text: 'Say quietly from further back: "Iterate, stop."' },
+      command("iterate", 'In your normal accent: "Iterate."'),
+      command("iterate", 'Without pausing: "Iterate, turn on the lights."'),
+      command("ok_iterate", 'Say briskly: "Okay, Iterate, set a timer for five minutes."'),
+      nearMiss("iterate", "We need to iterate on this design before Friday."),
+      nearMiss("iterate", "The team iterates quickly."),
+      command("ok_iterate", 'From a little further away: "Okay, Iterate."'),
+      command("iterate", 'Say quietly: "Iterate, stop."'),
     ],
   },
-  "tldraw-sprint": {
-    title: "OK, tldraw (tee-el-draw) Calibration",
-    models: ["ok_tldraw", "iterate", "ok_iterate"],
+  "computer": {
+    title: "Computer · near and far",
+    models: ["computer", "ok_computer"],
     prompts: [
-      { kind: "positive", expectedModel: "ok_tldraw", text: 'Say: "Okay, T-L-draw, draw a box."' },
-      { kind: "positive", expectedModel: "ok_tldraw", text: 'Say: "OK, T-L-draw, clear the canvas."' },
-      { kind: "mid_sentence", expectedModel: null, text: 'Read naturally (should NOT trigger): "Let us open T-L-draw to sketch this architecture."' },
-      { kind: "negative", expectedModel: null, text: 'Confusable (should NOT trigger): "Okay, draw a circle."' },
-      { kind: "positive", expectedModel: "ok_tldraw", text: 'Say quickly: "Okay T-L-draw, zoom in."' },
-      { kind: "negative", expectedModel: null, text: 'Without OK (should NOT trigger): "T-L-draw, make a diagram."' },
+      command("computer", "Computer."),
+      command("ok_computer", "Okay, Computer, play my playlist."),
+      nearMiss("computer", "I left the computer downstairs."),
+      nearMiss("ok_computer", "Okay, commuter."),
+      command("computer", 'From a little further away: "Computer, turn off the lights."'),
+      command("ok_computer", 'Say softly: "Okay, Computer."'),
     ],
   },
-  "full-suite": {
-    title: "All 5 Wake Words — Full Routing Check",
-    models: ["iterate", "ok_iterate", "jeeves", "ok_jeeves", "ok_tldraw"],
+  "jeeves": {
+    title: "Jeeves · names and soundalikes",
+    models: ["jeeves", "ok_jeeves"],
     prompts: [
-      { kind: "positive", expectedModel: "iterate", text: 'Say: "Iterate, what time is it?"' },
-      { kind: "positive", expectedModel: "ok_iterate", text: 'Say: "Okay, iterate, play some music."' },
-      { kind: "positive", expectedModel: "jeeves", text: 'Say: "Jeeves, dim the lights."' },
-      { kind: "positive", expectedModel: "ok_jeeves", text: 'Say: "Okay, Jeeves, what is on my calendar?"' },
-      { kind: "positive", expectedModel: "ok_tldraw", text: 'Say: "Okay, T-L-draw, sketch a flowchart."' },
-      { kind: "mid_sentence", expectedModel: null, text: 'Hard negative (should NOT trigger): "We should iterate on the T-L-draw board and ask Jeeves later."' },
+      command("jeeves", "Jeeves."),
+      command("ok_jeeves", "Okay, Jeeves, what time is it?"),
+      nearMiss("jeeves", "We should ask Jeeves about that."),
+      nearMiss("ok_jeeves", "Okay, cheese."),
+      command("jeeves", 'Say briskly: "Jeeves, start a timer for five minutes."'),
+      command("ok_jeeves", 'From a little further away: "Okay, Jeeves."'),
     ],
   },
+};
+
+PRESET_SCRIPTS.words = {
+  title: "Wake words only",
+  models: allModels,
+  prompts: allModels.map(m => command(m, displayName(m).replace("OK,", "Okay,") + ".")),
+};
+PRESET_SCRIPTS.commands = {
+  title: "Commands only",
+  models: allModels,
+  prompts: PRESET_SCRIPTS["full-suite"].prompts.filter(p => p.kind === "positive"),
 };
 
 export class PromptTeleprompterProcessor {
@@ -408,34 +425,38 @@ export class PromptTeleprompterProcessor {
 
   loadFromUrlParams(search = location.search) {
     const sp = new URLSearchParams(search);
-    const modelsParam = sp.get("models");
+    let { models, unknown } = selection(sp);
     const scriptParam = sp.get("script");
     const promptsParam = sp.get("prompts");
-    const participant = sp.get("name") || "";
+    const participant = (sp.get("name") || "").trim().slice(0, 48);
 
-    let models = modelsParam ? modelsParam.split(",").map((s) => s.trim()).filter(Boolean) : null;
     if (promptsParam) {
       this.scriptId = "custom";
-      this.prompts = promptsParam.split("|").map((raw) => {
-        const s = raw.trim();
-        const isNeg = /should not|negative|mid-sentence|read/i.test(s);
+      this.prompts = promptsParam.split("|").slice(0, 40).map((raw) => {
+        const s = raw.trim().slice(0, 200);
+        const isNeg = /^(?:read|negative|mid-sentence)\b|\bshould not trigger\b/i.test(s);
         return { kind: isNeg ? "negative" : "positive", expectedModel: null, text: s };
       }).filter((p) => p.text);
-    } else if (scriptParam && PRESET_SCRIPTS[scriptParam]) {
+    } else if (scriptParam && Object.hasOwn(PRESET_SCRIPTS, scriptParam)) {
       this.scriptId = scriptParam;
-      this.prompts = PRESET_SCRIPTS[scriptParam].prompts.slice();
-      if (!models) models = PRESET_SCRIPTS[scriptParam].models.slice();
+      const preset = PRESET_SCRIPTS[scriptParam];
+      models ??= preset.models.slice();
+      this.prompts = preset.prompts.filter(p => models.includes(p.expectedModel));
+      if (models.length && !this.prompts.length) {
+        this.scriptId = "words";
+        this.prompts = PRESET_SCRIPTS.words.prompts.filter(p => models.includes(p.expectedModel));
+      }
     } else {
       this.scriptId = "";
       this.prompts = [];
     }
     this.index = -1;
-    return { models, scriptId: this.scriptId, prompts: this.prompts, participant };
+    return { models, unknown, scriptId: this.scriptId, prompts: this.prompts, participant };
   }
 
   loadPreset(scriptId) {
     const preset = PRESET_SCRIPTS[scriptId];
-    if (!preset) {
+    if (!Object.hasOwn(PRESET_SCRIPTS, scriptId)) {
       this.scriptId = "";
       this.prompts = [];
       this.index = -1;
@@ -448,6 +469,8 @@ export class PromptTeleprompterProcessor {
   }
 
   start() {
+    this.index = -1;
+    this.activePromptId = null;
     if (!this.prompts.length) return null;
     this.index = 0;
     return this._emitCurrent();
@@ -483,37 +506,5 @@ export class PromptTeleprompterProcessor {
     });
     this.activePromptId = evt.id;
     return p;
-  }
-}
-
-export class SessionStorageProcessor {
-  async saveToCloud(sessionId, { wavBlob, jsonlText, summary }) {
-    const uploads = [
-      fetch(`/api/sessions/${encodeURIComponent(sessionId)}/events.jsonl`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/x-ndjson" },
-        body: jsonlText,
-      }),
-      fetch(`/api/sessions/${encodeURIComponent(sessionId)}/summary.json`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(summary, null, 2),
-      }),
-      fetch(`/api/sessions/${encodeURIComponent(sessionId)}/audio.wav`, {
-        method: "PUT",
-        headers: { "Content-Type": "audio/wav" },
-        body: wavBlob,
-      }),
-    ];
-    const results = await Promise.all(uploads);
-    if (!results.every((r) => r.ok)) {
-      throw new Error("Cloud session upload failed");
-    }
-    return {
-      sessionId,
-      audioUrl: `/api/sessions/${sessionId}/audio.wav`,
-      eventsUrl: `/api/sessions/${sessionId}/events.jsonl`,
-      summaryUrl: `/api/sessions/${sessionId}/summary.json`,
-    };
   }
 }

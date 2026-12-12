@@ -26,6 +26,8 @@ export async function runBrowser(wavPath, { seconds, url = process.env.WAKEWORDS
     const page = await browser.newPage();
     const errors = [], posts = [], packs = [];
     page.on("pageerror", (error) => errors.push(error.message));
+    // Never inject synthetic ratings into the public dashboard.
+    await page.route("**/api/events/**", route => route.fulfill({ json: { ok: true } }));
     page.on("request", (r) => {
       if (r.method() === "POST") posts.push(new URL(r.url()).pathname);
       if (r.url().endsWith(".ikww")) packs.push(new URL(r.url()).pathname);

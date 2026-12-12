@@ -84,7 +84,8 @@ export function installFakeWebAudio({ sampleRate = 48000 } = {}) {
       mediaDevices: {
         async getUserMedia(constraints) {
           state.constraints = constraints;
-          return { getTracks: () => [{ stop() {} }] };
+          const tracks = [{ stop() {}, addEventListener() {}, readyState: "live", muted: false }];
+          return { getTracks: () => tracks, getAudioTracks: () => tracks };
         },
       },
     },
@@ -126,10 +127,10 @@ export function resampleSinc(int16, fromRate, toRate) {
 
 /**
  * Score a clip through the shipped path.
- * mode "direct": 16 kHz PCM16 straight into WakeWordWasmProcessor as 960-sample audio.chunk events
- *                (what AudioCaptureProcessor emits; equals what is saved to sessions/<id>/audio.wav).
+ * mode "direct": 16 kHz PCM16 straight into WakeWordWasmProcessor as 320-sample audio.chunk events
+ *                (what AudioCaptureProcessor emits; equals what is in the recorded WAV).
  * mode "capture": clip upsampled to `micRate` (or `micSamples`, Float32 already at `micRate`), pumped
- *                 through the real AudioCaptureProcessor resampler (ScriptProcessor 2048 blocks),
+ *                 through the real AudioCaptureProcessor resampler (ScriptProcessor 512 blocks),
  *                 which then emits audio.chunk.
  */
 export async function scoreShipped(samples16k, { mode = "direct", micRate = 48000, micSamples = null, pack = "iterate-pack.ikww", wasm, mods } = {}) {
@@ -150,8 +151,8 @@ export async function scoreShipped(samples16k, { mode = "direct", micRate = 4800
   let captured = null;
   if (mode === "direct") {
     let total = 0;
-    for (let off = 0; off + 960 <= samples16k.length; off += 960) {
-      const chunk = samples16k.slice(off, off + 960);
+    for (let off = 0; off + 320 <= samples16k.length; off += 320) {
+      const chunk = samples16k.slice(off, off + 320);
       total += chunk.length;
       bus.emit("audio.chunk", { tMs: Math.round((total / 16000) * 1000), rms: 0, samples16k: chunk });
     }
