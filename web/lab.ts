@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { readActivity } from "./activity";
 import { Dataset, type Training } from "./dataset";
+import { loadDetector } from "./engine.js";
 import { examples } from "./features.js";
 import { benchmarks, publishBenchmarks, release } from "./insights";
 import type { Env } from "./worker";
@@ -80,7 +81,7 @@ export class WordLab extends DurableObject<Env> {
       const bucket = this.env.SESSIONS_R2;
       const object = await bucket.get(key);
       if (!object) throw Error("Recording unavailable");
-      const rows = await examples(this.env.ASSETS,key,new Uint8Array(await object.arrayBuffer()));
+      const rows = await examples(key,new Uint8Array(await object.arrayBuffer()),()=>loadDetector(this.env.ASSETS));
       const changed = this.data.add(rows);
       const training = kv.get<Training>("training") || {};
       for (const word of changed) training[word] = await this.data.score(word,bucket);

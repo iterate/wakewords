@@ -103,27 +103,30 @@ async function* localFiles(input) {
   }
 }
 
-async function* objects(prefix) {
+async function get(suffix) {
   const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env;
   if (!token || !/^[a-f0-9]{32}$/.test(account || "")) throw new Error("Expected Cloudflare R2 read credentials");
   const base = `https://api.cloudflare.com/client/v4/accounts/${account}/r2/buckets/iterate-wakewords-sessions/objects`;
-  const get = async url => {
-    const result = await fetch(url, {
-      headers: { Authorization: "Bearer " + token }, redirect: "error", signal: AbortSignal.timeout(90000),
-    });
-    if (!result.ok) throw new Error(`R2 read failed (HTTP ${result.status})`);
-    return result;
-  };
+  const result = await fetch(base + suffix, {
+    headers: { Authorization: "Bearer " + token }, redirect: "error", signal: AbortSignal.timeout(90000),
+  });
+  if (!result.ok) throw new Error(`R2 read failed (HTTP ${result.status})`);
+  return result;
+}
+
+export const readObject = async key => Buffer.from(await (await get("/" + key)).arrayBuffer());
+
+async function* objects(prefix) {
   const params = new URLSearchParams({ prefix, per_page: "100" });
   const cursors = new Set();
   while (true) {
-    const page = await (await get(base + "?" + params)).json();
+    const page = await (await get("?" + params)).json();
     if (!page.success || !Array.isArray(page.result)) throw new Error("Invalid R2 list");
     for (const item of page.result) {
       if (!item.key?.startsWith(prefix)) throw new Error("R2 prefix mismatch");
       yield {
         key: item.key, size: Number(item.size),
-        read: async () => Buffer.from(await (await get(base + "/" + item.key)).arrayBuffer()),
+        read: () => readObject(item.key),
       };
     }
     const cursor = page.result_info?.cursor;

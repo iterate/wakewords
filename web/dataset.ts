@@ -1,9 +1,19 @@
-import { fit, measure, recipe, type Sample, type Partition } from "./readout";
+import { fit, measure, recipe, type Sample, type Partition } from "./readout.ts";
 import { sha256 } from "./public/js/recording.js";
-import { release } from "./insights";
+import { release } from "./insights.ts";
 
 export type Row = Sample & { key:string; start:number; end:number; digest:string; word:string };
 type Model = { version:number; digest:string; weights:number[] };
+
+export const modelKey = (word:string,digest:string) =>
+  `private-lab/${release}/${recipe.id}/${word}/${digest}.json`;
+
+export async function describe(word:string,train:Row[]) {
+  const manifest = train.map(({ key,start,end,label,digest })=>({ key,start,end,label,digest }));
+  const input = { word, release, recipe, manifest };
+  const digest = await sha256(new TextEncoder().encode(JSON.stringify(input)));
+  return { input, digest };
+}
 
 // R2 owns the original PCM and event streams. This index is disposable.
 // The same clip may carry verdicts for two words but cannot cross splits.
@@ -45,15 +55,13 @@ export class Dataset {
     const models:Model[] = this.sql.exec<{version:number,digest:string,weights:string}>(
       "SELECT version,digest,weights FROM model WHERE word=? ORDER BY version DESC LIMIT 12",word,
     ).toArray().map(m=>({...m,weights:JSON.parse(m.weights)}));
-    const manifest = train.map(({ key,start,end,label,digest })=>({ key,start,end,label,digest }));
-    const input = { word, release, recipe, manifest };
-    const digest = await sha256(new TextEncoder().encode(JSON.stringify(input)));
+    const { input, digest } = await describe(word,train);
     if (digest !== models[0]?.digest) {
       const weights = fit(train);
       if (weights) {
         // Immutable private checkpoint, independent of validation or test.
         const version = (models[0]?.version ?? 0)+1;
-        await bucket.put(`private-lab/${release}/${recipe.id}/${word}/${digest}.json`,
+        await bucket.put(modelKey(word,digest),
           JSON.stringify({ ...input, weights }), {onlyIf:new Headers({"If-None-Match":"*"})});
         this.sql.exec("INSERT OR IGNORE INTO model VALUES(?,?,?,?)",word,version,digest,JSON.stringify(weights));
         models.unshift({version,digest,weights});

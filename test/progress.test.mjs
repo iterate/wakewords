@@ -7,6 +7,8 @@ import { readPack } from "./lib/shipped-path.mjs";
 import { benchmarks,publishBenchmarks } from "../web/insights.ts";
 import { fit, measure } from "../web/readout.ts";
 import { sha256, recordingType } from "../web/public/js/recording.js";
+import { reproduce } from "../tools/checkpoint.mjs";
+import { describe } from "../web/dataset.ts";
 import { take } from "./lib/contribution.mjs";
 
 const site = "https://test.local";
@@ -128,7 +130,7 @@ test("Private recording → detector replay → fit → matched validation, with
   assert.ok(checkpoint.weights.some(v=>Math.abs(v)>.1));
   assert.equal((await mf.dispatchFetch(site+"/"+objects[0].key)).status,404);
   await post(await take("test",1)); // duplicate PCM, unrelated browser
-  await post(await take("test",.83));
+  const blind = await post(await take("test",.83));
   assert.equal((await awaitProgress(r=>r.test===2)).version,1);
   for(let i=0;i<10;i++) await post(await take("validation",.84+i*.011));
   const compared=await awaitProgress(r=>r.validation===20);
@@ -142,6 +144,25 @@ test("Private recording → detector replay → fit → matched validation, with
   assert.equal(next.scores.length,2);
   assert.equal(next.test,2);
   assert.equal(next.train,4);
+  const nextKey = (await list()).find(obj=>obj.key!==objects[0].key).key;
+  const digest = nextKey.slice(-69,-5);
+  const bytes = async key=>Buffer.from(await (await bucket.get(key)).arrayBuffer());
+  const reads = [];
+  const proof = await reproduce("computer",digest,key=>{reads.push(key);return bytes(key)});
+  assert.deepEqual(proof,{word:"computer",digest,takes:2,windows:4,exact:true});
+  assert.equal(reads.length,3);
+  assert.ok(!reads.some(key=>key.includes(blind)));
+  const saved = JSON.parse(await bytes(nextKey));
+  const altered = async (change,reason) => {
+    const copy = structuredClone(saved);
+    change(copy);
+    const fake = await describe("computer",copy.manifest);
+    await assert.rejects(reproduce("computer",fake.digest,key=>
+      key.startsWith("private-lab/") ? JSON.stringify(copy) : bytes(key)),reason);
+  };
+  await altered(c=>{ c.weights[0]+=.001 },/weights differ/);
+  await altered(c=>{ c.manifest[0].label="fn" },/labels or windows changed/);
+  await altered(c=>{ c.manifest[0].key="private-recordings/v2/"+blind+".iwr" },/Holdout/);
   assert.equal((await list()).length,2);
   const result=await progress(mf);
   assert.equal(result.ratings.length,0);
