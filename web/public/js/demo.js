@@ -6,6 +6,7 @@ import { loadDetector, loadPreviousDetector, loadSelection } from "./detector.js
 import { EventBus } from "./events.js?studio=2";
 import { AudioCaptureProcessor, FeedbackStateMachine } from "./processors.js";
 import { SessionShelf } from "./sessions.js";
+import { practice } from "./phrases.js";
 import { recorder, contribution } from "./take.js";
 
 const $ = (id) => document.getElementById(id);
@@ -45,13 +46,17 @@ const requests = {
   jeeves: "Jeeves, turn on the lights.",
   ok_jeeves: "OK, Jeeves, wake me in ten minutes.",
 };
-let quiet = query === "quiet", commands = query === "commands";
+let quiet = query === "quiet", commands = query === "commands", mixed = !query || query === "mix";
+const deck=practice(words,args.get("phrase"));
+const currentMode=()=>mixed ? "mix" : quiet ? "quiet" : commands ? "commands" : guide ? "words" : "free";
+const negative=()=>quiet || mixed && deck.line(step)?.kind==="negative";
+const line=target=>mixed ? deck.line(step).text : quiet ? quietPrompts[step][1] : commands ? requests[target] : cards.get(target).title;
 let guide = query !== "free";
 $("compare").checked = guide && canCompare && args.get("compare") === "1";
 let previous, previousEngine;
 let currentWakes = [], previousWakes = [];
-const targetWord = () => !guide ? undefined : quiet ? quietPrompts[step]?.[0] : words[step];
-const promptCount = () => quiet ? quietPrompts.length : words.length;
+const targetWord = () => !guide ? undefined : mixed ? deck.line(step)?.word : quiet ? quietPrompts[step]?.[0] : words[step];
+const promptCount = () => mixed ? deck.size() : quiet ? quietPrompts.length : words.length;
 let starter, mainEngine, optionalEngines;
 let session = 0, running = false, starting = false, ending = false;
 let lastTake, engines = [], clippedUntil = 0;
@@ -139,6 +144,9 @@ function guideLabel() {
   intro.replaceChildren();
   if (!first) {
     intro.textContent = "This link doesn’t match an available word.";
+  } else if (mixed) {
+    if (words.length<=2) { names(); intro.append(document.createElement("br")); }
+    intro.append(n===1 ? "Read one tricky line." : "Read "+n+" short lines. See when I wake up.");
   } else if (quiet || commands) {
     if (words.length <= 2) {
       names();
@@ -153,7 +161,7 @@ function guideLabel() {
     intro.append(".");
   }
   if (first && guide && $("compare").checked) intro.append(" Compare old and new.");
-  $("show-code").hidden = subset || !guide;
+  $("show-code").hidden = subset || !guide || mixed;
   $("mic-label").textContent = guide ? startLabel : "Start listening";
 }
 
@@ -173,6 +181,7 @@ for (const panel of document.querySelectorAll("dialog")) {
 
 
 function restartGuide() {
+  if (mixed) deck.start();
   round = crypto.randomUUID();
   tally = { tp:0, tn:0, fp:0, fn:0 };
   step = right = misses = falseWakes = extraWakes = 0;
@@ -198,15 +207,17 @@ function showPrompt() {
   if (!target) return;
   promptId = bus.emit("prompt.shown", {
     index:step, total:promptCount(), expectedModel:target,
-    text:quiet ? quietPrompts[step][1] : commands ? requests[target] : cards.get(target).title,
-    kind:quiet ? (quietPrompts[step][2] === "neg_mid" ? "mid_sentence" : "negative") : "positive",
+    text:line(target),
+    ...(mixed ? {phraseId:deck.line(step).id} : {}),
+    kind:mixed ? deck.line(step).kind : quiet ? (quietPrompts[step][2] === "neg_mid" ? "mid_sentence" : "negative") : "positive",
   }).id;
+  if (mixed) deck.shown(step);
 }
 
 function advance(label, word) {
   const target = targetWord();
   if (!target) return;
-  const prompt = quiet ? quietPrompts[step][1] : commands ? requests[target] : cards.get(target).title;
+  const prompt = line(target);
   const outcome = { tp: "Correct", tn: "Stayed quiet", fn: "Missed", fp: "False wake", skip: "Skipped" }[label];
   const pass = label === "tp" || label === "tn";
   if (pass) ++right;
@@ -214,7 +225,7 @@ function advance(label, word) {
   else if (label === "fp") ++falseWakes;
   const comparison = previous && label !== "skip" ? [
     "Current · " + describeWakes(currentWakes),
-    "Previous · " + describeWakes(previousWakes) + (target === "ok_computer" && !quiet ? " (no model for this phrase)" : ""),
+    "Previous · " + describeWakes(previousWakes) + (target === "ok_computer" && !negative() ? " (no model for this phrase)" : ""),
   ] : [];
   if (label === "fp" && !previous) comparison.push("Heard “" + cards.get(word).title + "”");
   responses.push({ prompt, outcome, pass, comparison, label });
@@ -227,7 +238,8 @@ function advance(label, word) {
 
   // Keep the finished scorecard on screen after stopping the mic. No IDs,
   // audio or time stamps belong in a result someone may choose to copy.
-  const heading = quiet ? "False wake checks" : commands ? "Commands" : "Wake words";
+  if (mixed && !args.has("phrase")) void deck.refresh(starter.sha256);
+  const heading = mixed ? "Mixed practice" : quiet ? "False wake checks" : commands ? "Commands" : "Wake words";
   const extra = extraWakes ? extraWakes + " additional incorrect " + (extraWakes === 1 ? "wake" : "wakes") : "";
   const footer = "Pack " + mainEngine.sha256.slice(0, 10) +
     (previous ? " · Previous " + previous.sha256.slice(0, 10) : "") + (extra ? " · " + extra : "");
@@ -247,7 +259,7 @@ $("results").ontoggle = () => {
   if (!$("results").open) return closePlayer();
   const peer = $("peer-result");
   if (!peer.marker) void compareSessions(peer, starter.sha256, round, {
-    source: "quick", variant, mode: quiet ? "quiet" : commands ? "commands" : "words",
+    source: "quick", variant, mode: currentMode(),
   }, words, tally, { showOwn:false });
 };
 
@@ -275,7 +287,7 @@ function render() {
     return;
   }
   const target = targetWord();
-  const check = quiet && Boolean(target);
+  const check = negative() && Boolean(target);
   const showDeck = (running && !leadRemaining) || completed;
   document.body.classList.toggle("finished",completed);
   scores?.pause(running || starting || completed);
@@ -327,10 +339,10 @@ function render() {
     cue = "What did you say?";
     hint = "Pick the word I missed.";
   } else if (check) {
-    cue = "Say “" + quietPrompts[step][1] + "”";
+    cue = "Say “" + line(target) + "”";
     hint = heard ? "I heard “" + cards.get(heard.word).title + "”. Was that a false wake?" : "I should stay quiet.";
-  } else if (commands && target) {
-    cue = "Say “" + requests[target] + "”";
+  } else if ((commands || mixed) && target) {
+    cue = "Say “" + line(target) + "”";
     hint = heard ? "Heard “" + cards.get(heard.word).title + "”. Did I wake at the start?" : "Read the whole line in one go.";
   } else if (heard) {
     cue = "Heard “" + cards.get(heard.word).title + "”";
@@ -343,10 +355,10 @@ function render() {
     hint = "Try “" + (cards.get(words[0])?.title || "Computer") + "”.";
   }
   if (heard && !missed && !check && target) {
-    if (heard.count > 1 && commands) {
+    if (heard.count > 1 && (commands || mixed)) {
       hint = "Heard " + heard.count + " wakes. Last was “" + cards.get(heard.word).title + "”. Late wake? Tap Incorrect.";
     } else if (heard.word !== target) {
-      hint = (commands ? "Heard “" + cards.get(heard.word).title + "”. " : "") +
+      hint = (commands || mixed ? "Heard “" + cards.get(heard.word).title + "”. " : "") +
         "If you said “" + cards.get(target).title + "”, tap Missed a word.";
     }
   }
@@ -361,7 +373,7 @@ function scoreRating(word, label) {
   if (!targetWord()) return;
   // An incorrect wake anywhere in a command is the outcome for that prompt.
   // In word practice an accidental wake leaves the target available to retry.
-  if (quiet || (commands && label === "fp") || (word === targetWord() && label !== "fp")) advance(label, word);
+  if (negative() || ((commands || mixed) && label === "fp") || (word === targetWord() && label !== "fp")) advance(label, word);
   else if (label === "fp") ++extraWakes;
 }
 
@@ -377,12 +389,12 @@ function submit(word, label) {
   render();
 }
 $("correct").onclick = () => {
-  if (quiet && targetWord() && !heard) submit(targetWord(),"tn");
+  if (negative() && targetWord() && !heard) submit(targetWord(),"tn");
   else if (heard) submit(heard.word,"tp");
 };
 $("incorrect").onclick = () => { if (heard) submit(heard.word,"fp"); };
 $("target-miss").onclick = () => {
-  if (targetWord() && !quiet && !heard) submit(targetWord(),"fn");
+  if (targetWord() && !negative() && !heard) submit(targetWord(),"fn");
 };
 $("missed").onclick = () => {
   if (missed) return;
@@ -414,6 +426,7 @@ function changeTest(mode) {
   guide = mode !== "free";
   quiet = mode === "quiet";
   commands = mode === "commands";
+  mixed = mode === "mix";
   restartGuide();
   clearFeedback();
   render();
@@ -454,7 +467,7 @@ for (const name of ["", ...allModels]) {
 $("pick-open").onclick = $("pick-more").onclick = () => {
   $("more").close();
   picked = words.length ? [...words] : [...allModels];
-  $("pick-mode").value = quiet ? "quiet" : commands ? "commands" : !guide ? "free" : "1";
+  $("pick-mode").value = currentMode()==="words" ? "1" : currentMode();
   $("pick-share").hidden = !navigator.share;
   updatePick();
   $("word-picker").showModal();
@@ -476,10 +489,10 @@ $("pick-copy").onclick = $("pick-share").onclick = async e => {
   }
 };
 function invitation() {
-  const mode = quiet ? "quiet" : commands ? "commands" : !guide ? "free" : "1";
+  const mode = currentMode()==="words" ? "1" : currentMode();
   const compare = guide && $("compare").checked;
   return {
-    path: quickPath(words, mode, compare),
+    path: quickPath(words, mode, compare)+(mixed && deck.focused() && args.get("phrase") ? "&phrase="+args.get("phrase") : ""),
     code: "/invite/" + mode + (compare ? "-compare" : "") + ".png",
     title: (subset ? "Try " + words.map(displayName).join(" · ") : quiet ? "Check for false wakes" : commands ? "Try six commands" : "Try six wake words") +
       (compare ? " · Compare versions" : ""),
@@ -700,7 +713,7 @@ async function start(mode) {
       c.bar.classList.add("show");
       c.status.textContent = "Getting ready…";
     }
-    const mode = quiet ? "quiet" : commands ? "commands" : guide ? "words" : "free";
+    const mode = currentMode();
     const rec = takes.begin({
       models:engines.flatMap(e => e.models), transcription:false, participant:"",
       scriptId:"quick-"+mode, pack_sha256:mainEngine.sha256, release_sha256:starter.sha256,
@@ -795,7 +808,7 @@ $("create-form").onsubmit = (event) => {
 
 let scores;
 render();
-window.wakeCatalog.then((idx) => {
+window.wakeCatalog.then(async (idx) => {
   starter = idx.packs.find((p) => p.id === "iterate-pack");
   if (!starter?.models.length) throw new Error("Missing starter pack");
   if (requested.unknown) note("Some requested words aren’t in this release. Use Choose words to select another test.");
@@ -810,6 +823,14 @@ window.wakeCatalog.then((idx) => {
     $("show-code").hidden = $("extras").hidden = true;
     for (const a of document.querySelectorAll(".stats-link")) a.href = "/dashboard?words=" + words.join(",");
     for (const a of document.querySelectorAll(".more-tests a")) a.href = quickPath(words, new URL(a.href).searchParams.get("test"));
+  }
+  if (mixed) {
+    const ready=deck.refresh(starter.sha256);
+    if (args.has("phrase")) {
+      await ready;
+      guideLabel();
+      if (!deck.focused()) note("That line is unavailable. Try this mix instead.");
+    }
   }
   $("community").hidden = false;
   $("mic-btn").disabled = false;

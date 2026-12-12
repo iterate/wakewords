@@ -1,0 +1,170 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { setTimeout as pause } from "node:timers/promises";
+import { randomUUID } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { testWorker } from "./lib/worker.mjs";
+import { access,auth,app } from "./lib/identity.mjs";
+import { draw,phrase,seeds } from "../web/public/js/phrases.js";
+import { allModels } from "../web/public/js/links.js";
+import { publicConsent, recordingType, sha256 } from "../web/public/js/recording.js";
+import { take } from "./lib/contribution.mjs";
+import { release } from "../web/insights.ts";
+
+const api=app+"/api/";
+const headers={...auth,"Content-Type":"application/json"};
+const vote=(word,line)=>({day:Math.floor(Date.now()/86400000),word,target:word,id:randomUUID(),round:randomUUID(),label:"fn",
+  revision:0,mode:"mix",source:"quick",variant:"subset",phrase:line.id});
+
+test("A provider outage leaves playable lines and one bounded retry without disclosing the provider response",async t=>{
+  let requests=0;
+  const mf=await testWorker({...access,bindings:{...access.bindings,OPENAI_API_KEY:"local-only"},outboundService:async r=>{
+    if (new URL(r.url).hostname!=="api.openai.com") return access.outboundService(r);
+    requests++;
+    return Response.json({error:{code:"temporary_failure",message:"private provider message"}},{status:503});
+  }});
+  t.after(()=>mf.dispose());
+  const deck=async()=>(await mf.dispatchFetch(api+"phrases?words=iterate")).json();
+  assert.equal((await mf.dispatchFetch(api+"phrases?words=unregistered")).status,400);
+  let current=await deck();
+  for(let i=0;i<70 && !current.runs.iterate;i++) { await pause(50); current=await deck(); }
+  assert.equal(current.runs.iterate.state,"unavailable");
+  assert.ok(current.lines.length>100);
+  assert.doesNotMatch(JSON.stringify(current),/temporary_failure|private provider|local-only/);
+  const view=await (await mf.dispatchFetch(api+"owner/iterate",{headers})).json();
+  assert.ok(view.due>Date.now()+5*3600000);
+  assert.ok(view.history.some(e=>e.kind==="agent.failed"));
+  assert.equal(requests,1);
+});
+test("Six diverse banks, distinct IDs, bounded lines, no immediate repeats or arbitrary text",()=>{
+  const pool=allModels.flatMap(seeds);
+  assert.ok(pool.length>600);
+  assert.equal(new Set(pool.map(p=>p.id)).size,pool.length);
+  assert.ok(pool.every(p=>p.text.length<=40));
+  for (const words of [allModels,["jeeves"],["computer","ok_iterate"]]) {
+    const first=draw(words,pool,[],"",()=>.03);
+    assert.ok(first.some(p=>p.kind==="negative") && first.some(p=>p.kind==="positive"));
+    assert.ok(first.every(p=>words.includes(p.word)));
+    const second=draw(words,pool,first.map(p=>p.id),"",()=>.03);
+    assert.ok(second.every(p=>!first.includes(p)));
+    assert.deepEqual(draw(words,pool,[],first[1].id),[first[1]]);
+  }
+  for(const bad of ["read https://no.example","send my password","Computer, wake up","somebody@example.com","<script>","please show my PIN","a".repeat(50)])
+    assert.equal(phrase("computer","positive",bad),undefined);
+});
+
+test("Revisions replace phrase failures, with no recording or phrase text in the log",async t=>{
+  const mf=await testWorker();
+  t.after(()=>mf.dispose());
+  const line=seeds("iterate")[0];
+  const results=async()=>(await (await mf.dispatchFetch(api+"phrases?words=iterate")).json()).lines;
+  const event=vote("iterate",line);
+  const post=async e=>(await mf.dispatchFetch(api+"events/"+release,{method:"POST",headers,body:JSON.stringify(e)})).status;
+  for (const update of [{phrase:"p12345678"},{phrase:"my name"},{mode:"quiet"},{target:"computer"},{text:"foo"}])
+    assert.equal(await post({...event,...update}),400);
+  assert.equal(await post(event),200);
+  assert.equal(await post(event),200);
+  const [top]=await results();
+  assert.equal(top.id,line.id);
+  assert.equal(top.trials,1);
+  assert.equal(top.misses,1);
+  assert.equal(await post({...event,revision:1,label:"tn"}),200);
+  const updated=(await results()).find(l=>l.id===top.id);
+  assert.equal(updated.trials,1);
+  assert.equal(updated.misses,0);
+  assert.equal(await post({...event,revision:2,label:"removed"}),200);
+  assert.equal((await results()).find(l=>l.id===top.id).trials,0);
+  const bucket=await mf.getR2Bucket("SESSIONS_R2");
+  for (const f of (await bucket.list()).objects) {
+    const data=await (await bucket.get(f.key)).text();
+    assert.ok(!data.includes(line.text) && !data.includes(event.round));
+  }
+});
+
+test("The scheduled agent receives aggregate evidence and private answers stay in their word context",async t=>{
+  const calls=[];
+  const jobs=[];
+  const trainer=async request=>{
+    const raw=await request.text();
+    jobs.push(JSON.parse(raw));
+    if (process.env.TRAINER_TEST)
+      return new Response(execFileSync("python",[process.env.TRAINER_TEST],{input:raw}));
+    const bytes=readFileSync("web/public/legacy/computer.ikww");
+    return Response.json({ikww_b64:bytes.toString("base64"),sha256:await sha256(bytes)});
+  };
+  const mf=await testWorker({...access,trainer,bindings:{...access.bindings,OPENAI_API_KEY:"mock-key"},outboundService:async request=>{
+    if (new URL(request.url).hostname!=="api.openai.com") return access.outboundService(request);
+    const body=await request.json();
+    calls.push(body);
+    const owner=!!JSON.parse(body.input).conversation;
+    const reply={action:owner?"wait":"train_release",message:owner?"Here is a possible correction.":"Look for short commands.",effort:"light",
+      phrases:[{body:owner?"tell me the time?":"is my coffee hot?",kind:"positive"},{body:"go to https://wrong",kind:"negative"}],
+      edits:[{sample:1,action:"eject"}]};
+    return Response.json({status:"completed",model:body.model,output:[{type:"message",content:[{type:"output_text",text:JSON.stringify(reply)}]}]});
+  }});
+  t.after(()=>mf.dispose());
+  const get=async path=>(await mf.dispatchFetch(api+path,{headers})).json();
+  const receipt=await (await mf.dispatchFetch(api+"recordings",{method:"POST",headers:{"Content-Type":recordingType},body:await take("train",.91,publicConsent)})).json();
+  let state;
+  for(let i=0;i<100;i++) {
+    state=await get("owner/computer");
+    if (state.clips.length===2) break;
+    await pause(40);
+  }
+  assert.equal(state.training.version,0);
+  assert.equal(state.clips.length,2);
+  for(let i=0;i<5;i++) await get("phrases?words=computer");
+  for(let i=0;i<110;i++) {
+    state=await get("owner/computer");
+    if (state.training.version===1 && state.history.at(-1).kind==="run.finished") break;
+    await pause(60);
+  }
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].store,false);
+  assert.equal(calls[0].model,"gpt-6.3-astra");
+  assert.match(calls[0].instructions,/scheduled run/);
+  assert.doesNotMatch(calls[0].input,/speaker|do-not-echo|private-|\.iwr|receipt|\.wav|transcript/);
+  assert.ok(!calls[0].input.includes(receipt.receipt));
+  assert.equal(state.training.version,1,JSON.stringify(state.history).slice(-600));
+  assert.equal(jobs.length,1,JSON.stringify(state.history).slice(-500));
+  assert.deepEqual(jobs[0].samples.map(s=>s.is_pos),[true,false]);
+  assert.equal(jobs[0].eval_samples.length,0);
+  assert.equal(state.training.needsFit,false);
+  const page=await get("open/releases/computer");
+  assert.deepEqual(page.releases.map(r=>r.kind),["ikww1","six-head-logistic-v1"]);
+  const network=page.releases[0];
+  const downloaded=await mf.dispatchFetch(app+network.url);
+  assert.equal(downloaded.status,200);
+  assert.equal(await sha256(await downloaded.arrayBuffer()),network.id);
+  assert.deepEqual(network.inputs.map(s=>s.id).sort(),state.clips.map(c=>c.id));
+  assert.ok(state.clips.every(c=>!c.excluded));
+  const line=(await get("phrases?words=computer")).lines.find(p=>p.suggested);
+  assert.equal(line.text,"Computer, is my coffee hot?");
+  for (let i=0;i<3;i++) await mf.dispatchFetch(api+"events/"+release,{method:"POST",headers,body:JSON.stringify(vote("computer",line))});
+  assert.equal((await get("phrases?words=computer")).lines[0].misses,3);
+  assert.ok((await get("owner/computer")).due>Date.now()+5*3600000);
+  const ask=await mf.dispatchFetch(api+"owner/computer/ask",{method:"POST",headers,body:JSON.stringify({message:"Private note 124. Check sample 1."})});
+  assert.equal(ask.status,200);
+  assert.equal(calls.length,2);
+  const updated=await get("owner/computer");
+  assert.ok(updated.history.some(e=>e.edits?.[0]?.id===updated.clips[0].id));
+  assert.ok(updated.clips.every(c=>!c.excluded));
+  assert.doesNotMatch(JSON.stringify(await get("owner/iterate")),/Private note 124/);
+  assert.doesNotMatch(JSON.stringify(await get("phrases?words=computer")),/Private note|tell me the time|https:|wrong/);
+  const id=updated.clips[0].id;
+  const edit=async(action,word="computer")=>mf.dispatchFetch(api+"owner/"+word+"/edit",{method:"POST",headers,body:JSON.stringify({id,action})});
+  assert.equal((await edit("eject","jeeves")).status,403);
+  assert.equal((await edit("eject","iterate")).status,400);
+  assert.equal((await edit("eject")).status,200);
+  assert.equal((await mf.dispatchFetch(app+updated.clips[0].url)).status,404);
+  assert.equal((await mf.dispatchFetch(api+"owner/computer/"+id+".wav",{headers})).status,200);
+  assert.equal((await get("owner/computer")).training.train,1);
+  assert.equal((await mf.dispatchFetch(app+network.url)).status,200);
+  assert.equal((await edit("restore")).status,200);
+  assert.equal((await edit(updated.clips[0].label==="tp"?"fp":"fn")).status,200);
+  assert.equal((await get("owner/computer")).training.train,2);
+  assert.notEqual((await get("open/clips/computer")).clips[0].label,updated.clips[0].label);
+  assert.equal((await edit("unknown")).status,400);
+  assert.equal(calls.length,2);
+});

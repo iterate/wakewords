@@ -1,11 +1,6 @@
-// The train/test boundary is stable across words. Carve validation out of
-// train so looking at a leaderboard never spends a blind test example.
-import { fnv1a32, sharedCohort } from "./recordings.ts";
+import { partition } from "./public/js/cohort.js";
+export { partition } from "./public/js/cohort.js";
 
-export function partition(browser:string) {
-  if (sharedCohort(browser) === "eval") return "test";
-  return fnv1a32("validation-v1/" + browser) % 5 === 0 ? "validation" : "train";
-}
 export type Partition = ReturnType<typeof partition>;
 export type Sample = { label:string; x:number[]; fired:boolean; split:Partition; group:string };
 

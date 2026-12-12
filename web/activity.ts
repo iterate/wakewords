@@ -3,11 +3,11 @@ import { sha256 } from "./public/js/recording.js";
 
 const DAY = 86400000;
 const SOURCES = ["studio", "quick"];
-const MODES = ["free", "words", "commands", "quiet", "guided", "custom"];
+const MODES = ["mix", "free", "words", "commands", "quiet", "guided", "custom"];
 const VARIANTS = ["default", "subset", "adjusted"];
 const LABELS = ["wake", "tp", "fp", "fn", "tn", "removed"] as const;
 type Label = typeof LABELS[number];
-type Vote = { day: number, word: string, target: string | null, source: string, mode: string, variant: string, label: Label };
+type Vote = { phrase?:string, day: number, word: string, target: string | null, source: string, mode: string, variant: string, label: Label };
 type Input = Vote & { id: string, revision: number, round: string };
 type Word = Pick<Vote, "word"> & Partial<Record<Label, number>>;
 export type Rating = { key:string; vote:Vote; updated:number };
@@ -21,7 +21,9 @@ const invalid = () => response({ error: "Invalid feedback event" }, 400);
 const datePrefix = (day: number) => String(999999 - day).padStart(6, "0");
 
 function valid(v: Input, today: number) {
-  return v && Object.keys(v).sort().join(" ") === allowed &&
+  return v && Object.keys(v).filter(k=>k!=="phrase").sort().join(" ") === allowed &&
+    (!Object.hasOwn(v,"phrase") || (v.mode==="mix" && v.source==="quick" && v.target!==null &&
+      typeof v.phrase==="string" && /^p[a-f0-9]{8}$/.test(v.phrase))) &&
     uuid(v.id) && uuid(v.round) &&
     Number.isInteger(v.revision) && v.revision >= 0 && v.revision < 10000 &&
     Number.isInteger(v.day) && v.day <= today + 1 && v.day >= today - 365 &&
@@ -30,7 +32,7 @@ function valid(v: Input, today: number) {
     LABELS.includes(v.label) && !(v.label === "removed" && v.revision === 0);
 }
 
-export async function submitEvent(request: Request, r2: R2Bucket, pack: string, committed?:(entry:Rating)=>Promise<void>) {
+export async function submitEvent(request: Request, r2: R2Bucket, pack: string, committed?:(entry:Rating)=>Promise<void>, known?:(word:string,id:string)=>Promise<boolean>) {
   if (request.method !== "POST") return response({ error: "POST only" }, 405);
   const origin = request.headers.get("Origin");
   if (origin && origin !== new URL(request.url).origin) return response({ error: "Origin" }, 403);
@@ -40,6 +42,7 @@ export async function submitEvent(request: Request, r2: R2Bucket, pack: string, 
   let raw: Input;
   try { raw = await request.json(); } catch { return invalid(); }
   if (!valid(raw, Math.floor(Date.now() / DAY))) return invalid();
+  if (raw.phrase && !await known?.(raw.target!,raw.phrase)) return invalid();
   // Store only hashes of the two independent, short-lived random tokens.
   // A round is one practice run. It has no relationship to a recording receipt.
   const { id, revision, round, ...vote } = raw;
@@ -86,16 +89,18 @@ export class Activity {
       day INTEGER, run TEXT, id TEXT, rev INTEGER, updated INTEGER,
       source TEXT, mode TEXT, variant TEXT, word TEXT, target TEXT, label TEXT,
       PRIMARY KEY(day,run,id))`);
+    if (!store.sql.exec("PRAGMA table_info(verdict)").toArray().some(c=>c.name==="phrase"))
+      store.sql.exec("ALTER TABLE verdict ADD COLUMN phrase TEXT");
   }
 
   add({key,vote:v,updated}:Rating) {
     const [,run,id,revision] = key.split("/");
-    const changed = this.store.sql.exec(`INSERT INTO verdict VALUES(?,?,?,?,?,?,?,?,?,?,?)
+    const changed = this.store.sql.exec(`INSERT INTO verdict VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(day,run,id) DO UPDATE SET rev=excluded.rev, updated=excluded.updated,
       source=excluded.source, mode=excluded.mode, variant=excluded.variant,
-      word=excluded.word, target=excluded.target, label=excluded.label
+      word=excluded.word, target=excluded.target, label=excluded.label, phrase=excluded.phrase
       WHERE excluded.rev>verdict.rev`,
-      v.day,run,id,Number(revision),updated,v.source,v.mode,v.variant,v.word,v.target,v.label).rowsWritten>0;
+      v.day,run,id,Number(revision),updated,v.source,v.mode,v.variant,v.word,v.target,v.label,v.phrase || null).rowsWritten>0;
     if (changed) { this.cache=undefined; this.sessions=undefined; }
     return changed;
   }

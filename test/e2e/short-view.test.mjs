@@ -125,10 +125,10 @@ for (const engine of [webkit,chromium]) {
       await snap("score");
       await tap("#preview-take");
       await visible(".recording-preview[open]");
-      await aboveFold("#preview-title",".recording-preview .done",".recording-preview audio",".recording-preview .continue");
+      await aboveFold("#preview-title",".recording-preview .done",".recording-preview .preview-take audio",".recording-preview .continue");
       await snap("preview");
       await resize(390,770);
-      await aboveFold("#preview-title",".recording-preview .done",".recording-preview audio",".recording-preview .continue");
+      await aboveFold("#preview-title",".recording-preview .done",".recording-preview .preview-take audio",".recording-preview .continue");
       await snap("preview-tall");
       await tap(".recording-preview .preview-body > details > summary");
       assert.match(await page.innerText(".recording-preview dl"),/Computer · Correct wake/);

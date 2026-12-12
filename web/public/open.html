@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" class="quick">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>Releases · Wake words</title>
+  <link rel="icon" href="/voice.svg">
+  <link rel="stylesheet" href="/character.css">
+  <link rel="stylesheet" href="/lab.css">
+  <script type="module" src="/js/open.js"></script>
+</head>
+<body>
+  <header><a href="/"><img src="/voice.svg" alt="">Wake words</a><a href="/manage" id="manage">Manage ↗</a></header>
+  <main>
+    <div class="word"><h1>Open lab</h1><select id="word" aria-label="Wake word"></select></div>
+    <nav aria-label="Explore"><a href="#models">Releases</a><a href="#clips">Voice clips</a><a href="#practice">Tricky lines</a></nav>
+    <p id="status" role="status"></p>
+    <div id="models" role="tabpanel">
+      <section>
+        <div class="box">
+          <h2 class="title" id="live-title"><i class="dot"></i> Live detector</h2>
+          <p id="live">Six words · One download</p>
+          <div class="controls">
+            <a class="button primary" id="pack" download="iterate-pack.ikww" href="/packs/iterate-pack.ikww">Download model</a>
+            <a class="button good" id="play">Try it</a>
+          </div>
+          <details><summary>Original neural weights</summary>
+            <p>Two networks and an ending verifier. Each file contains numerical arrays in NumPy format.</p>
+            <div id="weights"></div>
+            <code id="digest"></code>
+          </details>
+        </div>
+        <h2>Community releases</h2>
+        <p id="release-info"></p>
+        <div id="candidates"></div>
+        <button id="more-models" hidden>Older releases</button>
+      </section>
+      <details class="item" id="previous" hidden><summary>Earlier single-word releases</summary><div id="previous-list"></div></details>
+      <section id="archive">
+        <h2>All experiments</h2>
+        <p id="inventory"></p>
+        <p><a id="zip">Download all weights</a> · <a href="/packs/models.json">Checksums</a></p>
+        <input type="search" placeholder="Find a build" aria-label="Find a build" id="search">
+        <div id="builds"></div>
+        <button id="more" hidden>Show more</button>
+      </section>
+      <details class="item"><summary>How to reproduce a run</summary>
+        <p>Start with the <a href="https://git.iterate.com/repos/kit/tree/main/wakeword-lab">training lab</a> and its <a id="source">source revision</a>. It lists the corpora, synthesis steps and evaluation recipe. Original datasets have their own terms. Earlier private voice donations stay private.</p>
+        <p><a href="https://github.com/iterate/wakewords">Runtime and training tools</a> · <a href="https://github.com/iterate/wakewords/blob/main/LICENSE">MIT license</a></p>
+      </details>
+    </div>
+    <div id="clips" role="tabpanel" hidden>
+      <h2>Public examples</h2>
+      <p>Contributors chose to share these labelled clips under <a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noreferrer">CC0</a>. Each clip is at most 2.5 seconds.</p>
+      <details><summary>How the sets work</summary>
+        <p>Each browser stays in one set across all six words. Only training clips fit the model. Validation compares candidates. The test set is reserved for evaluation. Keep these splits when you reuse the audio.</p>
+        <p>Check the latest list before training. An owner can fix a label or withdraw an example here. Already downloaded copies can remain elsewhere.</p>
+      </details>
+      <div id="examples"></div>
+      <button id="more-clips" hidden>More clips</button>
+      <p><a id="dataset">Labels and audio links (JSON)</a> · <a href="https://github.com/iterate/wakewords#download-a-release-or-dataset">Download all clips</a></p>
+    </div>
+    <div id="practice" role="tabpanel" hidden>
+      <h2>Where we stumble</h2>
+      <p id="practice-note"></p>
+      <div id="trouble"></div>
+      <section><h2>Try something new</h2><p id="lines"></p><div id="new-lines"></div></section>
+    </div>
+  </main>
+  <footer><a href="/">Start a test</a><a href="/dashboard">All scores</a><a href="/api/open">Release index</a></footer>
+</body></html>

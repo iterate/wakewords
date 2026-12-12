@@ -1,7 +1,7 @@
 // Public vocabulary in the same order as the starter pack. Invitation text
 // never becomes a filename, a detector slug or an arbitrary test prompt.
 export const allModels = ["computer", "ok_computer", "iterate", "ok_iterate", "jeeves", "ok_jeeves"];
-export const displayName = name => name.split("_").map(s => s === "ok" ? "OK" : s[0].toUpperCase() + s.slice(1)).join(", ");
+export const displayName = name => name.split("_").filter(Boolean).map(s => s === "ok" ? "OK" : s[0].toUpperCase() + s.slice(1)).join(", ");
 
 export function selection(params) {
   const values = ["word", "words", "models"].flatMap(key => params.getAll(key));

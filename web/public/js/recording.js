@@ -5,6 +5,33 @@ import { EVENT_SCHEMA_VERSION, makeEventId } from "./events.js?studio=2";
 export const maxDurationMs = 5 * 60 * 1000;
 export const recordingType = "application/vnd.iterate.recording.v2";
 export const consent = "full-session-training-evaluation-and-model-release-v1";
+// Never change the meaning of 'consent'. Old tabs and retries are private.
+export const publicConsent = "private-session-public-rated-clips-cc0-1.0-v1";
+export const wantsPublic = rec => !(rec.pending || rec.receipt) || rec.consent === publicConsent;
+
+// One crop implementation for the browser preview and the replay worker.
+export function* labelledClips(events, audio) {
+  if (events[0].models.some(m => m.threshold !== m.originalThreshold)) return;
+  const pcm = new Int16Array(new Uint8Array(audio).slice(44).buffer);
+  for (const row of reviewRows(events).filter(r => r.label).slice(0,64)) {
+    const sound = pcm.subarray(row.windowStartMs * 16, row.windowEndMs * 16);
+    if (sound.length >= 6400 && sound.some(n => Math.abs(n)>160)) yield {row, sound};
+  }
+}
+
+// Rebuild the entire header. No filename, metadata or surrounding samples.
+export function clipWav(sound) {
+  const wav = new Uint8Array(44 + sound.byteLength);
+  const view = new DataView(wav.buffer);
+  for (const [offset, text] of [[0,"RIFF"],[8,"WAVEfmt "],[36,"data"]])
+    wav.set(new TextEncoder().encode(text), offset);
+  for (const [offset,n] of [[4,wav.length-8],[16,16],[24,16000],[28,32000],[40,sound.byteLength]])
+    view.setUint32(offset,n,true);
+  // PCM format, channel count, block alignment and bits per sample.
+  for (const [offset,n] of [[20,1],[22,1],[32,2],[34,16]]) view.setUint16(offset,n,true);
+  wav.set(new Uint8Array(sound.buffer, sound.byteOffset, sound.byteLength),44);
+  return wav;
+}
 export const feedbackTypes = {
   tp: "feedback.confirmed_tp", fp: "feedback.false_positive",
   fn: "feedback.missed", tn: "feedback.correct_rejection",

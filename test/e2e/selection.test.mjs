@@ -47,7 +47,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#pick-open");
       await tap('#pick-words [data-word="iterate"]');
       await tap("#pick-copy");
-      assert.equal(await page.evaluate(()=>window.copied),origin + "/?test=1&words=iterate");
+      assert.equal(await page.evaluate(()=>window.copied),origin + "/?test=mix&words=iterate");
       await tap('#pick-words [data-word="ok_iterate"]');
       await page.selectOption("#pick-mode","commands");
       await tap("#pick-share");

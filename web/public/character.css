@@ -97,3 +97,8 @@ dialog.recording-preview .continue { flex:none; margin:12px 16px 0; width:calc(1
 @media(max-width:349px) {
   .local-take:not([hidden]) { font-size:12px; gap:7px; }
 }
+
+.permission a { color:var(--green); text-decoration:underline; text-underline-offset:2px; }
+.recording-preview .clip-list { display:grid; gap:6px; }
+.recording-preview .clip-list strong { font:600 14px/1.4 var(--ui); }
+.recording-preview .clip-list audio { margin:0 0 8px; }

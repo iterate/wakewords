@@ -98,6 +98,8 @@ function details(model,initial) {
   $("model-title").textContent = name;
   $("try-one").textContent = "Try "+name;
   $("try-one").href = quickPath([word]);
+  $("difficult").href="/open?word="+word+"#practice";
+  $("word-release").href="/open?word="+word;
   $("ratings-link").href = "/dashboard?words="+word;
   $("contribute-quiet").href = quickPath([word],"quiet");
   $("contribute-endings").hidden = !word.endsWith("iterate");
@@ -156,7 +158,7 @@ function community() {
   host.replaceChildren();
   if (!lab) return;
   if (!lab.scores.length) {
-    host.textContent = !lab.version ? "Training needs examples of both wakes and quiet." :
+    host.textContent = lab.needsFit ? "New examples are waiting for the next training run." : !lab.version ? "Training needs examples of both wakes and quiet." :
       "Scores unlock after 10 wake and 10 quiet examples from at least 3 validation browsers.";
     return;
   }
@@ -164,7 +166,7 @@ function community() {
   host.innerHTML = `Best candidate ${best.version} · ${pct(balanced(best))} versus ${pct(balanced(lab.baseline))} in use.
     <details><summary>Compare on the same validation clips</summary>
     ${lab.scores.map(s=>`<p>Candidate ${s.version} · ${pct(balanced(s),2)}</p>`).join("")}
-    <p>The blind test set stays separate. A candidate never replaces the detector automatically.</p></details>`;
+    <p>The test set stays separate. A candidate never replaces the detector automatically.</p></details>`;
 }
 
 export function home(words,release) {

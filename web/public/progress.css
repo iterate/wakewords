@@ -97,3 +97,7 @@ body:not(.finished) main { padding-bottom:8px; }
   .point-card .picture { animation:draw-in .46s ease-out; }
   @keyframes draw-in { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0); } }
 }
+
+#open-lab { display:block; margin:12px auto 0; width:fit-content; font-size:14px; color:var(--muted); }
+#word-resources { font-size:14px; margin:10px 0; }
+#word-resources a { color:var(--green); text-underline-offset:3px; padding:8px 0; }

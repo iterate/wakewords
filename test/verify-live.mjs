@@ -14,6 +14,8 @@ const aggregate = catalog.packs.find((p) => p.id === "iterate-pack");
 assert.equal(aggregate.format, "IKWW2");
 const assets = new Map([
   ["/", "index.html"],
+  ["/?test=mix&words=computer,iterate","index.html"],
+  ["/open","open.html"],["/manage","manage.html"],
   ["/?test=1", "index.html"],
   ["/?test=1&compare=1", "index.html"],
   ["/?test=commands", "index.html"],
@@ -38,6 +40,7 @@ for (const name of [
   "wakeword_train.js", "wakeword_train.wasm", "js/mic-worklet.js", "js/demo.js",
   "js/feedback.js", "js/detector.js", "js/capture.js", "js/bundle.js", "js/forge-worker.js",
   "voice.svg", "wake-card.png", "character.css", "js/character.js", "quick.css", "guided.css",
+  "js/open.js","js/phrases.js","js/lab-ui.js","js/manage.js","js/cohort.js","lab.css","packs/models.json",
   "progress.css","js/live.js","js/plot.js","js/progress.js","packs/history.json",
   "dashboard.css", "js/dashboard.js", "js/links.js", "js/activity.js", "js/take.js", "js/preview.js",
   "styles.css", "studio.css", "js/events.js", "js/recording.js", "js/sessions.js", "js/review.js",
@@ -140,3 +143,44 @@ for (const path of ["/api/sessions","/api/sessions/legacy/audio.wav","/api/sessi
   await r.body?.cancel();
 }
 console.log("Verified closure of private recording and candidate endpoints");
+
+const identity=await (await get("/.well-known/iterate-app")).json();
+assert.equal(identity.for,"members");
+for(const endpoint of ["/api/owner/me","/api/owner/computer","/api/container/health"]) {
+  const r=await fetch(origin+endpoint,{redirect:"manual"});
+  assert.equal(r.status,401);
+  assert.match(r.headers.get("cache-control"),/no-store/);
+}
+const login=await fetch(origin+"/api/owner/login",{redirect:"manual"});
+assert.equal(login.status,303);
+const destination=new URL(login.headers.get("location"));
+assert.equal(destination.origin,"https://iterate.iterate.com");
+assert.equal(destination.searchParams.get("resource"),origin);
+assert.equal(destination.searchParams.get("scope"),"identity");
+assert.equal(destination.searchParams.get("code_challenge_method"),"S256");
+assert.match(login.headers.get("set-cookie"),/HttpOnly/);
+console.log("Verified owner sign-in entry and anonymous denials");
+const practice=await (await get("/api/phrases")).json();
+assert.equal(practice.release,aggregate.sha256);
+for(const word of aggregate.models) {
+  const bank=practice.lines.filter(p=>p.word===word);
+  assert.ok(bank.length>=100 && bank.some(p=>p.kind==="negative") && bank.some(p=>p.kind==="positive"));
+  const page=await (await get("/api/open/clips/"+word)).json();
+  assert.equal(page.license,"CC0-1.0");
+  assert.doesNotMatch(JSON.stringify(page),/private-|speaker|participant|transcript|sessionId|receipt/);
+  assert.equal((await (await get("/api/open/releases/"+word)).json()).word,word);
+}
+console.log("Verified six practice banks, clips and releases");
+const inventory=await (await get("/api/open")).json();
+assert.equal(inventory.release,aggregate.sha256);
+const downloads=new Set();
+for(const [name,info] of Object.entries({...inventory.files,[inventory.archive.name]:inventory.archive})) {
+  const file=info.sha256+path.extname(name);
+  if (downloads.has(file)) continue;
+  const r=await get("/api/open/networks/"+file);
+  const bytes=Buffer.from(await r.arrayBuffer());
+  assert.equal(bytes.length,info.bytes);
+  assert.equal(digest(bytes),info.sha256);
+  downloads.add(file);
+}
+console.log("Downloaded and verified",downloads.size,"distinct network, tensor and archive files");

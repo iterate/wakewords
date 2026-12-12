@@ -1,9 +1,10 @@
 // A read-only view of the proposed submission. All data comes from this
 // take, including unsaved recordings. Closing it never grants permission.
+import { partition } from "./cohort.js";
 import { conditions } from "./conditions.js";
 import { speakerId } from "./feedback.js";
 import { displayName } from "./links.js";
-import { reviewRows } from "./recording.js";
+import { reviewRows, labelledClips, clipWav, publicConsent, wantsPublic } from "./recording.js";
 import { recordingHeader } from "./sessions.js";
 
 const count = (n, noun) => n + " " + noun + (n === 1 ? "" : "s");
@@ -76,9 +77,15 @@ export function previewRecording(rec, { live = false, details = rec.details, pro
         <audio controls preload="metadata" aria-label="Your full recording"></audio>
         <p></p>
       </div>
+      <section class="published">
+        <h3>What becomes public</h3>
+        <p>Anyone can download, copy and reuse the marked voice clips and labels, even commercially, under <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0</a>. Clips can include background voices and overlap to cover a short test. Others can keep copies forever.</p>
+        <p class="clip-count"></p>
+        <div class="clip-list"></div>
+      </section>
       <h3>How it helps</h3>
       <p class="benefit"></p>
-      <h3>What goes with it</h3>
+      <h3>What our team gets privately</h3>
       <p class="included"></p>
       <p class="extra"></p>
       <p class="transcription"></p>
@@ -89,13 +96,16 @@ export function previewRecording(rec, { live = false, details = rec.details, pro
         </details>
       </details>
       <h3>What happens next</h3>
-      <p>Our team can listen to the audio. We replay the test and use verified clips to train or test future models. Your browser ID keeps those sets separate.</p>
-      <p>We may publish models. Audio stays private. Deleting a test from History only removes your copy.</p>
+      <p>Our team can listen to the full test. We replay it to check the labels and separate training, validation and test examples by browser. Only verified clips qualify.</p>
+      <p>We publish every trained model on the <a href="/open" target="_blank" rel="noreferrer">releases page</a>. Your browser ID, transcript, tag and full session file stay private. Deleting from History only removes your copy.</p>
       <p>Ratings and detections go to public scores separately. Tap a word on the home page to track progress.</p>
     </div>`;
   const find = selector => dialog.querySelector(selector);
   const text = (selector, value) => { find(selector).textContent = value; };
   const player = find("audio");
+  const open = wantsPublic(rec);
+  find(".published").hidden = !open;
+  if (open) text(".clip-count", "Each rated moment can share up to 2.5 seconds with the wake word, result, model version and dataset split. Wait until you finish to listen first.");
   const data = find("details");
   const extras = Object.entries(details || {}).map(([key,value]) => conditions[key]?.[1]?.[value] || value);
   if (first.participant) extras.push("Test tag “" + first.participant + "”");
@@ -121,7 +131,26 @@ export function previewRecording(rec, { live = false, details = rec.details, pro
     text(".included", [count(rec.events.filter(e => e.type === "prompt.shown").length, "prompt"),
       count(rows.filter(r => r.triggered).length, "detection"), count(rows.filter(r => r.label).length, "rating")].join(" · ") +
       ". Includes times, settings, your consent and random test and browser IDs.");
-    const header = recordingHeader({ events: rec.events, details, speaker_id: rec.speaker_id ?? speakerId({ persist:false }) });
+    const header = recordingHeader({ consent: open ? publicConsent : rec.consent, events: rec.events, details, speaker_id: rec.speaker_id ?? speakerId({ persist:false }) });
+    if (open) {
+      const split=partition(header.speaker_id);
+      const purpose={train:"training · helps fit new models",validation:"validation · compares candidates",test:"test · reserved for evaluation"}[split];
+      const clips = [...labelledClips(rec.events, rec.audio)];
+      text(".clip-count", clips.length ? count(clips.length,"clip") +
+        " for "+purpose+". Includes the word, result and model version "+first.release_sha256.slice(0,10)+"." :
+        "No eligible clips. Only our team receives this test.");
+      for (const {row, sound} of clips) {
+        const name = document.createElement("strong"), clip = document.createElement("audio");
+        name.textContent = displayName(row.model) + " · " +
+          ({tp:"Correct wake",fp:"False wake",fn:"Missed",tn:"Stayed quiet"})[row.label] +
+          " · " + (row.windowStartMs/1000).toFixed(2) + "–" + (row.windowEndMs/1000).toFixed(2) + " s";
+        clip.controls = true;
+        clip.preload = "none";
+        clip.setAttribute("aria-label",name.textContent);
+        clip.src = URL.createObjectURL(new Blob([clipWav(sound)], {type:"audio/wav"}));
+        find(".clip-list").append(name,clip);
+      }
+    }
     previewed.set(rec,header.speaker_id);
     showData(data, header, rows);
     for (const other of document.querySelectorAll("audio")) other.pause();
@@ -135,13 +164,17 @@ export function previewRecording(rec, { live = false, details = rec.details, pro
     next.onclick = () => { dialog.close(); proceed(); };
     dialog.append(next);
   }
-  const pause = () => { if (document.hidden) player.pause(); };
+  const players = [...dialog.querySelectorAll("audio")];
+  for (const audio of players) audio.onplay = () => players.forEach(p => { if (p !== audio) p.pause(); });
+  const pause = () => { if (document.hidden) players.forEach(p => p.pause()); };
   document.addEventListener("visibilitychange", pause);
   find(".done").onclick = () => dialog.close();
   dialog.onclose = () => {
     document.removeEventListener("visibilitychange", pause);
-    player.pause();
-    if (player.src) URL.revokeObjectURL(player.src);
+    for (const audio of players) {
+      audio.pause();
+      if (audio.src) URL.revokeObjectURL(audio.src);
+    }
     dialog.remove();
   };
   document.body.append(dialog);

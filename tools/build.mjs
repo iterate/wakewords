@@ -14,3 +14,10 @@ await build({
   format:"esm", target:["safari16","chrome110"], minify:true,
   define:{"process.env.NODE_ENV":'"production"'},
 });
+
+// Keep the policy editable and reviewable as plain text. Bundling it here
+// avoids fetching a mutable prompt or interpreting a remote document.
+const instructions={};
+for(const name of ["word","train","phrases"])
+  instructions[name]=await readFile("web/agents/"+name+".md","utf8");
+await writeFile("web/generated/instructions.mjs","export default "+JSON.stringify(instructions)+";\n");

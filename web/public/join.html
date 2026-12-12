@@ -149,7 +149,7 @@
   <main class="view" id="view-intro">
     <h1 id="intro-title">Lend your voice to “Computer”</h1>
     <p class="sub">
-      Help a device recognise this phrase. Each recording sends up to 2.5 seconds of audio and a random browser ID to the research team for training and evaluation. The resulting models may be published.
+      Publish each clip (up to 2.5 seconds), the word and its label under <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0</a>. Anyone can reuse them, even commercially. Get everyone’s permission first. A random browser ID stays private for training and testing. Trained models are public.
     </p>
     <ul class="facts">
       <li><span class="k">90s</span><span>About a minute and a half, start to finish.</span></li>
@@ -159,7 +159,7 @@
     <div>
       <button id="start-btn" class="btn" type="button">
         <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.75" y="1.5" width="4.5" height="8" rx="2.25"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2"/></svg>
-        Start sharing clips
+        Publish my clips
       </button>
     </div>
     <div id="intro-stats" class="fine">Your browser will ask to use the microphone.</div>
@@ -206,7 +206,7 @@
 
   <script type="module">
     import { allModels, quickPath } from "/js/links.js";
-    import { clipConsent } from "/js/conditions.js";
+    import { publicClipConsent } from "/js/conditions.js";
     import { connectMic, micConstraints } from "/js/capture.js";
     import { speakerId, encodePCM, uploadClip } from "/js/feedback.js";
     const $ = (id) => document.getElementById(id);
@@ -236,38 +236,16 @@
       { text: `The weather looks sunny this afternoon.`, is_pos: false, category: "neg_conf", delivery: "Read naturally", hint: "Last one. Your usual pace." },
     ];
 
-    // Stable contrasts for the shared pack, short enough for the capture window.
-    const contrasts = {
-      computer: ["I use a computer.", "Where’s my computer?", "Commuter.", "Compute her average."],
-      ok_computer: ["He said OK, computer.", "Is your computer OK?", "OK, commuter.", "OK, come here."],
-      iterate: ["Let’s iterate on it.", "Please iterate on that.", "At a rate.", "Integrate."],
-      ok_iterate: ["Try saying OK, iterate.", "We should iterate.", "OK, integrate.", "OK, it’s late."],
-      jeeves: ["I asked Jeeves.", "Did Jeeves call?", "Sleeves.", "Cheese."],
-      ok_jeeves: ["She said OK, Jeeves.", "Ask Jeeves later.", "OK, jeans.", "OK, please."],
-    };
-    if (Object.hasOwn(contrasts, wordSlug)) {
-      contrasts[wordSlug].forEach((text, i) => { prompts[8 + i].text = text; });
-    } else fetch("/api/forge/curriculum", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ word: wordPhrase, seen: [], weakWords: [] }),
-    }).then((r) => r.ok ? r.json() : null).then((d) => {
-      if (!d || !Array.isArray(d.prompts)) return;
-      const reds = d.prompts.filter((p) => p.kind === "red").slice(0, 4);
-      if (reds.length >= 2) {
-        for (let i = 0; i < reds.length; i++) {
-          if (8 + i < idx || (8 + i === idx && busy)) continue;
-          prompts[8 + i] = {
-            text: reds[i].text,
-            is_pos: false,
-            category: reds[i].category === "mid_sentence" ? "neg_mid" : "neg_conf",
-            delivery: "Read naturally",
-            hint: "Just an ordinary sentence, at your usual pace.",
-          };
-        }
-        if (idx >= 8 && idx < prompts.length && !recording && !busy && !$("view-rec").classList.contains("hidden")) showPrompt();
+    // A shared, bounded deck replaces per-visitor generation.
+    fetch("/api/phrases?words="+encodeURIComponent(wordSlug)).then(r=>r.json()).then(({lines})=>{
+      if (audioCtx || !lines?.length) return;
+      const positives=lines.filter(p=>p.kind==="positive"),quiet=lines.filter(p=>p.kind==="negative");
+      const draw=pool=>pool.splice(Math.floor(Math.random()*pool.length),1)[0].text;
+      for (const p of prompts) {
+        if (p.category==="pos_cmd" && positives.length) p.text=draw(positives);
+        if (!p.is_pos && quiet.length) p.text=draw(quiet);
       }
-    }).catch(() => {});
+    }).catch(()=>{});
 
     fetch(`/api/models/${encodeURIComponent(wordSlug)}/checkpoints`).then((r) => r.json()).then((d) => {
       const spk = d.clip_stats?.unique_speakers || 0;
@@ -370,7 +348,7 @@
       try {
         if (pcm.length < 3200 || !pcm.some((v) => Math.abs(v) > 4)) throw new Error("No audio");
         const result = await uploadClip(wordSlug, {
-          client_id: crypto.randomUUID(), consent: clipConsent,
+          client_id: crypto.randomUUID(), consent: publicClipConsent,
           pcm16_b64: encodePCM(pcm),
           is_pos: p.is_pos,
           word_end_ms: -1,

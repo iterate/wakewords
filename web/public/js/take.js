@@ -1,7 +1,7 @@
 // A test has one private timeline. Its public projection gets only a word,
 // outcome and short-lived edit tokens. It never sees the audio or take ID.
 import { allModels } from "./links.js";
-import { closeTimeline, labelOf } from "./recording.js";
+import { closeTimeline, labelOf, publicConsent } from "./recording.js";
 import { studioRating } from "./activity.js";
 import { shareRecording } from "./sessions.js";
 import { speakerId } from "./feedback.js";
@@ -78,9 +78,9 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
   const dialog = document.createElement("dialog");
   dialog.className = "permission";
   dialog.setAttribute("aria-labelledby","donation-title");
-  dialog.innerHTML = `<h2 id="donation-title" tabindex="-1" autofocus>Help train wake words?</h2>
+  dialog.innerHTML = `<h2 id="donation-title" tabindex="-1" autofocus>Publish voice clips?</h2>
     <p id="scope"></p>
-    <p>We can listen and use your audio, test data and random browser ID to train, test and publish models. Your recording stays private.</p>
+    <p>Anyone can reuse rated clips (up to 2.5 s) and labels, even commercially, under <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0</a>. Get everyone’s permission first.</p>
     <button type="button" class="preview-link" aria-haspopup="dialog"></button>
     <details><summary>Accent and room (optional)</summary></details>
     <button type="button" id="give"></button>
@@ -150,15 +150,15 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
   }
   function confirmSharing() {
     if (!rec || sending || rec.receipt || rec.stale) return;
-    if (agreed && active) { agreed = false; rec.details = {}; render(); return; }
+    if (agreed && active) { agreed = false; rec.details = {}; delete rec.consent; render(); return; }
     if (rec.pending) return void send();
     const first = rec.events[0];
     find("#scope").textContent = (active
-      ? "Send the whole recording when the test ends, including what you’ve already said. Only share if everyone recorded agrees."
-      : "Only send the full recording if everyone in it agrees.") +
+      ? "When you finish, we get the full test, including earlier audio, for training."
+      : "We get the full test for training. Models are public.") +
       (first.participant ? " Your test tag will be included." : "") +
       (first.transcription ? " Your transcript will be included." : "");
-    find("#give").textContent = active ? "Contribute when I finish" : "Send recording";
+    find("#give").textContent = active ? "Publish clips when I finish" : "Share test & publish clips";
     find(".preview-link").textContent = active ? "What would I share?" : "Preview audio and data";
     fields.open = false;
     for (const old of fields.querySelectorAll("label")) old.remove();
@@ -189,6 +189,7 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
     const details = selectedDetails();
     if (previewChanged(rec, details)) return;
     rec.details = details;
+    rec.consent = publicConsent;
     agreed = true;
     dialog.close();
     if (active) render(); else void send();

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
+import { access,auth } from "./lib/identity.mjs";
 import { testWorker } from "./lib/worker.mjs";
 import { ROOT, readWav } from "./lib/shipped-path.mjs";
 import { RecentAudio, encodePCM } from "../web/public/js/feedback.js";
@@ -162,7 +163,7 @@ test("Worker stores one bounded clip per retry, keeps a contributor together and
       assert.equal(JSON.stringify(clip_stats).includes("nearby"), false);
       assert.equal(clip_stats.fn_clips, 1);
       assert.deepEqual(clip_stats.feedback_by_pack[clip.pack_sha256], { correct: 0, missed: 1, incorrect: 0, quiet: 0 });
-      assert.equal((await req(word, "promote", { version: "v2" })).status, 409);
+      assert.equal((await req(word, "promote", { version: "v2" })).status, 403);
     }
     const fp = await (await req("computer", "clips", { ...clip, is_pos: false, label: "fp", client_id: randomUUID() })).json();
     assert.equal(fp.stats.fp_clips, 1);
@@ -226,7 +227,7 @@ test("Worker stores one bounded clip per retry, keeps a contributor together and
 });
 
 test("The old checkpoint trainer skips historical clips and never trains on evaluation voices",async t=>{
-  const mf = await testWorker();
+  const mf = await testWorker(access);
   t.after(()=>mf.dispose());
   const bucket = await mf.getR2Bucket("SESSIONS_R2");
   for (const word of ["iterate","personal"]) {
@@ -235,7 +236,8 @@ test("The old checkpoint trainer skips historical clips and never trains on eval
       consent:"clip-training-evaluation-and-model-release-v1", word, split:"eval",
     }));
     const url="https://test.local/api/models/"+word+"/train";
-    const resp = await mf.dispatchFetch(url,{ method:"POST",body:"{}" });
+    const resp = await mf.dispatchFetch(url,{ method:"POST",headers:auth,body:"{}" });
+    if(word==="personal") { assert.equal(resp.status,403); continue; }
     assert.equal(resp.status,400);
     assert.match((await resp.json()).error,/No eligible training/);
   }

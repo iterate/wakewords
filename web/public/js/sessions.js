@@ -45,7 +45,7 @@ export class SessionShelf {
   save(rec) {
     const version = rec.revision || 0;
     const snapshot = {
-      id: rec.id, speaker_id: rec.speaker_id, events: rec.events, audio: rec.audio,
+      id: rec.id, speaker_id: rec.speaker_id, consent: rec.consent, events: rec.events, audio: rec.audio,
       details: rec.details, receipt: rec.receipt, pending: rec.pending, round: rec.round, tokens: rec.tokens, revision: version + 1,
     };
     rec.revision = snapshot.revision;
@@ -120,7 +120,7 @@ export class SessionShelf {
 // tokens, history revisions and receipt state never enter the header.
 export function recordingHeader(rec) {
   return {
-    consent, speaker_id: rec.speaker_id, details: rec.details || {}, events: rec.events,
+    consent: rec.consent ?? consent, speaker_id: rec.speaker_id, details: rec.details || {}, events: rec.events,
   };
 }
 

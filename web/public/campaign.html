@@ -231,9 +231,9 @@
       <p class="note" id="live-summary" hidden></p>
       <div class="voices-row">
         <span id="clip-note" class="note">Share the invite link to collect voices.</span>
-        <button id="train-btn" class="btn" type="button">Train new version</button>
+        <a id="train-btn" class="btn" href="/open">Open lab</a>
       </div>
-      <div id="train-status" class="status-note" aria-live="polite"></div>
+
     </section>
 
     <section>
@@ -454,17 +454,14 @@
       const tbody = $("ver-tbody");
       tbody.innerHTML = "";
       const promoted = ckRes.promoted_version || "static";
-      if (ckRes.shared_pack) {
-        $("train-btn").textContent = "Train a separate legacy model";
-        $("train-btn").title = "The six-word pack is trained together. New legacy checkpoints are for comparison.";
-      }
+      $("train-btn").href="/open?word="+encodeURIComponent(word);
       const rows = [
         ...(ckRes.checkpoints || []).slice().reverse(),
         ...(meta ? [{ version: "static", metrics: { timely_recall: meta.metrics?.recall_clean } }] : []),
       ];
 
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="3" class="none">No versions yet. Collect a few voices, then train one.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="3" class="none">New models appear in the open lab.</td></tr>`;
         return;
       }
 
@@ -483,7 +480,6 @@
           <td class="acc">${pct}</td>
           <td class="act">
             <button class="btn sm" type="button" data-test="${v}">Test</button>
-            ${isLive || ckRes.shared_pack ? "" : `<button class="btn sm" type="button" data-promote="${v}">Make live</button>`}
             <a class="btn sm" href="${dlUrl}" download="${word}_${v}.ikww" aria-label="Download ${esc(label)} as .ikww"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.75 7.5 8 10.75l3.25-3.25M3 13.5h10"/></svg>.ikww</a>
           </td>
         `;
@@ -494,50 +490,7 @@
       tbody.querySelectorAll("[data-test]").forEach((b) => {
         b.onclick = () => startTest(b.dataset.test);
       });
-      tbody.querySelectorAll("[data-promote]").forEach((b) => {
-        b.onclick = async () => {
-          const ver = b.dataset.promote;
-          const prev = promoted;
-          await fetch(`/api/models/${encodeURIComponent(word)}/promote`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ version: ver }),
-          });
-          showToast(`${ver === "static" ? "Base" : ver} is now live`, async () => {
-            await fetch(`/api/models/${encodeURIComponent(word)}/promote`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ version: prev }),
-            });
-            await load();
-          });
-          await load();
-        };
-      });
     }
-
-    $("train-btn").onclick = async () => {
-      const btn = $("train-btn");
-      btn.disabled = true;
-      btn.textContent = "Training…";
-      $("train-status").textContent = "Training a new version from the collected voices…";
-      try {
-        const res = await fetch(`/api/models/${encodeURIComponent(word)}/train`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ route: meta?.route_context || `/agents/${word}` }),
-        });
-        const out = await res.json();
-        if (!res.ok) throw new Error(out.error || "Training failed");
-        $("train-status").textContent = `Built ${out.checkpoint.version} in ${(out.checkpoint.train_ms / 1000).toFixed(1)}s.`;
-        await load();
-      } catch (e) {
-        $("train-status").textContent = e.message;
-      } finally {
-        btn.disabled = false;
-        btn.textContent = ckptData?.shared_pack ? "Train a separate legacy model" : "Train new version";
-      }
-    };
 
     load();
   </script>

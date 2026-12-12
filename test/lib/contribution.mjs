@@ -10,7 +10,7 @@ import { recordingBody } from "../../web/public/js/sessions.js";
 
 const release = await sha256(readPack());
 let net;
-export async function take(split,gain) {
+export async function take(split,gain,consent) {
   const engine = net ??= engineFrom(await loadWasmModule());
   let speaker_id;
   do { speaker_id="web_"+randomUUID(); } while (partition(speaker_id)!==split);
@@ -33,5 +33,5 @@ export async function take(split,gain) {
   assert.ok(wake && wake.anchorMs<3000);
   events = revise(events,wake,"tp");
   events = markAt(events,"computer",5260,"tn");
-  return recordingBody({events,speaker_id,audio:await encodeWav16k([pcm]).arrayBuffer()}).arrayBuffer();
+  return recordingBody({events,speaker_id,consent,audio:await encodeWav16k([pcm]).arrayBuffer()}).arrayBuffer();
 }

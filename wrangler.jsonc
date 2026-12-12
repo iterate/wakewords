@@ -2,12 +2,13 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "iterate-wakewords",
   "main": "web/worker.ts",
-  "build": { "command": "node tools/build.mjs", "watch_dir": ["tools", "web/charts.js", "web/public/wakeword.js"] },
+  "build": { "command": "node tools/build.mjs", "watch_dir": ["tools", "web/agents", "web/charts.js", "web/public/wakeword.js"] },
   "compatibility_date": "2026-04-01",
   "account_id": "04b3b57291ef2626c6a8daa9d47065a7",
   "assets": {
     "directory": "web/public",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    "run_worker_first": ["/"]
   },
   "analytics": { "binding": "ANALYTICS" },
   "analytics_engine_datasets": [{ "binding": "METRICS", "dataset": "wakewords_progress_v1" }],

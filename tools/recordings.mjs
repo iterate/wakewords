@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import { decodeStored, sharedCohort, SHARED_WORDS } from "../web/recordings.ts";
 import { partition } from "../web/readout.ts";
 import { replay, validQuickPack } from "./replay.mjs";
-import { reviewRows, consent } from "../web/public/js/recording.js";
+import { reviewRows } from "../web/public/js/recording.js";
 import { clipConsent, testConditions } from "../web/public/js/conditions.js";
 
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
@@ -20,7 +20,7 @@ const DIR = { recursive: true, mode: 0o700 };
 export async function extract(bytes, receipt) {
   if (bytes.length > MAX_SIZE) throw new Error("Recording exceeds limit");
   const rec = decodeStored(bytes);
-  const { summary, audio, events, details, speaker_id } = rec;
+  const { summary, audio, events, details, speaker_id, consent } = rec;
   // Keep "eval" for the established Kit test set. Kit excludes any other
   // split, so browsers in live validation cannot enter offline training.
   const split = partition(speaker_id)==="validation" ? "validation" : rec.split;

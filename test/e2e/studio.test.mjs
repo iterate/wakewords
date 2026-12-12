@@ -39,7 +39,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
 
       const chunks = [];
       for await (const chunk of req) chunks.push(chunk);
-      if (req.url === "/api/progress" || /^\/api\/(dashboard|events)\//.test(req.url)) {
+      if ((req.method === "GET" && req.url.startsWith("/api/phrases?words=")) || req.url === "/api/progress" || /^\/api\/(dashboard|events)\//.test(req.url)) {
         const data = req.method === "POST" ? Buffer.concat(chunks) : undefined;
         const result = await mf.dispatchFetch(origin + req.url, {
           method: req.method, body: data,
@@ -75,11 +75,17 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
     page.on("pageerror", err => failures.push(err.message));
     page.setDefaultTimeout(9500);
     const tap = selector => page.locator(selector).tap();
+    const rate = async (selector,label) => {
+      const received = page.waitForResponse(r=>r.url().includes("/api/events/") &&
+        r.request().postDataJSON().label===label && r.ok());
+      await tap(selector);
+      return (await received).request().postDataJSON();
+    };
     const visible = selector => page.locator(selector).waitFor({ state: "visible" });
     async function inspectPreview(selector) {
       const before = requests.length;
       await tap(selector);
-      const player = page.locator(".recording-preview audio");
+      const player = page.locator(".recording-preview .preview-take audio");
       await player.waitFor({state:"visible"});
       const hash = await player.evaluate(async audio => {
         audio.muted = true;
@@ -87,7 +93,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
         const wav = await (await fetch(audio.src)).arrayBuffer();
         return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",wav)));
       });
-      await page.waitForFunction(()=>document.querySelector(".recording-preview audio").currentTime > .01);
+      await page.waitForFunction(()=>document.querySelector(".recording-preview .preview-take audio").currentTime > .01);
       await tap(".recording-preview .preview-body > details > summary");
       await tap(".recording-preview details details summary");
       await visible(".recording-preview pre:not(:empty)");
@@ -184,7 +190,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       const {header,stored} = await nextRecording();
       assert.equal(header.summary.counts.fp, 2);
       assert.equal(await page.evaluate(() => localStorage.getItem("iterate_ww_speaker_id")),header.speaker_id);
-      assert.equal(header.consent, "full-session-training-evaluation-and-model-release-v1");
+      assert.equal(header.consent, "private-session-public-rated-clips-cc0-1.0-v1");
       assert.deepEqual(activity.map(v => v.label).sort(), ["fn", "fp", "fp", "removed", "tp", "wake", "wake"]);
       assert.ok(activity.every(v => !stored.includes(v.id) && !stored.includes(v.round)));
       assert.equal(new Set(activity.map(v => v.round)).size, 1);
@@ -401,10 +407,10 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await visible('#dock[data-state="active"]');
       await page.waitForFunction(() => document.querySelector("#recTime").textContent === "00:01");
       await page.evaluate(() => { window.speak(true); return window.finishedSpeaking; });
-      await tap('[data-model="iterate"] .ww-hit');
+      const missed = await rate('[data-model="iterate"] .ww-hit',"fn");
       await page.waitForFunction(()=>window.testTrack.readyState==="ended");
       await visible("#review[open]");
-      assert.deepEqual([activity.at(-1).label,activity.at(-1).word,activity.at(-1).variant],["fn","iterate","subset"]);
+      assert.deepEqual([missed.label,missed.word,missed.variant],["fn","iterate","subset"]);
       await page.goto(origin + "/studio?words=invalid");
       await visible(".cards-error");
       assert.equal(await page.locator(".ww-card").count(), 0);
@@ -420,7 +426,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await tap("#contribute");
       await tap(".permission .preview-link");
       assert.match(await page.innerText(".recording-preview .preview-take"),/microphone is still on/);
-      assert.equal(await page.isVisible(".recording-preview audio"),false);
+      assert.equal(await page.isVisible(".recording-preview .preview-take audio"),false);
       await tap(".recording-preview .done");
       // Deliberately exceed the 8 s free-listening timeout, as a tester
       // reading the contribution details might do.
@@ -428,7 +434,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await tap("#give");
       assert.ok(await page.isVisible("#correct"),"guided verdict expired behind the dialog");
       assert.equal(requests.length, 2);
-      await tap("#correct");
+      const quickHit = await rate("#correct","tp");
       await page.getByText("Recording sent. Thank you!", { exact:true }).waitFor();
       assert.equal(posts[2].status, 200);
       const {header:doc,audio} = await nextRecording();
@@ -436,8 +442,8 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       assert.equal(doc.speaker_id, header.speaker_id);
       assert.equal(doc.split, header.split);
       assert.equal(await replay({ ...doc, audio }), "matched");
-      assert.equal(activity.at(-1).source,"quick");
-      assert.equal(activity.at(-1).label,"tp");
+      assert.equal(quickHit.source,"quick");
+      assert.equal(quickHit.label,"tp");
 
       // Move from a result straight to this take. Correct the verdict
       // without creating a second attempt or ever sending the audio.
@@ -446,12 +452,6 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await tap("#again");
       await visible("#live.on");
       await page.evaluate(() => { window.speak(false); return window.finishedSpeaking; });
-      const rate = async (selector,label) => {
-        const received = page.waitForResponse(r=>r.url().includes("/api/events/") &&
-          r.request().postDataJSON().label===label && r.ok());
-        await tap(selector);
-        return (await received).request().postDataJSON();
-      };
       const vote = await rate("#correct","tp");
       await visible("body.finished #contribute");
       await tap("#results summary");
@@ -483,7 +483,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await tap("#preview-take");
       assert.match(await page.innerText(".recording-preview .benefit"),/missed “Iterate”/);
       assert.match(await page.innerText(".recording-preview .included"),/2 prompts · 1 detection · 2 ratings/);
-      await page.waitForFunction(()=>document.querySelector(".recording-preview audio").readyState>=1);
+      await page.waitForFunction(()=>document.querySelector(".recording-preview .preview-take audio").readyState>=1);
       await snap("preview");
       await tap(".recording-preview .done");
       await tap("#contribute");

@@ -2,11 +2,11 @@ import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".ikww": "application/octet-stream", ".h": "text/plain" };
+const TYPES = { ".svg": "image/svg+xml", ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".ikww": "application/octet-stream", ".h": "text/plain" };
 
 export async function staticAssets(req) {
   const { pathname } = new URL(req.url);
-  const name = pathname==="/" ? "/index.html" : ["/dashboard","/studio"].includes(pathname) ? pathname+".html" : pathname;
+  const name = pathname==="/" ? "/index.html" : ["/dashboard","/studio","/open","/manage"].includes(pathname) ? pathname+".html" : pathname;
   if (!/^\/[\w.\-\/]+$/.test(name) || name.includes("..")) return new Response(null,{status:404});
   try {
     return new Response(await readFile(path.join("web/public",name)),{
@@ -25,7 +25,7 @@ export function startStaticServer(root, port = 8788, onApi) {
       return;
     }
     let p = path.join(root, decodeURIComponent(url.pathname));
-    const clean = /^\/(studio|dashboard|forge)\/?$/.exec(url.pathname);
+    const clean = /^\/(studio|dashboard|forge|open|manage)\/?$/.exec(url.pathname);
     if (clean) p = path.join(root, clean[1] + ".html");
     if (!p.startsWith(root)) { res.writeHead(403).end(); return; }
     try {

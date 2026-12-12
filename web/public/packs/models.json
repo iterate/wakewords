@@ -1,0 +1,405 @@
+{
+  "release": "128363755a378de29d2f8563a13b22b974daa5f14887dc6c4ffab979ce52f65d",
+  "source": "913c1541216e1abc0d46f3c3e4105e506482518c",
+  "tag": "wakewords-ikww2-128363755a37",
+  "download": "https://wakewords.iterate.com/api/open/networks",
+  "license": "MIT",
+  "current": "twin",
+  "weights": [
+    "weights/listening/net.npz",
+    "weights/fresh/net.npz",
+    "weights/twin/verifier.npz"
+  ],
+  "files": {
+    "packs/addressed.ikww": {
+      "sha256": "6bd4a0123ecb6764cc54ef0bc7afddf0f9beb68c6f489779da366f3c2b89e2d6",
+      "bytes": 110768
+    },
+    "packs/adjusted.ikww": {
+      "sha256": "9b02022994e614fa9680ddad23072c5e25620c21c03b0d085d3c31bbba033f5b",
+      "bytes": 110768
+    },
+    "packs/agile.ikww": {
+      "sha256": "4d34decd8cee8b8459504df2d1b82a299b2ea0cf7988ee47d346619e10333c7b",
+      "bytes": 220928
+    },
+    "packs/alert.ikww": {
+      "sha256": "5c24a1c7e6ab470db32f3ef7581e9ef6a8358f4d916cd1257b197e125c60a8ec",
+      "bytes": 220928
+    },
+    "packs/ambient.ikww": {
+      "sha256": "178b1c33b90d0a4c8dd6f9d04b172b53197af8381e27fc2f2874bd5b4f1fee68",
+      "bytes": 220928
+    },
+    "packs/attentive.ikww": {
+      "sha256": "cff230c38eeefdc7fb9a0e9165eff69aa00a2cc0461324d2751e33c5c5530057",
+      "bytes": 220928
+    },
+    "packs/audition.ikww": {
+      "sha256": "d25ccd2b1827ba69a7b9577d904f3325fdf244650685f3bddb36ebf4247390d1",
+      "bytes": 220928
+    },
+    "packs/aware.ikww": {
+      "sha256": "54b993fe969d0eb08cb1a24b5fb78ff1e426f5b830e56acb1d2727294ac60038",
+      "bytes": 220928
+    },
+    "packs/balanced.ikww": {
+      "sha256": "ca00be3137f0396e0df7fafe266325509cc04d458f9cd5d07ec79434b247ac2c",
+      "bytes": 220928
+    },
+    "packs/base.ikww": {
+      "sha256": "d4e19b5932d1d8448209f54fb10f43ff1e9c75009aaec5c89722478e8d70f95f",
+      "bytes": 110768
+    },
+    "packs/cadence.ikww": {
+      "sha256": "7a6c752f14346bfbedf44c5bd1475add3dcfec75f007ef65f3f55a135f9c0bc3",
+      "bytes": 220928
+    },
+    "packs/chosen.ikww": {
+      "sha256": "99a7d95c9912cc960172567a55513c91fec7185d8a0faeca9b9119d801ba6045",
+      "bytes": 110768
+    },
+    "packs/clear.ikww": {
+      "sha256": "14b1c204c0d367a7c736aa82f8fbfe44094827241322d129b0239dfc14ccc54f",
+      "bytes": 220928
+    },
+    "packs/closing.ikww": {
+      "sha256": "4b90056048edb31cc5f418ac4e186cffbac7afcdfe127ad5d0ffde45faeae5b0",
+      "bytes": 253408
+    },
+    "packs/consensus.ikww": {
+      "sha256": "2e84f396e2c2f5a68a0c65531025b961bd3349cd8c1906191ce825118869738b",
+      "bytes": 110768
+    },
+    "packs/context-points.ikww": {
+      "sha256": "bdbeebd659340e27b7f172762bf2a26f36e9a3fa0a1c8a24892a8f44e5903631",
+      "bytes": 220928
+    },
+    "packs/contextual.ikww": {
+      "sha256": "454aa84092fd1a9b33880db32fdd83f10c47a22cbbbd3546130be58f6bef97a6",
+      "bytes": 220928
+    },
+    "packs/damped.ikww": {
+      "sha256": "699e6cb506638bda6c54f68a8de1e50a55b37e142bf0576b8c615abe2fcb18e6",
+      "bytes": 253408
+    },
+    "packs/daybreak.ikww": {
+      "sha256": "70ca78a7cd7353ddab1e83b0f6930400ad16589991bdb2ed26e53b3b5939ea0c",
+      "bytes": 220928
+    },
+    "packs/direct.ikww": {
+      "sha256": "d5490e8b14aeae27fe98122584f00f47e2a30f6ee82c346717f9d2a2f0745dda",
+      "bytes": 220928
+    },
+    "packs/duo.ikww": {
+      "sha256": "6098e53de80417f4b54edcdd4a4437c374c23d9a3cdc9487d606547b1f440ee8",
+      "bytes": 220928
+    },
+    "packs/duo2.ikww": {
+      "sha256": "d178b6d1a0eec432e3839295a34e75d35367ba2c12dd68795961d0594f367a12",
+      "bytes": 220928
+    },
+    "packs/flight.ikww": {
+      "sha256": "cfc21a0477d9c7df2c79b347a12c96ea993f6ac178ccbb777d132d393b156eac",
+      "bytes": 253408
+    },
+    "packs/fluent.ikww": {
+      "sha256": "b26b4eeb69a595f2b9b7ea4b065d391992ff0545f7509895f7d49baf264e2f6b",
+      "bytes": 220928
+    },
+    "packs/fresh.ikww": {
+      "sha256": "db1b4a4ed59e85d7545dcdc559238fd98caccdf1dc4e1806e5f7acc9514474ac",
+      "bytes": 110768
+    },
+    "packs/guard.ikww": {
+      "sha256": "3cba2dc79e4c6955b3675a0c12da66d68aacad34278e6c95a3f5c134d5263cb5",
+      "bytes": 220928
+    },
+    "packs/idiom.ikww": {
+      "sha256": "fc157d3b9e130f96f6ec80bf33d776167e2257dff8400a44be7a689d14754d2b",
+      "bytes": 220928
+    },
+    "packs/matched.ikww": {
+      "sha256": "3c59f1560f73259e62378a3555a81b56a2f9ce69f0c4cf8d2176eced87fd539c",
+      "bytes": 220928
+    },
+    "packs/measured.ikww": {
+      "sha256": "7806d3465486114fea0b1e34b7ab0a09babd714110572f7b00124ab8db7c5375",
+      "bytes": 220928
+    },
+    "packs/midpoint.ikww": {
+      "sha256": "a1829d28e199c66ec3e4dd7e2d1c483aaa9b52852eb85a7ebc77ff6c2ec024dd",
+      "bytes": 110768
+    },
+    "packs/pause.ikww": {
+      "sha256": "bcf10f8dbcbf25fb5784a34c7f49152a8e23410b48fac7dbde9400240f9fb310",
+      "bytes": 110768
+    },
+    "packs/phonetic.ikww": {
+      "sha256": "d0254bdf38fe3d7553e2f68048ec35a2a5c2fdb1cda8886dca2eb80788cfe566",
+      "bytes": 110768
+    },
+    "packs/pilot2.ikww": {
+      "sha256": "0c7d1b564a9fd3b5dab38c857c58a40d4e1f220a11e0cdb660d73251afab78e7",
+      "bytes": 110768
+    },
+    "packs/prompt.ikww": {
+      "sha256": "50312018cf3ef6bc92fe145961db3f06657e652458464afb40b298cd9c747b0a",
+      "bytes": 220928
+    },
+    "packs/range.ikww": {
+      "sha256": "3c614327ad98cda45c8743fa410fdd4fd923ee4ffb2e662be47f63f8243172b9",
+      "bytes": 220928
+    },
+    "packs/rebuilt.ikww": {
+      "sha256": "128363755a378de29d2f8563a13b22b974daa5f14887dc6c4ffab979ce52f65d",
+      "bytes": 253408
+    },
+    "packs/receptive.ikww": {
+      "sha256": "89fb2bf71a9b7cc7fa53f0328400bdd9c6031df9c7ce6d237a4be560bcba5d17",
+      "bytes": 220928
+    },
+    "packs/refine.ikww": {
+      "sha256": "03858184d507093667e62c713272b0f0e95950057bc9ad604db46dd8a5b98b04",
+      "bytes": 110768
+    },
+    "packs/reliable.ikww": {
+      "sha256": "e5f3c1cd60f2d1616d5e17cd1148cb0fcaebac9c460737f471215cbc962a91e3",
+      "bytes": 220928
+    },
+    "packs/repacked.ikww": {
+      "sha256": "aa7cb5c5cf561ca103d6b31a30f2c7f91913e5e94ef8515bc4d0de247e1e3b53",
+      "bytes": 220928
+    },
+    "packs/reserve.ikww": {
+      "sha256": "e8795e16ad61773c17ffbc9ed1c8fae46dadf601ffc6461309e622046ad1194a",
+      "bytes": 220928
+    },
+    "packs/steady.ikww": {
+      "sha256": "2f0d5b8973105654923652590e4905cd1868017979a223acee677b2b87e430ea",
+      "bytes": 220928
+    },
+    "packs/stopping-52.ikww": {
+      "sha256": "cafec12d8a3803de299c60c953e6bac8909bcac512ab42894d7049ea90d7fd28",
+      "bytes": 253408
+    },
+    "packs/swift.ikww": {
+      "sha256": "60523070e8420d8f6673fd70012c6c6a815fa9ad43dd463163d3fa992c9023c4",
+      "bytes": 253408
+    },
+    "packs/timed.ikww": {
+      "sha256": "cff3a562c34cfe1ebf9a10935523781432b1e9abb54c93b356151c82e3315b65",
+      "bytes": 253408
+    },
+    "packs/tuned.ikww": {
+      "sha256": "a18aa8e2f94534c1491cbde0d73afd0ee38a5287f1c8b0d930de6d896eec3276",
+      "bytes": 110768
+    },
+    "packs/twin.ikww": {
+      "sha256": "128363755a378de29d2f8563a13b22b974daa5f14887dc6c4ffab979ce52f65d",
+      "bytes": 253408
+    },
+    "packs/wide-extra-13.ikww": {
+      "sha256": "f24522eff1b7edbd6fc05c28b9650f28dd1938303b347dea631cc05d7a744621",
+      "bytes": 253408
+    },
+    "packs/wide-extra-52.ikww": {
+      "sha256": "e39dda42f6519c40f78cbeb6187bb9bed4e7dfaff408ec543afc850e98f7929c",
+      "bytes": 253408
+    },
+    "packs/wide-time-13.ikww": {
+      "sha256": "2f858e1a5d9c3d42ee61827080c3cb5859df72f6040b6930016386764c98665a",
+      "bytes": 253408
+    },
+    "packs/wide-time-275.ikww": {
+      "sha256": "154d8d3876d28e76c9619bc193e3574fd5b5e8ac7cf2012cc759d144775c8842",
+      "bytes": 253408
+    },
+    "packs/wide-time-52.ikww": {
+      "sha256": "7056610a8df19f9c229c7c39e2c91ad6f743d1514bd76384af98d5992e90e3eb",
+      "bytes": 253408
+    },
+    "packs/wide.ikww": {
+      "sha256": "aa7cb5c5cf561ca103d6b31a30f2c7f91913e5e94ef8515bc4d0de247e1e3b53",
+      "bytes": 220928
+    },
+    "packs/widen.ikww": {
+      "sha256": "d3693fc4b74614b23a41505370a9841382e9ae515c4546a88e2ecb44a879cd2d",
+      "bytes": 220928
+    },
+    "weights/addressed/fp.npz": {
+      "sha256": "6944cc805508d62cddd0ee1d4c980b12f7922292b74bd75f8a384b5812bec919",
+      "bytes": 443834
+    },
+    "weights/addressed/net.npz": {
+      "sha256": "838a57c7dbd0e3f271356c8e90208500a0e5f395b8abd6f00f7bbf1b0c80acbf",
+      "bytes": 443834
+    },
+    "weights/adjusted/net.npz": {
+      "sha256": "af9656fbda95096e93caa78519b98edadd1e5790f9ab34bebe3810529cc9f079",
+      "bytes": 443834
+    },
+    "weights/audible/fp.npz": {
+      "sha256": "dcf776cbe3ef6189052551a012db1d97d904762b21d9b6372fca3359e1ba9a16",
+      "bytes": 443834
+    },
+    "weights/audible/net.npz": {
+      "sha256": "2b29cae64369e98c2bd9b4fb6a37e213f7cd96873a143d1001ad144151329826",
+      "bytes": 443834
+    },
+    "weights/base/fp.npz": {
+      "sha256": "5ed8e08d170d7508bee92bc5820211269da2824103d2908f68352e4e1e534166",
+      "bytes": 443834
+    },
+    "weights/base/net.npz": {
+      "sha256": "8460d88a30dc696815468345e7968584c3d25a89f3a6108b6f4c70a3bf8a4fb5",
+      "bytes": 443834
+    },
+    "weights/chosen/net.npz": {
+      "sha256": "af9656fbda95096e93caa78519b98edadd1e5790f9ab34bebe3810529cc9f079",
+      "bytes": 443834
+    },
+    "weights/consensus/net.npz": {
+      "sha256": "a8437a72db400f5aa6103a76b6e8819138d65e9c6ccd1cd5612fb4b9fa6a4162",
+      "bytes": 443834
+    },
+    "weights/consistent/fp.npz": {
+      "sha256": "c8efcbe46a5d1d82fec4ec85f8bdd9656333ab296d922857a0361725bd4b4811",
+      "bytes": 443834
+    },
+    "weights/consistent/net.npz": {
+      "sha256": "43d7ed0439d1816677d9312c3ac922eaba4126f7f41a55dda0cbf0c3e63ea8cd",
+      "bytes": 443834
+    },
+    "weights/fresh/fp.npz": {
+      "sha256": "6c8f4a2ec3a6d03f2e3c48fd5dd8829214008d2a2a28a081310c8e2593039ee7",
+      "bytes": 443834
+    },
+    "weights/fresh/net.npz": {
+      "sha256": "5f535f52287775a8ebb62fc41efbb11af1eb098cb6215c26b9216e4d62abd20f",
+      "bytes": 443834
+    },
+    "weights/listening/fp.npz": {
+      "sha256": "39be772b216b940ff7b367477c9e0f643f13949d5733987c3ba9e04f294a4baf",
+      "bytes": 443834
+    },
+    "weights/listening/net.npz": {
+      "sha256": "e430c76b71f7fc68d1df2a129f32f3e2d5a176345bb1b3b93114bdbf1d006fb3",
+      "bytes": 443834
+    },
+    "weights/margin/fp.npz": {
+      "sha256": "5c638be8dc80c164643a16f4226bb80c5696b1cf9314c37eea93c469b23a9318",
+      "bytes": 443834
+    },
+    "weights/margin/net.npz": {
+      "sha256": "ee91310511557ddcb134c2953ceff381c0c895b8d52ba03e61a8ced480f6ce7b",
+      "bytes": 443834
+    },
+    "weights/midpoint/net.npz": {
+      "sha256": "5f14b64541cd4a553d91cd1792e06cfbccc1ef9f2eacfef192558cc2aba25560",
+      "bytes": 443834
+    },
+    "weights/pause/net.npz": {
+      "sha256": "af9656fbda95096e93caa78519b98edadd1e5790f9ab34bebe3810529cc9f079",
+      "bytes": 443834
+    },
+    "weights/phonetic/fp.npz": {
+      "sha256": "434ddfaf421dc3993e85f3d71b0cc7137a1589501477a6c1a51f4a200564d5ad",
+      "bytes": 443834
+    },
+    "weights/phonetic/net.npz": {
+      "sha256": "d627c59d41398cd5baf478cf2ae699057ca014c4d68bd93ab31f63a07ad282f6",
+      "bytes": 443834
+    },
+    "weights/pilot1/fp.npz": {
+      "sha256": "98ceda46f7b2b2cc76529e1244f0a2d087ca78dcea253f4c1a01b375d22c87aa",
+      "bytes": 443834
+    },
+    "weights/pilot1/net.npz": {
+      "sha256": "608ef727275a822cba84aab2aa632116c83df033d82fa96a42fc0a0bfcbd7f1a",
+      "bytes": 443834
+    },
+    "weights/pilot2/fp.npz": {
+      "sha256": "07d0b1f129d0c3b490753a0c4a251ae8d7f1fde09aa422f506b5af1b23a5a114",
+      "bytes": 443834
+    },
+    "weights/pilot2/net.npz": {
+      "sha256": "5827b669dd7fc4ba964356100ad255df83366595bec36ef5dda066d06db67d86",
+      "bytes": 443834
+    },
+    "weights/precise/fp.npz": {
+      "sha256": "b9d4fe9098f425d5ecf75742207a13f9f2f8b45af20145e49e8dc6c0e4c476b4",
+      "bytes": 443834
+    },
+    "weights/precise/net.npz": {
+      "sha256": "77aee00be24fe4550458da2c24524d8ea7708f9ead592ff19f30c5d6f7124b2e",
+      "bytes": 443834
+    },
+    "weights/ranged/fp.npz": {
+      "sha256": "5dcc4f34bcaee317d17bd02359e2ad35269879a119c9b45e1d372d46ddcbb675",
+      "bytes": 443834
+    },
+    "weights/ranged/net.npz": {
+      "sha256": "58a23f156fac2793b3d99d24ceec425d392d93324123c063e68e24e0fa4849cb",
+      "bytes": 443834
+    },
+    "weights/rebuilt/verifier.npz": {
+      "sha256": "1a25787b26476618f9a3012a2e7b06989ebdeb35689d2cead271af65d6b19222",
+      "bytes": 131546
+    },
+    "weights/refine/fp.npz": {
+      "sha256": "e57777970cbdbeaf552a71dcb9165f65e6ee967d9ad21184550106a82eb3b7cb",
+      "bytes": 443834
+    },
+    "weights/refine/net.npz": {
+      "sha256": "fdb6a500f240436d29887f6a4b35d55dd97b2ae12c8172df9418ca01cfc2e515",
+      "bytes": 443834
+    },
+    "weights/response/fp.npz": {
+      "sha256": "3435cda956d68e7403a354151a7b15826273a6e16cf7b280ea0f7f48053e1412",
+      "bytes": 443834
+    },
+    "weights/response/net.npz": {
+      "sha256": "497e1403b0739cf5e9935dab50c73bf975e2fce0fe2c9202002e0afec5847cc7",
+      "bytes": 443834
+    },
+    "weights/speechfit/fp.npz": {
+      "sha256": "dd1a67498f63af6ceeb61d1d65097355b67f2ee5c2468b9fd510d9d2b6613143",
+      "bytes": 443834
+    },
+    "weights/speechfit/net.npz": {
+      "sha256": "7aa9ad5a28eb197fb57269b9794d5f391f16d3a92fc31d2cb78b3cd503f67c5a",
+      "bytes": 443834
+    },
+    "weights/tuned/fp.npz": {
+      "sha256": "f491b150bea5db85ac871953cb57a6cc14a94809eb3f438a3e0141c417ca5f1e",
+      "bytes": 443834
+    },
+    "weights/tuned/net.npz": {
+      "sha256": "af9656fbda95096e93caa78519b98edadd1e5790f9ab34bebe3810529cc9f079",
+      "bytes": 443834
+    },
+    "weights/twin/verifier.npz": {
+      "sha256": "1a25787b26476618f9a3012a2e7b06989ebdeb35689d2cead271af65d6b19222",
+      "bytes": 131546
+    }
+  },
+  "measured": [
+    "chosen",
+    "pause",
+    "duo2",
+    "reliable",
+    "contextual",
+    "aware",
+    "steady",
+    "wide",
+    "clear",
+    "wide-extra-52",
+    "twin"
+  ],
+  "archive": {
+    "name": "wakewords-networks.zip",
+    "bytes": 24852452,
+    "sha256": "8f36cb24c1beae293ef2b0908b759f9d97c04961c598181c55058cefc5eeade4"
+  }
+}

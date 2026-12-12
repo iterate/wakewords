@@ -141,6 +141,7 @@
       <a class="link stats-link" href="/dashboard">Community ↗</a>
     </div>
     <div id="scores"></div>
+    <a class="link" id="open-lab" href="/open">Models &amp; training data ↗</a>
   </section>
   <dialog id="model" aria-labelledby="model-title">
     <div class="row">
@@ -167,14 +168,15 @@
       <div id="splits" hidden>
         <span><b id="n-train">0</b> Training</span>
         <span><b id="n-validation">0</b> Validation</span>
-        <span><b id="n-test">0</b> Blind test</span>
+        <span><b id="n-test">0</b> Test</span>
       </div>
       <p id="samples"></p>
       <div id="challengers"></div>
+      <div id="word-resources"><a id="difficult">Tricky lines</a> · <a id="word-release">Weights &amp; clips</a></div>
       <details><summary>How recordings help</summary>
         Only contributed, rated clips count. A browser stays in one group across words.
         Training fits new models. Validation compares them on the same clips.
-        Blind tests stay sealed for a future release.
+        Test clips are reserved for a future evaluation.
         <a id="contribute-quiet">Try a near miss</a> to help with false wakes.
         <a id="contribute-endings" hidden>Test similar endings</a>
       </details>
@@ -188,7 +190,7 @@
       <p id="pick-info">Pick one or more phrases.</p>
       <div id="pick-words" class="choices" role="group" aria-label="Wake words"></div>
       <select id="pick-mode" aria-label="Test type">
-        <option value="1">Names</option><option value="commands">Commands</option>
+        <option value="mix">Mixed practice</option><option value="1">Names</option><option value="commands">Commands</option>
         <option value="quiet">Check false wakes</option><option value="free">Free listening</option>
       </select>
       <a class="btn primary" id="pick-play" href="/?test=1">Try these words</a>
@@ -211,6 +213,7 @@
     <nav class="studio-links" aria-label="Recording tools">
       <a href="/studio#share">Make a custom test</a>
       <a class="stats-link" href="/dashboard">Feedback dashboard</a>
+      <a href="/open">Models &amp; training data</a>
       <a href="/studio#sessions">My recordings</a>
     </nav>
     <button type="button" id="guide-toggle" class="link" aria-pressed="false">Switch to free listening</button>
@@ -219,7 +222,7 @@
       <p id="compare-help" class="create-help">Both listen locally. The old version had no “OK, Computer”.</p>
     </div>
     <details><summary>What gets shared?</summary>
-      <p class="create-help">Detections and ratings update public scores. Each test gets a random code. Voice stays in this browser unless you contribute a recording. You can listen, edit ratings or delete your local copy in History.</p></details>
+      <p class="create-help">Detections and ratings update public scores. Each test gets a random code. Audio stays here unless you contribute. Verified clips from new contributions are public. You can listen, edit ratings or delete your local copy in History.</p></details>
     <div class="label"><span id="pack-title">Starter pack</span><span id="word-count"></span></div>
     <div class="grid" id="word-grid"></div>
 

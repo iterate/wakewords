@@ -1,0 +1,185 @@
+import { allModels,displayName } from "./links.js";
+import { $,audio,choose,durations,el,get,labels,link,troubleRow } from "./lab-ui.js";
+import { liveQuery } from "./live.js";
+
+const query=new URLSearchParams(location.search);
+const index=await get("/packs/index.json").catch(()=>({models:[]}));
+const listed=new Set([...allModels,...index.models.map(m=>m.name)]);
+const custom=query.get("word");
+if (/^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(custom || "") && custom.length>=2 && custom.length<=24) listed.add(custom);
+const word=choose([...listed]),name=displayName(word);
+const shared=allModels.includes(word);
+const optional=index.models.find(m=>m.name===word);
+$("manage").href="/manage?word="+word;
+const requested=new URLSearchParams(location.search).get("build");
+const route=kind=>"/api/open/"+kind+"/"+word;
+const drill=build=>"/open?word="+word+"&build="+build;
+const asset=(filename,info)=>"/api/open/networks/"+info.sha256+"."+filename.split(".").at(-1);
+const size=n=>n>=1e6 ? (n/1e6).toFixed(1)+" MB" : Math.round(n/1024)+" KB";
+const test=shared ? "/?test=mix&words="+word : "/c/"+word+"/join";
+$("play").href=test;
+$("dataset").href=route("clips");
+document.title=name+" · Open lab";
+let tab,archive,limit=8;
+
+function file(label,path,data) {
+  const a=link(label+" · "+size(data.bytes),asset(path,data));
+  a.download=path.split("/").at(-1);
+  return a;
+}
+function item(label,sub,build) {
+  const box=el("details","","item"),summary=el("summary");
+  summary.append(el("small",sub),el("span",label));
+  box.append(summary);
+  if (requested===build) {
+    box.open=true;
+    requestAnimationFrame(()=>{if (tab==="models") box.scrollIntoView({block:"center"});});
+  }
+  return box;
+}
+function builds() {
+  const files=archive.files;
+  const byRun=new Map();
+  for (const [key,data] of Object.entries(files)) {
+    const [,run]=key.split("/");
+    const slug=run.replace(".ikww","");
+    if (!byRun.has(slug)) byRun.set(slug,[]);
+    byRun.get(slug).push({key,data});
+  }
+  const order=[archive.current,...archive.measured.slice().reverse(),...byRun.keys()];
+  const query=$("search").value.toLowerCase();
+  const names=[...new Set([requested,...order])].filter(n=>byRun.has(n) && n.includes(query));
+  const list=names.slice(0,limit).map(slug=>{
+    const group=byRun.get(slug);
+    const status=slug===archive.current ? "Live" : archive.measured.includes(slug) ? "Benchmarked" :
+      group[0].key.endsWith(".ikww") ? "Experiment" : "Weights";
+    const box=item(slug,status,slug);
+    for (const {key,data} of group) {
+      box.append(file(key.split("/").at(-1),key,data),el("code","SHA-256 "+data.sha256));
+    }
+    box.append(link("Link to this release",drill(slug)));
+    return box;
+  });
+  $("builds").replaceChildren(...(list.length ? list : [el("p","No matching builds.")]));
+  $("more").hidden=names.length<=limit;
+}
+async function inventory() {
+  archive=await get("/packs/models.json");
+  const all=Object.keys(archive.files);
+  const buildsCount=all.filter(n=>n.endsWith(".ikww")).length;
+  if (!shared) {
+    $("archive").hidden=true;
+    $("weights").closest("details").hidden=true;
+    $("pack").hidden=!optional;
+    $("live-title").textContent=optional ? name : "Community word";
+    $("live").textContent=optional ? "Single word · IKWW1 · "+size(optional.pack_bytes) : name;
+    $("pack").href="/packs/"+word+".ikww";
+    $("pack").download=word+".ikww";
+    $("play").textContent="Record examples";
+    $("source").href="https://git.iterate.com/repos/kit/commit/"+archive.source;
+    return;
+  }
+  $("live").textContent="All six words · IKWW2 · "+size(archive.files["packs/"+archive.current+".ikww"].bytes);
+  $("weights").replaceChildren(...archive.weights.map(key=>file(key.replace("weights/",""),key,archive.files[key])));
+  $("digest").textContent="SHA-256 "+archive.release;
+  $("inventory").textContent=buildsCount+" detector builds and "+(all.length-buildsCount)+" sets of original weights. MIT license.";
+  $("zip").href=asset(archive.archive.name,archive.archive);
+  $("zip").textContent="All files · "+size(archive.archive.bytes);
+  $("source").href="https://git.iterate.com/repos/kit/commit/"+archive.source;
+  $("more").onclick=()=>{limit+=15;builds();};
+  $("search").oninput=()=>{limit=8;builds();};
+  builds();
+}
+function release(r) {
+  const network=r.kind==="ikww1";
+  const title=network ? "Neural detector · "+r.id.slice(0,8) : "Calibration "+r.version;
+  const box=item(title,new Date(r.created).toLocaleDateString(),r.id);
+  box.append(el("p",r.train+" training clips · "+(network ? "Standalone IKWW1" : "Uses the live network")));
+  box.append(link("Download weights",r.url),link("Release link",drill(r.id)),el("code","SHA-256 "+r.id));
+  if (network) box.append(el("code",JSON.stringify(r,null,2)));
+  return box;
+}
+async function previous() {
+  const data=await get("/api/models/"+word+"/checkpoints");
+  const links=[];
+  if (shared && word!=="ok_computer") links.push(link("Previous detector · "+name,"/legacy/"+word+".ikww"));
+  for (const r of data.checkpoints || []) if (/^v[0-9]+$/.test(r.version))
+    links.push(link(name+" · "+r.version,"/api/models/"+word+"/checkpoints/"+r.version+".ikww"));
+  $("previous").hidden=!links.length;
+  $("previous-list").replaceChildren(...links);
+}
+async function releases(after="") {
+  const pin=requested && /^[a-f0-9]{64}$/.test(requested) ? requested : "";
+  const page=await get(route("releases")+"?after="+after+(!after && pin ? "&build="+pin : ""));
+  if (!after) {
+    $("candidates").replaceChildren();
+    $("release-info").textContent=page.releases.length ? "Experiments for "+name+". The live model stays separate." :
+      "No community weights yet for "+name+". The first fit needs both wakes and quiet examples.";
+  }
+  $("candidates").append(...page.releases.filter(r=>!after || r.id!==pin).map(release));
+  $("more-models").hidden=!page.after;
+  $("more-models").onclick=()=>releases(page.after).catch(error);
+}
+async function examples(after="") {
+  const page=await get(route("clips")+"?after="+after);
+  const host=$("examples");
+  if (!after) host.replaceChildren();
+  if (!after && !page.clips.length) {
+    host.append(el("p","No public clips yet for "+name+"."),link("Contribute a test",test,"button good"));
+  }
+  for(const c of page.clips) {
+    const row=el("article","","sample"),top=el("div","","row");
+    const save=link("WAV ↓",c.url);
+    save.download=c.id+".wav";
+    const outcome=c.source==="standalone" ? (["tp","fn"].includes(c.label) ? "Wake example" : "Quiet example") : labels[c.label];
+    top.append(el("b",outcome),save);
+    row.append(top,el("small",durations(c)+" · "+c.id.slice(0,10)),audio(c.url,labels[c.label]));
+    host.append(row);
+  }
+  $("more-clips").hidden=!page.after;
+  $("more-clips").onclick=()=>examples(page.after).catch(error);
+}
+async function practice() {
+  if (!shared) {
+    $("practice-note").textContent="This word uses the recording campaign. Live detection feedback is available for the six-word pack.";
+    $("trouble").replaceChildren(link("Open campaign","/c/"+word));
+    $("lines").parentElement.hidden=true;
+    return;
+  }
+  const data=await get("/api/phrases?words="+word);
+  const rated=data.lines.filter(p=>p.trials);
+  const difficult=rated.filter(p=>p.misses+p.falseWakes);
+  const fresh=data.lines.filter(p=>!p.trials);
+  $("practice-note").textContent=difficult.length ? "Last 30 days · Recurring mistakes come first. Small counts are early clues." :
+    rated.length ? "No reported errors on these lines in 30 days." : "No mixed practice ratings for "+name+" yet.";
+  $("trouble").replaceChildren(...difficult.slice(0,12).map(troubleRow));
+  const suggested=data.lines.filter(p=>p.suggested).length;
+  const run=data.runs?.[word];
+  $("lines").textContent=data.lines.length+" practice lines for "+name+(suggested?" · "+suggested+" agent suggestions":"")+"."+
+    (run?.state==="complete" ? " Updated "+new Date(run.at).toLocaleDateString()+"." : "");
+  $("new-lines").replaceChildren(...fresh.slice(0,6).map(troubleRow),link("Try a mix",test,"button primary"));
+}
+function error(e) { $("status").textContent=e.message; }
+async function refresh() {
+  try {
+    if (tab==="practice") await practice();
+    if (tab==="models" && !$("candidates").querySelector("details[open]")) await releases();
+    if (tab==="clips" && ![...document.querySelectorAll("audio")].some(p=>!p.paused)) await examples();
+    $("status").textContent="";
+  } catch(e) {error(e);}
+}
+function view() {
+  tab=["practice","clips"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "models";
+  for (const a of document.querySelectorAll("nav a")) {
+    const id=a.hash.slice(1);
+    $(id).hidden=id!==tab;
+    if (id===tab) a.setAttribute("aria-current","page");
+    else a.removeAttribute("aria-current");
+  }
+  document.querySelectorAll("audio").forEach(p=>p.pause());
+}
+view();
+window.onhashchange=()=>{view();scrollTo(0,0);void refresh();};
+inventory().catch(error);
+previous().catch(()=>{});
+liveQuery(["ratings","models"],refresh);

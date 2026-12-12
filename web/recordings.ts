@@ -1,22 +1,11 @@
 import { EVENT_SCHEMA_VERSION } from "./public/js/events.js";
-import { isLabel, labelOf, crop, summarize, maxDurationMs, recordingType, consent, sha256 } from "./public/js/recording.js";
+import { isLabel, labelOf, crop, summarize, maxDurationMs, recordingType, consent, publicConsent, sha256 } from "./public/js/recording.js";
 import { testConditions } from "./public/js/conditions.js";
 
 export const SHARED_WORDS = new Set(["computer", "ok_computer", "iterate", "ok_iterate", "jeeves", "ok_jeeves"]);
 
-export function fnv1a32(str: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h >>> 0;
-}
-
-export function sharedCohort(speakerId: string): "train" | "eval" {
-  const historical = /^(?:web|join)_[a-z0-9]{1,8}$/i.test(speakerId);
-  return !historical && fnv1a32(speakerId) % 5 === 0 ? "eval" : "train";
-}
+import { sharedCohort } from "./public/js/cohort.js";
+export { fnv1a32, sharedCohort } from "./public/js/cohort.js";
 
 // One bounded write per consented recording. Never serve or list this prefix.
 const HEADER_LIMIT = 512 * 1024;
@@ -80,7 +69,8 @@ function checkEvents(events: any[], duration: number, allowed: Set<string>) {
     } else if (event === end) {
       if (!has("sessionId durationMs reason")) return false;
     } else if (type === "prompt.shown") {
-      if (!has("index total kind expectedModel text") || active || !text(event.text, 200) ||
+      if (!has("index total kind expectedModel text phraseId") ||
+          ("phraseId" in event && (start.scriptId!=="quick-mix" || !text(event.phraseId,9) || !/^p[a-f0-9]{8}$/.test(event.phraseId))) || active || !text(event.text, 200) ||
           !Number.isInteger(event.total) || event.total < 1 || event.total > 40 ||
           (scriptLength && event.total !== scriptLength) || event.index !== nextPrompt++ ||
           event.index >= event.total || tMs < lastPromptTime ||
@@ -130,7 +120,7 @@ function parse(body: Uint8Array, allowed: Set<string>) {
   if (newline < 1) return null;
   const input = JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(body.subarray(0, newline)));
   const { events, speaker_id, details } = input;
-  if (input.consent !== consent || !fields(input, "consent events speaker_id details") ||
+  if (![consent,publicConsent].includes(input.consent) || !fields(input, "consent events speaker_id details") ||
       typeof speaker_id !== "string" || !speaker_id.startsWith("web_") ||
       !(UUID.test(speaker_id.slice(4)) || /^[a-z0-9]{1,8}$/i.test(speaker_id.slice(4))) ||
       !details || typeof details !== "object" || Array.isArray(details)) return null;
@@ -140,7 +130,7 @@ function parse(body: Uint8Array, allowed: Set<string>) {
   const hasIterate = summary.models.some((m: { name: string }) => m.name.endsWith("iterate"));
   const settings = testConditions(details, hasIterate ? "iterate" : "computer") || {};
   if (Object.keys(details).length !== Object.keys(settings).length) return null;
-  return { audio, events, speaker_id, details: settings, summary };
+  return { audio, events, speaker_id, details: settings, summary, consent:input.consent as string };
 }
 
 function answer(status: number, result: object) {
@@ -195,7 +185,7 @@ export function decodeStored(bytes: Uint8Array) {
   if (newline < 0 || bytes.length > MAX_BYTES + 8192) throw new Error("Invalid recording size");
   const doc = JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes.subarray(0, newline)));
   const { events, consent: permission, speaker_id, details } = doc;
-  if (doc.version !== 2 || permission !== consent || typeof speaker_id !== "string" ||
+  if (doc.version !== 2 || ![consent,publicConsent].includes(permission) || typeof speaker_id !== "string" ||
       doc.split !== sharedCohort(speaker_id)) throw new Error("Invalid consent or cohort");
   const header = encoder.encode(JSON.stringify({ events, consent: permission, speaker_id, details }) + "\n");
   const audio = bytes.subarray(newline + 1);
@@ -223,7 +213,7 @@ export async function receiveRecording(request: Request, r2: R2Bucket, committed
     if (bytes.length === length) parsed = parse(bytes, SHARED_WORDS);
   } catch { /* Invalid encoding or timeline */ }
   if (!parsed) return answer(400, { error: "Invalid recording" });
-  const { audio, ...data } = parsed;
+  const { audio, consent, ...data } = parsed;
   const split = sharedCohort(data.speaker_id);
   const header = { version: 2, consent, split, ...data };
   const content = await new Blob([JSON.stringify(header), "\n", audio]).arrayBuffer();

@@ -1,0 +1,115 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { chromium,webkit } from "playwright-core";
+import { testWorker } from "../lib/worker.mjs";
+import { access,auth,app } from "../lib/identity.mjs";
+import { fakeInput } from "../lib/fake-input.mjs";
+import { findChromium } from "../lib/browser-e2e.mjs";
+import { seeds } from "../../web/public/js/phrases.js";
+
+for (const engine of [webkit,chromium]) test(engine.name()+" · mixed practice, contributions, releases, clips and owner decisions",{timeout:60000},async t=>{
+  const executablePath=engine===webkit?process.env.WEBKIT_PATH || webkit.executablePath():findChromium();
+  if (!executablePath || !existsSync(executablePath)) return t.skip("Install "+engine.name());
+  const mf=await testWorker(access);
+  t.after(()=>mf.dispose());
+  const root=(await mf.ready).origin;
+  const browser=await engine.launch({executablePath,headless:true,
+    args:engine===chromium?["--renderer-process-limit=1","--num-raster-threads=1","--disable-gpu"]:[]});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:375,height:660},hasTouch:true,isMobile:true,colorScheme:engine===webkit?"light":"dark"});
+  const failures=[],votes=[];
+  await fakeInput(page);
+  page.setDefaultTimeout(7500);
+  const shot=async name=>{
+    if(process.env.WAKEWORDS_SCREENSHOTS)
+      await page.screenshot({path:path.join(process.env.WAKEWORDS_SCREENSHOTS,engine.name()+"-lab-"+name+".png"),animations:"disabled"});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name);
+  };
+  page.on("pageerror",e=>failures.push(e.message));
+  page.on("response",r=>{
+    if (r.url().includes("/api/events/")) {
+      if (r.status()!==200) failures.push("event "+r.status());
+      votes.push(r.request().postDataJSON());
+    }
+  });
+  await page.goto(root+"/?test=mix&words=computer");
+  await page.waitForSelector("#mic-btn:enabled");
+  await shot("start");
+  await page.tap("#mic-btn");
+  await page.waitForSelector("#live.on");
+  await shot("read");
+  await page.evaluate(()=>{window.speak();return window.finishedSpeaking;});
+  await page.tap("#correct");
+  await page.waitForFunction(()=>document.querySelector("#step").textContent.includes("False wake check"));
+  await shot("quiet");
+  await page.evaluate(()=>{window.speak(true);return window.finishedSpeaking;});
+  await page.tap("#correct");
+  await page.waitForSelector("body.finished #preview-take");
+  assert.equal(await page.innerText("#cue"),"I got 2 of 2 right");
+  await page.tap("#preview-take");
+  assert.equal(await page.locator(".clip-list audio").count(),2);
+  assert.ok(votes.some(v=>v.mode==="mix" && v.label==="tp" && seeds("computer").some(p=>p.id===v.phrase)));
+  assert.ok(votes.some(v=>v.label==="tn" && v.phrase));
+  const phrase=votes.find(v=>v.label==="tp").phrase;
+  await shot("preview");
+  await page.tap(".recording-preview .continue");
+  await shot("license");
+  await page.tap("#give");
+  await page.waitForFunction(()=>document.querySelector("#local-take").textContent.includes("Thank you"));
+  await page.goto(root+"/?test=mix&words=computer&phrase="+phrase);
+  await page.tap("#mic-btn:enabled");
+  await page.waitForSelector("#live.on");
+  assert.ok((await page.innerText("#cue")).includes(seeds("computer").find(p=>p.id===phrase).text));
+  await page.evaluate(()=>{window.speak(true);return window.finishedSpeaking;});
+  await page.tap("#target-miss");
+  await page.waitForSelector("body.finished");
+  await page.goto(root+"/open?word=computer#practice");
+  await page.waitForSelector("#trouble .line");
+  assert.match(await page.innerText("#trouble"),/1 of 2 failed/);
+  await shot("trouble");
+  await page.tap('nav a[href="#models"]');
+  await page.waitForSelector("#builds details");
+  await shot("releases");
+  await page.fill("#search","twin");
+  await page.tap("#builds summary");
+  assert.match(await page.getAttribute("#builds details a","href"),/\/api\/open\/networks\/[a-f0-9]{64}.ikww/);
+  await page.tap('nav a[href="#clips"]');
+  await page.waitForSelector("#examples .sample");
+  await page.locator("#examples audio").first().evaluate(async audio=>{
+    audio.muted=true;
+    await audio.play();
+  });
+  await page.waitForFunction(()=>document.querySelector("#examples audio").currentTime>.01);
+  await shot("clips");
+  await page.goto(root+"/manage");
+  await page.waitForSelector("#login");
+  await shot("login");
+  // The Worker sees a signed-in test member through the mock identity
+  // service, never a real token. Only this disposable app gets the request.
+  await page.route("**/api/owner/**",async route=>{
+    const req=route.request();
+    const url=new URL(req.url());
+    const reply=await mf.dispatchFetch(app+url.pathname+url.search,{method:req.method(),body:req.postDataBuffer() || undefined,
+      headers:{...auth,origin:app,"Content-Type":"application/json"}});
+    return route.fulfill({status:reply.status,body:Buffer.from(await reply.arrayBuffer()),contentType:reply.headers.get("Content-Type")});
+  });
+  await page.reload();
+  await page.waitForSelector("#samples .sample");
+  await shot("manage");
+  const first=page.locator("#samples .sample").first();
+  const id=(await first.getAttribute("id")).slice(5);
+  const download=()=>mf.dispatchFetch(root+"/api/open/clips/computer/"+id+".wav");
+  assert.equal((await download()).status,200);
+  await first.locator("button").tap();
+  await page.waitForSelector('#samples button:has-text("Restore")');
+  assert.equal((await download()).status,404);
+  await first.locator("button").tap();
+  await page.waitForSelector("#edited:has-text('Restored')");
+  assert.equal((await download()).status,200);
+  await page.selectOption("#word","iterate");
+  await page.waitForSelector("#agent:has-text('Iterate')");
+  assert.equal(await page.locator("#samples .sample").count(),0);
+  assert.deepEqual(failures,[]);
+});

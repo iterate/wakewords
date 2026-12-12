@@ -307,3 +307,14 @@ The S3 vectorized build averaged 936,654 cycles per 20 ms hop in simulation. Tha
 A separate run added continuous uniform noise before the first request and through all six phrases. Python, C, WASM and the S3 vector build agreed on all 15,576 scores and six activations across 1,298 hops (digest `c7d400f7`). The vector build averaged 1,387,790 cycles per hop, or 28.9% of a 240 MHz core, with a peak of 1,762,388 cycles (7.34 ms). This input tests the more expensive dual path. A physical board may have different memory and scheduling costs.
 
 ESP-IDF 6.1 compiled the Satellite1 custom build, the default Satellite1 build and the Voice PE custom build. Each image contained exactly one copy of the measured pack. Custom builds run all six phrases. The default Satellite1 build uses Iterate alongside WakeNet. Simulator checks covered flash and PSRAM hot reload and rejected corrupted and truncated packs. These checks do not measure a physical microphone, CPU contention or the time until a voice reply.
+
+### Satellite1 under full-duplex load
+
+The Kit integration team reported two 12-second physical tests with XMOS audio active on a 240 MHz Satellite1. Kit build `e1e0eef` used the single Iterate IKWW2 detector from wakewords `3ac17a2` in a low-priority CPU0 task with an 8,192-byte stack. The network stayed identical. Only the placement of its two trunks changed.
+
+| Weight placement | Hops | Slowest hop | 160 ms queue overruns | DMA faults |
+| --- | ---: | ---: | ---: | ---: |
+| 80 MHz DIO flash | 544 | 36.0 ms | 7 | 0 |
+| 80 MHz octal PSRAM, 219,072 bytes aligned to 16 | 601 | 15.214 ms | 0 | 0 |
+
+In the PSRAM test all hops fit the 20 ms budget and the task had 1,304 bytes of stack headroom. This short single-word run measures elapsed time on that firmware and memory configuration. The six-word simulator results above measure instruction cycles.

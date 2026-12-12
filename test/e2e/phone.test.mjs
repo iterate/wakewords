@@ -191,7 +191,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.equal(uploads[0].credentials,"omit");
       assert.equal(uploads[0].referrerPolicy,"no-referrer");
       assert.deepEqual(Object.keys(body).sort(),["consent","details","events","speaker_id"]);
-      assert.equal(body.consent,"full-session-training-evaluation-and-model-release-v1");
+      assert.equal(body.consent,"private-session-public-rated-clips-cc0-1.0-v1");
       assert.match(body.speaker_id,/^web_/);
       assert.deepEqual(body.details,{accent:"gb",distance:"far",background:"quiet",first_t:"clear"});
       assert.equal(body.events[0].scriptId,"quick-words");

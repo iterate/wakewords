@@ -1,0 +1,138 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import {setTimeout as pause} from "node:timers/promises";
+import {mkdtemp,readFile,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import path from "node:path";
+import {testWorker} from "./lib/worker.mjs";
+import {readWav} from "./lib/shipped-path.mjs";
+import {snapshot} from "../tools/dataset.mjs";
+import {encodePCM} from "../web/public/js/feedback.js";
+import {clipConsent,publicClipConsent} from "../web/public/js/conditions.js";
+import {app,access,auth} from "./lib/identity.mjs";
+import {take} from "./lib/contribution.mjs";
+import {labelledClips,clipWav,publicConsent,recordingType,sha256} from "../web/public/js/recording.js";
+
+test("Only a member of this client with the word grant can act, and the code is bound to this browser",async t=>{
+  const mf=await testWorker(access);
+  t.after(()=>mf.dispose());
+  const send=(path,headers,method="GET")=>mf.dispatchFetch(app+path,{method,headers,redirect:"manual"});
+  assert.equal((await send("/api/owner/me")).status,401);
+  for (const id of ["guest","wrong"]) assert.equal((await send("/api/owner/me",{authorization:"Bearer "+id})).status,403);
+  const login=await send("/api/owner/login");
+  assert.equal(login.status,303);
+  const url=new URL(login.headers.get("location"));
+  assert.equal(url.origin,"https://iterate.iterate.com");
+  for(const [key,value] of Object.entries({client_id:app,redirect_uri:app+"/",resource:app,scope:"identity",code_challenge_method:"S256"}))
+    assert.equal(url.searchParams.get(key),value);
+  const path="/?code="+url.searchParams.get("code_challenge")+"&state="+url.searchParams.get("state");
+  assert.match((await send(path)).headers.get("location"),/failed/);
+  const cookie=login.headers.get("set-cookie").split(";")[0];
+  const ok=await send(path,{cookie});
+  assert.equal(ok.headers.get("location"),"/manage");
+  assert.match(ok.headers.get("set-cookie"),/HttpOnly/);
+  const privateCookie=ok.headers.get("set-cookie").match(/__Host-word-session=[^;]+/)[0];
+  assert.deepEqual(await (await send("/api/owner/me",{cookie:privateCookie})).json(),{words:["computer","iterate"]});
+  for (const path of ["/api/models/jeeves/train","/api/models/jeeves/evaluate","/api/models/jeeves/promote"]) {
+    assert.equal((await send(path,auth,"POST")).status,403);
+    assert.equal((await send(path,{cookie:privateCookie,origin:"https://foreign.example"},"POST")).status,403);
+  }
+  assert.equal((await send("/api/models/computer/train",{origin:app},"POST")).status,401);
+});
+
+test("Only the opted-in rated WAVs match preview and public weights never carry private manifests",async t=>{
+  const mf=await testWorker(access);
+  t.after(()=>mf.dispose());
+  const get=(path,headers)=>mf.dispatchFetch(app+path,{headers});
+  const list=async kind=>(await get("/api/open/"+kind+"/computer")).json();
+  const post=async body=>{
+    const r=await mf.dispatchFetch(app+"/api/recordings",{method:"POST",headers:{"Content-Type":recordingType},body});
+    assert.equal(r.status,200);
+    return (await r.json()).receipt;
+  };
+  const privateId=await post(await take("train",1));
+  const body=await take("train",.91,publicConsent);
+  const id=await post(body);
+  assert.equal(await post(body),id);
+  let clips,releases;
+  for(let i=0;i<100;i++) {
+    ({clips}=await list("clips"));
+    ({releases}=await list("releases"));
+    if (clips.length===2 && releases.length>=2) break;
+    await pause(80);
+  }
+  assert.equal(clips.length,2);
+  const data=Buffer.from(body),line=data.indexOf(10);
+  const header=JSON.parse(data.subarray(0,line));
+  for (const {row,sound} of labelledClips(header.events,data.subarray(line+1))) {
+    const clip=clips.find(c=>c.label===row.label);
+    assert.equal(clip.split,"train");
+    const file=await get(clip.url);
+    assert.equal(file.status,200);
+    assert.equal(file.headers.get("cache-control"),"no-store");
+    assert.deepEqual(Buffer.from(await file.arrayBuffer()),Buffer.from(clipWav(sound)));
+    const probe=await get(clip.url,{Range:"bytes=0-1"});
+    assert.equal(probe.status,206);
+    assert.equal(probe.headers.get("content-range"),"bytes 0-1/"+clipWav(sound).byteLength);
+    assert.equal(await probe.text(),"RI");
+    assert.deepEqual(Buffer.from(await (await get(clip.url,{Range:"bytes=-5"})).arrayBuffer()),Buffer.from(clipWav(sound)).subarray(-5));
+    assert.equal((await get(clip.url,{Range:"bytes=90000-"})).status,416);
+    assert.equal(await sha256(sound),clip.id);
+    assert.equal((await get(clip.url.replace("computer","iterate"))).status,404);
+  }
+  assert.equal(releases.length,2);
+  const tmp=await mkdtemp(path.join(tmpdir(),"wake-export-"));
+  t.after(()=>rm(tmp,{recursive:true,force:true}));
+  const dest=path.join(tmp,"snapshot"),fetcher=url=>mf.dispatchFetch(url);
+  assert.equal(await snapshot("computer",dest,fetcher),2);
+  assert.deepEqual(JSON.parse(await readFile(path.join(dest,"dataset.json"))).clips,clips);
+  for (const {sound} of labelledClips(header.events,data.subarray(line+1))) {
+    const file=path.join(dest,await sha256(sound)+".wav");
+    assert.deepEqual(await readFile(file),Buffer.from(clipWav(sound)));
+  }
+  await assert.rejects(snapshot("computer",dest,fetcher),/EEXIST/);
+  await assert.rejects(snapshot("computer",path.join(tmp,"bounded"),fetcher,1),/byte limit/);
+  const checkpoint=await (await get(releases[0].url)).json();
+  assert.equal(checkpoint.weights.length,5);
+  assert.equal(checkpoint.examples.length,2);
+  assert.equal(checkpoint.train,4);
+  const text=JSON.stringify({clips,releases,checkpoint});
+  for (const secret of [privateId,id,header.speaker_id,"do-not-echo","private-","group","speaker","session","participant","transcript"])
+    assert.ok(!text.includes(secret),secret);
+  for(const path of ["/api/open/networks/"+clips[0].id+".wav","/api/open/clips/computer/"+privateId+".wav",
+    "/api/open/../private-recordings/v2/"+id+".iwr","/api/open/releases/computer/"+privateId+".json"])
+    assert.equal((await get(path)).status,404);
+});
+
+test("A public campaign clip is reusable, and a private donation stays private",async t=>{
+  const mf=await testWorker(access);
+  t.after(()=>mf.dispose());
+  const samples=readWav("test/fixtures/computer.wav").samples.slice(0,40000);
+  const contribution={is_pos:true,label:"fn",client_id:"sample-1",speaker_id:"browser-secret",
+    text:"do-not-echo",conditions:{accent:"gb"}};
+  const send=async (consent,audio)=>{
+    const reply=await mf.dispatchFetch(app+"/api/models/biscuit/clips",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({...contribution,consent,pcm16_b64:encodePCM(audio)}),
+    });
+    assert.equal(reply.status,200);
+    return (await reply.json()).id;
+  };
+  const old=await send(clipConsent,samples.slice(40));
+  const id=await send(publicClipConsent,samples);
+  assert.equal(await send(publicClipConsent,samples),id);
+  let page;
+  for(let i=0;i<80;i++) {
+    page=await (await mf.dispatchFetch(app+"/api/open/clips/biscuit")).json();
+    if (page.clips.length) break;
+    await pause(80);
+  }
+  assert.equal(page.clips.length,1);
+  const [clip]=page.clips;
+  assert.equal(clip.source,"standalone");
+  assert.equal(clip.id,await sha256(samples));
+  assert.equal(clip.label,"fn");
+  for (const key of [id,old,contribution.text,contribution.speaker_id,"accent"]) assert.ok(!JSON.stringify(page).includes(key));
+  assert.deepEqual(Buffer.from(await (await mf.dispatchFetch(app+clip.url)).arrayBuffer()),Buffer.from(clipWav(samples)));
+  assert.equal((await mf.dispatchFetch(app+"/api/open/clips/biscuit/"+await sha256(samples.slice(40))+".wav")).status,404);
+});

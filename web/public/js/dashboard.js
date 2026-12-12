@@ -186,7 +186,7 @@ function render(changed = false) {
   if (!$("trend").hidden) trend(start, end);
 }
 
-const modeName = { free:"Free listening", guided:"Guided", quiet:"Near misses", custom:"Custom", words:"Wake words", commands:"Commands" };
+const modeName = { mix:"Mixed practice", free:"Free listening", guided:"Guided", quiet:"Near misses", custom:"Custom", words:"Wake words", commands:"Commands" };
 const settingName = { default:"Default six", adjusted:"Tuned", subset:"Subset" };
 function renderSessions(sessions) {
   $("recent").hidden = $("pulse").hidden = !sessions.length;
@@ -213,7 +213,7 @@ function renderSessions(sessions) {
       if (result[key]) line.append(el("span", result[key] + " " + labels[key].toLowerCase(), key));
     }
     const play = el("a","Try these words ↗");
-    const mode = s.mode === "commands" ? "commands" : s.mode === "quiet" ? "quiet" : "1";
+    const mode = ["commands","quiet","mix"].includes(s.mode) ? s.mode : "1";
     play.href = testLink(names, "quick-" + mode);
     line.append(play);
     article.append(content,score,line);

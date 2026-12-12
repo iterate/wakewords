@@ -1,5 +1,5 @@
 import { conditions, testConditions } from "./conditions.js";
-import { reviewRows, summarize, revise, markAt } from "./recording.js";
+import { reviewRows, summarize, revise, markAt, wantsPublic, publicConsent } from "./recording.js";
 import { compareSessions, studioRating, studioSettings } from "./activity.js";
 import { donate } from "./take.js";
 import { previewRecording, previewChanged } from "./preview.js";
@@ -192,7 +192,10 @@ export function createReview({ shelf, phrase, esc, downloadBlob, onUpdate }) {
     $("consentDetails").textContent = rec.receipt
       ? "The team received your full recording. Deleting the browser copy will leave the submitted copy in place."
       : tooShort ? "This take is too short to share."
-      : `Our team can hear the full recording, including background voices. It stays private. You’ll also send your test data${summary.participant ? `, tag “${summary.participant}”` : ""}${summary.transcribed ? ", transcript" : ""} and a random browser ID.`;
+      : `Our team receives the full recording, including background voices, test data${summary.participant ? `, tag “${summary.participant}”` : ""}${summary.transcribed ? ", transcript" : ""} and a random browser ID to train and test public models.`;
+    $("consentLabel").querySelector("span").textContent = wantsPublic(rec)
+      ? "I have everyone’s permission to share this test and publish rated clips (up to 2.5 s) and labels under CC0 for anyone to reuse, even commercially."
+      : "I have everyone’s permission to retry sharing the full test privately for training and evaluation.";
     $("circumstances").hidden = locked() || tooShort;
     $("previewShare").hidden = tooShort || uploading;
     $("previewShare").textContent = rec.receipt ? "What did I share?" : "Preview audio and data";
@@ -200,7 +203,7 @@ export function createReview({ shelf, phrase, esc, downloadBlob, onUpdate }) {
     $("jumpToShare").hidden = Boolean(rec.stale || rec.receipt || tooShort || uploading);
     $("consent").disabled = uploading;
     $("uploadCloudBtn").disabled = uploading || !$("consent").checked;
-    $("uploadCloudBtn").textContent = uploading ? "Sending…" : rec.pending ? "Retry sharing" : "Share full session";
+    $("uploadCloudBtn").textContent = uploading ? "Sending…" : rec.pending ? "Retry sharing" : "Share test & publish clips";
     $("deleteTake").disabled = uploading || Boolean(rec.stale);
     $("reviewClose").disabled = uploading;
     if (rec.receipt) $("uploadResult").textContent = "Receipt · " + rec.receipt;
@@ -237,6 +240,7 @@ export function createReview({ shelf, phrase, esc, downloadBlob, onUpdate }) {
       return renderShare();
     }
     uploading = true;
+    if (!rec.pending) rec.consent = publicConsent;
     rec.pending = true;
     player.pause();
     drawRows();

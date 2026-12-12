@@ -47,11 +47,12 @@ if (typeof window !== "undefined") {
   window.addEventListener("pagehide", () => flush(true));
 }
 
-export function report(pack, previous, { round, source, mode, variant, word, target, label }) {
+export function report(pack, previous, { round, source, mode, variant, word, target, label, phrase }) {
   const id = previous?.id || crypto.randomUUID();
   const day = previous?.day ?? Math.floor(Date.now() / 86400000);
   const revision = (previous?.revision ?? -1) + 1;
   const data = { id, round, day, revision, source, mode, variant, word, target: target || null, label };
+  if (mode==="mix" && phrase) data.phrase=phrase;
   const entry = { pack, data, attempt: 0 };
   if (queue.size >= 128 && !queue.has(id)) queue.delete(queue.keys().next().value);
   queue.set(id, entry);
@@ -63,7 +64,7 @@ export function report(pack, previous, { round, source, mode, variant, word, tar
 // separate from the event IDs in the optional audio submission.
 export function studioSettings(first) {
   const adjusted = first.models.some(m => m.originalThreshold !== m.threshold);
-  const quick = /^quick-(words|commands|free|quiet)$/.exec(first.scriptId);
+  const quick = /^quick-(words|commands|free|quiet|mix)$/.exec(first.scriptId);
   if (quick) return {
     source:"quick", mode:quick[1], variant:first.pack_sha256 === first.release_sha256 ? "default" : "subset",
   };
@@ -80,7 +81,7 @@ export function studioRating(rec, row, label) {
   rec.round ??= crypto.randomUUID();
   rec.tokens[row.id] = report(first.release_sha256, token, {
     round: rec.round, ...studioSettings(first),
-    word: row.model, target: row.prompt?.expectedModel,
+    word: row.model, target: row.prompt?.expectedModel, phrase:row.prompt?.phraseId,
     label: label || (row.triggered ? "wake" : "removed"),
   });
 }

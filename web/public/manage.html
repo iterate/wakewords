@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" class="quick">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex">
+  <title>Manage · Wake words</title>
+  <link rel="icon" href="/voice.svg">
+  <link rel="stylesheet" href="/character.css">
+  <link rel="stylesheet" href="/lab.css">
+  <script type="module" src="/js/manage.js"></script>
+</head>
+<body>
+  <header><a href="/open"><img src="/voice.svg" alt="">Open lab</a>
+    <form id="logout" action="/api/owner/logout" method="post" hidden><button class="link">Sign out</button></form>
+  </header>
+  <main>
+    <section id="login" hidden>
+      <h1>Manage a word</h1>
+      <p id="why">Sign in to review samples and talk to your word’s training agent.</p>
+      <a class="button primary" href="/api/owner/login">Sign in with Iterate</a>
+    </section>
+    <p id="status" role="status">Checking access…</p>
+    <div id="workspace" hidden>
+      <div class="word"><h1>Training</h1><select id="word" aria-label="Manage word"></select></div>
+      <p id="state"></p>
+      <section class="box">
+        <div class="row"><h2 id="agent"></h2><button type="button" id="refresh" class="link">Refresh</button></div>
+        <small id="schedule"></small>
+        <div class="log" id="history" aria-live="polite"></div>
+        <form id="ask">
+          <textarea name="message" rows="2" maxlength="1500" aria-label="Ask your agent" placeholder="What should we collect next?" required></textarea>
+          <div class="row"><small>Messages and counts go to OpenAI. Audio stays out of chat.</small><button class="primary">Ask agent</button></div>
+        </form>
+        <details><summary>Instructions and runs</summary>
+          <div id="actions"></div>
+          <div id="instructions"></div>
+        </details>
+      </section>
+      <section>
+        <div class="row"><h2>Samples</h2><a id="public">Public view ↗</a></div>
+        <p>Change a verdict or eject a clip from downloads and future training. You can restore it here. Previous releases stay available.</p>
+        <p role="status" id="edited"></p>
+        <div id="samples"></div>
+        <div class="controls"><button id="prev" hidden>Previous</button><button id="next" hidden>Next</button></div>
+      </section>
+    </div>
+  </main>
+</body></html>

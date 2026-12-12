@@ -26,7 +26,7 @@ test("Personal training works with both audio permissions off, resets on pause a
     await page.route("**/*", route => {
       const req = route.request(), target = new URL(req.url()).pathname;
       if (req.method() === "GET") return route.continue();
-      if (target === "/api/forge/curriculum") return route.fulfill({ status:503 });
+      if (target === "/api/phrases") return route.fulfill({ status:503 });
       if (target === "/api/forge/align") {
         aligns.push(req.postDataBuffer().length);
         return route.fulfill({ json: { words: [{word:"computer",start:.1,end:1.1}] } });
@@ -76,7 +76,7 @@ test("Personal training works with both audio permissions off, resets on pause a
     await level(4);
     assert.equal(aligns.length,previous);
     assert.equal(clips.length,1);
-    assert.equal(clips[0].consent,"clip-training-evaluation-and-model-release-v1");
+    assert.equal(clips[0].consent,"public-clip-and-label-cc0-1.0-v1");
     assert.equal(Buffer.from(clips[0].pcm16_b64,"base64").length,80000);
     await tap("#toggleMic");
     assert.equal(await ended(),true);

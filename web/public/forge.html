@@ -167,7 +167,7 @@
   <section class="stage" id="stage-name">
     <h1>Forge a Personal Wake Word</h1>
     <p class="sub">
-      Say your wake word five times to train a personal detector in this browser. The name you type is sent to generate practice phrases. Your recordings and personal model stay here unless you explicitly opt in to share audio during practice.
+      Say your wake word five times to train a personal detector in this browser. The word is sent to look up practice phrases. Your recordings and personal model stay here unless you explicitly opt in to share audio during practice.
     </p>
     <div class="input-row">
       <input type="text" id="wordInput" placeholder="e.g. Computer, Biscuit, Hey Nova" value="Computer" maxlength="24" />
@@ -180,9 +180,7 @@
       <button class="chip" data-word="Okay, T-L-draw">Okay, T-L-draw</button>
       <button class="chip" data-word="Iterate">Iterate</button>
     </div>
-    <div style="font-size:12px;color:var(--ink-3)">
-      C99 WASM SIMD backprop + hard-negative mining (240 train / 80 held-out cal YouTube clips) + Whisper word-timestamp alignment + GPT-4o-mini curriculum.
-    </div>
+    <a href="/open">Explore the public models</a>
   </section>
 
   <!-- STAGE 1: VOICE CAPTURE (5 SOLO TAKES FOR CLEAN ALIGNMENT) -->
@@ -234,7 +232,7 @@
     <div class="sub" style="display:grid;gap:12px;margin-bottom:20px">
       <span>Sharing is optional. Your personal model stays in this browser. Choose before speaking.</span>
       <label><input id="alignVoice" type="checkbox" autocomplete="off"> Send up to 3.5 seconds of audio per trigger or miss to OpenAI for word timing and practice prompts.</label>
-      <label><input id="shareCorrection" type="checkbox" autocomplete="off"> When I tap “No, fix it”, share the last 2.5 seconds and a random browser ID with the research team for training and evaluation. Resulting models may be published.</label>
+      <label><input id="shareCorrection" type="checkbox" autocomplete="off"> When I tap “No, fix it”, publish my word, verdict and last 2.5 seconds under <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0</a> for anyone to reuse, even commercially. I have everyone’s permission. My browser ID stays private. Trained community models are public.</label>
     </div>
 
     <div class="readiness">
@@ -255,7 +253,7 @@
     <div class="boss-card" id="bossCard">
       <div>
         <span class="pill ok" id="bossTag">SAY THIS · SHOULD TRIGGER</span>
-        <div class="boss-prompt" id="bossPrompt">Loading LLM curriculum…</div>
+        <div class="boss-prompt" id="bossPrompt">Choosing a practice line…</div>
         <div class="word-strip" id="wordStrip">Speak the phrase above — triggered word will highlight here.</div>
         <div class="meter-wrap">
           <div class="meter-track">
@@ -282,7 +280,7 @@
 
 <script src="/wakeword.js?v=2"></script>
 <script type="module">
-import { clipConsent } from "/js/conditions.js";
+import { publicClipConsent } from "/js/conditions.js";
 import { encodePCM, speakerId, uploadClip } from "/js/feedback.js";
 import { connectMic, micConstraints } from "/js/capture.js";
 const $ = (id) => document.getElementById(id);
@@ -296,10 +294,10 @@ let currentTake = 0;
 let forgedIkww = null;
 let currentThreshold = 0.60;
 
-// Curriculum state (LLM-generated, never repeats!)
+// Use the shared bank when a word is registered.
 let promptQueue = [];
 let seenTexts = [];
-let weakWords = [];
+
 let currentPrompt = null;
 let fetchingCurriculum = false;
 
@@ -317,13 +315,11 @@ let generation = 0, takeTimeout;
 let lastTriggerSample = -1;
 let lastTriggerScore = 0;
 let lastAlignedWordEndMs = -1;
-let lastWrongWord = "";
 let scope = 0;
 function resetAudioSharing() {
   scope++;
   ringBuf.fill(0);
   lastAlignedWordEndMs = -1;
-  weakWords = [];
 }
 for (const id of ["shareCorrection", "alignVoice"]) {
   $(id).checked = false;
@@ -399,15 +395,14 @@ async function fetchMoreCurriculum() {
   if (fetchingCurriculum) return;
   fetchingCurriculum = true;
   try {
-    const res = await fetch("/api/forge/curriculum", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ word: wordPhrase, seen: seenTexts.slice(-25), weakWords: weakWords.slice(-8) }),
-    });
+    const res=await fetch("/api/phrases?words="+encodeURIComponent(wordSlug));
     if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data.prompts) && data.prompts.length) {
-        promptQueue.push(...data.prompts);
+      const {lines}=await res.json();
+      const bank=lines.filter(p=>!seenTexts.includes(p.text));
+      for (let i=0;i<16 && bank.length;i++) {
+        const p=bank.splice(Math.floor(Math.random()*bank.length),1)[0];
+        const positive=p.kind==="positive";
+        promptQueue.push({text:p.text,kind:positive?"green":"red",category:positive?"command":"confusable",delivery:"normal"});
       }
     }
   } catch (e) {}
@@ -555,7 +550,7 @@ function startForging() {
   showStage("stage-train");
   $("trainTitle").textContent = "⚡ Forging Your Neural Net in WebAssembly…";
   $("trainProg").style.width = "6%";
-  fetchMoreCurriculum(); // Fetch 16 LLM prompts in parallel while WASM trains!
+  fetchMoreCurriculum();
   worker.postMessage({
     type: "forge",
     name: wordSlug,
@@ -593,7 +588,6 @@ async function nextPrompt() {
   lastTriggerSample = -1;
   lastTriggerScore = 0;
   lastAlignedWordEndMs = -1;
-  lastWrongWord = "";
 
   const isRed = currentPrompt.kind === "red";
   $("bossCard").className = isRed ? "boss-card trap" : "boss-card";
@@ -656,9 +650,6 @@ async function onLiveTrigger(sm) {
     timingTotal += 1;
     if (isRight) {
       timingCorrect += 1;
-    } else if (firedWord) {
-      lastWrongWord = firedWord;
-      if (!weakWords.includes(firedWord)) weakWords.push(firedWord);
     }
     updateReadinessUI(null);
 
@@ -732,7 +723,7 @@ async function onNay() {
 
   if (sharedScope === scope && $("shareCorrection").checked && clip.some(s => Math.abs(s) > 4)) {
     void uploadClip(wordSlug, {
-      consent: clipConsent, client_id: crypto.randomUUID(),
+      consent: publicClipConsent, client_id: crypto.randomUUID(),
       pcm16_b64: encodePCM(clip), is_pos: isGreen,
       word_end_ms: isGreen ? wordEndMs : -1,
       text: currentPrompt?.text || wordPhrase,
@@ -791,7 +782,7 @@ async function runSelfPlayBoost() {
   const samples = [];
   const jobs = [];
 
-  // 8 diverse solo positives + 4 adversarial red traps from LLM curriculum
+  // 8 diverse solo positives + 4 adversarial red traps from the practice bank
   for (let i = 0; i < 8; i++) {
     jobs.push({
       text: `${wordPhrase}.`,
@@ -914,7 +905,7 @@ $("startForgeBtn").addEventListener("click", () => {
   wordPhrase = val;
   wordSlug = val.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 20) || "custom";
   takes = []; currentTake = 0; liveActive = false;
-  promptQueue = []; seenTexts = []; weakWords = [];
+  promptQueue = []; seenTexts = [];
   showStage("stage-capture");
   renderTakeUI();
 });

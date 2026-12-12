@@ -29,7 +29,14 @@ export async function reproduce(word,digest,read=readObject) {
     for (const row of await examples(key,await read(key),()=>detector)) {
       if (row.split!=="train") throw Error("Holdout in training set");
       const claimed = wanted.get(row.digest);
-      if (row.word===word && claimed?.key===key && claimed.start===row.start) rows.set(row.digest,row);
+      if (row.word===word && claimed?.key===key && claimed.start===row.start) {
+        if (row.open && claimed.recordedLabel===row.label &&
+            (row.fired ? ["tp","fp"] : ["fn","tn"]).includes(claimed.label)) {
+          row.recordedLabel=row.label;
+          row.label=claimed.label;
+        }
+        rows.set(row.digest,row);
+      }
     }
   }
   const train = manifest.map(({digest},i)=>{

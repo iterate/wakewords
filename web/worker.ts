@@ -1,9 +1,12 @@
 import { Container, getContainer } from "@cloudflare/containers";
-import { clipConsent, testConditions } from "./public/js/conditions.js";
+import { registered,slug } from "./registry";
+import { clipConsent, publicClipConsent, testConditions } from "./public/js/conditions.js";
 import { countSessionRatings, fnv1a32, receiveRecording, SHARED_WORDS, sharedCohort } from "./recordings";
 import { dashboard, submitEvent } from "./activity";
 import { WordLab } from "./lab";
 import { release } from "./insights";
+import { owner, login, manage, answer } from "./owners";
+import { openData } from "./open";
 export { WordLab };
 import { countRatings, submitRatings } from "./ratings";
 
@@ -20,6 +23,7 @@ export interface Env {
   SESSIONS_R2: R2Bucket;
   TRAINER_CONTAINER: DurableObjectNamespace<TrainerContainer>;
   OPENAI_API_KEY?: string;
+  WAKEWORD_OWNERS?: string;
 }
 
 const CORS_HEADERS = {
@@ -36,7 +40,6 @@ function jsonResponse(data: unknown, status = 200): Response {
 }
 
 const VALID_ID = /^[a-zA-Z0-9_-]{4,64}$/;
-const VALID_WORD = /^[a-z0-9_]{2,24}$/;
 
 function bytesToBase64(bytes: Uint8Array): string {
   let bin = "";
@@ -45,13 +48,6 @@ function bytesToBase64(bytes: Uint8Array): string {
     bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
   }
   return btoa(bin);
-}
-
-function base64ToBytes(b64: string): Uint8Array {
-  const bin = atob(b64);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
 }
 
 interface CheckpointRecord {
@@ -75,6 +71,11 @@ interface CheckpointManifest {
   promoted_version: string; // "static" or "v1", "v2", ...
   checkpoints: CheckpointRecord[];
 }
+
+// Old manifests can include itemized examples. Only scalar measurements
+// are useful or appropriate on the public campaign page.
+const publicMetrics=(metrics:Record<string,unknown>={})=>Object.fromEntries(
+  Object.entries(metrics).filter(([key,value])=>/^(train_pos_recall|cal_neg_fpr|timely_recall|neg_rej|mid_rej|conf_rej|wrong_word_fp|pos_total|neg_total|pos_timely|eval_clips|final_loss)$/.test(key) && Number.isFinite(value)));
 
 async function getManifest(r2: R2Bucket, word: string): Promise<CheckpointManifest> {
   const obj = await r2.get(`checkpoints/${word}/manifest.json`);
@@ -129,7 +130,7 @@ async function getClipStats(r2: R2Bucket, word: string) {
   for (const obj of objs) {
     const meta = obj.customMetadata || {};
     if (meta.speaker_id) speakers.add(meta.speaker_id);
-    if (meta.consent === clipConsent && meta.split === "train") eligibleTraining++;
+    if (meta.consent === publicClipConsent && meta.split === "train") eligibleTraining++;
     if (meta.split === "eval") evalCount++;
     else trainCount++;
     if (meta.label === "fn") fnCount++;
@@ -162,6 +163,13 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
+    if (url.pathname==="/.well-known/iterate-app") {
+      return Response.json({name:"Wake words",icon:"/voice.svg",for:"members",signIn:["passkey"]},
+        {headers:{"Cache-Control":"no-store"}});
+    }
+    if (url.pathname==="/api/owner/login" || url.pathname==="/api/owner/logout" ||
+        url.pathname==="/" && url.searchParams.get("state")?.startsWith("ww-")) return login(request);
+    if (url.pathname==="/api/open" || url.pathname.startsWith("/api/open/")) return openData(request,env);
     // Historical donations stay in R2. No public listing, reads or writes,
     // even for someone holding an old audio URL. Operators use R2 directly.
     if (/^\/(?:api\/sessions|sessions|private-recordings|private-lab|activity|clips)(?:\/|$)/.test(url.pathname) ||
@@ -169,6 +177,21 @@ export default {
       return new Response("Not found", { status: 404, headers: { "Cache-Control":"private, no-store" } });
     }
     const lab = () => env.LAB.getByName(release);
+    if (url.pathname==="/api/phrases") {
+      if (request.method!=="GET") return new Response(null,{status:405});
+      const requested=url.searchParams.get("words")?.split(",") || [...SHARED_WORDS];
+      const words=registered(env).filter(w=>requested.includes(w)).slice(0,6);
+      if (!words.length) return new Response(null,{status:400});
+      return Response.json(await lab().phrases(words,url.searchParams.get("focus") || ""),{headers:{"Cache-Control":"no-store"}});
+    }
+    const admin=url.pathname.match(/^\/api\/models\/([a-z0-9_]{2,24})\/(train|promote|evaluate)$/);
+    if (url.pathname.startsWith("/api/owner/") || admin || url.pathname==="/api/container/health") {
+      const member=await owner(request,env);
+      if (member instanceof Response) return member;
+      if (url.pathname==="/api/owner/me") return answer({words:member.words});
+      if (admin && !member.words.includes(admin[1]) || !member.words.length) return answer({error:"Owner only"},403);
+      if (url.pathname.startsWith("/api/owner/")) return manage(request,env,member);
+    }
     if (url.pathname === "/api/progress" || url.pathname === "/api/progress/live") {
       if (request.method!=="GET") return new Response(null,{status:405});
       if (url.pathname.endsWith("/live")) {
@@ -184,7 +207,8 @@ export default {
       const pack = activity[2];
       const context = env.LAB.getByName(pack);
       return activity[1] === "events"
-        ? submitEvent(request,env.SESSIONS_R2,pack,entry=>context.append({type:"rating",entry}))
+        ? submitEvent(request,env.SESSIONS_R2,pack,entry=>context.append({type:"rating",entry}),
+          async(word,id)=>pack===release && context.recognizes(word,id))
         : dashboard(request,pack,exclude=>context.ratings(exclude));
     }
     if (url.pathname === "/api/recordings") {
@@ -275,58 +299,6 @@ export default {
       return jsonResponse({ text: body.text ?? "", words: body.words ?? [] });
     }
 
-    // 1c. LLM-driven adaptive wake-word curriculum generator
-    if (url.pathname === "/api/forge/curriculum" && request.method === "POST") {
-      if (!env.OPENAI_API_KEY) {
-        return jsonResponse({ error: "OPENAI_API_KEY not configured" }, 503);
-      }
-      const reqBody = (await request.json()) as {
-        word?: string;
-        seen?: string[];
-        weakWords?: string[];
-      };
-      const word = (reqBody.word || "").trim().slice(0, 40);
-      if (!word) return jsonResponse({ error: "Missing word" }, 400);
-      const seen = (reqBody.seen || []).slice(-30);
-      const weak = (reqBody.weakWords || []).slice(-10);
-
-      const sysPrompt = `You design training prompts for a custom on-device wake-word detector.
-Return ONLY valid JSON: {"prompts":[{"text":"...","kind":"green"|"red","category":"solo"|"command"|"confusable"|"mid_sentence","delivery":"normal"|"fast"|"quiet"|"far"}]}
-Rules:
-- Generate 16 completely fresh, diverse, natural English prompts for wake word "${word}".
-- Mix: 5 "command" (kind:"green", MUST start with "${word}, <varied short command>"), 3 "solo" (kind:"green", just "${word}" with varied delivery), 4 "confusable" (kind:"red", phonetically similar near-misses/rhymes that do NOT contain "${word}"), 4 "mid_sentence" (kind:"red", natural sentences containing "${word}" in the MIDDLE, never at the start).
-- Never repeat any text in: ${JSON.stringify(seen)}.
-${weak.length ? `- The model recently false-triggered on these words: ${JSON.stringify(weak)}. Include at least 3 red traps featuring those words!` : ""}`;
-
-      const res = await fetch("https://api.openai.com/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${env.OPENAI_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: "gpt-4o-mini",
-          temperature: 0.9,
-          response_format: { type: "json_object" },
-          messages: [
-            { role: "system", content: sysPrompt },
-            { role: "user", content: `Generate 16 training prompts for wake word: "${word}"` },
-          ],
-        }),
-      });
-      if (!res.ok) {
-        const err = await res.text();
-        return jsonResponse({ error: "Curriculum failed", detail: err.slice(0, 300) }, res.status);
-      }
-      const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-      const raw = data.choices?.[0]?.message?.content || '{"prompts":[]}';
-      try {
-        return jsonResponse(JSON.parse(raw));
-      } catch {
-        return jsonResponse({ prompts: [] });
-      }
-    }
-
     // 1d. Synthetic multi-voice TTS endpoint for in-browser Self-Play Boost
     if (url.pathname === "/api/forge/tts" && request.method === "POST") {
       if (!env.OPENAI_API_KEY) {
@@ -399,7 +371,9 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
       if (!body || (!body.pcm16_b64 && !body.wav_b64)) {
         return jsonResponse({ error: "Missing pcm16_b64 or wav_b64" }, 400);
       }
-      if (body.consent !== clipConsent) {
+      const open=body.consent===publicClipConsent;
+      if (open && !slug(word)) return jsonResponse({error:"Invalid word"},400);
+      if (!open && body.consent !== clipConsent) {
         return jsonResponse({ error: "Permission to contribute this clip is required. Reload the page to review." }, 400);
       }
       if ((body.speaker_id && typeof body.speaker_id !== "string") ||
@@ -408,7 +382,7 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
           (body.text && typeof body.text !== "string")) {
         return jsonResponse({ error: "Invalid clip metadata" }, 400);
       }
-      if (body.client_id !== undefined || SHARED_WORDS.has(word)) {
+      if (open || body.client_id !== undefined || SHARED_WORDS.has(word)) {
         if (typeof body.client_id !== "string" || !VALID_ID.test(body.client_id) ||
             typeof body.pcm16_b64 !== "string" || body.pcm16_b64.length > 106668 ||
             body.wav_b64 !== undefined || !["tp", "fp", "fn", "tn"].includes(body.label || "") ||
@@ -426,7 +400,7 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
       // across all six words, independent of submission order. Existing short
       // browser IDs predate the holdout policy and may have trained V1.
       let split: "train" | "eval";
-      if (SHARED_WORDS.has(word)) {
+      if (open || SHARED_WORDS.has(word)) {
         split = sharedCohort(speakerId);
       } else {
         const prior = await listAllObjects(env.SESSIONS_R2, "clips/" + word + "/");
@@ -440,7 +414,7 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
         // the first request reached R2 but the phone lost the response.
         const key = new TextEncoder().encode(JSON.stringify([word, speakerId, body.client_id, body.label, body.pcm16_b64]));
         const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", key));
-        clipId = "web_" + Array.from(digest, (n) => n.toString(16).padStart(2, "0")).join("");
+        clipId = (open ? "shared_" : "web_") + Array.from(digest, (n) => n.toString(16).padStart(2, "0")).join("");
       }
       const isPos = Boolean(body.is_pos);
       const label = (body.label || (isPos ? "tp" : "tn")).slice(0, 16);
@@ -472,7 +446,7 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
       await env.SESSIONS_R2.put(`clips/${word}/${clipId}.json`, JSON.stringify(record), {
         httpMetadata: { contentType: "application/json" },
         customMetadata: {
-          consent: clipConsent,
+          consent: open ? publicClipConsent : clipConsent,
           speaker_id: speakerId,
           split,
           label,
@@ -481,6 +455,7 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
           ...(record.pack_sha256 ? { pack_sha256: record.pack_sha256 } : {}),
         },
       });
+      if (open) await lab().append({type:"contribution",key:`clips/${word}/${clipId}.json`});
       const stats = await getClipStats(env.SESSIONS_R2, word);
       return jsonResponse({ ok: true, id: clipId, split, stats });
     }
@@ -495,7 +470,9 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
       ]);
       const shared = SHARED_WORDS.has(word);
       return jsonResponse({
-        ...manifest, clip_stats: stats, shared_pack: shared,
+        word,clip_stats:stats,shared_pack:shared,
+        checkpoints:manifest.checkpoints.map(({version,sha256,bytes,created_at,metrics,threshold,train_pos,train_neg,eval_clips})=>
+          ({version,sha256,bytes,created_at,threshold,train_pos,train_neg,eval_clips,metrics:publicMetrics(metrics)})),
         promoted_version: shared ? "static" : manifest.promoted_version,
       });
     }
@@ -516,135 +493,12 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
       });
     }
 
-    // 2e. Train next versioned checkpoint inside Cloudflare Container: POST /api/models/:word/train
-    const trainMatch = url.pathname.match(/^\/api\/models\/([a-z0-9_]{2,24})\/train$/);
-    if (trainMatch && request.method === "POST") {
-      const word = trainMatch[1];
-      const opts = (await request.json().catch(() => ({}))) as {
-        route?: string;
-        force_promote?: boolean;
-        rounds?: number;
-        steps_per_round?: number;
-      };
-      const manifest = await getManifest(env.SESSIONS_R2, word);
-
-      // Only new, explicitly permitted donations may enter a new checkpoint.
-      const clipObjs = await listAllObjects(env.SESSIONS_R2, `clips/${word}/`, 600);
-      const trainSamples: unknown[] = [];
-      const evalSamples: unknown[] = [];
-      const evalIds: string[] = [];
-      for (const obj of clipObjs) {
-        const clipObj = await env.SESSIONS_R2.get(obj.key);
-        if (!clipObj) continue;
-        const clip = (await clipObj.json()) as Record<string, unknown>;
-        if (clip.consent !== clipConsent || clip.word !== word) continue;
-        if (clip.split === "eval") {
-          evalSamples.push(clip);
-          evalIds.push(String(clip.id || obj.key));
-        } else if (clip.split === "train") {
-          trainSamples.push(clip);
-        }
-      }
-      // The evaluation set remains held out even during cold start.
-      if (trainSamples.length === 0) {
-        return jsonResponse({ error: "No eligible training clips yet. Invite a speaker to share a recording for training and model release." }, 400);
-      }
-
-      // Load current champion .ikww (from R2 promoted checkpoint or static asset)
-      let baseBytes: Uint8Array | null = null;
-      let parentVersion = manifest.promoted_version || "static";
-      if (parentVersion !== "static") {
-        const r2Base = await env.SESSIONS_R2.get(`checkpoints/${word}/${parentVersion}.ikww`);
-        if (r2Base) baseBytes = new Uint8Array(await r2Base.arrayBuffer());
-      }
-      if (!baseBytes) {
-        // The live container has a V1 fine-tuner. Never pass it a V2 pack.
-        const dir = SHARED_WORDS.has(word) ? "legacy" : "packs";
-        const assetRes = await env.ASSETS.fetch(new Request(new URL(`/${dir}/${word}.ikww`, url.origin)));
-        if (assetRes.ok) {
-          baseBytes = new Uint8Array(await assetRes.arrayBuffer());
-          parentVersion = SHARED_WORDS.has(word) ? "legacy" : "static";
-        }
-      }
-
-      const evalSetHash = evalIds.length
-        ? "e_" + fnv1a32(evalIds.sort().join(",")).toString(16).padStart(8, "0")
-        : "none";
-
-      // Dispatch to Cloudflare Container sandbox (exact C99 v3 trainer + acoustic aug!)
-      const cRes = await fetchContainerWithRetry(
-        env,
-        new Request("http://container/train", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            word,
-            route: opts.route || `/agents/${word}`,
-            base_ikww_b64: baseBytes ? bytesToBase64(baseBytes) : undefined,
-            reset_head: baseBytes ? 0 : 1,
-            samples: trainSamples,
-            eval_samples: evalSamples,
-            rounds: opts.rounds || 6,
-            steps_per_round: opts.steps_per_round || 18,
-          }),
-        })
-      );
-      const trained = (await cRes.json()) as Record<string, unknown>;
-      if (!cRes.ok || !trained.ikww_b64) {
-        return jsonResponse({ error: "Container training failed" }, 500);
-      }
-
-      // Paired evaluation of current champion on the EXACT same locked eval manifest!
-      let champEvalRecall = 0;
-      if (baseBytes && evalSamples.length > 0) {
-        const champRes = await fetchContainerWithRetry(
-          env,
-          new Request("http://container/evaluate", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ikww_b64: bytesToBase64(baseBytes), eval_samples: evalSamples }),
-          })
-        );
-        if (champRes.ok) {
-          const champOut = (await champRes.json()) as { metrics?: { timely_recall?: number } };
-          champEvalRecall = Number(champOut.metrics?.timely_recall ?? 0);
-        }
-      }
-
-      const nextVer = `v${manifest.checkpoints.length + 1}`;
-      const ikwwBytes = base64ToBytes(String(trained.ikww_b64));
-      await env.SESSIONS_R2.put(`checkpoints/${word}/${nextVer}.ikww`, ikwwBytes, {
-        httpMetadata: { contentType: "application/octet-stream" },
-      });
-
-      const rec = {
-        version: nextVer,
-        created_at: new Date().toISOString(),
-        bytes: Number(trained.bytes),
-        crc32: String(trained.crc32),
-        sha256: String(trained.sha256),
-        threshold: Number(trained.threshold),
-        window_frames: Number(trained.window_frames),
-        train_ms: Number(trained.train_ms),
-        train_pos: Number(trained.train_pos),
-        train_neg: Number(trained.train_neg),
-        eval_clips: evalSamples.length,
-        eval_set_hash: evalSetHash,
-        parent_version: parentVersion,
-        metrics: (trained.metrics as Record<string, unknown>) || {},
-      };
-      manifest.checkpoints.push(rec);
-
-      const newCalFpr = Number(rec.metrics.cal_neg_fpr ?? 1);
-      const newRecall = Number(rec.metrics.timely_recall ?? rec.metrics.train_pos_recall ?? 0);
-      const promoted = !SHARED_WORDS.has(word) &&
-        (Boolean(opts.force_promote) || (newCalFpr <= 0.02 && newRecall >= champEvalRecall - 0.005));
-      if (promoted) {
-        manifest.promoted_version = nextVer;
-      }
-      await saveManifest(env.SESSIONS_R2, word, manifest);
-
-      return jsonResponse({ ok: true, promoted, eval_set_hash: evalSetHash, checkpoint: rec, promoted_version: SHARED_WORDS.has(word) ? "static" : manifest.promoted_version });
+    // Existing links can still ask for a training run, but all new releases
+    // use the same owner checks, manifests, splits and tools.
+    if (admin?.[2]==="train" && request.method==="POST") {
+      const word=admin[1];
+      if (!await lab().requestTraining(word)) return answer({error:"No eligible training pair yet."},400);
+      return answer({ok:true,queued:true},202);
     }
 
     // 2f. Re-evaluate any historical checkpoint against latest locked eval pool: POST /api/models/:word/evaluate
@@ -653,6 +507,7 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
       const word = evalMatch[1];
       const body = (await request.json().catch(() => ({}))) as { version?: string };
       const ver = body.version || "static";
+      if (!/^(static|v[0-9]+)$/.test(ver)) return answer({error:"Invalid version"},400);
       if (ver === "static" && SHARED_WORDS.has(word)) {
         return jsonResponse({ error: "Use the IKWW2 evaluator for the shared pack. Container evaluation accepts legacy checkpoints." }, 409);
       }
@@ -683,8 +538,8 @@ ${weak.length ? `- The model recently false-triggered on these words: ${JSON.str
           body: JSON.stringify({ ikww_b64: bytesToBase64(ikwwBytes), eval_samples: evalSamples }),
         })
       );
-      const out = await cRes.json();
-      return jsonResponse({ word, version: ver, ...(out as Record<string, unknown>) }, cRes.status);
+      const out = await cRes.json<{ metrics?:Record<string,unknown> }>();
+      return answer({ word, version: ver, metrics: publicMetrics(out.metrics) }, cRes.status);
     }
 
     // 2g. Promote or rollback to any version: POST /api/models/:word/promote

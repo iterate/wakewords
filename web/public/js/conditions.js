@@ -1,5 +1,7 @@
 export const clipConsent = "clip-training-evaluation-and-model-release-v1";
 
+export const publicClipConsent = "public-clip-and-label-cc0-1.0-v1";
+
 // Shared by the opt-in form and Worker. Never infer these from the browser.
 export const conditions = {
   accent: ["English accent", {
