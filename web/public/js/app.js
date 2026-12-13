@@ -454,7 +454,7 @@ function renderTele() {
     $("teleStep").textContent = `${guided ? "Phrase" : "Prompt"} ${p.index + 1} of ${total}`;
     // Presets annotate negatives ("Hard negative (should NOT trigger)"); the cue line says that in plain words.
     $("teleInstr").textContent = neg ? "Read naturally" : instr || "Say";
-    text = quote;
+    text = "“"+quote+"”";
     if (guided) {
       $("teleCue").textContent = neg ? "I should stay quiet." : "";
       $("nextPromptLabel").textContent = p.index + 1 >= total ? "Finish" : "Next";

@@ -13,6 +13,7 @@ const instructions="Search for public models, test links, training instructions 
 const pages=[
   ["",title,summary],
   ["/about","How it works","How neural networks listen for a word, how to contribute recordings and how to propose a new word."],
+  ["/faq","Wake words FAQ","Who made the game, why different voices help, what gets shared and how much it costs to train the models."],
   ["/watch","Introduction","Watch the film with music and narration. English captions are available."],
   ["/open","Model weights and public data","Download published model releases and public training, validation and test clips. Review volunteer time and costs."],
   ["/dashboard","Listener feedback","Explore aggregate ratings, false positives and false negatives from practice sessions."],

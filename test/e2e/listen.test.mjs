@@ -102,7 +102,10 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · mic check, hands-
   await page.waitForSelector('.word-tile[data-word=computer][data-hit="1"]');
   assert.equal(await enabled(),true);
   assert.ok(await page.isVisible('#face[data-pose=heard]'));
-  assert.deepEqual(await page.evaluate(()=>window.tones.map(t=>[t.enabled,t.hz])),[[true,523.25],[true,659.25],[true,783.99],[true,1174.66]]);
+  assert.deepEqual(await page.evaluate(()=>window.tones.map(t=>[t.enabled,t.hz])),[[true,523.25],[true,659.25]]);
+  const spoken=await page.evaluate(()=>window.replies);
+  assert.equal(spoken.length,1);
+  assert.ok(spoken[0].enabled && Math.abs(spoken[0].duration-.51)<.005);
   await shot("hit","#correct","#cue","#word-tiles");
   await page.tap("#signals summary");
   await page.evaluate(()=>window.finishedSpeaking);
@@ -123,6 +126,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · mic check, hands-
   assert.match(await page.innerText(".recording-preview dl"),/mic check and muted time/);
   await page.tap(".recording-preview .continue");
   const rec=await submit();
+  assert.equal(rec.events.find(e=>e.type==="detector.activated").chime,"yes");
   const rows=reviewRows(rec.events);
   assert.equal(rec.events[0].capture,"live");
   assert.equal(rows[0].prompt.tMs,0);
@@ -162,7 +166,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · mic check, hands-
   const row=word=>'.wake-row[data-word="'+word+'"]';
   const choose=(word,label)=>page.tap(row(word)+' [data-rating="'+label+'"]');
   await page.waitForSelector(row("ok_computer"));
-  assert.equal(await page.evaluate(()=>window.tones.length),0);
+  assert.equal(await page.evaluate(()=>window.tones.length+window.replies.length),0);
   assert.equal(await page.isVisible("#judge"),false);
   assert.equal(await page.locator(".wake-row").count(),2);
   await choose("computer","tp");
@@ -175,7 +179,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · mic check, hands-
   await shot("staged","#responses","#mute");
   await choose("ok_computer","fp");
   assert.equal(await enabled(),false,"Mute stays on until Unmute");
-  assert.equal(await page.innerText("#cue"),"Say OK, Computer");
+  assert.equal(await page.innerText("#cue"),"Say “OK, Computer”");
   await page.tap("#mic-btn");
   await page.tap("#contribute");
   const pair=await submit();

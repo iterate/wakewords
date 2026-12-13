@@ -35,6 +35,7 @@ test("Public discovery matches the human benchmark without exposing private data
   assert.match(bot,/Content-Signal: search=yes/);
   const map=await (await get("/sitemap.xml")).text();
   assert.match(map,/<loc>https:\/\/wakewords.iterate.com\/about<\/loc>/);
+  assert.match(map,/<loc>https:\/\/wakewords.iterate.com\/faq<\/loc>/);
   assert.doesNotMatch(map,/manage|owner|api\/|sessions/);
   const catalog=await get("/.well-known/api-catalog");
   assert.equal(catalog.headers.get("content-type"),"application/linkset+json");

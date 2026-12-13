@@ -112,13 +112,14 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await page.evaluate(() => { window.denied = false; });
       await tap("#mic-btn");
       await visible("#live.on");
-      assert.equal(await page.innerText("#cue"), "Say Computer");
+      assert.equal(await page.innerText("#cue"), "Say “Computer”");
       assert.equal(await page.isVisible("#hint"),false);
       assert.equal(await page.isVisible("#contribute"),false);
       // A phone call can leave a live track muted indefinitely even while
       // callbacks keep arriving. This is distinct from the mute button.
       await page.evaluate(() => Object.defineProperty(window.testTrack, "muted", { get: () => true }));
-      await page.getByText("Microphone interrupted. Tap Start to try again.").waitFor();
+      await visible("#paused-title");
+      assert.equal(await page.innerText("#mic-label"),"Resume");
       assert.equal(await page.evaluate(() => window.testTrack.readyState), "ended");
       assert.equal(uploads.length, 0);
       await page.getByText("Saved locally",{exact:true}).waitFor();
@@ -142,7 +143,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.equal(decisions().length,0);
       await choose("jeeves","tp");
       assert.equal(uploads.length,0);
-      assert.equal(await page.innerText("#cue"), "Say OK, Computer");
+      assert.equal(await page.innerText("#cue"), "Say “OK, Computer”");
       assert.equal(await page.isVisible("#target-miss"),false);
       await page.waitForTimeout(900);
       await say("computer");
@@ -150,7 +151,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await capture("missed");
       await page.waitForTimeout(1100);
       await tap("#incorrect");
-      assert.equal(await page.innerText("#cue"), "Say Iterate");
+      assert.equal(await page.innerText("#cue"), "Say “Iterate”");
       for (let i=0;i<4;i++) {
         const cue=await page.innerText("#cue");
         await say();
@@ -263,7 +264,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await capture("quiet-pass");
       await say("computer");
       await visible("#incorrect");
-      assert.equal(await page.innerText("#cue"),"Say Okay, commuter.");
+      assert.equal(await page.innerText("#cue"),"Say “Okay, commuter.”");
       assert.equal(await page.isVisible("#quiet-check"),false);
       assert.equal(await page.isVisible("#quiet-pass"),false);
       assert.equal(await page.innerText("#hint"),"Computer");
@@ -295,7 +296,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#more-open");
       await tap("#test-next");
       await visible("#live.on");
-      assert.equal(await page.innerText("#cue"), "Say Computer");
+      assert.equal(await page.innerText("#cue"), "Say “Computer”");
       await say("computer");
       await tap("#correct");
       assert.equal(await page.innerText("#mic-status"),"Recording locally");
@@ -380,7 +381,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
         ["jeeves", "Jeeves"], ["ok_jeeves", "OK, Jeeves"],
       ];
       for (const [file, title] of prompts) {
-        assert.equal(await page.innerText("#cue"), "Say " + title);
+        assert.equal(await page.innerText("#cue"), "Say “" + title + "”");
         const samples = Array.from(readWav(path.join(ROOT, "test/fixtures", file + ".wav")).samples);
         await page.evaluate((data) => {
           window.speak(false, data);

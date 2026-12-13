@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" class="quick">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Why Computer? · Wake words FAQ</title>
+  <meta name="description" content="Why we made a wake word game, how your voice helps, what happens to recordings and how much a training run costs.">
+  <link rel="canonical" href="https://wakewords.iterate.com/faq">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/character.css">
+  <link rel="stylesheet" href="/lab.css">
+  <link rel="stylesheet" href="/words.css">
+  <link rel="stylesheet" href="/shortcuts.css">
+  <script type="module" src="/js/shortcuts.js"></script>
+  <style>
+    body { max-width:620px; }
+    header { margin-bottom:clamp(20px,5svh,54px); }
+    h1 .wake { color:var(--green); }
+    h1 { font-size:clamp(36px,8.5vw,56px); }
+    main>p { font-size:clamp(17px,3.2vw,19px); margin:14px 0 26px; color:var(--ink); }
+    details:first-of-type { border-top:1px solid var(--rule); }
+    details.item summary { display:flex; align-items:center; justify-content:space-between; gap:14px; font-size:clamp(16px,3.5vw,18px); letter-spacing:-.02em; }
+    summary::-webkit-details-marker { display:none; }
+    summary::after { content:""; flex:none; width:8px; height:8px; margin-right:6px; border:solid var(--green); border-width:0 2px 2px 0; transform:rotate(45deg); transition:transform .18s; }
+    details[open] summary::after { transform:rotate(225deg); }
+    @media (prefers-reduced-motion:reduce) { summary::after { transition:none; } }
+    details p { font-size:16px; margin:0 0 10px; }
+    details p:last-child { margin-bottom:0; }
+    details p a { display:inline; padding:0; margin:0; }
+    footer { margin-top:28px; }
+  </style>
+</head>
+<body>
+  <header><a href="/" aria-keyshortcuts="P">← Play</a><a href="/open">Get the models</a></header>
+  <main>
+    <h1>Why <span class="wake">Computer</span>?</h1>
+    <p>Remember Scotty picking up a mouse and talking into it in <i>Star Trek</i>? We wanted to say “<span class="wake">Computer</span>” and have our computers listen, too.</p>
+
+    <details class="item" open>
+      <summary>Who made this?</summary>
+      <p>Jonas Templestein and the team at Iterate. We got the detector working well for our own voices. Getting it to work for yours is why we made this game.</p>
+      <p>Even one word sounds different from one person to the next. We need different accents, pitches, speaking speeds and rooms. Just use your normal voice.</p>
+    </details>
+
+    <details class="item">
+      <summary>How do I play?</summary>
+      <p>Tap the mic and say “hello” to check it. Then read the words in quotes. When the computer wakes up, tap <b>Correct</b> if you called its name or <b>Wrong</b> if you didn’t. If it stays asleep, the game moves on by itself.</p>
+      <p>Try “<span class="wake">Computer</span>, set a timer.” Then try “My <span class="wake">computer</span> froze.” The same word is in both. Only the first should wake it up.</p>
+    </details>
+
+    <details class="item">
+      <summary>What does a wake word neural net do?</summary>
+      <p>It listens for a name. Your browser turns a few moments of sound into a pattern of frequencies. A small neural net scores how closely that pattern matches the name. When the score crosses a threshold, the computer wakes up.</p>
+      <p>That’s where this model’s job ends. An app can then listen for the rest of your request. <a href="/about">Try two sound examples</a>.</p>
+    </details>
+
+    <details class="item">
+      <summary>How does playing help?</summary>
+      <p>Ratings show us which phrases fool the detector. If you share audio, your clips can also help us train the next model or check how well it listens to new voices.</p>
+      <p>We keep each browser in one group. Training examples teach the network, validation examples help us choose between versions, and a separate test set measures how well they work. <a href="/training.md">Read the training instructions</a>.</p>
+    </details>
+
+    <details class="item">
+      <summary>What happens to my recording?</summary>
+      <p>Detections and ratings are counted as you play. The recording stays on your device unless you choose to share it. You can listen back in <a href="/studio#sessions">My recordings</a>.</p>
+      <p>Sharing sends us the full round, including background sounds, prompts, ratings and a random browser ID. We keep that file private. We publish verified <a href="/open#clips">voice clips and labels</a> under <a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noreferrer">CC0</a>.</p>
+      <p>Each clip lasts up to 2.5 seconds. Clips can overlap. Anyone can reuse or keep copies, so only share voices you have permission to share.</p>
+    </details>
+
+    <details class="item">
+      <summary>Who pays for training?</summary>
+      <p>We do. Our first six scheduled training runs came to about 16 US cents <em>in total</em>. That estimate includes planning, training and testing. It leaves out earlier experiments and hardware.</p>
+      <p>People give us their time, too. We track <a href="/open?word=computer#costs">volunteer minutes and costs</a> alongside each model’s results.</p>
+    </details>
+
+    <details class="item">
+      <summary>Can I use the models in my own project?</summary>
+      <p>Yes. <a href="/open">Download the model weights</a> and use the <a href="https://github.com/iterate/wakewords">open-source code</a> to run a detector on your own device. Each release includes test results so you can compare versions.</p>
+    </details>
+
+    <details class="item">
+      <summary>Can I give my computer another name?</summary>
+      <p>Try <a href="/?test=mix&amp;words=iterate"><span class="wake">Iterate</span></a> or <a href="/?test=mix&amp;words=jeeves"><span class="wake">Jeeves</span></a>. Prefer <span class="wake">Bob</span>? Anyone can <a href="/about#propose">suggest a name</a> for us to train together.</p>
+    </details>
+  </main>
+  <footer><a href="/watch">Watch the film</a><a href="/dashboard">See results</a><a href="/">Play the game</a></footer>
+</body>
+</html>

@@ -37,6 +37,22 @@ test("Private holds keep the mic audio. Shared windows exclude cue playback and 
   assert.throws(()=>crop(3000,"two"));
 });
 
+test("The spoken reply is excluded from this clip and a fast following prompt",()=>{
+  const events=[
+    {capture:"live"},
+    {type:"prompt.shown",id:"one",tMs:200},
+    {type:"detector.activated",promptId:"one",tMs:1400,chime:"yes"},
+    {type:"prompt.completed",promptId:"one",tMs:1600},
+    {type:"prompt.shown",id:"two",tMs:1600},
+  ];
+  const bounds=windowsFor(events,4600);
+  assert.deepEqual(bounds(1400,"one"),{windowStartMs:200,windowEndMs:1400});
+  assert.deepEqual(bounds(1900,"two"),{windowStartMs:1900,windowEndMs:1900});
+  assert.deepEqual(bounds(2900,"two"),{windowStartMs:2100,windowEndMs:3300});
+  const free=windowsFor([events[0],{...events[2],promptId:null}],4600);
+  assert.equal(free(3400,null).windowStartMs,2100);
+});
+
 test("Live clips cannot cross a mute, the previous prompt or a wake chime",()=>{
   const events=[
     {capture:"live"},

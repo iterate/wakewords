@@ -95,7 +95,7 @@ function checkEvents(events: any[], duration: number, allowed: Set<string>) {
       lastPromptTime = tMs;
     } else if (type === "detector.activated") {
       if (!has("modelIdx model score threshold route countdownMs promptId chime") ||
-          ("chime" in event && ((!held && !live) || event.chime!==true)) ||
+          ("chime" in event && ((!held && !live) || (event.chime!==true && !(live && event.chime==="yes")))) ||
           !models.has(model) || start.models[event.modelIdx]?.name !== model ||
           !Number.isInteger(event.modelIdx) || !unit(event.score) || !unit(event.threshold) ||
           event.route !== models.get(model).route || event.countdownMs !== 8000 ||

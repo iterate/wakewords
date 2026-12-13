@@ -36,11 +36,13 @@ Request the homepage with `Accept: text/markdown` or open [llms.txt](https://wak
 
 Open [the test](https://wakewords.iterate.com/), watch the introduction, tap the mic and allow access. The first time in a tab, say “hello” and tap **Continue** when the character turns green. The mic check measures sound level and saves nothing. **Check microphone** in the menu repeats it. If the in-app browser blocks the mic, tap **Copy test link** and open it in Safari or Chrome.
 
-Read the line aloud. The waveform follows your voice and the line below it shows the model score and threshold. Tap the waveform to see every model. A green flash and a rising chime signal a wake immediately. Tap **Correct** if it should have woken up, or **Wrong** for a false alarm. For hands-free feedback, finish your sentence, pause briefly, then say “yay” or “nay”. If several detectors wake, answer in order or rate each one separately. Repeat wakes count separately.
+Read the text in quotes aloud. The waveform follows your voice and the line below it shows the model score and threshold. Tap the waveform to see every model. The computer turns green and replies “Yes?” as soon as it wakes. If the voice is still loading, a short chime plays instead. Tap **Correct** if it should have woken up, or **Wrong** for a false alarm. For hands-free feedback, finish your sentence, pause briefly, then say “yay” or “nay”. If several detectors wake, answer in order or rate each one separately. Repeat wakes count separately.
 
 Take your time reading. An activation waits for your rating on a guided line. If nothing wakes, the app waits for new speech and a 1.6-second pause. It gives you at least three seconds per line and more on longer sentences. Speaking again restarts the pause. It scores a miss if the prompt called for a wake and a correct silence otherwise. It assumes you read the line. An empty room doesn’t earn points. Free listening has no script, so you can mark a missed wake yourself.
 
 Tap **Mute** to give instructions and **Unmute** to resume the same line. Desktop buttons show key hints. Press **Enter** to start or continue from the mic check, **Space** to toggle the microphone, **J** for Correct or **K** for Wrong, **W** to choose words, **H** for your recordings and **?** to show shortcuts for the current controls. **Stop** releases the microphone.
+
+The [FAQ](https://wakewords.iterate.com/faq) explains who built the game, how clips are used and what training costs.
 
 ### Play on
 
@@ -57,11 +59,11 @@ Tap **Mute** to give instructions and **Unmute** to resume the same line. Deskto
 
 [Compare the releases](https://wakewords.iterate.com/?test=1&compare=1) or add `&compare=1` to a guided link. The same frames feed both versions. Rate the current release. **Review this test** lists up to four detections per prompt for each version, including accidental wakes. Comparison results stay local unless copied. “Previous” refers to the original five IKWW1 models, which did not include “OK, Computer”.
 
-The mic starts only after permission. The page waits for 200 ms of input before showing the first prompt. If the microphone level stays very low, check the input. If it says **Too loud**, move back a little. Calls and app switches can interrupt capture. Return and start again to resume.
+The mic starts only after permission. The page waits for 200 ms of input before showing the first prompt. If the microphone level stays very low, check the input. If it says **Too loud**, move back a little. Calls and app switches release the microphone and cancel sharing for that recording. Tap **Resume** to record the same line again or **End game** to leave. The interrupted audio stays local. A new recording starts with sharing off.
 
 ### One local recording per test
 
-The mic feeds the detector and one local recording. **Mute** disables the audio track and pauses both the recording and detection. The browser can still show a permission indicator until **Stop** releases the stream. The page discards 200 ms of queued input on resume and resets the detector at the same boundary during replay. The preview and server trim clips at prompt boundaries, pauses and wake chimes. The full recording can include the chimes.
+The mic feeds the detector and one local recording. **Mute** disables the audio track and pauses both the recording and detection. The browser can still show a permission indicator until **Stop** releases the stream. The page discards 200 ms of queued input on resume and resets the detector at the same boundary during replay. The preview and server trim clips at prompt boundaries, pauses and the computer’s replies. A voice reply reserves 700 ms including echo time. The older two-note chime reserves 320 ms. The full recording can include the replies.
 
 Detections and ratings count automatically. Audio stays on the device unless you opt in to sharing. Each complete round has its own recording. **Listen back** plays the recording. Open [History](https://wakewords.iterate.com/studio#sessions) to review or remove it.
 

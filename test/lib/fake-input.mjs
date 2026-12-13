@@ -9,7 +9,26 @@ export async function fakeInput(page,{checked=false,firstVisit=false}={}) {
   await page.addInitScript((pcm) => {
     const RealContext = window.AudioContext || window.webkitAudioContext;
     window.tones=[];
+    window.replies=[];
     window.AudioContext = class extends RealContext {
+      createBufferSource() {
+        const node=super.createBufferSource();
+        const connect=node.connect.bind(node), start=node.start.bind(node);
+        let output=false;
+        node.connect=(dest,...args)=>{
+          output=dest instanceof GainNode;
+          if (!output) return connect(dest,...args);
+          const silent=this.createGain();
+          silent.gain.value=0;
+          connect(silent);
+          return silent.connect(dest,...args);
+        };
+        node.start=(...args)=>{
+          if (output) window.replies.push({duration:node.buffer.duration,enabled:window.testTrack?.enabled});
+          return start(...args);
+        };
+        return node;
+      }
       createOscillator() {
         // Observe real scheduling without playing a sound on the host.
         const tone={frequency:{},connect:gain=>gain,disconnect:()=>tone.disconnected=true,

@@ -19,7 +19,7 @@ const assets = new Map([
   ["/?test=mix&words=computer,ok_computer","index.html"],
   ["/?test=endings","index.html"],["/?test=endings&words=iterate","index.html"],
   ["/open","open.html"],["/manage","manage.html"],
-  ["/about","about.html"],["/watch","watch.html"],
+  ["/about","about.html"],["/faq","faq.html"],["/watch","watch.html"],
   ["/?test=1", "index.html"],
   ["/?test=1&compare=1", "index.html"],
   ["/?test=commands", "index.html"],
@@ -40,7 +40,7 @@ const assets = new Map([
   ["/studio?script=full-suite", "studio.html"],
 ]);
 for (const name of [
-  "packs/index.json", "packs/benchmark.json", "packs/neg_bank.bin", "wakeword.wasm", "wakeword.js",
+  "jeeves-yes.wav", "packs/index.json", "packs/benchmark.json", "packs/neg_bank.bin", "wakeword.wasm", "wakeword.js",
   "wakeword_train.js", "wakeword_train.wasm", "js/mic-worklet.js", "js/demo.js", "js/intro.js", "js/wake.js",
   "js/feedback.js", "js/detector.js", "js/capture.js", "js/bundle.js", "js/forge-worker.js",
   "voice.svg", "favicon.ico", "favicon.svg", "apple-touch-icon.png", "wake-card.png", "character.css", "js/character.js","js/crt.js", "quick.css", "home.css", "guided.css", "signals.css","js/signals.js",

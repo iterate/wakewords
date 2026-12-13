@@ -6,7 +6,7 @@ const TYPES = { ".webp":"image/webp", ".mp4":"video/mp4", ".vtt":"text/vtt", ".j
 
 export async function staticAssets(req) {
   const { pathname } = new URL(req.url);
-  const name = pathname==="/" ? "/index.html" : ["/dashboard","/studio","/open","/manage","/about","/watch","/player","/campaign","/join","/forge"].includes(pathname) ? pathname+".html" : pathname;
+  const name = pathname==="/" ? "/index.html" : ["/dashboard","/studio","/open","/manage","/about","/faq","/watch","/player","/campaign","/join","/forge"].includes(pathname) ? pathname+".html" : pathname;
   if (!/^\/[\w.\-\/]+$/.test(name) || name.includes("..")) return new Response(null,{status:404});
   try {
     return new Response(await readFile(path.join("web/public",name)),{

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <link rel="stylesheet" href="/home.css?v=14" onerror="this.onerror=null; this.href+='&amp;retry'">
+  <link rel="stylesheet" href="/home.css?v=15" onerror="this.onerror=null; this.href+='&amp;retry'">
   <link rel="preload" as="image" imagesrcset="/film/hero-480.webp?v=9 1x, /film/hero-810.webp?v=9 2x, /film-hero.webp?v=9 3x" fetchpriority="high">
   <link rel="preload" as="font" type="font/woff2" href="/fonts/bangers-latin.woff2" crossorigin>
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
@@ -59,7 +59,7 @@
     }
   </script>
   <link rel="modulepreload" href="/js/intro.js?v=14">
-  <link rel="modulepreload" href="/js/wake.js?v=14">
+  <link rel="modulepreload" href="/js/wake.js?v=15">
   <script type="module">
     // Optional read-only WebMCP surface. No permission or application state.
     if (document.modelContext?.registerTool) {
@@ -158,7 +158,7 @@
       </div>
       <div id="preflight" hidden>
         <h2>Mic check</h2>
-        <p>Tap the mic, then say hello.</p>
+        <p>Tap the mic, then say “hello”</p>
       </div>
       <div id="deck" hidden>
         <div aria-live="polite" aria-atomic="true">
@@ -199,6 +199,7 @@
           <button type="button" class="link" id="round-preview" aria-keyshortcuts="P">Listen &amp; see what’s shared</button>
         </div>
       </div>
+      <h2 id="paused-title" tabindex="-1" role="status" hidden>Mic paused</h2>
       <div id="live" class="live">
         <button id="mic-btn" type="button" class="btn primary" aria-keyshortcuts="Enter">
           <svg class="ic-play" aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path fill="currentColor" d="M8 5.7c0-2.22 2.34-3.43 4.25-2.26l16.17 10.3c1.69 1.05 1.69 3.47 0 4.52l-16.17 10.3C10.34 29.73 8 28.52 8 26.3Z"/></svg>
@@ -207,6 +208,7 @@
         </button>
         <div id="live-note" role="status"></div>
       </div>
+      <button class="link" id="end-pause" type="button" aria-keyshortcuts="T" hidden>End game</button>
       <div id="startup-error" hidden role="alert">Couldn’t load the app. <a href="">Reload</a> or <a href="/watch">watch the film</a>.</div>
       <div role="status" id="notice"></div>
       <div id="mic-help" hidden>
@@ -321,7 +323,8 @@
       <a href="/open">Models &amp; training data</a>
       <a href="/about#propose">Propose a wake word</a>
       <a href="/studio#sessions" id="history-link" aria-keyshortcuts="H">My recordings</a>
-      <a href="/about">About wake words</a>
+      <a href="/faq">FAQ</a>
+      <a href="/about">How wake words work</a>
     </nav>
     <button type="button" id="guide-toggle" class="link" aria-pressed="false">Switch to free listening</button>
     <button type="button" class="link" id="rehearse">Check microphone</button>
@@ -419,7 +422,7 @@
         if (!document.hidden) cover.click();
       },failed);
       // The film has its own recovery UI if the mic app is unavailable.
-      load("/js/wake.js?v=14").catch(()=>{});
+      load("/js/wake.js?v=15").catch(()=>{});
     }
   </script>
 </body>

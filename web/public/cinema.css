@@ -149,10 +149,21 @@ body.home.blocked:not(.setup,.screening) #live { grid-area:4/1; }
 body.home.blocked:not(.setup,.screening) #live #mic-btn { margin-top:0; min-height:44px; }
 body.home.blocked:not(.setup,.screening) #copy-url { grid-area:5/1; }
 .screening :is(#mic-help,#copy-url) { display:none; }
-body:is(.home,.setup,.screening):not(.listening,.finished) .stage:has(:is(#notice:not(:empty),#startup-error:not([hidden]))) {
-  margin-bottom:56px;
+/* Notices, interrupted recordings and their controls follow the stage
+   in normal flow, even if a local save resolves after the message. */
+body.home:not(.blocked,.listening,.finished,.screening,.setup) .stage:has(#film-notes[hidden]):has(#notice:not(:empty),#local-take:not([hidden]),#startup-error:not([hidden]),#mic-help:not([hidden]),#copy-url:not([hidden]),#status span:not(:empty)) {
+  height:auto;
+  grid-template-rows:calc(var(--frame)*.34) calc(var(--frame)*.48) calc(var(--frame)*.18);
 }
-body:is(.home,.setup,.screening):not(.listening,.finished) :is(#notice:not(:empty),#startup-error:not([hidden])) { position:absolute; top:100%; }
+#notice:empty,#status:has(span:empty) { display:none; }
+body:is(.setup,.screening) .stage:has(#startup-error:not([hidden])) { margin-bottom:64px; }
+body:is(.setup,.screening) #startup-error { position:absolute; top:100%; }
+body.interrupted .stage { padding-top:clamp(4px,6svh,64px); }
+body.interrupted :is(#bench,#sound) { display:none; }
+body.interrupted #face { max-width:min(72%,35svh); }
+#paused-title { font-size:clamp(29px,8vw,44px); letter-spacing:-.045em; margin-top:12px; outline:none; }
+body.interrupted #live #mic-btn { margin-top:clamp(12px,3svh,24px); }
+#end-pause { color:var(--muted); margin:4px auto 12px; padding:0 16px; }
 @media(max-height:500px) {
   body.setup.blocked:not(.screening) .stage #face { top:22%; }
   body.setup.blocked #preflight h2 { top:45%; font-size:calc(var(--frame)*.09); }

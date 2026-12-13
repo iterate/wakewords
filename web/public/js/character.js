@@ -74,7 +74,7 @@ export function listener(node) {
 // Soft major intervals share a timbre. Live cues use the already running
 // capture context so no permission, network or timer delays a wake.
 export function soundSwitch(button) {
-  let ctx, enabled = true;
+  let ctx, yes, loading, speaking, enabled = true;
   try { enabled = localStorage.getItem("wake.sound") !== "off"; } catch {}
   const ringing = new Set();
   function update() {
@@ -85,6 +85,34 @@ export function soundSwitch(button) {
     if (!enabled || ctx) return;
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); }
     catch { /* Live feedback can still use the mic context. */ }
+  }
+  // Start loading on the mic gesture. A slow request never postpones
+  // feedback or speaks after a later mute, stop or change of phrase.
+  function prepareVoice() {
+    if (!ctx || yes || loading) return;
+    const decoder=ctx;
+    loading=fetch("/jeeves-yes.wav").then(res=>{
+      if (!res.ok) throw Error("Voice cue unavailable");
+      return res.arrayBuffer();
+    }).then(bytes=>decoder.decodeAudioData(bytes))
+      .then(buffer=>{ yes=buffer; }).catch(()=>{}).finally(()=>{ loading=null; });
+  }
+  function wake(audio) {
+    if (!enabled || !audio || speaking) return false;
+    if (yes && audio.state==="running") {
+      try {
+        const voice=audio.createBufferSource();
+        voice.buffer=yes;
+        const volume=audio.createGain();
+        volume.gain.value=.75;
+        voice.connect(volume).connect(audio.destination);
+        voice.onended=()=>{ if (speaking===voice) speaking=null; };
+        voice.start();
+        speaking=voice;
+        return "yes";
+      } catch { /* Use the two-note cue on older audio implementations. */ }
+    }
+    return chime([783.99,1174.66],audio,.058,.058);
   }
   function chime(notes, audio=ctx, gain=.042, gap=.085) {
     if (!enabled || !audio || audio.state === "closed") return false;
@@ -109,6 +137,8 @@ export function soundSwitch(button) {
     } catch { return false; }
   }
   function silence() {
+    speaking?.disconnect();
+    speaking=null;
     for (const tone of ringing) tone.disconnect();
     ringing.clear();
   }
@@ -123,6 +153,7 @@ export function soundSwitch(button) {
     try { localStorage.setItem("wake.sound",enabled ? "on" : "off"); } catch {}
     if (enabled) {
       prepare();
+      prepareVoice();
       if (!document.body.classList.contains("listening")) chime([659.25,880]);
     } else release();
     update();
@@ -134,9 +165,10 @@ export function soundSwitch(button) {
     prepare() {
       silence();
       prepare();
+      prepareVoice();
     },
     ready(audio) { return chime([523.25,659.25],audio,.032,.055); },
-    wake(audio) { return chime([783.99,1174.66],audio,.058,.058); },
+    wake,
     finish() { chime([523.25,659.25,880]); },
   };
 }

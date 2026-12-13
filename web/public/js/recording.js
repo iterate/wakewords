@@ -61,15 +61,18 @@ export function windowsFor(events,duration) {
     }
     if (e.type==="prompt.completed" && turns.has(e.promptId)) turns.get(e.promptId).end=e.tMs;
     if (e.type==="detector.activated" && e.chime) {
-      turns.get(e.promptId)?.chimes.push(e.tMs);
-      if (live) ringingUntil=e.tMs+320;
+      // The spoken reply is 510 ms. Leave room for speaker latency
+      // and echo. Older two-note cues retain their original boundaries.
+      const until=e.tMs+(e.chime==="yes" ? 700 : 320);
+      turns.get(e.promptId)?.chimes.push({at:e.tMs,until});
+      if (live) ringingUntil=Math.max(ringingUntil,until);
     }
   }
   return (anchor,promptId)=>{
     const turn=turns.get(promptId ?? null);
     if (!turn || anchor<turn.start || anchor>turn.end) throw Error("Invalid recording turn");
     // Stop at the decision, before the speaker can play the cue back into
-    // this example. Give the 235 ms chime and room echo time to decay.
+    // this example. A later label must also exclude the reply.
     let {start,end}=turn;
     // Someone can tap Correct before the previous line's cue finishes.
     if (turn.ringingUntil>anchor) return {windowStartMs:anchor,windowEndMs:anchor};
@@ -78,10 +81,10 @@ export function windowsFor(events,duration) {
       if (pause>=anchor) { end=Math.min(end,pause); break; }
       start=Math.max(start,pause);
     }
-    for (const chime of turn.chimes) {
-      if (chime<start || chime>end) continue;
-      if (chime+400>=anchor) { end=Math.min(end,chime); break; }
-      start=chime+320;
+    for (const {at,until} of turn.chimes) {
+      if (at<start || at>end) continue;
+      if (Math.max(at+400,until)>=anchor) { end=Math.min(end,at); break; }
+      start=until;
     }
     const window=crop(anchor-start,end-start);
     return {windowStartMs:start+window.windowStartMs,windowEndMs:start+window.windowEndMs};
