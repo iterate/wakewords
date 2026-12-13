@@ -53,7 +53,7 @@
     window.wakeCatalog = fetch("/packs/index.json", {cache:"no-cache"})
       .then(r => r.ok ? r.json() : null).catch(() => null);
   </script>
-  <script type="module" src="/js/film.js"></script>
+  <script type="module" src="/js/film.js?v=6"></script>
   <link rel="modulepreload" href="/js/character.js">
   <link rel="modulepreload" href="/js/activity.js">
   <link rel="modulepreload" href="/js/capture.js">
@@ -72,9 +72,9 @@
   <link rel="stylesheet" href="/quick.css">
   <link rel="stylesheet" href="/signals.css">
   <link rel="stylesheet" href="/progress.css">
-  <link rel="stylesheet" href="/cinema.css">
+  <link rel="stylesheet" href="/cinema.css?v=6">
   <script defer src="/wakeword.js?v=2"></script>
-  <script type="module" src="/js/demo.js"></script>
+  <script type="module" src="/js/demo.js?v=6"></script>
   <link rel="stylesheet" href="/shortcuts.css">
   <script type="module" src="/js/shortcuts.js"></script>
 </head>
@@ -103,14 +103,17 @@
   <main>
     <section class="stage" aria-label="Wake word test">
       <div id="cinema">
-        <a id="film-entry" href="/inline.mp4?v=4" aria-controls="home-film" aria-label="Watch the 29-second film" aria-keyshortcuts="F">
+        <button id="film-entry" type="button" aria-controls="home-film" aria-label="Watch the 29-second film" aria-keyshortcuts="F">
           <img alt="" src="/film-hero.webp?v=4" width="636" height="430">
           <span><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path fill="currentColor" d="M1 1Q1 0 2 .5L11 6Q12 7 11 8L2 13.5Q1 14 1 13Z"/></svg>0:29<kbd aria-hidden="true">F</kbd></span>
-        </a>
-        <video id="home-film" hidden controls playsinline webkit-playsinline disablepictureinpicture preload="none" aria-label="Wake words film" aria-keyshortcuts="Space" width="1080" height="1350" src="/inline.mp4?v=4">
+        </button>
+        <noscript><a class="button" href="/watch">Watch the film</a></noscript>
+        <video id="home-film" hidden controls playsinline webkit-playsinline disablepictureinpicture preload="none" aria-label="Wake words film" aria-keyshortcuts="Space" width="1080" height="1350">
           <track label="English" kind="captions" srclang="en" src="/wakewords.vtt?v=4">
         </video>
+        <canvas id="motion-film" width="720" height="900" aria-label="Wake words film" hidden></canvas>
         <button id="pause-film" type="button" hidden aria-controls="home-film" aria-label="Pause film" title="Pause (Space) · Film notes (N)" aria-keyshortcuts="Space"></button>
+        <input id="motion-position" type="range" min="0" max="28.8" step="any" value="0" aria-label="Film position" hidden>
         <button id="film-unmute" type="button" hidden aria-keyshortcuts="U">Sound on</button>
         <div id="film-wait" role="status" hidden>Loading film…</div>
         <div id="film-error" hidden>

@@ -1,3 +1,4 @@
+import {playback} from "./film.js?v=6";
 // A note is tied to the paused picture and this cut. No film feedback is
 // posted to the wake-word dataset or sent to another person by this page.
 const $=id=>document.getElementById(id);
@@ -14,11 +15,11 @@ try {
 
 function refresh() {
   if (panel.hidden) return;
-  $("frame-time").textContent=stamp(film.currentTime);
-  $("film-position").value=film.currentTime;
-  $("film-position").setAttribute("aria-valuetext",stamp(film.currentTime));
-  $("note-play").textContent=film.paused?"▶":"Ⅱ";
-  $("note-play").setAttribute("aria-label",film.paused?"Play film":"Pause film");
+  $("frame-time").textContent=stamp(playback().currentTime);
+  $("film-position").value=playback().currentTime;
+  $("film-position").setAttribute("aria-valuetext",stamp(playback().currentTime));
+  $("note-play").textContent=playback().paused?"▶":"Ⅱ";
+  $("note-play").setAttribute("aria-label",playback().paused?"Play film":"Pause film");
 }
 for(const event of ["timeupdate","seeked","pause","play"]) film.addEventListener(event,refresh);
 
@@ -29,18 +30,18 @@ film.addEventListener("loadedmetadata",()=>{
   if (!panel.hidden && pending!=null) seek(pending);
 });
 function seek(t) {
-  film.pause();
-  if (!Number.isFinite(film.duration)) { pending=t; return; }
+  playback().pause();
+  if (!Number.isFinite(playback().duration)) { pending=t; return; }
   pending=undefined;
-  film.currentTime=Math.max(0,Math.min(t,film.duration-1/1000));
+  playback().currentTime=Math.max(0,Math.min(t,playback().duration-1/1000));
   refresh();
 }
 function step(delta) {
-  const frame=Math.floor(film.currentTime*fps+.0001);
+  const frame=Math.floor(playback().currentTime*fps+.0001);
   seek((frame+delta+.5)/fps);
 }
 $("film-position").oninput=e=>seek(+e.target.value);
-$("note-play").onclick=()=>{ if (film.paused) film.play().catch(()=>{}); else film.pause(); };
+$("note-play").onclick=()=>{ if (playback().paused) playback().play().catch(()=>{}); else playback().pause(); };
 $("prev-frame").onclick=()=>step(-1);
 $("next-frame").onclick=()=>step(1);
 
@@ -50,8 +51,8 @@ function update() {
   if (!filled) at=editing?.t;
   $("save-note").textContent=filled ? (editing ? "Update " : "Save ")+stamp(at) : "Save note";
 }
-field.onfocus=()=>film.pause();
-field.oninput=()=>{ at??=film.currentTime; update(); };
+field.onfocus=()=>playback().pause();
+field.oninput=()=>{ at??=playback().currentTime; update(); };
 field.onkeydown=e=>{
   if (e.key==="Enter" && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
@@ -112,7 +113,7 @@ $("film-form").onsubmit=e=>{
   const text=field.value.trim();
   if (!text) return;
   if (editing) editing.text=text;
-  else notes.push({t:at ?? film.currentTime,text});
+  else notes.push({t:at ?? playback().currentTime,text});
   clear();
   save();
 };
@@ -131,7 +132,7 @@ $("copy-notes").onclick=async()=>{
 };
 $("notes-back").onclick=()=>{
   pending=undefined;
-  film.pause();
+  playback().pause();
   film.controls=true;
   film.setAttribute("aria-keyshortcuts","Space");
   film.onclick=null;
@@ -140,7 +141,7 @@ $("notes-back").onclick=()=>{
 };
 export function review() {
   if (film.hidden) return;
-  film.pause();
+  playback().pause();
   film.controls=false;
   film.removeAttribute("aria-keyshortcuts");
   film.onclick=$("note-play").onclick;

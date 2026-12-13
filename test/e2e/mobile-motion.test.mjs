@@ -1,0 +1,85 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {existsSync} from "node:fs";
+import path from "node:path";
+import {chromium,webkit} from "playwright-core";
+import {findChromium} from "../lib/browser-e2e.mjs";
+import {testWorker} from "../lib/worker.mjs";
+
+for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays every scene and audio with all MP4 requests blocked",{timeout:45000},async t=>{
+  const executablePath=engine===webkit ? process.env.WEBKIT_PATH || webkit.executablePath() : findChromium();
+  if (!executablePath || !existsSync(executablePath)) return t.skip("Install "+engine.name());
+  const server=process.env.WAKEWORDS_URL ? null : await testWorker();
+  t.after(()=>server?.dispose());
+  const origin=server ? (await server.ready).origin : new URL(process.env.WAKEWORDS_URL).origin;
+  const browser=await engine.launch({executablePath,headless:true,args:engine===chromium?
+    ["--renderer-process-limit=1","--num-raster-threads=1","--disable-gpu","--mute-audio"]:[]});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:402,height:812},isMobile:true,hasTouch:true,
+    userAgent:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1"});
+  const errors=[],requests=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.route("**/*",route=>{
+    const r=route.request(),file=new URL(r.url()).pathname;
+    if (file.endsWith(".mp4")) t.diagnostic([file,r.resourceType(),r.headers().range,r.headers().purpose,r.headers()["sec-fetch-dest"],requests.slice(-3)].join(" / "));
+    requests.push(file);
+    if(file.endsWith(".mp4") || r.method()==="POST") {errors.push(file);return route.abort();}
+    return route.continue();
+  });
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,"mediaDevices",{value:{getUserMedia(){
+      window.micRequest=true;
+      return new Promise(()=>{});
+    }}});
+    const AC=window.AudioContext || window.webkitAudioContext;
+    window.AudioContext=class extends AC {
+      constructor(...args) { super(...args); window.testAudio=this; }
+      createBufferSource(){
+        const s=super.createBufferSource(),begin=s.start.bind(s);
+        s.start=(...args)=>{window.mixSeconds=s.buffer?.duration;begin(...args);};
+        return s;
+      }
+    };
+  });
+  page.setDefaultTimeout(10000);
+  const shot=async tag=>{
+    if (process.env.WAKEWORDS_SCREENSHOTS) await page.screenshot({path:path.join(process.env.WAKEWORDS_SCREENSHOTS,engine.name()+"-art-"+tag+".png")});
+  };
+  await page.goto(origin+"/");
+  await page.waitForSelector("#mic-btn:enabled");
+  assert.ok(!requests.some(p=>p.endsWith(".mp3") || p.endsWith("screen.webp")));
+  await page.tap("#film-entry");
+  await page.waitForSelector("#motion-film:visible");
+  await page.waitForFunction(()=>window.mixSeconds>28 && window.mixSeconds<29);
+  await page.waitForFunction(async ()=>(await import("/js/film.js?v=6")).playback().currentTime>.3);
+  const active=()=>page.evaluate(async()=>{
+    const film=(await import("/js/film.js?v=6")).playback();
+    return [film.currentTime,film.paused,film.silent];
+  });
+  assert.deepEqual((await active()).slice(1),[false,false]);
+  await shot("first");
+  await page.tap("#pause-film");
+  await page.waitForSelector("#motion-position:visible");
+  assert.equal((await active())[1],true);
+  for (const t of [1.3,3.2,5.28,7.9,9.9,11.8,13.3,14.6,15.8,16.78,18.8,23.3,27.4]) {
+    await page.locator("#motion-position").evaluate((n,t)=>{ n.value=t; n.dispatchEvent(new Event("input")); },t);
+    assert.equal(await page.isVisible("#film-error"),false,"scene "+t);
+    assert.ok(Math.abs((await active())[0]-t)<.002);
+    await shot(String(t));
+  }
+  await page.tap("#pause-film");
+  await page.waitForFunction(async ()=>(await import("/js/film.js?v=6")).playback().currentTime>27.7);
+  await page.tap("#more-open");
+  await page.tap("#film-feedback");
+  await page.waitForSelector("#film-comment:visible");
+  await page.tap("#prev-frame");
+  assert.equal((await active())[1],true);
+  await page.tap("#notes-back");
+  await page.tap("#pause-film");
+  await page.evaluate(()=>window.previousAudio=window.testAudio);
+  await page.tap("#mic-btn");
+  await page.waitForFunction(()=>window.micRequest && window.previousAudio.state==="closed");
+  assert.equal(await page.isVisible("#motion-film"),false);
+  assert.deepEqual(requests.filter(p=>p.endsWith(".mp4")),[]);
+  assert.deepEqual(errors,[]);
+});

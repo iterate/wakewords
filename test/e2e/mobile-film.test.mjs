@@ -16,7 +16,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film star
     ["--renderer-process-limit=1","--num-raster-threads=1","--disable-gpu","--mute-audio"]:[]});
   t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:375,height:570},isMobile:true,hasTouch:true,
-    userAgent:engine===webkit ? "Mozilla/5.0 (iPhone; CPU iPhone OS 18_3 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Twitter for iPhone" :
+    userAgent:engine===webkit ? "Mozilla/5.0 (Linux; Android 14) AppleWebKit/605.1.15 Mobile/15E148 TwitterAndroid" :
       "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Mobile Safari/537.36 TwitterAndroid"});
   page.setDefaultTimeout(10000);
   const shot=async name=>{

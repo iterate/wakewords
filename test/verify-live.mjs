@@ -45,7 +45,7 @@ for (const name of [
   "voice.svg", "favicon.ico", "favicon.svg", "apple-touch-icon.png", "wake-card.png", "character.css", "js/character.js", "quick.css", "guided.css", "signals.css","js/signals.js",
   "js/open.js","js/phrases.js","js/lab-ui.js","js/manage.js","js/cohort.js","lab.css","packs/models.json",
   "progress.css","js/live.js","js/plot.js","js/progress.js","packs/history.json",
-  "about.css","js/about.js","film-card.png","film-hero.webp","cinema.css","js/film-notes.js","js/film.js","inline.mp4","film.jpg","wakewords.vtt","wakewords.mp4",
+  "about.css","js/about.js","film-card.png","film-hero.webp","cinema.css","js/film-notes.js","js/film.js","inline.mp4","film/player.js","film/draw.js","film/screen.webp","film/score.mp3","film.jpg","wakewords.vtt","wakewords.mp4",
   "shortcuts.css","js/shortcuts.js","js/turn.js","js/rounds.js","js/reaction.js","replies-v1.json","examples/iterate.wav","examples/neg_mid_sentence.wav",
   "dashboard.css", "js/dashboard.js", "js/links.js", "js/activity.js", "js/take.js", "js/preview.js",
   "styles.css", "studio.css", "js/events.js", "js/recording.js", "js/sessions.js", "js/review.js",

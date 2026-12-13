@@ -1,10 +1,53 @@
+import {animation} from "../film/player.js";
 // The player runs before the training app. A slow model or a blocked
 // microphone must never cost us the tap that authorizes playback.
 const $=id=>document.getElementById(id);
 export const movie=$("home-film");
 const cover=$("film-entry"), pause=$("pause-film"), sound=$("film-unmute");
 const wait=$("film-wait"), error=$("film-error"), notes=$("film-notes");
-const master="/wakewords.mp4?v=4";
+const master="/wakewords.mp4?v=4", stream=$("film-error").querySelector("a").href;
+const canvas=$("motion-film"), seek=$("motion-position");
+const apple=/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+// Avoid speculative video loads. The cover is a button so the CDN’s
+// link prefetcher cannot request an MP4 on a tap.
+if (!apple) movie.src=stream;
+let reel;
+export const playback=()=>reel || movie;
+function motionControls() {
+  if (!reel || movie.hidden) return;
+  if (!wait.hidden) clearStatus();
+  if (canvas.hidden) canvas.hidden=false;
+  if (pause.hidden || pause.classList.contains("resume")!==reel.paused) {
+    pause.classList.toggle("resume",reel.paused);
+    pause.setAttribute("aria-label",reel.paused ? "Play film" : "Pause film");
+    pause.hidden=false;
+    seek.hidden=!reel.paused;
+    sound.hidden=!reel.silent;
+  }
+  if (reel.paused) seek.value=reel.currentTime;
+  if (!notes.hidden) movie.dispatchEvent(new Event("timeupdate"));
+}
+function drawFilm(edit) {
+  release();
+  movie.pause();
+  movie.controls=false;
+  clearStatus();
+  pause.hidden=seek.hidden=sound.hidden=true;
+  wait.hidden=false;
+  timer=setTimeout(()=>problem("Still waiting for the animation."),10000);
+  reel??=animation(canvas,motionControls,problem);
+  reel.play(edit).catch(()=>problem("Couldn’t start the animation."));
+}
+function leaveMotion() {
+  if (!reel) return;
+  reel.close();
+  reel=null;
+  canvas.hidden=seek.hidden=pause.hidden=sound.hidden=true;
+  pause.classList.remove("resume");
+  pause.setAttribute("aria-label","Pause film");
+}
+seek.oninput=()=>{ if (reel) reel.currentTime=Number(seek.value); };
+canvas.onclick=()=>{if (!notes.hidden) $("note-play").click();};
 let attempt=0, timer, mutedFallback=false, download, local;
 function release() {
   ++attempt;
@@ -40,6 +83,10 @@ export function showFilm(edit=false) {
   movie.hidden=false;
   // Notes refer to exact 60 fps frames in the master. Normal phone
   // playback uses the same cut at 30 fps with a smaller first segment.
+  if (edit && apple) {
+    if (reel) reel.pause(); else drawFilm(true);
+    return true;
+  }
   if (edit) {
     release();
     clearStatus();
@@ -59,22 +106,24 @@ export function stopFilm() {
   release();
   movie.pause();
   if (!notes.hidden) $("notes-back").click();
+  leaveMotion();
   movie.hidden=pause.hidden=sound.hidden=true;
   clearStatus();
   cover.hidden=false;
   if (mutedFallback) movie.muted=mutedFallback=false;
-  if (movie.src!==cover.href || movie.error || !movie.readyState) {
+  if (apple) return;
+  if (movie.src!==stream || movie.error || (!movie.readyState && movie.networkState===movie.NETWORK_LOADING)) {
     movie.preload="none";
-    movie.src=cover.href;
+    movie.src=stream;
     movie.load();
-  } else movie.currentTime=0;
+  } else if (movie.readyState) movie.currentTime=0;
 }
 
 // A native media request can fail on an iPhone even when ordinary HTTP
 // works. Retry once without byte ranges or the cached partial response.
 // Play the downloaded file in this same element, including its captions.
 async function recover() {
-  if (movie.hidden || download) return;
+  if (apple || movie.hidden || download || reel) return;
   if (local || !notes.hidden || movie.getAttribute("src")===master) return problem("Couldn’t load the film.");
   const id=++attempt, at=movie.currentTime;
   download=new AbortController();
@@ -101,12 +150,17 @@ async function recover() {
 function play(event) {
   event.preventDefault();
   if (!showFilm()) return;
+  if (apple) {
+    if (!error.hidden) leaveMotion();
+    drawFilm(false);
+    return;
+  }
   const retry=!error.hidden || movie.error;
   clearStatus();
   if (retry) {
     release();
     movie.preload="none";
-    movie.src=cover.href;
+    movie.src=stream;
     movie.load();
   }
   start(++attempt);
@@ -130,13 +184,15 @@ function start(id) {
   });
 }
 cover.onclick=$("film-menu").onclick=$("film-retry").onclick=play;
-pause.onclick=()=>movie.pause();
+pause.onclick=()=>reel?.paused ? reel.play() : playback().pause();
 sound.onclick=()=>{
+  if (reel) return reel.play();
   movie.muted=mutedFallback=false;
   sound.hidden=true;
   movie.play().catch(()=>problem("Couldn’t turn on sound."));
 };
 function controls() {
+  if (reel) return;
   if (movie.hidden || $("film-menu").hidden) return movie.pause();
   const full=document.fullscreenElement || movie.webkitDisplayingFullscreen;
   const active=!movie.paused && !full && notes.hidden && wait.hidden && error.hidden;
@@ -145,7 +201,7 @@ function controls() {
   movie.controls=!active && notes.hidden && wait.hidden && error.hidden;
 }
 movie.onplay=()=>{
-  if (movie.hidden || $("film-menu").hidden) return movie.pause();
+  if (apple || movie.hidden || $("film-menu").hidden) return movie.pause();
   if (movie.readyState<3) loading();
 };
 movie.onwaiting=()=>{ if (!movie.paused) loading(); };
@@ -158,6 +214,7 @@ movie.onpause=()=>{
 movie.onerror=()=>{ if (movie.error) recover(); };
 document.addEventListener("visibilitychange",()=>{
   if (document.hidden && (download || !wait.hidden)) stopFilm();
+  else if (document.hidden && reel) reel.pause();
 });
 document.addEventListener("fullscreenchange",controls);
 document.addEventListener("keydown",event=>{

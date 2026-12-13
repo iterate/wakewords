@@ -1,4 +1,4 @@
-import {movie, showFilm, stopFilm} from "./film.js";
+import {playback, showFilm, stopFilm} from "./film.js?v=6";
 import { listener, soundSwitch } from "./character.js";
 import { compareSessions } from "./activity.js";
 import { promptLeadSamples } from "./capture.js";
@@ -90,7 +90,7 @@ function closePlayer() {
 $("play-local").onclick = () => {
   if (!player.hidden) return closePlayer();
   if (!lastTake) return;
-  movie.pause();
+  playback().pause();
   player.src = URL.createObjectURL(new Blob([lastTake.audio], {type:"audio/wav"}));
   player.hidden = false;
   $("play-local").textContent = "Close playback";
@@ -196,7 +196,7 @@ function guideLabel() {
 }
 
 function showDialog(id) {
-  movie.pause();
+  playback().pause();
   $(id).showModal();
   $(id).scrollTop = 0;
 }
@@ -204,7 +204,7 @@ $("more-open").onclick = () => showDialog("more");
 
 $("film-feedback").onclick=async()=>{
   if (!showFilm(true)) return;
-  try { (await import("./film-notes.js")).review(); }
+  try { (await import("./film-notes.js?v=6")).review(); }
   catch { note("Couldn’t load film notes. Please try again."); }
 };
 $("compare").onchange = guideLabel;
@@ -1020,7 +1020,7 @@ async function start(mode) {
 $("mic-btn").onclick = () => { if (running) stop(); else void start(); };
 window.addEventListener("pagehide", () => { if (running || starting) stop("interrupted"); });
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { player.pause(); movie.pause(); }
+  if (document.hidden) { player.pause(); playback().pause(); }
   if (document.hidden && (running || starting)) {
     stop("interrupted");
     note("Listening stopped while this tab was away.");
