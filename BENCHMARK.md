@@ -4,6 +4,8 @@ These results describe the [shared pack](packs/iterate-pack.ikww) with SHA-256 `
 
 The detector seldom fires during general conversation. It can miss natural pronunciations of Iterate, especially in noise. The most informative extra tests are [a second set of pronunciations](#more-pronunciations), [recorded words with noise](#recorded-words-under-additional-noise) and [similar endings](#matched-recordings-of-word-endings). Try your own microphone and accent before relying on it.
 
+[First community training results](COMMUNITY.md) compares the six experimental downloads with the live network on the same trials. The live model remains in use.
+
 ## Continuous speech
 
 The pack emitted **19 activations in 149.81 hours**, or **0.127 per hour**. The release objective was fewer than 0.5 per hour for the whole pack on each of the long-form speech sets. Every activation counts, including genuine occurrences of a target name. No resets at speaker, chapter or episode boundaries within a source. The previous column uses the five available [IKWW1 files](https://github.com/iterate/wakewords/tree/e6e29c13c898e2514fe7b6829995e98c9f83a3c9/packs) with their own windows and thresholds. OK Computer was absent.

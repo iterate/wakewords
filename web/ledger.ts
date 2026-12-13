@@ -16,16 +16,18 @@ export function resources(sql:SqlStorage,word:string) {
   const practice=sql.exec(`SELECT COUNT(*) AS prompts,COUNT(DISTINCT run) AS batches,
     COALESCE(SUM(ms),0) AS ms FROM effort WHERE word=?`,word).one();
   const clips=sql.exec(`WITH windows AS (
-      SELECT donor,fold,json_extract(body,'$.key') AS take,
+      SELECT donor,fold,pending,json_extract(body,'$.key') AS take,
         json_extract(body,'$.start') AS lo,json_extract(body,'$.end') AS hi
-      FROM catalog WHERE word=? AND excluded=0
+      FROM screened WHERE word=? AND excluded=0
     ), spans AS (
       SELECT *,MAX(hi) OVER (PARTITION BY take ORDER BY lo,hi,fold
         ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS previous FROM windows
     )
     SELECT COUNT(*) AS count,COUNT(DISTINCT donor) AS browsers,
       COALESCE(ROUND(SUM(MAX(0,hi-MAX(lo,COALESCE(previous,0))))),0) AS ms,
-      COUNT(*) FILTER(WHERE fold='train') AS train,COUNT(*) FILTER(WHERE fold='validation') AS validation,
+      COUNT(*) FILTER(WHERE pending=1) AS pending,
+      COUNT(*) FILTER(WHERE fold='train' AND pending=0) AS train,
+      COUNT(*) FILTER(WHERE fold='validation' AND pending=0) AS validation,
       COUNT(*) FILTER(WHERE fold='test') AS test FROM spans`,word).one();
   const volunteers=sql.exec(`SELECT COUNT(DISTINCT donor) AS browsers,COUNT(*) AS recordings,
     COALESCE(SUM(ms),0) AS ms FROM labor WHERE word=?`,word).one();

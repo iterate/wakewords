@@ -7,6 +7,7 @@ import path from "node:path";
 import {testWorker} from "./lib/worker.mjs";
 import {readWav} from "./lib/shipped-path.mjs";
 import {snapshot} from "../tools/dataset.mjs";
+import {extract} from "../tools/recordings.mjs";
 import {encodePCM} from "../web/public/js/feedback.js";
 import {clipConsent,publicClipConsent} from "../web/public/js/conditions.js";
 import {app,access,auth} from "./lib/identity.mjs";
@@ -161,4 +162,63 @@ test("A public campaign clip is reusable, and a private donation stays private",
     await pause(80);
   }
   assert.deepEqual(pack.volunteers,{browsers:1,recordings:2,ms:samples.length/8-3});
+});
+
+test("An inferred miss needs a listener before fitting or scoring. A review preserves its audio and split",async t=>{
+  const mf=await testWorker(access);
+  t.after(()=>mf.dispose());
+  const get=async path=>(await mf.dispatchFetch(app+"/api/"+path+"/computer",{headers:auth})).json();
+  const submitted=[];
+  for (const [i,split] of ["train","validation","test"].entries()) {
+    const body=await take(split,.93-.03*i,publicConsent,true);
+    const reply=await mf.dispatchFetch(app+"/api/recordings",{method:"POST",headers:{"Content-Type":recordingType},body});
+    assert.equal(reply.status,200);
+    submitted.push((await reply.json()).receipt);
+  }
+  for (let i=0;i<120;i++) {
+    const record=await get("owner");
+    if (record.training?.test===2 && record.clips.length===6) break;
+    await pause(65);
+  }
+  const bucket=await mf.getR2Bucket("SESSIONS_R2");
+  const file=await bucket.get("private-recordings/v2/"+submitted[0]+".iwr");
+  const saved=await extract(Buffer.from(await file.arrayBuffer()),submitted[0]);
+  assert.equal(saved.meta.moments.filter(m=>m.pending).length,1);
+  assert.deepEqual(saved.clips.map(c=>c.label),["tp"]);
+  const before=await get("owner"), list=await get("open/clips");
+  assert.equal(before.training.train,1);
+  assert.equal(before.training.validation,1);
+  assert.equal(before.training.pending,2);
+  assert.equal(before.training.version,0);
+  assert.equal(before.training.signals,1);
+  assert.equal(before.training.test,2);
+  assert.equal(list.clips.length,6);
+  const pending=list.clips.filter(c=>c.pending);
+  assert.equal(pending.length,2);
+  assert.ok(pending.every(c=>c.label==="fn" && !("method" in c) && c.split!=="test"));
+  const training=pending.find(c=>c.split==="train"), validation=pending.find(c=>c.split==="validation");
+  const edit=(clip,action,headers=auth)=>mf.dispatchFetch(app+"/api/owner/computer/edit",{
+    method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({id:clip.id,action})});
+  assert.equal((await edit(training,"fn",{origin:app})).status,401);
+  assert.equal((await edit(training,"tp")).status,400);
+  assert.equal((await edit(training,"eject")).status,200);
+  assert.equal((await edit(training,"restore")).status,200);
+  assert.equal((await get("owner")).training.pending,2);
+  assert.equal((await edit(training,"tn")).status,200);
+  assert.equal((await edit(validation,"fn")).status,200);
+  const after=await get("owner");
+  assert.equal(after.training.train,2);
+  assert.equal(after.training.negatives,1);
+  assert.equal(after.training.validation,2);
+  assert.equal(after.training.test,2);
+  assert.equal(after.training.pending,0);
+  const reviewed=await get("open/clips");
+  assert.deepEqual(reviewed.clips.map(c=>c.id),list.clips.map(c=>c.id));
+  assert.ok(!reviewed.clips.some(c=>c.pending));
+  assert.equal(reviewed.clips.find(c=>c.id===training.id).label,"tn");
+  assert.equal(reviewed.clips.find(c=>c.id===validation.id).split,"validation");
+  const costs=await get("open/costs");
+  assert.equal(costs.clips.pending,0);
+  assert.equal(costs.clips.train,2);
+  for (const id of submitted) assert.ok(!JSON.stringify(reviewed).includes(id));
 });

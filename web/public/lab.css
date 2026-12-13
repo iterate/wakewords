@@ -71,6 +71,9 @@ footer a { color:var(--muted); padding:8px 0 }
 .sample .controls { justify-content:space-between; margin-top:8px }
 .sample select { font-size:15px; max-width:68% }
 .sample button { background:none; padding-inline:6px }
+.sample button.good { background:var(--good); padding-inline:12px }
+.sample:target { scroll-margin-top:24px }
+@media(max-width:420px) { .sample button { font-size:14px } }
 #login { max-width:425px; padding:36px 0 }
 #login p { margin:12px 0 20px }
 #more { margin-top:12px }

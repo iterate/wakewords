@@ -155,7 +155,8 @@ function community() {
   for (const group of ["train","validation","test"]) $("n-"+group).textContent = lab?.[group] ?? 0;
   $("samples").textContent = !snapshot.training ? "Training counts unavailable." : !lab
     ? "No verified clips yet. Contribute a recording during a test to help."
-    : lab.version ? "Candidate "+lab.version+" · "+lab.signals+" wake and "+lab.negatives+" quiet training clips." : "";
+    : lab.pending ? lab.pending+(lab.pending===1?" possible miss needs":" possible misses need")+" review." :
+    lab.version ? "Candidate "+lab.version+" · "+lab.signals+" wake and "+lab.negatives+" quiet training clips." : "";
   const host = $("challengers");
   host.replaceChildren();
   if (!lab) return;

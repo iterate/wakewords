@@ -99,8 +99,12 @@ function release(r) {
   box.append(el("p",clips+" · "+(network ? "Standalone IKWW1" : "Uses the live network")));
   box.append(link("Download weights",r.url),link("Release link",drill(r.id)),el("code","SHA-256 "+r.id));
   if (r.method) box.append(link("Training instructions","/api/open/methods/"+r.method+".md"),
-    link("Training costs",drill(r.id)+"#costs"));
-  if (network) box.append(el("code",JSON.stringify(r,null,2)));
+    link("Scores and costs",drill(r.id)+"#costs"));
+  if (network) {
+    const manifest=el("details");
+    manifest.append(el("summary","Training inputs and settings"),el("code",JSON.stringify(r,null,2)));
+    box.append(manifest);
+  }
   return box;
 }
 async function previous() {
@@ -121,6 +125,8 @@ async function releases(after="") {
       page.releases.length ? "Experiments for "+name+". The live model stays separate." :
       "The first fit needs both wake and quiet examples.";
     $("release-info").textContent=[info,reviewTime(page.review)].filter(Boolean).join(" ");
+    if (shared && page.releases.length) $("release-info").append(" ",
+      link("First results","https://github.com/iterate/wakewords/blob/main/COMMUNITY.md"));
   }
   $("candidates").append(...page.releases.filter(r=>!after || r.id!==pin).map(release));
   $("more-models").hidden=!page.after;
@@ -138,7 +144,7 @@ async function examples(after="") {
     const save=link("WAV ↓",c.url);
     save.download=c.id+".wav";
     const outcome=c.source==="standalone" ? (["tp","fn"].includes(c.label) ? "Wake example" : "Quiet example") : labels[c.label];
-    top.append(el("b",outcome),save);
+    top.append(el("b",c.pending ? "Possible miss · Check first" : outcome),save);
     row.append(top,el("small",durations(c)+" · "+c.id.slice(0,10)),audio(c.url,labels[c.label]));
     host.append(row);
   }

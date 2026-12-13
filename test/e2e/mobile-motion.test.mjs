@@ -18,12 +18,15 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   const page=await browser.newPage({viewport:{width:402,height:812},isMobile:true,hasTouch:true,
     userAgent:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1"});
   const errors=[],requests=[];
-  let blockArt=false,gate,allow;
+  let blockArt=false,gate,allow,loadApp;
+  const app=new Promise(resolve=>{loadApp=resolve;});
+  t.after(()=>loadApp());
   page.on("pageerror",e=>errors.push(e.message));
   await page.route("**/*",async route=>{
     const r=route.request(),file=new URL(r.url()).pathname;
     if (file.endsWith(".mp4")) t.diagnostic([file,r.resourceType(),r.headers().range,r.headers().purpose,r.headers()["sec-fetch-dest"],requests.slice(-3)].join(" / "));
     requests.push(file);
+    if (file==="/wakeword.js") await app;
     if (file==="/film/draw.js" && blockArt) return route.abort();
     if (file==="/film/score.mp3" && gate) await gate;
     if(file.endsWith(".mp4") || r.method()==="POST") {errors.push(file);return route.abort();}
@@ -66,8 +69,11 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   const shot=async tag=>{
     if (process.env.WAKEWORDS_SCREENSHOTS) await page.screenshot({path:path.join(process.env.WAKEWORDS_SCREENSHOTS,engine.name()+"-art-"+tag+".png")});
   };
-  await page.goto(origin+"/");
-  await page.waitForSelector("#mic-btn:enabled");
+  // The first tap on a slow phone must still work with no detector
+  // runtime, no microphone and every native video request blocked.
+  await page.goto(origin+"/",{waitUntil:"commit"});
+  await page.waitForFunction(()=>typeof document.getElementById("film-entry")?.onclick==="function");
+  assert.ok(await page.isDisabled("#mic-btn"));
   assert.ok(!requests.some(p=>p.endsWith(".mp3") || p.endsWith("screen.webp")));
   await page.tap("#film-entry");
   await page.waitForSelector("#motion-film:visible");
@@ -77,6 +83,11 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
     const film=(await import("/js/film.js?v=6")).playback();
     return [film.currentTime,film.paused,film.silent];
   });
+  assert.deepEqual((await active()).slice(1),[false,false]);
+  assert.ok(requests.includes("/wakeword.js"));
+  assert.ok(await page.isDisabled("#mic-btn"));
+  loadApp();
+  await page.waitForSelector("#mic-btn:enabled");
   assert.deepEqual((await active()).slice(1),[false,false]);
   await shot("first");
   await page.tap("#pause-film");

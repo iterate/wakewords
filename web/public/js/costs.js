@@ -89,7 +89,8 @@ function summary(data) {
   $("practice-time").textContent=p.prompts ? plural(p.prompts,"timed line")+" took "+minutes(p.ms)+
     " in "+plural(p.batches,"practice round")+". This includes unshared takes and overlaps with contributions." : "We also time new practice lines, even if the recording stays local.";
   $("split").textContent=plural(clips.count,"verified clip")+" · "+minutes(clips.ms)+" of audio · "+clips.train+" train · "+
-    clips.validation+" validation · "+clips.test+" blind test.";
+    clips.validation+" validation · "+clips.test+" blind test."+
+    (clips.pending ? " "+plural(clips.pending,"clip")+" awaiting review." : "");
   const breakdown=list.filter(s=>!s.extra).map(charge);
   if (a) {
     const u=a.units;
@@ -121,21 +122,45 @@ function summary(data) {
   }));
 }
 
-let word,selected,axis="fit",group,archive;
+let word,selected,axis,group,archive,replay;
+const paper="https://github.com/iterate/wakewords/blob/main/COMMUNITY.md";
+const historyGroup="History", pack="Detectors", clips="Clips";
+const comparison=key=>key===pack || key===clips;
 const build=id=>"/open?word="+word+"&build="+id+"#models";
 const title=r=>r.kind==="ikww1" ? "Network "+r.id.slice(0,7) : "Calibration "+r.version;
 const coordinates={at:when,fit:minutes,usd:money,time:minutes};
 
 // The historical protocol and each validation cohort get their own series.
 // A change of baseline or withheld examples must never look like a gain.
-export function cohorts(data,benchmark) {
+export function cohorts(data,benchmark,trial) {
   const result=new Map(), a=data.initial;
   if (a && benchmark?.runs.at(-1).sha256===data.release) {
     const points=series(benchmark,data.word).map((r,i)=>({
       ...r,id:a.history[i].model,title:"Model "+(i+1),at:a.history[i].at,fit:a.history[i].allocatedMs,
       usd:a.estimatedNanoUSD,time:null,
     }));
-    result.set("Original benchmark",points);
+    result.set(historyGroup,points);
+    // Pin both sides. A newer network for this word has no result until
+    // it has actually been replayed with the other five on these trials.
+    const test=trial?.words?.[data.word], base=points.at(-1);
+    if (test && trial.protocol===benchmark.protocol && trial.reference===data.release) {
+      const live={...base,title:"Live",time:0};
+      for (const [kind,id] of [[pack,test.network],[clips,test.calibration]]) {
+        const r=data.models.find(row=>row.id===id);
+        if (!r) continue;
+        const fit={id,title:"Run "+r.run,at:r.created,fit:base.fit+r.fitMs,
+          usd:base.usd+r.measuredNanoUSD,time:r.volunteers.ms};
+        if (kind===pack) {
+          const [score]=series({tests:benchmark.tests,runs:[{counts:{[data.word]:test.counts}}]},data.word);
+          result.set(pack,[live,{...score,...fit}]);
+        } else {
+          result.set(clips,test.clips.map(([correct,quiet],i)=>{
+            const stats={signals:base.signals,negatives:base.negatives,correct,quiet};
+            return {...(i ? fit : live),...stats,fit:null,score:balanced(stats)};
+          }));
+        }
+      }
+    }
   }
   for (const r of data.models.slice().reverse()) {
     const m=r.metrics;
@@ -171,7 +196,7 @@ function trace(points) {
   $("scale-hi").textContent=high+"%";
   $("scale-lo").textContent=low+"%";
   $("range").replaceChildren(...(single ? ["",format(min),""] : [format(min),format(max)]).map(t=>el("small",t)));
-  $("comparison-note").textContent=group==="Original benchmark" ?
+  $("comparison-note").textContent=group===historyGroup ?
     axis==="usd" ? "All builds reused the same generated speech. We have no separate machine bill for each fit." :
     "Fit minutes split logged training time evenly across six words. Dates come from the original model files." :
     "Each point includes measured costs and contributions up to that release. Some charges are unknown.";
@@ -187,6 +212,12 @@ function trace(points) {
     const result=link(p.title,build(p.id));
     const detail=el("span",format(p.index));
     $("result").replaceChildren(result,el("strong",percent(p.score)),detail);
+    if (comparison(group)) {
+      const rate=group===pack ? " on time" : " detected";
+      $("comparison-note").replaceChildren(number(p.correct)+" of "+number(p.signals)+rate+
+        " · "+number(p.negatives-p.quiet)+" false wakes in "+number(p.negatives)+" other lines. ",
+        link("Full results",paper));
+    }
   };
   const current=rows.findIndex(r=>r.id===selected);
   highlight(current<0 ? rows.length-1 : current);
@@ -237,23 +268,28 @@ export async function costs(current,requested) {
     $("coverage").textContent="Costs appear after the first public clip or model.";
     return;
   }
-  if (data.initial && !archive) archive=await get("/api/progress").catch(()=>get("/packs/history.json"));
+  if (data.initial && !archive) [archive,replay]=await Promise.all([
+    get("/api/progress").catch(()=>get("/packs/history.json")),get("/packs/replay.json").catch(()=>null),
+  ]);
   if ($("costs").hidden) return;
   const id=JSON.stringify(data);
   if (id===last && $("curve-area").host) return;
   last=id;
   summary(data);
-  const set=cohorts(data,archive);
+  const set=cohorts(data,archive,replay);
   selected??=requested;
   group??=[...set].find(([,points])=>points.some(p=>p.id===selected))?.[0];
   if (!set.has(group)) group=set.keys().next().value;
+  axis??=comparison(group) ? "usd" : "fit";
   const available=Boolean(group);
   for(const id of ["curve","range","result","results-table","axis"]) $(id).hidden=!available;
   const controls=$("cohorts");
   controls.hidden=set.size<2;
   const change=()=>{
     $("scored-on").textContent=!available ? "No comparable scores yet." :
-      group==="Original benchmark" ? set.get(group).length+" builds · Fixed synthetic benchmark" :
+      group===historyGroup ? set.get(group).length+" builds · Fixed synthetic benchmark" :
+      group===pack ? "Live vs "+set.get(group)[1].title+" · All six on synthetic speech" :
+      group===clips ? "Live vs "+set.get(group)[1].title+" · Synthetic clips without timing" :
       group.slice(0,20)+" · Same volunteer validation set";
     if (available) trace(set.get(group));
     for(const btn of controls.children) btn.setAttribute("aria-pressed",String(btn.dataset.key===group));
@@ -261,7 +297,13 @@ export async function costs(current,requested) {
   controls.replaceChildren(...[...set.keys()].map(key=>{
     const b=el("button",key.slice(0,20));
     b.dataset.key=key;
-    b.onclick=()=>{group=key;change();};
+    b.onclick=()=>{
+      if (group===key) return;
+      group=key;
+      selected=null;
+      axis=comparison(group) ? "usd" : "fit";
+      change();
+    };
     return b;
   }));
   $("axis").onchange=e=>{axis=e.target.value;change();};

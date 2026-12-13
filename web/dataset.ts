@@ -4,7 +4,7 @@ import { method } from "./generated/instructions.mjs";
 import { count,scope } from "./meter.ts";
 import { release } from "./insights.ts";
 
-export type Row = Sample & { key:string; start:number; end:number; digest:string; word:string; open?:boolean; direct?:boolean; method?:"automatic"|"voice"; recordedLabel?:string };
+export type Row = Sample & { key:string; start:number; end:number; digest:string; word:string; open?:boolean; direct?:boolean; method?:"automatic"|"voice"; recordedLabel?:string; confirmed?:boolean };
 type Model = { version:number; digest:string; weights:number[] };
 
 export const clipKey = (digest:string) => "open/rated/"+digest+".wav";
@@ -41,7 +41,18 @@ export class Dataset {
       CREATE TABLE IF NOT EXISTS publication(word TEXT,id TEXT,ext TEXT,body TEXT,PRIMARY KEY(word,id));
       CREATE TABLE IF NOT EXISTS exclusion(word TEXT,hash TEXT,excluded INTEGER,PRIMARY KEY(word,hash));
       CREATE VIEW IF NOT EXISTS catalog AS SELECT sample.*,COALESCE(exclusion.excluded,0) AS excluded,
-        json_extract(body,'$.open') AS public FROM sample LEFT JOIN exclusion USING(word,hash)`);
+        json_extract(body,'$.open') AS public FROM sample LEFT JOIN exclusion USING(word,hash);
+      CREATE VIEW IF NOT EXISTS screened AS SELECT catalog.*,
+        CASE WHEN fold IN ('train','validation') AND json_extract(body,'$.method')='automatic'
+          AND json_extract(body,'$.label')='fn' AND json_extract(body,'$.confirmed') IS NOT 1
+          THEN 1 ELSE 0 END AS pending FROM catalog`);
+  }
+
+  // An automatic miss says the target was on screen, not that the
+  // recording contains it. The original and its split remain available.
+  pending(word:string) {
+    return this.sql.exec<{n:number}>(
+      "SELECT COUNT(*) AS n FROM screened WHERE word=? AND excluded=0 AND pending=1",word).one().n;
   }
 
   add(rows:Row[]) {
@@ -56,13 +67,14 @@ export class Dataset {
   // Every public field is projected explicitly. In particular, never pass
   // through group IDs, recording paths, timestamps, tags or transcripts.
   clips(word:string,after="",owner=false) {
-    const page=this.sql.exec<{body:string,excluded:number}>(`SELECT body,excluded FROM catalog
+    const page=this.sql.exec<{body:string,excluded:number,pending:number}>(`SELECT body,excluded,pending FROM screened
         WHERE word=? AND hash>? AND public=1 AND (excluded=0 OR ?)
         ORDER BY hash LIMIT 51`,word,after,Number(owner)).toArray();
-    const clips=page.slice(0,50).map(({body,excluded})=>{
+    const clips=page.slice(0,50).map(({body,excluded,pending})=>{
       const {digest,label,split,start,end,x,direct,method}:Row=JSON.parse(body);
       return {id:digest,label,split,durationMs:end-start,source:direct?"standalone":"replayed",
         url:"/api/open/clips/"+word+"/"+digest+".wav",
+        ...(pending ? {pending:true} : {}),
         ...(owner ? {excluded:Boolean(excluded),peak:x[1],method} : {})};
     });
     return {word,release,license:"CC0-1.0",clips,after:page.length>50 ? clips.at(-1)!.id : null};
@@ -90,6 +102,7 @@ export class Dataset {
       if (!(row.fired ? ["tp","fp"] : ["fn","tn"]).includes(action)) return false;
       row.recordedLabel ??= row.label;
       row.label=action;
+      if (row.method==="automatic" && action==="fn") row.confirmed=true;
       if (row.recordedLabel===action) delete row.recordedLabel;
       this.sql.exec("UPDATE sample SET body=? WHERE hash=? AND word=?",JSON.stringify(row),id,word);
     }
@@ -137,7 +150,7 @@ export class Dataset {
   fold(word:string, split:Partition):Row[] {
     return this.sql.exec<{body:string}>(`SELECT body FROM (
         SELECT body,hash,row_number() OVER (PARTITION BY donor ORDER BY hash) AS n
-        FROM catalog WHERE word=? AND fold=? AND excluded=0
+        FROM screened WHERE word=? AND fold=? AND excluded=0 AND pending=0
       ) WHERE n<=32 ORDER BY hash LIMIT 1024`,word,split).toArray().map(row=>JSON.parse(row.body));
   }
 
@@ -186,7 +199,7 @@ export class Dataset {
     const ready = baseline.signals>=10 && baseline.negatives>=10 &&
       new Set(validation.map(r=>r.group)).size>=3;
     return {
-      train:pool.length, signals, negatives, validation:holdout.length, test,
+      train:pool.length, signals, negatives, validation:holdout.length, test, pending:this.pending(word),
       needsFit:needsAudio || needsCalibration && !trainNow,
       version:models[0]?.version ?? 0,
       baseline: ready ? baseline : null,

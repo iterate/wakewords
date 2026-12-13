@@ -42,6 +42,21 @@ for (const [engine,width,height] of [[webkit,375,670],[chromium,1200,820]]) {
         return [...groups].map(([k,v])=>[k,v.map(p=>p.score)]);
       });
       assert.deepEqual(curves,[["Network · other",[90]],["Network · fixed",[80]]]);
+      const replay=await page.evaluate(async()=>{
+        const {cohorts}=await import("/js/costs.js");
+        const [history,trial,bill]=await Promise.all(["/packs/history.json","/packs/replay.json","/api/open/costs/computer"]
+          .map(path=>fetch(path).then(r=>r.json())));
+        const row=trial.words.computer;
+        const extra={run:1,fitMs:3000,measuredNanoUSD:24000000,volunteers:{ms:9000}};
+        bill.models=[{id:row.network,...extra},{id:row.calibration,...extra}];
+        const groups=cohorts(bill,history,trial);
+        const summary=name=>groups.get(name).map(p=>[p.score.toFixed(2),p.time,p.usd]);
+        return {pack:summary("Detectors"),clips:summary("Clips"),
+          wrongReference:cohorts(bill,history,{...trial,reference:"unknown"}).size,
+          untested:cohorts({...bill,models:[{id:"other",...extra}]},history,trial).size};
+      });
+      assert.deepEqual(replay,{pack:[["94.85",0,85592500],["34.93",9000,109592500]],
+        clips:[["95.56",0,85592500],["91.44",9000,109592500]],wrongReference:1,untested:1});
       assert.equal(await page.innerText("#cost-tab"),"Costs");
       assert.equal(await page.getAttribute("#cost-tab","aria-current"),"page");
       assert.match(await page.innerText("#totals"),/\$0\.086/);

@@ -8,6 +8,9 @@ import { access,auth,app } from "../lib/identity.mjs";
 import { fakeInput } from "../lib/fake-input.mjs";
 import { findChromium } from "../lib/browser-e2e.mjs";
 import { seeds } from "../../web/public/js/phrases.js";
+import { take } from "../lib/contribution.mjs";
+import { publicConsent, recordingType } from "../../web/public/js/recording.js";
+import { setTimeout as pause } from "node:timers/promises";
 
 for (const engine of [webkit,chromium]) test(engine.name()+" · mixed practice, contributions, releases, clips and owner decisions",{timeout:60000},async t=>{
   const executablePath=engine===webkit?process.env.WEBKIT_PATH || webkit.executablePath():findChromium();
@@ -109,12 +112,29 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mixed practice, 
   const id=(await first.getAttribute("id")).slice(5);
   const download=()=>mf.dispatchFetch(root+"/api/open/clips/computer/"+id+".wav");
   assert.equal((await download()).status,200);
-  await first.locator("button").tap();
+  await first.getByRole("button",{name:"Eject"}).tap();
   await page.waitForSelector('#samples button:has-text("Restore")');
   assert.equal((await download()).status,404);
-  await first.locator("button").tap();
+  await first.getByRole("button",{name:"Restore"}).tap();
   await page.waitForSelector("#edited:has-text('Restored')");
   assert.equal((await download()).status,200);
+  const created=await mf.dispatchFetch(app+"/api/recordings",{method:"POST",headers:{"Content-Type":recordingType},
+    body:await take("train",.83,publicConsent,true)});
+  assert.equal(created.status,200);
+  const receipt=(await created.json()).receipt;
+  for (let i=0;i<70;i++) {
+    const res=await mf.dispatchFetch(app+"/api/contribution-status",{method:"POST",headers:{origin:app},body:receipt});
+    if ((await res.json()).state==="complete") break;
+    await pause(65);
+  }
+  await page.tap("#refresh");
+  await page.tap("#state a");
+  const pending=page.locator("#samples article:target");
+  const pin=await pending.getAttribute("id");
+  await shot("pending");
+  await pending.getByRole("button",{name:"Confirm miss"}).tap();
+  await page.locator("#"+pin+" select").waitFor();
+  assert.equal(await page.inputValue("#"+pin+" select"),"fn");
   await page.selectOption("#word","iterate");
   await page.waitForSelector("#agent:has-text('Iterate')");
   assert.equal(await page.locator("#samples .sample").count(),0);

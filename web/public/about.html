@@ -62,6 +62,12 @@
         <p>Audio stays on your device unless you contribute. After six lines, you can listen first or keep playing privately. Sharing sends this full round and each new completed round privately for verification until you switch it off or stop. Verified clips up to 2.5 seconds and their labels become public under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. Anyone can reuse them. Share only with everyone’s permission.</p>
         <p>See <a href="/open?word=computer#costs">how much time and money each word takes</a> and read <a href="/training.md">the training instructions</a>.</p>
         <p>Each browser stays in one group. Training examples teach the model. Validation examples compare new versions. We keep the test group separate for a fresh score.</p>
+        <details id="first-results">
+          <summary>What did the first recordings teach us?</summary>
+          <p>We learned to double-check misses. A prompt can say “Computer” even if the recording caught only the rest of the sentence. Now a listener checks those clips before we train on them.</p>
+          <p>Our first six experimental detectors woke 1,032 times in just over 20 hours of speech. The original woke three times on the same audio, so we kept it. <a href="https://github.com/iterate/wakewords/blob/main/COMMUNITY.md">Read the first results</a>.</p>
+          <p>Does “OK, Computer” work better than “Computer”? We need more people saying both. <a href="/?test=mix&amp;words=computer,ok_computer">Try the pair</a>.</p>
+        </details>
         <details>
           <summary>When does a new model come out?</summary>
           <p>A scheduled agent for each word reviews feedback and looks for useful practice lines. When there are examples of both when to wake and when to stay quiet in the training group, it can start a new fit.</p>

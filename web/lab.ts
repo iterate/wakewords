@@ -39,6 +39,13 @@ export class WordLab extends DurableObject<Env> {
     this.curriculum = new Curriculum(store);
     this.bucket=trackedBucket(env.SESSIONS_R2);
     this.ledger=new Ledger(ctx.storage.sql);
+    // Refresh cached evidence once under the new eligibility rule. This
+    // only re-scores. No planner, fit, container request or timer.
+    const previous=ctx.storage.kv.get<Training>("training") || {};
+    const stale=Object.keys(previous).filter(word=>previous[word].pending==null);
+    if (stale.length) ctx.blockConcurrencyWhile(async()=>{
+      for (const word of stale) await this.update(word);
+    });
     ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS job (key TEXT PRIMARY KEY, state TEXT DEFAULT 'pending')");
     if (ctx.id.name==="proposals") ctx.storage.sql.exec(
       "CREATE TABLE IF NOT EXISTS proposal(id INTEGER PRIMARY KEY, name TEXT UNIQUE, phrase TEXT, at INTEGER, archived INTEGER DEFAULT 0)");
@@ -223,7 +230,8 @@ export class WordLab extends DurableObject<Env> {
         examples:bank.slice(0,14).map(p=>p.text)};
       const clips=owner ? this.data.clips(word,after,true).clips : [];
       const conversation=owner ? {
-        message,samples:clips.map(({label,split,excluded,peak},i)=>({sample:i+1,label,split,excluded,...(split==="test"?{}:{peak})})),
+        message,samples:clips.flatMap(({label,split,excluded,peak,pending},i)=>split==="test" ? [] :
+          [{sample:i+1,label,split,excluded,pending,peak}]),
         recent:this.contexts.read(word).history.filter(e=>e.message).slice(-8).map(e=>({kind:e.kind,message:e.message.slice(0,600)}))
       } : undefined;
       if (owner) record("owner.asked",{message});
@@ -236,7 +244,7 @@ export class WordLab extends DurableObject<Env> {
           const added=owner ? 0 : this.curriculum.add(word,turn.phrases);
           const edits=owner ? turn.edits.slice(0,12).flatMap(e=>{
             const sample=clips[e.sample-1];
-            return sample && Number.isInteger(e.sample) ? [{id:sample.id,action:e.action}] : [];
+            return sample && sample.split!=="test" && !sample.pending && Number.isInteger(e.sample) ? [{id:sample.id,action:e.action}] : [];
           }) : [];
           record("agent.replied",{message:turn.message.slice(0,1600),action,inserted:added,edits,model:turn.model});
           if (!owner) this.contexts.summarize(word,"complete",added);

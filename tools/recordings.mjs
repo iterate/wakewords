@@ -33,8 +33,11 @@ export async function extract(bytes, receipt) {
     const { label, model, anchorMs, windowStartMs, windowEndMs } = row;
     const clip = { word: model, label, anchor_ms: anchorMs, start_ms: windowStartMs, end_ms: windowEndMs };
     moments.push(clip);
+    // The original object cannot know about later owner corrections.
+    // Keep inferred misses in the review timeline. Use the public index
+    // for the current owner-reviewed labels.
+    if (label==="fn" && row.method==="automatic") { clip.pending=true; continue; }
     // Keep personalised threshold experiments available as complete takes.
-    // Only explicit votes made with shipped thresholds enter the clip pool.
     if (verification !== "matched" || !label) continue;
     const pcm = audio.subarray(44 + windowStartMs * 32, 44 + windowEndMs * 32);
     if (pcm.length < 6400 || pcm.length > 80000 || pcm.length % 2) throw new Error("Invalid crop");
@@ -51,7 +54,7 @@ export async function extract(bytes, receipt) {
   }
   return {
     audio, events, clips,
-    meta: { ...summary, schema:3, consent, receipt, split, details, adjusted, verification, moments, source_sha256: digest(bytes) },
+    meta: { ...summary, schema:4, consent, receipt, split, details, adjusted, verification, moments, source_sha256: digest(bytes) },
   };
 }
 
@@ -182,7 +185,8 @@ for (const row of data) {
     playing = player;
   };
   for (const moment of row.moments) {
-    const btn = add("button", clock(moment.anchor_ms) + " · " + moment.word.replaceAll("_", " ") + " · " + (labels[moment.label] || "Unrated"));
+    const name=moment.word.split("_").map(w=>w==="ok"?"OK":w[0].toUpperCase()+w.slice(1)).join(", ");
+    const btn = add("button", clock(moment.anchor_ms) + " · “" + name + "” · " + (moment.pending ? "Check miss" : labels[moment.label] || "Unrated"));
     btn.dataset.label = moment.label;
     btn.onclick = () => { player.currentTime = moment.start_ms / 1000; player.play(); };
   }
@@ -303,7 +307,8 @@ export async function exportTakes({ destination, input, legacy = false, includeC
     let meta;
     if (await exists(file)) {
       meta = JSON.parse(await readFile(file, "utf8"));
-      if (meta.schema!==3) throw Error("Older split. Export to a fresh private directory");
+      if (meta.schema!==4 && (meta.schema!==3 || meta.moments.some(m=>m.id && m.label==="fn")))
+        throw Error("Older split or unchecked misses. Export to a fresh private directory");
       if (meta.receipt !== receipt || !["train", "validation", "eval"].includes(meta.split)) throw new Error("Invalid cache");
       if (input && digest(await read()) !== meta.source_sha256) throw new Error("Local source changed");
     } else {

@@ -111,6 +111,8 @@ One test emits audio frames and dated events locally. [The recorder](web/public/
 
 ## Measuring cost and volunteer time
 
+[The first comparison](COMMUNITY.md) covers the released detectors, their training costs and what went wrong. In [Costs](https://wakewords.iterate.com/open?word=computer#costs), **History** tracks the original builds. **Detectors** compares six experimental networks running together with the live pack. **Clips** tests the calibrations on the same short audio windows as the live model. Each comparison has its own metric and uses the exact hashes in [the replay](web/public/packs/replay.json). A newer release cannot inherit a previous score.
+
 Open [costs for “Computer”](https://wakewords.iterate.com/open?word=computer#costs) or select a chart on the homepage and follow **Training costs**. Compare balanced accuracy against date, fit minutes, estimated spend or volunteer minutes. Keep the synthetic benchmark, each neural validation cohort and the calibration replay separate. A series needs the same evaluation set. The volunteer chart waits for ten wake examples, ten quiet examples and three browser IDs in validation.
 
 [The training instructions](https://wakewords.iterate.com/training.md) contain the agent prompts, training parameters, checks and accounting method. The build validates the settings. Every new run records the file digest and a dated rate table. A release links to its archived instructions at `GET /api/open/methods/<sha256>.md`. Changing the current settings leaves existing weights, manifests and instructions intact.
@@ -130,7 +132,11 @@ node tools/dataset.mjs iterate ./iterate-data
 
 Use only the training split to fit a model. Fetch a fresh snapshot before each experiment to pick up corrections and removals. Original corpora have their own terms, listed in the [training lab](https://git.iterate.com/repos/kit/tree/main/wakeword-lab). The [numeric exporter](tools/model-release.py) takes a directory of run outputs and a new staging folder. Review its `models.json` and copy it into `web/public/packs/`. Run `node tools/release.mjs STAGING_FOLDER` with the R2 credentials below before deploying the site. It checks every content hash before upload and again on readback.
 
+An automatic miss means the app expected a wake and heard none. The speaker might have paused or said something else. Public clip lists mark unconfirmed misses in training and validation with `pending: true`. Preserve their split and leave them out of fits and scores. The full dataset download preserves this flag. Published experiments keep the inputs they used at the time.
+
 ## Manage a word
+
+For a possible miss, listen to the clip. Choose **Confirm miss** if the name was spoken as a request. If another phrase should stay quiet, change the verdict. Eject partial speech or an ambiguous clip. Restoring a clip preserves its review state. Pending audio stays out of both trainers and validation until checked.
 
 [Sign in](https://wakewords.iterate.com/manage) with the app’s identity-only OAuth client. Membership and ownership are checked server-side for each request. Configure the private Worker secret `WAKEWORD_OWNERS` with a JSON object such as `{"*":["member-id"],"jeeves":["another-member-id"]}`. An explicit word grant takes precedence over the default. Use subject IDs or lowercase member email addresses. There is no automatic claiming. Only shipped words and explicitly assigned names can trigger scheduled model calls from the public site.
 
@@ -138,7 +144,7 @@ Play an example, correct a label, eject it from downloads and future fits or res
 
 ## Private training review
 
-Use a fresh output directory when upgrading from a two-way export. The training review excludes validation and blind-test takes. Use Node 22.18+ with R2 read credentials in `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. Keep the destination outside public assets and version control. The operator tool reads only submitted recordings. It never uploads recordings, starts training or promotes a checkpoint.
+Use a fresh output directory when upgrading from a two-way export. The training review excludes validation and blind-test takes. Inferred misses remain on the private timeline without becoming training inputs. Use the public index for subsequent owner corrections. Older exports that included possible misses need a fresh destination. Use Node 22.18+ with R2 read credentials in `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. Keep the destination outside public assets and version control. The operator tool reads only submitted recordings. It never uploads recordings, starts training or promotes a checkpoint.
 
 ```sh
 node tools/recordings.mjs --include-clips --destination "$PRIVATE_LAB/data/astra/human" --max-mib 256 --reserve-gib 72

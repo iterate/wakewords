@@ -7,7 +7,8 @@
 #performance>.row { flex-wrap:wrap; gap:4px; }
 #axis { font-size:14px; min-height:39px; }
 #cohorts { margin-top:8px; }
-#cohorts button { font-size:14px; }
+#cohorts button { font-size:14px; padding:8px 12px; flex:auto; }
+@media(max-width:380px) { #cohorts button { font-size:13px; padding-inline:6px; } }
 #cohorts [aria-pressed=true] { color:var(--green); background:var(--good); }
 #curve { height:clamp(138px,26svh,214px); position:relative; margin:18px 0 0 42px;
   touch-action:pan-y; cursor:crosshair; outline-offset:5px; }

@@ -1,4 +1,4 @@
-import { $,audio,choose,durations,el,get,labels } from "./lab-ui.js";
+import { $,audio,choose,durations,el,get,labels,link } from "./lab-ui.js";
 import { displayName, quote } from "./links.js";
 
 let word,base,after="",stack=[],working=false;
@@ -29,27 +29,40 @@ function sample(c,index) {
   const item=el("article","","sample");
   item.id="clip-"+c.id;
   const title=el("div","","row");
-  const label="#"+(index+1)+" · "+durations(c)+(c.method==="automatic" ? " · Inferred from prompt" : c.method==="voice" ? " · Spoken vote" : "");
+  const note=c.pending ? " · Check first" : c.method==="voice" ? " · Spoken vote" : "";
+  const label="#"+(index+1)+" · "+durations(c)+note;
   title.append(el("b",label),el("small",c.id.slice(0,10)));
   item.append(title,audio(base+"/"+c.id+".wav",label));
-  const controls=el("div","","controls"), select=el("select");
-  const fired=["tp","fp"].includes(c.label);
-  select.setAttribute("aria-label","Verdict for sample "+(index+1));
-  for (const key of fired ? ["tp","fp"] : ["fn","tn"])
-    select.add(new Option(labels[key],key,key===c.label,key===c.label));
-  select.onchange=async()=>{
-    select.disabled=true;
-    await edit(c.id,select.value);
-    select.value=c.label;
-    select.disabled=false;
+  const controls=el("div","","controls");
+  const action=(name,verdict,style)=>{
+    const b=el("button",name,style);
+    b.onclick=()=>edit(c.id,verdict);
+    controls.append(b);
   };
-  const button=el("button",c.excluded?"Restore":"Eject",c.excluded?"link":"warn");
-  button.onclick=()=>edit(c.id,c.excluded?"restore":"eject");
   if (c.excluded) {
     title.lastChild.textContent="Ejected";
-    select.disabled=true;
+    action("Restore","restore","link");
+  } else {
+    if (c.pending) {
+      item.append(el("p","Did they say "+displayName(word)+" to wake it up?"));
+      action("Confirm miss","fn","good");
+      action("Mark quiet","tn");
+    } else {
+      const select=el("select");
+      const fired=["tp","fp"].includes(c.label);
+      select.setAttribute("aria-label","Verdict for sample "+(index+1));
+      for (const key of fired ? ["tp","fp"] : ["fn","tn"])
+        select.add(new Option(labels[key],key,key===c.label,key===c.label));
+      select.onchange=async()=>{
+        select.disabled=true;
+        await edit(c.id,select.value);
+        select.value=c.label;
+        select.disabled=false;
+      };
+      controls.append(select);
+    }
+    action("Eject","eject","warn");
   }
-  controls.append(select,button);
   item.append(controls);
   return item;
 }
@@ -67,7 +80,7 @@ function history(view) {
         const {id,action}=suggestion;
         const handled=view.history.some(h=>h.kind==="sample.changed" && h.id===id && h.n>event.n);
         const c=view.clips.find(c=>c.id===id);
-        if (handled || !c) continue;
+        if (handled || !c || c.pending || c.split==="test") continue;
         const button=el("button","Confirm "+(labels[action] || action)+" · "+id.slice(0,8));
         button.onclick=()=>edit(id,action);
         entry.append(audio(base+"/"+id+".wav","Suggested clip"),button);
@@ -96,6 +109,8 @@ async function refresh() {
   $("workspace").hidden=false;
   const t=view.training;
   $("state").textContent=t ? t.train+" training · "+t.validation+" validation · "+t.test+" test" : "No verified examples yet.";
+  const check=view.clips.find(c=>c.pending && !c.excluded);
+  if (check) $("state").append(" · ",link("Check misses ↓","#clip-"+check.id));
   $("schedule").textContent=view.due ? "Next run "+date(view.due) : "Runs when new evidence arrives";
   $("public").href="/open?word="+word+"#clips";
   $("samples").replaceChildren(...view.clips.map(sample));

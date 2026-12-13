@@ -10,7 +10,7 @@ import { recordingBody } from "../../web/public/js/sessions.js";
 
 const release = await sha256(readPack());
 let net;
-export async function take(split,gain,consent) {
+export async function take(split,gain,consent,inferred=false) {
   const engine = net ??= engineFrom(await loadWasmModule());
   let speaker_id;
   do { speaker_id="web_"+randomUUID(); } while (partition(speaker_id)!==split);
@@ -20,6 +20,7 @@ export async function take(split,gain,consent) {
   bus.startClock(()=>0);
   bus.emit("session.started",{
     sessionId:randomUUID(), inputRate:48000,scriptId:"quick-words",participant:"do-not-echo",transcription:false,
+    ...(inferred ? {capture:"live"} : {}),
     models:[{name:m.name,route:m.route,window:m.window,threshold:m.threshold,originalThreshold:m.threshold}],
     release_sha256:release,pack_sha256:await sha256(pack),
   });
@@ -28,10 +29,19 @@ export async function take(split,gain,consent) {
   pcm.set(readWav("test/fixtures/iterate.wav").samples,16*3200);
   for (let i=0;i<pcm.length;i++) pcm[i]*=gain;
   for (let i=0;i<pcm.length;i+=320) bus.emit("audio.chunk",{tMs:(i+320)/16,samples16k:pcm.subarray(i,i+320)});
+  // The second clip says a different word. An inferred miss during this
+  // prompt must stay out of the fit until a listener checks it.
+  if (inferred) bus.emit("prompt.shown",{index:0,total:1,kind:"positive",expectedModel:"computer",
+    text:"Computer",tMs:3200});
   let events = closeTimeline(bus.getPersistedEvents(),6000,"finished");
   const [wake] = reviewRows(events);
   assert.ok(wake && wake.anchorMs<3000);
   events = revise(events,wake,"tp");
-  events = markAt(events,"computer",5260,"tn");
+  events = markAt(events,"computer",5260,inferred ? "fn" : "tn");
+  if (inferred) {
+    const miss=events.at(-2);
+    delete miss.reviewed;
+    miss.method="automatic";
+  }
   return recordingBody({events,speaker_id,consent,audio:await encodeWav16k([pcm]).arrayBuffer()}).arrayBuffer();
 }
