@@ -36,7 +36,7 @@ html.guided #tele[data-state=ready] :is(#teleSegs,.tele-top:has(#teleStep:empty)
 html.guided #studioFace { width:clamp(154px,33svh,260px); height:auto; aspect-ratio:240/146; max-width:70%; margin:0 auto; }
 html.guided.recording #studioFace { width:clamp(94px,24svh,202px); margin:9px auto; }
 html.guided #teleText { color:var(--ink); font-size:clamp(27px,8vw,42px); font-weight:710; letter-spacing:-.045em;
-  line-height:1.12; margin:6px auto 0; animation:none; }
+  line-height:1.2; max-width:min(80vw,480px); margin:6px auto 0; animation:none; }
 html.guided #teleText[data-long=true] { font-size:clamp(23px,6.6vw,34px); line-height:1.18; }
 html.guided #teleInstr, html.guided #teleCue { color:var(--muted); font-size:16px; margin:8px auto 0;
   line-height:1.35; padding:0; font-weight:440; overflow-wrap:anywhere; }

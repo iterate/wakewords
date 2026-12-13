@@ -11,10 +11,9 @@
 .listener { display:block; width:100%; height:100%; color:var(--voice,#ff652e); user-select:none; }
 .listener > svg { display:block; height:100%; width:100%; overflow:visible; }
 /* Keep the monitor's base planted. Expressions live inside the curved glass. */
-.listener :is(.sprite,.meter-bars path,.crt-rays,.crt-doze),
+.listener :is(.sprite,.crt-rays,.crt-doze),
 .listener .crt-eyes { transform-box:fill-box; transform-origin:center; }
 .listener .sprite { transform-origin:50% 98%; }
-.listener .meter-bars path { transition:transform 85ms cubic-bezier(.23,1,.32,1); transform:scaleY(.28); }
 .listener :is(.crt-doze,.crt-rays,.crt-smileEyes,.crt-closed,.crt-shine,.crt-smallSmile,.crt-curious) { display:none; }
 .listener .crt-pupils { transform:translate(11px,-4px); }
 .listener[data-pose=sleep] .sprite { transform:rotate(-4deg); animation:nap 4.6s ease-in-out infinite; }
@@ -22,7 +21,7 @@
 .listener[data-pose=sleep] :is(.crt-closed,.crt-curious),
 .listener[data-pose=wait] .crt-smallSmile,
 .listener[data-pose=think] .crt-curious { display:block; }
-.listener[data-pose=sleep] :is(.crt-brows,.meter-bars,.crt-marks),
+.listener[data-pose=sleep] :is(.crt-brows,.crt-marks),
 .listener:is([data-pose=sleep],[data-pose=heard],[data-pose=finish]) .crt-eyes,
 .listener:is([data-pose=sleep],[data-pose=wait],[data-pose=think]) .crt-smile { display:none; }
 .listener[data-pose=sleep] .crt-glass path:nth-child(3) { fill:#365e4a; }
@@ -50,7 +49,7 @@
 @keyframes perk { from { transform:translateY(5px) scale(.94); opacity:0; } }
 @keyframes cheer { 0% { transform:translateY(5px) rotate(2deg); } 45% { transform:translateY(-18px) rotate(-4deg); } 81% { transform:translateY(1px) rotate(1deg); } }
 @media(prefers-reduced-motion:reduce) {
-  .listener *, .listener .meter-bars path { animation:none!important; transition:none!important; }
+  .listener * { animation:none!important; transition:none!important; }
 }
 
 .local-take:not([hidden]) { display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap;

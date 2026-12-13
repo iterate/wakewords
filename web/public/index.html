@@ -3,9 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <link rel="stylesheet" href="/home.css?v=17" onerror="this.onerror=null; this.href+='&amp;retry'">
+  <link rel="stylesheet" href="/home.css?v=18" onerror="this.onerror=null; this.href+='&amp;retry'">
   <link rel="preload" as="image" imagesrcset="/film/hero-480.webp?v=10 1x, /film/hero-810.webp?v=10 2x, /film-hero.webp?v=10 3x" fetchpriority="high">
-  <link rel="preload" as="font" type="font/woff2" href="/fonts/bangers-latin.woff2" crossorigin>
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
@@ -59,7 +58,7 @@
     }
   </script>
   <link rel="modulepreload" href="/js/intro.js?v=16">
-  <link rel="modulepreload" href="/js/wake.js?v=17">
+  <link rel="modulepreload" href="/js/wake.js?v=18">
   <script type="module">
     // Optional read-only WebMCP surface. No permission or application state.
     if (document.modelContext?.registerTool) {
@@ -84,8 +83,8 @@
   <header class="brand">
     <a class="link" id="more-lines" aria-keyshortcuts="P" hidden>More lines →</a>
     <div id="giving" hidden>
-      <button type="button" id="share-rounds" role="switch" aria-checked="false" aria-keyshortcuts="G" aria-label="Contribute recordings" title="Contribute recordings">
-        <span class="track-switch"></span><span id="giving-label">Share clips</span>
+      <button type="button" id="share-rounds" role="switch" aria-checked="false" aria-keyshortcuts="G" title="Upload recordings (G)">
+        <span class="track-switch"></span><span id="giving-label">Upload recordings</span>
       </button>
       <span id="points" role="status" hidden><span aria-hidden="true">★</span> <b></b></span>
     </div>
@@ -192,8 +191,8 @@
           <button class="link" id="missed" aria-keyshortcuts="M" type="button" hidden>Missed a word?</button>
         </div>
         <div id="round-end" hidden>
-          <p id="offer">We’ll get this recording and future ones until you turn sharing off. Short clips and labels become public under CC0. Get everyone’s permission first.</p>
-          <button type="button" class="btn primary" id="opt-in" aria-describedby="offer">Contribute recordings</button>
+          <p id="offer">We’ll get this recording and future ones until you turn uploads off. Short clips and labels become public under CC0. Get everyone’s permission first.</p>
+          <button type="button" class="btn primary" id="opt-in" aria-describedby="offer">Upload recordings</button>
           <button type="button" class="btn" id="play-local-only" aria-keyshortcuts="Enter">Keep audio local</button>
           <button type="button" class="link" id="round-preview" aria-keyshortcuts="P">Listen &amp; see what’s shared</button>
         </div>
@@ -384,11 +383,11 @@
     </footer>
   </dialog>
   <dialog class="permission" id="round-permission" aria-labelledby="round-title">
-    <h2 id="round-title" tabindex="-1" autofocus>Contribute recordings?</h2>
-    <p>We’ll get the current recording, including earlier audio, and each one you finish until you switch sharing off or stop playing.</p>
+    <h2 id="round-title" tabindex="-1" autofocus>Upload recordings?</h2>
+    <p>We’ll get the current recording, including earlier audio, and each one you finish until you turn uploads off or stop playing.</p>
     <p>Anyone can reuse verified voice clips (up to 2.5 seconds) and labels under <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0</a>. Models are public. Get everyone’s permission first.</p>
     <button type="button" class="preview-link" id="round-details">Preview audio and data</button>
-    <button type="button" class="btn primary" id="allow-rounds">Contribute recordings</button>
+    <button type="button" class="btn primary" id="allow-rounds">Upload recordings</button>
     <button type="button" id="decline-rounds">Keep playing locally</button>
   </dialog>
   <noscript>Enable JavaScript to try the voice test.</noscript>
@@ -424,7 +423,7 @@
         if (!document.hidden) cover.click();
       },failed);
       // The film has its own recovery UI if the mic app is unavailable.
-      load("/js/wake.js?v=17").catch(()=>{});
+      load("/js/wake.js?v=18").catch(()=>{});
     }
   </script>
 </body>

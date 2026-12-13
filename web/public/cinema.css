@@ -201,7 +201,7 @@ body.interrupted #live #mic-btn { margin-top:clamp(12px,3svh,24px); }
   #saying { --balloon:#253f34; }
   #film-entry img { filter:drop-shadow(0 0 1px #fff5ce99); }
 }
-#saying .wake { color:var(--green); font-weight:400; font-size:1.25em; line-height:1; letter-spacing:.035em; transform:rotate(-1.8deg); }
+#saying .wake { font-size:1.04em; line-height:1; }
 #saying .request { font-size:.83em; letter-spacing:-.033em; }
 #saying .short { font-size:1em; letter-spacing:-.04em; }
 #saying .long { font-size:.72em; }

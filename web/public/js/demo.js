@@ -384,7 +384,6 @@ function checkLevel(rms) {
     return;
   }
   panel.input.level(rms);
-  face.level(rms);
   if (++probeFrames===250 && signalFrames<5) render();
   if (rms>.002 && signalFrames<5 && ++signalFrames===5) {
     sounds.ready(mic.ctx);
@@ -784,7 +783,6 @@ bus.on("audio.chunk", ({samples16k:frame,rms:level,tMs})=>{
     const status=tMs<clippedUntil ? "Too loud. Move back a little." : "";
     if ($("live-note").textContent!==status) $("live-note").textContent=status;
   }
-  face.level(level);
   const compareNow=previous && targetWord() && !missed;
   if (previous) {
     previous.feed(frame);

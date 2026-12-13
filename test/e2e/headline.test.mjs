@@ -36,12 +36,15 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · headline, motion
   assert.equal(await page.isVisible("#controls #sound"),false);
   const checkFont=async selector=>{
     await page.waitForSelector(selector);
-    const families=await page.locator(selector).evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).fontFamily));
-    assert.ok(families.every(family=>family.includes("Bangers")),selector+": "+families.join(", "));
+    const typography=await page.locator(selector).evaluateAll(nodes=>nodes.map(n=>{
+      const style=getComputedStyle(n);
+      return [style.fontStyle,style.fontFamily===getComputedStyle(n.parentElement).fontFamily];
+    }));
+    assert.ok(typography.every(([style,same])=>style==="italic" && same),selector+": "+JSON.stringify(typography));
   };
   await checkFont("#saying .wake");
   await checkFont(".card-top");
-  assert.ok(await page.evaluate(()=>document.fonts.check('400 32px Bangers')));
+  assert.equal(await page.locator('link[rel=preload][as=font]').count(),0);
   // All copy must fit on one line without resizing the surrounding grid,
   // including in a short social browser and at the two-column breakpoint.
   const failures=[];

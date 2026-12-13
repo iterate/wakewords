@@ -42,8 +42,7 @@ export function rounds(shelf,{resume,hold,release,current,note}) {
   function state(value) {
     share=value;
     toggle.setAttribute("aria-checked",String(Boolean(share)));
-    toggle.title=share ? "Stop sharing recordings (G)" : "Contribute recordings (G)";
-    $("giving-label").textContent=share ? "Sharing" : "Share clips";
+    toggle.title=share ? "Stop uploading recordings (G)" : "Upload recordings (G)";
   }
   async function publish(rec) {
     rec.consent=publicConsent;
@@ -55,7 +54,7 @@ export function rounds(shelf,{resume,hold,release,current,note}) {
       else if (!result.shared) note("No new clips this time.",3300);
       return;
     } catch { /* The exact same recording can be retried from History. */ }
-    note("Couldn’t confirm sharing. Check History.",4500);
+    note("Couldn’t confirm the upload. Check History.",4500);
   }
   // The first invitation already shows the terms. Either button resumes
   // training. A preview is optional and never counts as permission.

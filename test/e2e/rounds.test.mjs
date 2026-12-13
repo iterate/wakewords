@@ -49,6 +49,24 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
     if (process.env.WAKEWORDS_SCREENSHOTS) await page.screenshot({animations:"disabled",path:path.join(process.env.WAKEWORDS_SCREENSHOTS,engine.name()+"-round-"+name+".png")});
     assert.deepEqual(problems,[],name+" "+JSON.stringify(problems));
   };
+  const toolbar=async tag=>{
+    const prior=page.viewportSize();
+    for (const width of [320,360,375,390,425,520,768]) {
+      await page.setViewportSize({width,height:535});
+      const geometry=await page.evaluate(()=>{
+        const rect=s=>document.querySelector(s).getBoundingClientRect();
+        const label=rect("#giving-label"),controls=rect("#controls"),cue=rect("#cue");
+        const points=rect("#points");
+        return {label:label.toJSON(),controls:controls.toJSON(),points:points.toJSON(),cue:cue.toJSON(),w:innerWidth};
+      });
+      const {label,controls,points,cue,w}=geometry;
+      assert.ok(label.width && label.height<=34 && label.left>0 && label.right<=controls.left &&
+        (!points.width || (points.left>=label.right && points.right<=controls.left)) &&
+        controls.right<=w+1 && cue.left>=w*.09 && cue.right<=w*.91,tag+" "+JSON.stringify(geometry));
+      if (width===320 || width===390) await shot(tag+"-"+width,"#giving-label","#mic-btn","#cue");
+    }
+    await page.setViewportSize(prior);
+  };
   const enabled=()=>page.evaluate(()=>window.testTrack.enabled);
   const entry=origin+"/?test=mix&words=computer";
   await page.goto(entry+"&utm_source=x");
@@ -80,6 +98,9 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   await fill(1800);
   await visible("#live.on");
   await shot("first","#giving","#mute","#cue","#pickup");
+  assert.equal(await text("#share-rounds"),"Upload recordings");
+  assert.equal(await page.locator("#face .meter-bars").count(),0);
+  await toolbar("upload");
   assert.equal(votes.length,0);
   await fill(6600);
   await page.evaluate(()=>window.readLine(60));
@@ -161,9 +182,12 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   },receipt);
   assert.equal(double,6,"checking a receipt again never pays twice");
   await shot("reward","#giving","#points","#mic-btn","#mute");
+  assert.equal(await text("#share-rounds"),"Upload recordings");
+  await toolbar("reward");
   await key("Space");
   assert.equal(await enabled(),false);
   await shot("paused","#giving","#points","#mic-btn","#mute");
+  await toolbar("paused");
   await key("Space");
   await fill(500);
   await tap("#share-rounds");

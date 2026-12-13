@@ -615,7 +615,6 @@ function updateCounters() {
 
 const LEVEL_WEIGHTS = [0.55, 0.85, 1, 0.75, 0.5];
 function setLevel(rms) {
-  if (guided) face.level(rms);
   const lvl = Math.min(1, rms * 4.5);
   const bars = $("level").children;
   for (let i = 0; i < bars.length; i++) {

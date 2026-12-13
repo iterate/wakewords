@@ -69,8 +69,9 @@ body.finished #sound, body.finished .more-tests a, body:not(.finished) #complete
 #progress .fp,#progress .fn { background:var(--voice); }
 :is(.listening,.finished) #face { width:clamp(136px,27svh,248px); }
 #deck { width:100%; }
-#cue { margin-top:clamp(6px,2svh,17px); font-size:clamp(28px,8vw,42px); overflow-wrap:anywhere; }
-#cue[data-long=true] { font-size:clamp(23px,6.4vw,32px); line-height:1.16; }
+#cue { margin:clamp(6px,2svh,17px) auto 0; max-width:min(80vw,480px);
+  font-size:clamp(23px,6.9vw,38px); line-height:1.2; letter-spacing:-.026em; overflow-wrap:anywhere; }
+#cue[data-long=true] { font-size:clamp(21px,6.15vw,32px); }
 #hint { max-width:380px; font-size:16px; margin-top:9px; }
 #hint:empty { display:none; }
 .row,.actions,.choices { display:flex; align-items:center; gap:12px; justify-content:space-between; }

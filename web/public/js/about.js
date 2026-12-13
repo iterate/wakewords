@@ -80,7 +80,6 @@ async function play(button) {
         let energy=0;
         for (const v of chunk) energy+=(v/32768)**2;
         const rms=Math.sqrt(energy/320);
-        face.level(rms);
         wave.level(rms);
         engine.feed(chunk);
         tile.score(engine.smooth(i));

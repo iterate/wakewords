@@ -4,10 +4,12 @@
   src:url("/fonts/bangers-latin.woff2") format("woff2");
   font-style:normal; font-weight:400; font-display:swap;
 }
-:root { --wake-face:Bangers,ui-rounded,system-ui,sans-serif; }
+/* Match the surrounding sentence, including its weight and letter spacing. */
 .wake, #scriptSelect:has(option.wake:checked), #customPromptsInput::placeholder {
-  font-family:var(--wake-face); font-style:normal; font-weight:400;
-  letter-spacing:.035em; font-synthesis:none;
+  font-style:italic;
+  color:var(--green,#126442);
 }
+:is(.primary,[aria-pressed=true],#miss-status,.wake-row) .wake { color:inherit; }
+.card-top.wake { color:color-mix(in srgb,var(--score) 55%,var(--ink)); font-weight:650; letter-spacing:-.035em; }
 #intro-title { text-wrap:balance; }
 #intro-title .wake { display:inline-block; max-width:100%; overflow-wrap:anywhere; }
