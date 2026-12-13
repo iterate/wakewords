@@ -1,6 +1,6 @@
 import { spoken } from "./words.js";
 import { $,audio,choose,durations,el,get,labels,link } from "./lab-ui.js";
-import { displayName, quote } from "./links.js";
+import { displayName, unquote } from "./links.js";
 
 let word,base,after="",stack=[],working=false;
 const date=n=>new Date(n).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
@@ -146,7 +146,7 @@ async function inbox(id) {
   $("proposal-count").textContent=String(total);
   $("inbox").replaceChildren(...items.map(item=>{
     const row=el("div","","row"),button=el("button","Archive","link");
-    const phrase=el("b",quote(item.phrase),"wake");
+    const phrase=el("b",unquote(item.phrase),"wake");
     phrase.dir="auto";
     button.onclick=()=>{
       button.disabled=true;

@@ -48,7 +48,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mixed practice, 
   for(let i=1;i<6;i++) {
     const cue=await page.innerText("#cue");
     assert.ok(cue.startsWith("Say "));
-    if (!cue.includes("“Computer")) await shot("quiet");
+    if (!cue.includes("Computer")) await shot("quiet");
     await page.evaluate(()=>{window.speak(true);return window.finishedSpeaking;});
     await page.waitForFunction(previous=>document.querySelector("#cue").textContent!==previous,cue);
     assert.equal(await page.isVisible("#judge"),false);

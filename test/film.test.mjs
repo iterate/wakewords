@@ -42,6 +42,6 @@ test("the intro, cover, social player and subtitles refer to the same edit",asyn
     assert.ok(html.includes("Scotty speaks into a wired mouse beside a beige CRT computer."));
   }
   assert.ok(home.includes("/film-hero.webp?v="+cut));
-  assert.deepEqual(captions.match(/“Computer, [^”]+”/g).slice(0,3),
-    ["“Computer, take us home.”","“Computer, lights on.”","“Computer, set a timer.”"]);
+  assert.deepEqual(captions.match(/^Computer, .+$/gm).slice(0,3),
+    ["Computer, take us home.","Computer, lights on.","Computer, set a timer."]);
 });

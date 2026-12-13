@@ -45,7 +45,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · Space toggles mut
   }
   assert.ok(tones[1][1]>tones[0][1]);
   await page.waitForSelector("#mic-btn:enabled");
-  assert.equal(await page.innerText("#mic-label"),"Start training");
+  assert.equal(await page.innerText("#mic-label"),"Try it");
   const hint=async (selector,key)=>{
     const target=page.locator(selector);
     assert.equal(await target.getAttribute("aria-keyshortcuts"),key);
@@ -109,7 +109,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · Space toggles mut
   await page.keyboard.press("Space");
   assert.equal(await enabled(),false);
   await page.click("#correct");
-  assert.equal(await page.innerText("#cue"),"Say “Iterate”");
+  assert.equal(await page.innerText("#cue"),"Say Iterate");
   assert.equal(await enabled(),false,"a rating must not unmute the mic");
   await page.emulateMedia({reducedMotion:"reduce"});
   assert.equal(await animation(),"none");
@@ -126,24 +126,24 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · Space toggles mut
   await page.click("#mic-btn");
   await page.waitForSelector("#live.on");
   const speak=()=>page.evaluate(()=>{window.speak(true);return window.finishedSpeaking;});
-  assert.equal(await page.innerText("#cue"),"Say “Iterate.”");
+  assert.equal(await page.innerText("#cue"),"Say Iterate.");
   await speak();
-  await page.waitForFunction(()=>document.querySelector("#cue").textContent==="Say “Iterates.”");
-  assert.equal(await page.innerText("#cue"),"Say “Iterates.”");
+  await page.waitForFunction(()=>document.querySelector("#cue").textContent==="Say Iterates.");
+  assert.equal(await page.innerText("#cue"),"Say Iterates.");
   await speak();
   const feedback=page.waitForResponse(r=>r.url().includes("/api/events/") && r.request().postDataJSON().label==="tn");
   const response=await feedback;
   assert.equal(response.status(),200);
   const {phrase,source,label}=response.request().postDataJSON();
   assert.deepEqual([phrase,source,label],[endings[1].id,"quick","tn"]);
-  assert.equal(await page.innerText("#cue"),"Say “Iterated.”");
+  assert.equal(await page.innerText("#cue"),"Say Iterated.");
   await speak();
-  await page.waitForFunction(()=>document.querySelector("#cue").textContent==="Say “Iterate, stop.”");
+  await page.waitForFunction(()=>document.querySelector("#cue").textContent==="Say Iterate, stop.");
   await page.click("#mic-btn");
   await page.goto(root+"/?test=mix&words=iterate&phrase="+phrase);
   await page.click("#mic-btn:enabled");
   await page.waitForSelector("#live.on");
-  assert.equal(await page.innerText("#cue"),"Say “Iterates.”");
+  assert.equal(await page.innerText("#cue"),"Say Iterates.");
   assert.equal(await page.isVisible("#progress"),false);
   await page.click("#mic-btn");
   assert.deepEqual(errors,[]);

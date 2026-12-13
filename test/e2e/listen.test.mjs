@@ -107,7 +107,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · mic check, hands-
   await page.tap("#signals summary");
   await page.evaluate(()=>window.finishedSpeaking);
   await shot("heard","#correct","#incorrect","#mute");
-  assert.equal(await page.innerText("#cue"),"“Computer”");
+  assert.equal(await page.innerText("#cue"),"Computer");
   await page.tap("#correct");
   assert.equal(await enabled(),true);
   assert.equal(await page.isVisible("#target-miss"),false);
@@ -149,7 +149,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · mic check, hands-
   assert.equal(await page.locator(".word-tile").count(),6);
   assert.equal(await page.isVisible("#word-tiles"),false);
   await page.tap("#signals summary");
-  assert.equal(await page.innerText('[data-word="ok_computer"].word-tile strong'),"“OK, Computer”");
+  assert.equal(await page.innerText('[data-word="ok_computer"].word-tile strong'),"OK, Computer");
   await shot("six","#mute","#cue","#word-tiles");
   await page.tap("#signals summary");
   await page.setViewportSize({width:320,height:390});
@@ -175,7 +175,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · mic check, hands-
   await shot("staged","#responses","#mute");
   await choose("ok_computer","fp");
   assert.equal(await enabled(),false,"Mute stays on until Unmute");
-  assert.equal(await page.innerText("#cue"),"Say “OK, Computer”");
+  assert.equal(await page.innerText("#cue"),"Say OK, Computer");
   await page.tap("#mic-btn");
   await page.tap("#contribute");
   const pair=await submit();

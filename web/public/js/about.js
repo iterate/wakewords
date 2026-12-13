@@ -3,7 +3,7 @@ import { listener } from "./character.js";
 import { wordTile, microphone } from "./signals.js";
 import { loadDetector } from "./detector.js";
 import { $ } from "./lab-ui.js";
-import { quote } from "./links.js";
+import { unquote } from "./links.js";
 
 const face=listener($("face")), wave=microphone($("pickup"),"sound");
 let context, pending, playing, tile;
@@ -67,7 +67,7 @@ async function play(button) {
     tile.clear();
     wave.clear();
     face.pose("listen");
-    $("what").replaceChildren(spoken("Listening for “Iterate”…"));
+    $("what").replaceChildren(spoken("Listening for Iterate…"));
     const start=context.currentTime+.02;
     source.start(start);
     let pos=0;
@@ -134,7 +134,7 @@ $("proposal").onsubmit=async event=>{
       return;
     }
     includeWord(phrase);
-    status.replaceChildren(spoken("Thanks! "+quote(phrase)+" is in the review inbox."));
+    status.replaceChildren(spoken("Thanks! "+unquote(phrase)+" is in the review inbox."));
     field.value="";
     face.pose("finish");
   } catch {

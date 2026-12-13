@@ -2,7 +2,7 @@
 #cinema { width:100%; display:grid; grid-template:minmax(0,1fr) / minmax(0,1fr); place-items:center; height:clamp(118px,calc(100svh - 214px),min(66vw,286px)); }
 body:not(.home) #cinema:has(video[hidden]), body:is(.listening,.finished) #cinema,
 body.home:not(.listening,.finished) #face, #cinema:has(video:not([hidden])) ~ #face { display:none; }
-#film-entry { position:relative; width:min(83%,310px); height:auto; aspect-ratio:1200/810; border-radius:30%; }
+#film-entry { position:relative; width:min(83%,310px); height:auto; aspect-ratio:3/2; border-radius:30%; }
 #home-film,#motion-film { display:block; height:100%; width:auto; min-height:0; min-width:0; max-width:100%; aspect-ratio:4/5; object-fit:contain; border-radius:14px; background:#faf9f5; }
 #home-film:fullscreen { width:100%; object-fit:contain; }
 #cinema > * { grid-area:1/1; }
@@ -26,8 +26,9 @@ body.home:not(.listening,.finished) #face, #cinema:has(video:not([hidden])) ~ #f
 #film-error span { width:100%; text-align:center; }
 #film-error a { text-decoration:underline; color:var(--green); }
 #film-unmute { align-self:end; background:var(--ink); color:var(--paper); padding:12px 18px; border-radius:24px; margin-bottom:6px; }
+#film-entry > svg { pointer-events:none; position:absolute; inset:0; width:100%; height:100%; }
 #film-entry img { display:block; height:100%; width:100%; object-fit:contain; }
-#film-entry span { position:absolute; bottom:0; right:0; border-radius:30px; background:#202220; color:#faf9f5;
+#film-entry span { position:absolute; top:6%; right:3%; border-radius:30px; background:#202220; color:#faf9f5;
   display:flex; align-items:center; gap:5px; font:650 14px/1 var(--ui); padding:8px 12px; box-shadow:0 0 0 3px var(--paper); }
 /* The poster and play target share their footprint with inline playback. */
 body:not(.listening,.finished) main { padding-bottom:clamp(18px,4svh,40px); }
@@ -53,11 +54,14 @@ body:not(.listening,.finished) main { padding-bottom:clamp(18px,4svh,40px); }
   letter-spacing:-.045em; white-space:nowrap;
 }
 #saying::before {
-  content:""; position:absolute; background:var(--balloon); top:calc(100% - 3px); left:39%;
+  content:""; position:absolute; background:var(--balloon); top:calc(100% - 3px); left:33%;
   width:.78em; height:.56em; clip-path:polygon(0 0,100% 0,0 100%);
 }
-@media (prefers-color-scheme:dark) { #saying { --balloon:#253f34; } }
-#saying .wake { color:var(--green); font-weight:670; letter-spacing:-.044em; }
+@media (prefers-color-scheme:dark) {
+  #saying { --balloon:#253f34; }
+  #film-entry img { filter:drop-shadow(0 0 1px #fff5ce99); }
+}
+#saying .wake { color:var(--green); font-weight:400; font-size:1.25em; line-height:1; letter-spacing:.035em; transform:rotate(-1.8deg); }
 #saying .request { font-size:.83em; letter-spacing:-.033em; }
 #saying .short { font-size:1em; letter-spacing:-.04em; }
 #saying .long { font-size:.72em; }
@@ -65,11 +69,11 @@ body:not(.listening,.finished) main { padding-bottom:clamp(18px,4svh,40px); }
 .home:not(.listening,.finished) #live { width:min(100%,var(--hero-w)); }
 .home #live #mic-btn { margin-top:14px; }
 @media (max-width:599px) and (orientation:portrait), (max-width:534px) {
-  .home .stage { --art:clamp(90px,calc(100svh - 356px),min(55vw,232px)); }
+  .home .stage { --art:clamp(90px,calc(100svh - 356px),min(60vw,232px)); }
   .home #welcome:has(#saying) { display:contents; }
   .home #welcome h1:has(#saying) { grid-area:1/1; width:min(100%,var(--hero-w)); margin-bottom:23px; }
   body.home:not(.listening,.finished) #cinema { height:var(--art); }
-  #film-entry { width:min(82%,305px,calc(var(--art) * 1.475)); min-width:130px; }
+  #film-entry { width:min(96%,350px,calc(var(--art) * 1.5)); min-width:130px; }
   /* The portrait film gets both the headline and artwork rows. Leave the
      heading in the grid for sizing, so the action below never moves. */
   .home:not(.listening,.finished) .stage:has(#saying):has(#film-notes[hidden]) {
@@ -107,7 +111,7 @@ body:not(.listening,.finished) main { padding-bottom:clamp(18px,4svh,40px); }
     grid-area:1/1/3/2; align-self:center; height:min(50vw,clamp(228px,42svh,354px));
   }
   #film-entry { width:min(108%,50svh); }
-  #film-entry span { right:4%; bottom:0; font-size:16px; padding:9px 12px; }
+  #film-entry span { right:4%; top:6%; font-size:16px; padding:9px 12px; }
   .home #welcome { text-align:center; align-self:end; }
   .home #welcome h1,.home #welcome h1:has(#saying) { margin:0; }
   #saying { font-size:min(15cqi,8svh); }
@@ -117,7 +121,7 @@ body:not(.listening,.finished) main { padding-bottom:clamp(18px,4svh,40px); }
   }
   .home #intro { font-size:clamp(16px,1.7vw,19px); margin-top:22px; }
   .home:not(.listening,.finished) #live { align-self:start; text-align:center; }
-  .home #live #mic-btn { width:auto; padding:0 clamp(14px,2.6vw,32px); }
+  .home #live #mic-btn { width:auto; min-width:min(100%,206px); padding:0 clamp(14px,2.6vw,32px); margin-top:22px; }
   .home #live-note { text-align:center; }
   .home.blocked #live { grid-row:3; }
   .home.blocked #mic-help { grid-row:2; justify-self:center; text-align:center; }
@@ -127,11 +131,14 @@ body:not(.listening,.finished) main { padding-bottom:clamp(18px,4svh,40px); }
   body.home:not(.listening,.finished) #cinema { height:clamp(166px,calc(100svh - 64px),292px); }
   #film-entry { width:min(100%,62svh); }
   .home #intro { margin-top:10px; font-size:16px; }
-  .home #live #mic-btn { font-size:16px; min-height:44px; }
+  .home #live #mic-btn { font-size:16px; min-height:44px; margin-top:12px; }
 }
 @media(prefers-reduced-motion:no-preference) {
-  #film-entry span { transition:background .2s,transform .2s; }
-  #film-entry:is(:focus-visible,:hover) span { background:var(--green); transform:scale(1.06); }
+  #film-entry span { transition:background .16s,transform .16s cubic-bezier(.23,1,.32,1); }
+  @media (hover:hover) and (pointer:fine) {
+    #film-entry:hover span { background:var(--green); transform:scale(1.05); }
+  }
+  #film-entry:active span { transform:scale(.96); transition-duration:100ms; }
 }
 /* Editing is an explicit menu action. The video stays in the same slot. */
 .stage:has(#film-notes:not([hidden])) > :not(#cinema,#film-notes) { display:none; }

@@ -1,3 +1,5 @@
+import { heroFace } from "./crt.js";
+
 // The first line is in the HTML, including on a slow connection. Keep
 // examples separate from the prompts that actually enter a recording.
 export const requests = [
@@ -12,13 +14,16 @@ export const requests = [
 ];
 
 export function showRequest(line,text) {
-  line.textContent=text+"”";
+  line.textContent=text;
   line.classList.toggle("long",text.length>12);
   line.classList.toggle("short",text.length<10);
 }
 
 export function examples(bubble,player,menu) {
   const line=bubble.querySelector(".request");
+  const cover=document.getElementById("film-entry");
+  cover.insertAdjacentHTML("beforeend",heroFace);
+  const face=cover.lastElementChild;
   const reduce=matchMedia("(prefers-reduced-motion: reduce)");
   let index=0, timer, paused=false;
   const ready=()=>!paused && !reduce.matches && !document.hidden && player.hidden &&
@@ -34,13 +39,21 @@ export function examples(bubble,player,menu) {
   }
   async function next() {
     if (ready() && !document.querySelector("dialog[open]") && bubble.getBoundingClientRect().bottom>0) {
-      await line.animate([{transform:"none",opacity:1},{transform:"translateY(-30%)",opacity:0}],
-        {duration:150,easing:"ease-in"}).finished;
+      await line.animate([{transform:"none",opacity:1},{transform:"translateY(-17%)",opacity:0}],
+        {duration:125,easing:"cubic-bezier(.23,1,.32,1)"}).finished;
       if (ready() && !document.querySelector("dialog[open]")) {
         index=(index+1)%requests.length;
         showRequest(line,requests[index]);
-        line.animate([{transform:"translateY(35%)",opacity:0},{transform:"none",opacity:1}],
-          {duration:300,easing:"cubic-bezier(.18,.82,.26,1)"});
+        // Read the new line, look back to the speaker. Blinks are infrequent.
+        const pupils=face.querySelector(".crt-pupils");
+        pupils.animate([{transform:"none"},{transform:"translate(11px,-11px)",offset:.22},
+          {transform:"translate(11px,-11px)",offset:.65},{transform:"none"}],
+          {duration:970,easing:"cubic-bezier(.23,1,.32,1)"});
+        if (index%2===1) face.querySelector(".crt-eyes").animate(
+          [{transform:"none"},{transform:"scaleY(.08)"},{transform:"none"}],
+          {duration:150,delay:740});
+        line.animate([{transform:"translateY(22%)",opacity:0},{transform:"none",opacity:1}],
+          {duration:200,easing:"cubic-bezier(.23,1,.32,1)"});
       }
     }
     schedule();

@@ -245,11 +245,11 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
           r.height > 15 && line.scrollWidth <= line.clientWidth + 1 && getComputedStyle(line).opacity === "1";
       });
       assert.ok(await promptVisible(), "the entire first line must be visible above the controls");
-      assert.equal(await page.textContent("#teleText"),"“Computer, turn on the lights.”");
+      assert.equal(await page.textContent("#teleText"),"Computer, turn on the lights.");
       assert.equal(await page.locator(".ww-card:visible").count(),1);
       await tap("#otherWords");
       assert.equal(await page.locator(".ww-card:visible").count(),6);
-      assert.match(await page.locator('[data-model="jeeves"] .ww-note').textContent(), /Missed “Jeeves”/);
+      assert.match(await page.locator('[data-model="jeeves"] .ww-note').textContent(), /Missed Jeeves/);
       await tap("#otherWords");
       await snap("guided");
       await page.evaluate(() => window.speak());
@@ -284,7 +284,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await tap("#exitGuidedBtn");
       await tap('.tab[href="#share"]');
       await visible("#shareModels .chip:first-child");
-      assert.equal(await page.innerText('#shareModels [data-name="ok_computer"]'),"“OK, Computer”");
+      assert.equal(await page.innerText('#shareModels [data-name="ok_computer"]'),"OK, Computer");
       await tap("#studioQr summary");
       await page.waitForFunction(() => document.querySelector("#studioQrImage").naturalWidth > 0);
       assert.equal(await page.locator("#studioQrLink").textContent(), "https://wakewords.iterate.com/studio?script=full-suite");
@@ -501,7 +501,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended");
       const votes = activity.length;
       await tap("#preview-take");
-      assert.match(await page.innerText(".recording-preview .benefit"),/missed “Iterate”/);
+      assert.match(await page.innerText(".recording-preview .benefit"),/missed Iterate/);
       assert.match(await page.innerText(".recording-preview .included"),/2 prompts · 1 detection · 2 ratings/);
       await page.waitForFunction(()=>document.querySelector(".recording-preview .preview-take audio").readyState>=1);
       await snap("preview");

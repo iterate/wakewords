@@ -1,10 +1,10 @@
 import { spoken } from "./words.js";
 import {examples} from "./examples.js";
-import {playback, showFilm, stopFilm} from "./film.js?v=8";
+import {playback, showFilm, stopFilm} from "./film.js?v=9";
 import { listener, soundSwitch } from "./character.js";
 import { compareSessions } from "./activity.js";
 import { promptLeadSamples } from "./capture.js";
-import { allModels, displayName, quote, selection, quickPath, spokenName } from "./links.js";
+import { allModels, displayName, unquote, selection, quickPath, spokenName } from "./links.js";
 import { loadDetector, loadPreviousDetector, loadSelection } from "./detector.js";
 import { EventBus } from "./events.js?studio=2";
 import { AudioCaptureProcessor, FeedbackStateMachine } from "./processors.js";
@@ -136,7 +136,7 @@ function el(tag, className, text = "") {
 
 function makeCard(model) {
   const included = starter.models.includes(model.name);
-  const title = model.title ? quote(model.title.split(" (")[0]) : displayName(model.name);
+  const title = model.title ? unquote(model.title.split(" (")[0]) : displayName(model.name);
   const card = el("a", "word-card");
   card.dataset.word = model.name;
   card.href = included ? quickPath([model.name]) : "/c/" + encodeURIComponent(model.name);
@@ -169,17 +169,19 @@ function guideLabel() {
     intro.append(name(words[0]));
     if (words.length === 2) intro.append(" and ", name(words[1]));
   };
+  $("show-code").hidden = subset || !guide || mixed;
+  $("mic-label").textContent = guide ? startLabel : "Start listening";
+  intro.hidden=!!story;
   intro.replaceChildren();
+  if (story) return;
   if (!first) {
     intro.textContent = "This link doesn’t match an available word.";
-  } else if (story) {
-    intro.textContent = "Let’s train wake words together.";
   } else if (mixed && match) {
     title.textContent="Which works better?";
     names();
     intro.append(document.createElement("br"),"Two requests each. Two false alarm checks.");
   } else if (mixed && paired) {
-    intro.append(spoken("“Iterate” or “Iterates”? Read "+n+" short lines."));
+    intro.append(spoken("Iterate or Iterates? Read "+n+" short lines."));
   } else if (mixed) {
     if (words.length<=2) { names(); intro.append(document.createElement("br")); }
     intro.append(n===1 ? "Read one tricky line." : "Read aloud. Was I right to wake up?");
@@ -197,8 +199,6 @@ function guideLabel() {
     intro.append(".");
   }
   if (first && guide && $("compare").checked) intro.append(" Compare old and new.");
-  $("show-code").hidden = subset || !guide || mixed;
-  $("mic-label").textContent = guide ? startLabel : "Start listening";
 }
 
 function showDialog(id) {
@@ -210,7 +210,7 @@ $("more-open").onclick = () => showDialog("more");
 
 $("film-feedback").onclick=async()=>{
   if (!showFilm(true)) return;
-  try { (await import("./film-notes.js?v=8")).review(); }
+  try { (await import("./film-notes.js?v=9")).review(); }
   catch { note("Couldn’t load film notes. Please try again."); }
 };
 $("compare").onchange = guideLabel;
@@ -262,7 +262,7 @@ function showPrompt() {
 function advance(label, word, ratings=[]) {
   const target = targetWord();
   if (!target) return;
-  const prompt = quote(line(target));
+  const prompt = unquote(line(target));
   const outcome = { tp: "Correct", tn: "Stayed quiet", fn: "Missed", fp: "False wake" }[label];
   const pass = label === "tp" || label === "tn";
   if (pass) ++right;
@@ -525,7 +525,7 @@ function render() {
     cue=looping() ? "Thanks for helping!" : rated>1 ? "I got "+right+" of "+rated+" right" :
       right ? "I got it right!" : misses ? "I missed it" : "I woke up by mistake";
   } else if (checking) {
-    cue=hit ? "Mic works!" : "Say “hello!”";
+    cue=hit ? "Mic works!" : "Say hello!";
     hint=hit ? "" :
       probeFrames>=250 ? "Still quiet. Check your mic or move closer." : "A quick mic check. Nothing saved.";
   } else if (missed) {
@@ -533,7 +533,7 @@ function render() {
   } else if (target && (commands || mixed || quiet)) {
     // Keep the entire line in place, including when a model fires before
     // the speaker has reached the end of a command.
-    cue="Say "+quote(line(target));
+    cue="Say "+unquote(line(target));
     if (first && !batch && (negative() || first.model!==target)) hint=cards.get(first.model).title;
   } else if (batch) {
     cue="";
@@ -625,7 +625,7 @@ function updatePick() {
   }
   const mode = $("pick-mode").value;
   $("pick-info").textContent=mode==="mix" && versionsOfOneWord(picked)
-    ? "Try the same requests with and without “OK”." : "Pick one or more phrases.";
+    ? "Try the same requests with and without OK." : "Pick one or more phrases.";
   const url = location.origin + quickPath(picked, mode, $("compare").checked);
   $("pick-url").value = $("pick-play").href = url;
   $("pick-url").hidden = true;
@@ -1108,7 +1108,7 @@ window.wakeCatalog.then(async (idx) => {
   if (subset) {
     $("pack-title").textContent = "Selected words";
     if (!words.includes("ok_computer")) $("compare-help").textContent = "Both listen locally. Review the results at the end.";
-    $("say-example").replaceChildren(spoken("Try " + quote(requests[words[0]]) + " Pause before the wake word."));
+    $("say-example").replaceChildren(spoken("Try " + unquote(requests[words[0]]) + " Pause before the wake word."));
     $("show-code").hidden = $("extras").hidden = true;
     for (const a of document.querySelectorAll(".stats-link")) a.href = "/dashboard?words=" + words.join(",");
     for (const a of document.querySelectorAll(".more-tests a")) a.href = quickPath(words, new URL(a.href).searchParams.get("test"));

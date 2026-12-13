@@ -15,7 +15,7 @@ export const conditions = {
   background: ["Background sound", {
     quiet: "Quiet", people: "Conversation", media: "Music, TV or radio", noise: "Other noise",
   }],
-  first_t: ["First T in “Iterate” (only sent for this word)", {
+  first_t: ["First T in Iterate (only sent for this word)", {
     clear: "Clear T, like “tea”", tap: "Quick tap, like American “city”", other: "Another sound",
   }],
 };

@@ -31,17 +31,17 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · headline, motion
   await page.waitForSelector("#scores svg");
   await page.evaluate(()=>document.fonts.ready);
   const heading=page.locator("#saying"), cta=page.locator("#mic-btn");
-  assert.equal(await heading.textContent(),"“Computer, wake up!”");
+  assert.equal(await heading.textContent(),"Computer, wake up!");
   assert.equal(await page.isVisible("#pause-examples"),false);
   assert.equal(await page.isVisible("#controls #sound"),false);
   const checkFont=async selector=>{
     await page.waitForSelector(selector);
     const families=await page.locator(selector).evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).fontFamily));
-    assert.ok(families.every(family=>family.includes("Fraunces")),selector+": "+families.join(", "));
+    assert.ok(families.every(family=>family.includes("Bangers")),selector+": "+families.join(", "));
   };
   await checkFont("#saying .wake");
   await checkFont(".card-top");
-  assert.ok(await page.evaluate(()=>document.fonts.check('italic 670 32px Fraunces')));
+  assert.ok(await page.evaluate(()=>document.fonts.check('400 32px Bangers')));
   // All copy must fit on one line without resizing the surrounding grid,
   // including in a short social browser and at the two-column breakpoint.
   const failures=[];
@@ -79,7 +79,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · headline, motion
   assert.deepEqual(failures,[]);
   const initial=await cta.boundingBox();
   await page.emulateMedia({reducedMotion:"no-preference"});
-  await page.waitForFunction(()=>document.querySelector("#saying .request").textContent==="play some jazz.”");
+  await page.waitForFunction(()=>document.querySelector("#saying .request").textContent==="play some jazz.");
   assert.deepEqual(await cta.boundingBox(),initial);
   await page.click("#more-open");
   assert.equal(await page.isVisible("#more #sound"),true);
@@ -93,7 +93,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · headline, motion
   await page.click("#pause-examples");
   await page.keyboard.press("Escape");
   await page.emulateMedia({reducedMotion:"reduce"});
-  await page.waitForFunction(()=>document.querySelector("#saying .request").textContent==="wake up!”");
+  await page.waitForFunction(()=>document.querySelector("#saying .request").textContent==="wake up!");
   assert.deepEqual(await cta.boundingBox(),initial);
   // Use text nodes, including for participant-controlled custom prompts.
   const sample=await page.evaluate(async()=>{
@@ -108,7 +108,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · headline, motion
       fragment.querySelector("b")===null && legacy.querySelector("b")===null,
       [...fragment.querySelectorAll(".wake")].map(n=>n.textContent)];
   });
-  assert.deepEqual(sample,[true,true,["OK, Computer","Jeeves","computer","“Hey Nova”","Iterate"]]);
+  assert.deepEqual(sample,[true,true,["OK, Computer","Jeeves","computer","Hey Nova","Iterate"]]);
   await page.goto(origin+"/?test=commands&words=ok_computer,jeeves");
   await page.waitForSelector("#mic-btn:enabled");
   await checkFont("#intro strong .wake");

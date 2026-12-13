@@ -16,30 +16,43 @@ body:not(.listening,.finished) .stage { padding-top:0; }
 }
 body:not(.finished) main { padding-bottom:8px; }
 #bench { margin:0 auto; width:min(100%,850px); padding:8px 0 19px; }
-.bench-title { display:flex; align-items:baseline; justify-content:space-between; margin:0 3px 10px; }
-.bench-title h2 { font-size:20px; letter-spacing:-.035em; line-height:1.2; }
-.bench-title p { font-size:14px; display:flex; gap:16px; font-weight:560; }
-#scores { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:clamp(32px,5vw,68px); }
-#bench:has(.point-card:only-child) { max-width:440px; }
+.bench-title { display:flex; align-items:baseline; justify-content:space-between; margin:0 3px 12px; }
+.bench-title h2 { font-size:21px; letter-spacing:-.04em; line-height:1.2; }
+.bench-title p { color:var(--muted); font-size:14px; font-weight:500; }
+#scores { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+#bench:has(.point-card:only-child) { max-width:320px; }
 .point-card:only-child { grid-column:1/-1; }
-.point-card { display:grid; grid-template-columns: 40% minmax(0,1fr) auto; align-items:center; column-gap:10px;
-  position:relative; min-width:0; border-top:1px solid var(--rule); padding:13px 3px;
-  text-align:left; font-variant-numeric:tabular-nums; touch-action:pan-y; }
-.card-top { font-size:19px; white-space:nowrap; }
-.card-score { grid-area:1/3; display:grid; grid-template-columns:repeat(2,1fr); gap:11px; }
-.card-score strong { gap:4px; min-width:3.45em; font-size:16px; line-height:1.4; font-weight:670; letter-spacing:-.035em; }
-.picture { position:relative; min-width:0; display:block; height:39px; pointer-events:none; overflow:hidden; }
+.point-card {
+  --score:#208265;
+  display:grid; grid-template-columns:max-content minmax(0,1fr); grid-template-rows:auto auto;
+  gap:4px 10px; align-items:center; position:relative; min-width:0; padding:14px 16px 12px;
+  border-radius:22px; background:color-mix(in srgb,var(--score) 9%,var(--paper));
+  text-align:left; font-variant-numeric:tabular-nums; touch-action:pan-y;
+}
+.point-card[data-model$="iterate"] { --score:#7e56b2; }
+.point-card[data-model$="jeeves"] { --score:#bb5b25; }
+@media(prefers-color-scheme:dark) {
+  .point-card { --score:#6dd7aa; background:color-mix(in srgb,var(--score) 14%,var(--paper)); }
+  .point-card[data-model$="iterate"] { --score:#c6acff; }
+  .point-card[data-model$="jeeves"] { --score:#ffad6b; }
+}
+.card-top { font-size:25px; grid-area:1/1/2/3; line-height:1.15; white-space:nowrap; }
+.point-card .expand { grid-area:1/2; justify-self:end; color:var(--score); }
+.card-score { grid-area:2/1; }
+.card-score strong { font-size:27px; font-weight:700; letter-spacing:-.045em; }
+.picture { position:relative; min-width:0; display:block; height:36px; pointer-events:none; overflow:hidden; }
 .picture svg { display:block; user-select:none; }
-.point-card .rate-cursor { grid-area:1/2/2/3; }
-.point-card:not(:has(.bubble:not([hidden]))) .rate-cursor { display:none; }
-.point-card .picture { height:36px; grid-area:1/2/2/3; overflow:visible; }
-.point-card .bubble { grid-area:1/2/2/3; position:absolute; z-index:2; border-radius:10px; pointer-events:none;
-  padding:6px 9px; background:var(--ink); color:var(--paper); white-space:pre; text-align:center;
+.point-card :is(.picture,.rate-cursor,.bubble) { grid-area:2/2/3/3; }
+.point-card .rate-cursor { border-left-color:var(--score); }
+.point-card .rate-cursor::before { top:calc(100% * var(--score-y)); background:var(--score); opacity:1; }
+.point-card .rate-cursor::after,.point-card:has(.bubble[hidden]) .rate-cursor { display:none; }
+.point-card .bubble { position:absolute; z-index:2; border-radius:10px; pointer-events:none;
+  padding:5px 7px; background:var(--ink); color:var(--paper); white-space:pre; text-align:center;
   font-size:12px; line-height:1.4; font-weight:560; font-variant-numeric:tabular-nums; transform:translateX(-50%);
-  left:calc(5px + (100% - 10px) * var(--at)); bottom:calc(100% + 5px); box-shadow:0 4px 12px rgb(0 0 0/.13); }
+  left:calc(5px + (100% - 10px) * var(--at)); bottom:100%; box-shadow:0 4px 12px rgb(0 0 0/.13); }
 .point-card:has(.bubble:not([hidden])) { z-index:2; }
-@media(hover:hover) {
-  .point-card:hover .card-top { color:var(--green); }
+@media(hover:hover) and (pointer:fine) {
+  .point-card:hover { box-shadow:inset 0 0 0 1.5px var(--score); }
 }
 #model { width:min(460px,calc(100vw - 18px)); }
 #comparison,.seek-model,#metrics p { display:flex; align-items:center; justify-content:space-between; gap:10px; }
@@ -83,27 +96,30 @@ body:not(.finished) main { padding-bottom:8px; }
   .seek-model { margin:2px 0 5px; }
   #try-one { min-height:44px; }
 }
-@media(max-width:779px) {
-  #bench { max-width:520px; }
-  #scores { grid-template-columns:minmax(0,1fr); }
-  .point-card { padding:10px 3px; }
-  .card-top { font-size:clamp(15px,4.9vw,19px); }
-  .card-score strong { font-size:clamp(13px,4vw,16px); }
-  .bench-title h2 { font-size:19px; }
-  .bench-title p { font-size:13px; gap:10px; }
+@media(min-width:720px) {
+  #scores:has(> :nth-child(6)) { grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:auto auto; grid-auto-flow:column; gap:14px; }
 }
-@media(max-width:360px) {
-  .bench-title h2 { font-size:16px; }
-  .bench-title p,.point-card { gap:6px; }
-  .bench-title p { font-size:12px; }
-  .point-card .rate-key { gap:2px; }
-  .card-score { gap:6px; }
-  .point-card .bubble { font-size:11px; }
-  .point-card .card-top { font-size:clamp(14px,4.65vw,16px); }
-  .rate-key::before { width:6px; height:6px; }
+@media(max-width:719px) {
+  #bench { max-width:510px; }
+  .bench-title h2 { font-size:19px; }
+  .bench-title p { font-size:13px; }
+  .point-card { padding:12px 11px 10px; border-radius:17px; gap:4px 8px; }
+  .point-card .expand { width:15px; }
+  .card-score strong { font-size:clamp(20px,5.7vw,25px); }
+  .card-top { font-size:clamp(19px,5.6vw,24px); }
+  .point-card .picture { height:31px; }
+}
+@media(max-width:359px) {
+  #scores { gap:7px; }
+  .point-card { padding:10px 9px 9px; gap:2px 6px; }
+  .point-card .expand { width:12px; }
+  .point-card .bubble { font-size:10px; }
+  .card-top { font-size:17px; }
+  .card-score strong { font-size:19px; }
+  .bench-title h2 { font-size:18px; }
 }
 @media(prefers-reduced-motion:no-preference) {
-  .point-card .picture { animation:draw-in .46s ease-out; }
+  .point-card .picture { animation:draw-in .25s cubic-bezier(.23,1,.32,1); }
   @keyframes draw-in { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0); } }
 }
 

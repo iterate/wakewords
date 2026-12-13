@@ -12,9 +12,9 @@ Pause for about a second, then say a phrase on its own or start a request with i
 
 ## The headline and film
 
-“Computer, wake up!” is in the homepage HTML. The other requests live in [examples.js](web/public/js/examples.js). The bubble pauses while the film plays or the test runs. Choose **… → Pause headline** to hold a line. With reduced motion on, the first line stays in place.
+The homepage opens with **Computer, wake up!** and one **Try it** button. The other requests live in [examples.js](web/public/js/examples.js). The bubble pauses while the film plays or the test runs. Choose **… → Pause headline** to hold a line. With reduced motion on, the first line stays in place.
 
-[words.js](web/public/js/words.js) gives wake words in quoted speech a distinct typeface. Use `spoken(text)` for mixed copy and the `wake` class for a single name. Prompts, events, transcripts and export files keep their original text.
+[words.js](web/public/js/words.js) sets wake words in Bangers without quotation marks. The animated illustration and the microphone, review and contribution screens share the [CRT’s expressions](web/public/js/crt.js). Use `spoken(text)` for mixed copy and the `wake` class for a single name. Prompts, events, transcripts and export files keep their original text.
 
 Tap the illustration of Scotty with the mouse on the homepage or press **F** to play the film in place. Tap again to pause and show playback controls. **Esc** restores the illustration. The 29-second film uses an animated introduction, synthetic voices and an actual browser run with a local test server. Watching never starts the microphone. Choose **… → Film notes** or press **N** during playback to step through frames with **J** and **K**. Save a comment at a moment, tap its timestamp to return there, or tap the text to edit. **Copy notes** puts the cut number, times and comments on your clipboard for pasting into a chat. Notes stay in this browser, separate from test feedback.
 
@@ -24,13 +24,13 @@ The homepage and watch page offer the same 720 × 900 H.264 stream to Open Graph
 
 ## Testing and contributing from a phone
 
-Open [the test](https://wakewords.iterate.com/), tap **Start training** and allow the microphone. The first time in a tab, say “hello” and tap **Continue** when the character turns green. The mic check measures sound level and saves nothing. **Check microphone** in the menu repeats it. If the in-app browser blocks the mic, tap **Copy test link** and open it in Safari or Chrome.
+Open [the test](https://wakewords.iterate.com/), tap **Try it** and allow the microphone. The first time in a tab, say “hello” and tap **Continue** when the character turns green. The mic check measures sound level and saves nothing. **Check microphone** in the menu repeats it. If the in-app browser blocks the mic, tap **Copy test link** and open it in Safari or Chrome.
 
 Read the line aloud. The waveform follows your voice and the line below it shows the model score and threshold. Tap the waveform to see every model. A green flash and a rising chime signal a wake immediately. Tap **Correct** if it should have woken up, or **Wrong** for a false alarm. For hands-free feedback, finish your sentence, pause briefly, then say “yay” or “nay”. If several detectors wake, answer in order or rate each one separately. Repeat wakes count separately.
 
 Take your time reading. An activation waits for your rating on a guided line. If nothing wakes, the app waits for new speech and a 1.6-second pause. It gives you at least three seconds per line and more on longer sentences. Speaking again restarts the pause. It scores a miss if the prompt called for a wake and a correct silence otherwise. It assumes you read the line. An empty room doesn’t earn points. Free listening has no script, so you can mark a missed wake yourself.
 
-Tap **Mute** to give instructions and **Unmute** to resume the same line. Desktop buttons show key hints. Press **Enter** to start training or continue from the mic check, **Space** to toggle the microphone, **J** for Correct or **K** for Wrong, **W** to choose words, **H** for your recordings and **?** to show shortcuts for the current controls. **Stop** releases the microphone.
+Tap **Mute** to give instructions and **Unmute** to resume the same line. Desktop buttons show key hints. Press **Enter** to start or continue from the mic check, **Space** to toggle the microphone, **J** for Correct or **K** for Wrong, **W** to choose words, **H** for your recordings and **?** to show shortcuts for the current controls. **Stop** releases the microphone.
 
 ### Play on
 
@@ -80,13 +80,15 @@ A contribution includes the 16 kHz WAV, background audio, test settings, prompts
 
 Use the six IDs above. `word`, `words` and the original `models` parameter accept comma-separated or repeated values. A selection restricts the active detectors and the preset prompts. Unknown words are skipped with a warning. An entirely unknown list does not open a microphone test. The original links starting with `/?script=` or `/?models=` still work. [Share](https://wakewords.iterate.com/studio#share) supports custom prompts, optional tags and QR codes for standard scripts. A link can be copied and logged. Keep private material out of tags and prompt text.
 
-1. Tap **Start training**. Read each line. Tap **Correct** or **Wrong** on a wake, or say “yay” or “nay”. A guided preset scores a miss or correct silence after speech stops. A custom prompt without a target has no automatic label. **Space** mutes or resumes the mic. **Next** or **Finish** (**J**) leaves pending detections unrated. In free listening you can tap any word to report a miss.
+1. Tap **Try it**. Read each line. Tap **Correct** or **Wrong** on a wake, or say “yay” or “nay”. A guided preset scores a miss or correct silence after speech stops. A custom prompt without a target has no automatic label. **Space** mutes or resumes the mic. **Next** or **Finish** (**J**) leaves pending detections unrated. In free listening you can tap any word to report a miss.
 2. The final answer or **Stop** opens the recording. Play back the waveform and jump to a detection or prompt. Change a verdict, remove it, or add a missed phrase or correct silence using the playhead. [History](https://wakewords.iterate.com/studio#sessions) lets you reopen, download and delete local takes. They are capped at five minutes each and autosaved in IndexedDB. If browser storage is blocked they can be lost on navigation. Live transcription is off by default. Turning it on sends utterances to OpenAI via iterate during the take.
 3. If you kept a recording local, you can still choose **Share audio**, check permission and tap **Share test & publish clips**. A receipt confirms storage. After replay, open the recording in History to see how many clips qualified, how many are public and which split they went into. The receipt check returns counts and split only. It cannot download a recording.
 
 ## Follow each word
 
-The home charts pair each name with its “OK” variant. Each line shows an error rate on a common scale. Hover or use the arrow keys for both rates at a point. Tap a row for counts, the cause of each missed cue and shortcuts to the current build, the fewest false wakes and the fewest misses. Lower is better for both.
+The homepage pairs each name with its **OK** variant. The score is balanced accuracy. We average the percentage of commands that triggered correctly and the percentage of negative examples that stayed quiet. Each gets half the weight even when the trial counts differ. Higher scores are better.
+
+Hover over the line or use the arrow keys for a model’s score. Open a card to compare **False positives** and **False negatives** on the same scale. Lower rates are better. The detail view includes counts, the cause of each missed cue and shortcuts to the deployed model and the best result for each error rate.
 
 - False positive rate is the share of near-sounding and mid-sentence negative trials on which any detector in the six-word pack woke. Examples are grouped by the word being tested.
 - False negative rate in the timed benchmark is the share of commands without exactly one correct wake within 140 ms before to 150 ms after the estimated word end. The breakdown distinguishes silence, incorrect, early, late and repeated wakes.
@@ -245,4 +247,4 @@ The [invitation codes](web/public/invite) contain only public test URLs. Recreat
 
 [MIT](LICENSE)
 
-The site serves [Fraunces](https://fontsource.org/fonts/fraunces) locally. The italic Latin variable font comes from @fontsource-variable/fraunces 5.3.2 under the [SIL Open Font License 1.1](web/public/fonts/Fraunces-OFL.txt).
+The site serves the Latin subset of [Bangers](https://github.com/googlefonts/bangers) locally under the [SIL Open Font License 1.1](web/public/fonts/Bangers-OFL.txt).

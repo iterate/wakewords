@@ -106,7 +106,7 @@
         </div>
       </section>
       <div id="pulse" hidden><strong id="roundCount"></strong><span id="popular"></span><a id="challenge"></a></div>
-      <p class="context" id="meaning">False wakes are a share of lines meant to stay quiet. Misses are a share of intended wakes. A dash means there are no examples.</p>
+      <p class="context" id="meaning">False positives are triggers on lines meant to stay quiet. False negatives are missed commands. We calculate each rate within its group of lines. A dash means there are no examples.</p>
       <div class="empty" id="empty" hidden>
         <h2>No ratings here yet</h2>
         <p>Try a word and rate what you hear. Your audio can stay private.</p>
@@ -127,7 +127,7 @@
         <p class="context">Each score counts the selected words in one test. The same tester can play again.</p>
       </section>
       <section id="trend" class="panel" hidden>
-        <div class="row"><h2>Daily errors</h2><span class="key"><span class="rate-key fpr">False wakes</span><span class="rate-key fnr">Misses</span></span></div>
+        <div class="row"><h2>Daily errors</h2><span class="key"><span class="rate-key fpr">False positives</span><span class="rate-key fnr">False negatives</span></span></div>
         <div id="chart"></div>
         <div id="dates"></div>
         <p id="detail" aria-live="polite"></p>

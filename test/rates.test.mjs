@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { series, errors, ratings, timed, checkpointRates, ceiling, percent, describeRates } from "../web/public/js/rates.js";
+import { series, errors, balanced, ratings, timed, checkpointRates, ceiling, percent, describeRates } from "../web/public/js/rates.js";
 
 test("errors use the negative and positive denominators, never all ratings",()=>{
   const result=ratings({tp:18,tn:72,fp:8,fn:2,wake:1000});
@@ -9,6 +9,14 @@ test("errors use the negative and positive denominators, never all ratings",()=>
   assert.deepEqual(ratings({tp:99,tn:1,fp:4,fn:1}),{fpr:80,fnr:1,fp:4,fn:1});
   assert.deepEqual(errors({correct:2,signals:8,quiet:9,negatives:10}),{fpr:10,fnr:75,fp:1,fn:6});
   assert.equal(describeRates(result),"False positives 10.00% · False negatives 10.00%");
+});
+
+test("a score gives both classes equal weight and requires both measurements",()=>{
+  const counts={correct:2,signals:8,quiet:90,negatives:100};
+  assert.equal(balanced(counts),57.5);
+  assert.equal(balanced({...counts,quiet:9,negatives:10}),57.5);
+  for(const partial of [{signals:0},{quiet:null},{correct:9},{negatives:0},{quiet:101}])
+    assert.equal(balanced({...counts,...partial}),null);
 });
 
 test("missing, incomplete or invalid samples cannot be confused with a measured zero",()=>{
@@ -45,6 +53,7 @@ test("synthetic history pools the trial counts and explains every missed cue",()
     }
   }
   const current=series(d,"computer").at(-1);
+  assert.equal(percent(current.score),"94.8%");
   assert.deepEqual([current.fp,current.negatives,current.fn,current.signals],[31,1270,130,1654]);
   assert.equal(describeRates(current),"False positives 2.44% · False negatives 7.86%");
   const prefixed=series(d,"ok_computer").at(-1);

@@ -136,7 +136,7 @@ for (const engine of [webkit,chromium]) {
       await aboveFold("#preview-title",".recording-preview .done",".recording-preview .preview-take audio",".recording-preview .continue");
       await snap("preview-tall");
       await tap(".recording-preview .preview-body > details > summary");
-      assert.match(await page.innerText(".recording-preview dl"),/“Computer” · Correct wake/);
+      assert.match(await page.innerText(".recording-preview dl"),/Computer · Correct wake/);
       await snap("preview-data");
       await tap(".recording-preview .continue");
       await resize(320,390);
@@ -181,7 +181,7 @@ for (const engine of [webkit,chromium]) {
       // Longest paired command invitation, with the extra comparison line.
       await page.goto(origin+"/?test=commands&words=ok_computer,ok_jeeves&compare=1&via=x");
       await visible("#mic-btn:enabled");
-      assert.deepEqual(await page.locator("#intro strong").allTextContents(),["“OK, Computer”","“OK, Jeeves”"]);
+      assert.deepEqual(await page.locator("#intro strong").allTextContents(),["OK, Computer","OK, Jeeves"]);
       await aboveFold("#welcome","#mic-btn");
       await resize(568,320);
       await aboveFold("#welcome","#mic-btn");

@@ -43,9 +43,9 @@ for (const name of [
   "packs/index.json", "packs/benchmark.json", "packs/neg_bank.bin", "wakeword.wasm", "wakeword.js",
   "wakeword_train.js", "wakeword_train.wasm", "js/mic-worklet.js", "js/demo.js",
   "js/feedback.js", "js/detector.js", "js/capture.js", "js/bundle.js", "js/forge-worker.js",
-  "voice.svg", "favicon.ico", "favicon.svg", "apple-touch-icon.png", "wake-card.png", "character.css", "js/character.js", "quick.css", "guided.css", "signals.css","js/signals.js",
+  "voice.svg", "favicon.ico", "favicon.svg", "apple-touch-icon.png", "wake-card.png", "character.css", "js/character.js","js/crt.js", "quick.css", "guided.css", "signals.css","js/signals.js",
   "training.md","js/costs.js","costs.css","js/open.js","js/phrases.js","js/lab-ui.js","js/manage.js","js/cohort.js","lab.css","packs/models.json",
-  "words.css","js/words.js","js/examples.js","fonts/fraunces-latin-wght-italic.woff2","fonts/Fraunces-OFL.txt",
+  "words.css","js/words.js","js/examples.js","fonts/bangers-latin.woff2","fonts/Bangers-OFL.txt",
   "progress.css","rates.css","js/live.js","js/plot.js","js/rates.js","js/progress.js","packs/history.json","packs/replay.json",
   "about.css","js/about.js","film-card.png","film-hero.webp","cinema.css","js/film-notes.js","js/film.js","inline.mp4","film/standalone.js","film/desk.webp","film/controls.css","film/player.js","film/draw.js","film/screen.webp","film/score.mp3","film.jpg","wakewords.vtt","wakewords.mp4",
   "shortcuts.css","js/shortcuts.js","js/turn.js","js/rounds.js","js/reaction.js","replies-v1.json","examples/iterate.wav","examples/neg_mid_sentence.wav",
@@ -85,7 +85,7 @@ for (const [url, file] of assets) {
     assert.ok(!/frame-ancestors/i.test(response.headers.get("content-security-policy") || ""));
     assert.ok(bytes.includes('controls playsinline'));
     assert.deepEqual(bytes.toString().match(/<script[^>]*>/g),['<script type="module" src="/film/standalone.js">']);
-    assert.ok(bytes.includes('src="/inline.mp4?v=6"'));
+    assert.ok(bytes.includes('src="/inline.mp4?v=7"'));
   } else if (file.endsWith(".html")) {
     for (const icon of ["favicon.svg","favicon.ico","apple-touch-icon.png"])
       assert.ok(bytes.includes('href="/'+icon+'"'),file+" missing "+icon);
@@ -95,7 +95,7 @@ for (const [url, file] of assets) {
   if (file.endsWith(".mp4")) {
     assert.match(response.headers.get("content-type"), /^video\/mp4/);
     for (const [a,b] of [[0,1],[bytes.length-1373,bytes.length-25]]) {
-      const part=await fetch(origin+url+"?v=6",{headers:{Range:"bytes="+a+"-"+b}});
+      const part=await fetch(origin+url+"?v=7",{headers:{Range:"bytes="+a+"-"+b}});
       assert.equal(part.status,206,"Inline video seeking");
       assert.equal(part.headers.get("content-range"),"bytes "+a+"-"+b+"/"+bytes.length);
       assert.equal(Number(part.headers.get("content-length")),b-a+1);
@@ -113,11 +113,11 @@ for (const [url, file] of assets) {
     const html=bytes.toString();
     for (const [key,value] of Object.entries({
       "twitter:card":"player","twitter:player":"https://wakewords.iterate.com/player",
-      "twitter:player:stream":"https://wakewords.iterate.com/inline.mp4?v=6",
-      "og:video":"https://wakewords.iterate.com/inline.mp4?v=6",
-      "og:video:secure_url":"https://wakewords.iterate.com/inline.mp4?v=6",
+      "twitter:player:stream":"https://wakewords.iterate.com/inline.mp4?v=7",
+      "og:video":"https://wakewords.iterate.com/inline.mp4?v=7",
+      "og:video:secure_url":"https://wakewords.iterate.com/inline.mp4?v=7",
       "og:video:width":"720","og:video:height":"900",
-      "og:image":"https://wakewords.iterate.com/film-card.png?v=6"
+      "og:image":"https://wakewords.iterate.com/film-card.png?v=7"
     })) assert.ok(html.includes('"'+key+'" content="'+value+'"'),key);
   }
   if (["studio.html","dashboard.html"].includes(file)) {

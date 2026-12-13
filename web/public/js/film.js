@@ -1,11 +1,11 @@
-import {animation,apple} from "../film/player.js?v=8";
+import {animation,apple} from "../film/player.js?v=9";
 // The player runs before the training app. A slow model or a blocked
 // microphone must never cost us the tap that authorizes playback.
 const $=id=>document.getElementById(id);
 export const movie=$("home-film");
 const cover=$("film-entry"), pause=$("pause-film"), sound=$("film-unmute");
 const wait=$("film-wait"), error=$("film-error"), notes=$("film-notes");
-const master="/wakewords.mp4?v=6", stream=$("film-error").querySelector("a").href;
+const master="/wakewords.mp4?v=7", stream=$("film-error").querySelector("a").href;
 const canvas=$("motion-film"), seek=$("motion-position");
 // Avoid speculative video loads. The cover is a button so the CDN’s
 // link prefetcher cannot request an MP4 on a tap.
@@ -132,7 +132,7 @@ async function recover() {
   clearStatus();
   loading();
   try {
-    const res=await fetch("/inline.mp4?complete=6",{cache:"no-store",signal:download.signal});
+    const res=await fetch("/inline.mp4?complete=7",{cache:"no-store",signal:download.signal});
     if (res.status!==200 || !res.headers.get("content-type")?.startsWith("video/mp4")) throw Error();
     const file=await res.blob();
     if (id!==attempt) return;

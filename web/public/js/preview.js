@@ -4,7 +4,7 @@ import { spoken } from "./words.js";
 import { partition } from "./cohort.js";
 import { conditions } from "./conditions.js";
 import { speakerId } from "./feedback.js";
-import { displayName, displayPrompt, quote } from "./links.js";
+import { displayName, displayPrompt, unquote } from "./links.js";
 import { reviewRows, labelledClips, clipWav, publicConsent, wantsPublic } from "./recording.js";
 import { recordingHeader } from "./sessions.js";
 
@@ -59,7 +59,7 @@ function showData(data, header, rows) {
   const outcomes = {tp:"Correct wake", fp:"False wake", fn:"Missed", tn:"Stayed quiet"};
   for (const e of header.events) {
     if (e.type === "prompt.shown") add("Prompt", displayPrompt(e.text));
-    if (e.type === "transcript.segment") add("Transcript", quote(e.text));
+    if (e.type === "transcript.segment") add("Transcript", unquote(e.text));
   }
   for (const row of rows) {
     add((row.anchorMs / 1000).toFixed(2) + " s", displayName(row.model) + " · " + (outcomes[row.label] || "Unrated") + (row.method==="automatic" ? " (automatic)" : row.method==="voice" ? " (voice)" : ""));

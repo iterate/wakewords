@@ -4,11 +4,11 @@ import { curveMonotoneX } from "d3-shape";
 import { d3Curve, defineChart, mountChart, lineY, dot } from "@tanstack/charts";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
 
-export function plot(container, points, {large,high,domain,pointsOnly=false,label}) {
+export function plot(container, points, {large,high,low=0,domain,pointsOnly=false,label,summary=false}) {
   const colors=getComputedStyle(container);
   const marks=[];
   const overlap=points.some(p=>p.fpr!=null && p.fpr===p.fnr);
-  for (const y of ["fpr","fnr"]) {
+  for (const y of summary ? ["score"] : ["fpr","fnr"]) {
     const color=colors.getPropertyValue("--"+y).trim();
     // Preserve both colors when the two rates coincide, without moving either point.
     const edge=overlap && y==="fpr" ? 1.4 : 0;
@@ -35,10 +35,10 @@ export function plot(container, points, {large,high,domain,pointsOnly=false,labe
     margin:{ top:5,bottom:5,left:5,right:5 },
     scales:{
       x:{ scale:scaleLinear().domain(domain || [0,Math.max(1,points.length-1)]),axis:false },
-      y:{ scale:scaleLinear().domain([0,high]),axis:false },
+      y:{ scale:scaleLinear().domain([low,high]),axis:false },
     },
     marks,
-    svgAnimation:{duration:280,easing:"ease-out"},
+    svgAnimation:{duration:matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 200,easing:"ease-out"},
   });
-  return mountChart(container,{definition,ariaLabel:label || "False positives and false negatives by model",tabIndex:-1});
+  return mountChart(container,{definition,ariaLabel:label || (summary ? "Balanced accuracy by model" : "False positives and false negatives by model"),tabIndex:-1});
 }

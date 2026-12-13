@@ -50,7 +50,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   assert.equal(player.origin,"https://wakewords.iterate.com");
   await page.waitForSelector("#mic-btn:enabled");
   assert.equal(await meta("og:url"),"https://wakewords.iterate.com/");
-  assert.equal(await page.innerText("#mic-label"),"Start training");
+  assert.equal(await page.innerText("#mic-label"),"Try it");
   assert.equal(await page.isVisible("#keyboard-help"),false);
   assert.equal(await page.isVisible("#film-entry kbd"),false);
   assert.equal(await page.locator("#privacy,#paths,#bench .stats-link").count(),0);
@@ -58,13 +58,13 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
     await page.setViewportSize({width,height});
     const film=await page.locator("#film-entry").boundingBox();
     const bubble=await page.locator("#saying").boundingBox();
-    const intro=await page.locator("#intro").boundingBox();
+    assert.equal(await page.isVisible("#intro"),false);
     const action=await page.locator("#mic-btn").boundingBox();
     assert.ok(action.y+action.height<=height);
-    if (width>=680) assert.ok(film.x+film.width<=Math.min(bubble.x,intro.x,action.x));
+    if (width>=680) assert.ok(film.x+film.width<=Math.min(bubble.x,action.x));
     else {
       assert.ok(bubble.y+bubble.height<=film.y);
-      assert.ok(film.y+film.height<=intro.y+1);
+      assert.ok(film.y+film.height<=action.y+1);
     }
   }
   await page.tap("#more-open");
@@ -75,7 +75,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   assert.equal(await page.evaluate(()=>window.shared),origin+"/");
   assert.ok(!requests.some(p=>p.endsWith(".mp4")),"No video download before play");
   await page.locator("#home-film").evaluate(v=>v.muted=true);
-  const layout=()=>page.evaluate(()=>["cinema","saying","mic-btn","intro"].map(id=>{
+  const layout=()=>page.evaluate(()=>["cinema","saying","mic-btn"].map(id=>{
     const r=document.getElementById(id).getBoundingClientRect();
     return [r.x,r.y,r.width,r.height];
   }));
@@ -88,14 +88,14 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   assert.deepEqual(await layout(),initial);
   for(const [width,height] of [[1236,694],[618,695],[320,390],[390,568]]) {
     await page.setViewportSize({width,height});
-    const [frame,heading,action,intro]=await layout();
+    const [frame,heading,action]=await layout();
     assert.ok(action[1]+action[3]<=height);
     if (width>=600) {
       assert.ok(frame[0]+frame[2]<=heading[0]);
       assert.ok(await page.isVisible("#saying"));
     } else {
       assert.equal(await page.isVisible("#saying"),false);
-      assert.ok(frame[1]<=heading[1]+1 && frame[1]+frame[3]<=intro[1]+1);
+      assert.ok(frame[1]<=heading[1]+1 && frame[1]+frame[3]<=action[1]+1);
       assert.ok(frame[3]>heading[3]+88,"Film uses both rows");
     }
     assert.ok(await page.locator("#cinema").evaluate(el=>el.scrollHeight<=el.clientHeight+1 && el.scrollWidth<=el.clientWidth+1));
@@ -128,7 +128,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
     await shot("notes-desktop");
     await page.tap("#copy-notes");
     const text=await page.evaluate(()=>window.copied);
-    assert.ok(text.startsWith("Wake words · Cut 6"));
+    assert.ok(text.startsWith("Wake words · Cut 7"));
     assert.match(text,/0:04[.]22[0-9]  A little faster <here>/);
     await page.reload();
     await page.waitForSelector("#mic-btn:enabled");

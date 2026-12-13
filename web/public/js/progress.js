@@ -36,24 +36,27 @@ function focus(node,rows,i) {
   if (node.id==="trace") {
     showRates(tip,p);
   } else {
-    tip.textContent="Model "+(i+1)+"\n"+percent(p.fpr,2)+" false wakes\n"+percent(p.fnr,2)+" misses";
+    tip.textContent="Model "+(i+1)+"\n"+percent(p.score);
   }
   node.style.setProperty("--at",i/Math.max(1,rows.length-1));
-  markers(node,p,Number(node.dataset.high));
+  const high=Number(node.dataset.high);
+  if (node.id==="trace") markers(node,p,high);
+  else node.style.setProperty("--score-y",(high-p.score)/(high-Number(node.dataset.low)));
 }
 
-function draw(node,points,high,large=false) {
+function draw(node,points,high,large=false,low=0) {
   const target = node.querySelector(".picture");
   node.dataset.high=high;
+  node.dataset.low=low;
   graphic ??= import("./plot.js").catch(()=>null);
   void graphic.then(charts=>{
     if (!charts || !target.isConnected) return;
     target.host?.destroy();
-    target.host = charts.plot(target,points,{large,high});
+    target.host = charts.plot(target,points,{large,high,low,summary:!large});
   }).catch(()=>{ target.hidden=true; });
 }
 
-function card(word,points,high) {
+function card(word,points,low,high) {
   const name = displayName(word);
   const current = points.at(-1);
   const node = document.createElement("button");
@@ -61,12 +64,12 @@ function card(word,points,high) {
   node.className = "point-card";
   node.dataset.model = word;
   node.setAttribute("aria-haspopup","dialog");
-  node.setAttribute("aria-label",name+" · "+describeRates(current));
+  node.setAttribute("aria-label",name+" · "+percent(current.score)+" · View model scores");
   node.innerHTML = `<span class="card-top wake">${name}</span>
     <span class="picture" aria-hidden="true" inert></span>
     <span class="rate-cursor"></span><span class="bubble" hidden></span>
-    <span class="card-score"><strong class="fpr rate-key">${percent(current.fpr,2)}</strong>
-      <strong class="fnr rate-key">${percent(current.fnr,2)}</strong></span>`;
+    <span class="card-score"><strong>${percent(current.score)}</strong></span>
+    <svg class="expand" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9"/></svg>`;
   node.dataset.index = current.index;
   node.onclick = e => {
     const box = node.querySelector(".picture").getBoundingClientRect();
@@ -74,7 +77,7 @@ function card(word,points,high) {
     details({ word,name,points,current },onChart ? Number(node.dataset.index) : current.index);
   };
   explore(node,points,i=>focus(node,points,i),()=>focus(node,points,null));
-  draw(node,points,high);
+  draw(node,points,high,false,low);
   return node;
 }
 
@@ -96,7 +99,7 @@ function details(model,initial) {
   $("contribute-endings").hidden = !word.endsWith("iterate");
   $("contribute-endings").href = quickPath([word],"endings");
   const lowest=key=>points.filter(p=>p[key]!=null).reduce((a,b)=>!a || b[key]<=a[key] ? b : a,null);
-  const jumps=[[current,"In use"],[lowest("fpr"),"Fewest false wakes"],[lowest("fnr"),"Fewest misses"]];
+  const jumps=[[current,"In use"],[lowest("fpr"),"Fewest false positives"],[lowest("fnr"),"Fewest false negatives"]];
   $("comparison").innerHTML=jumps.filter(([p])=>p).map(([p,title])=>
     `<button type="button" data-jump="${p.index}">${title}</button>`).join("");
   const high=ceiling(points);
@@ -112,13 +115,14 @@ function details(model,initial) {
     $("next").disabled = i===current.index;
     $("which").textContent = "Model "+(i+1)+" of "+points.length+(p===current?" · In use":"");
     for(const button of $("comparison").children) button.setAttribute("aria-pressed",String(Number(button.dataset.jump)===i));
-    $("metrics").innerHTML = `<p>False wakes <strong>${p.fp} / ${p.negatives}</strong></p>
-      <p>Missed cues <strong>${p.fn} / ${p.signals}</strong></p>`;
+    $("metrics").innerHTML = `<p>False positives <strong>${p.fp} / ${p.negatives}</strong></p>
+      <p>False negatives <strong>${p.fn} / ${p.signals}</strong></p>`;
     const wakes = snapshot.wakes[word] || 0;
     const breakdown=p.failures ? Object.entries(p.failures).filter(([,n])=>n).map(([reason,n])=>
       n+" "+({miss:"silent",early:"early",late:"late",multiple:"repeated",wrong:"wrong word"})[reason]).join(", ") : "";
     $("method").replaceChildren(...[
-      "Lower is better. All models heard the same "+(p.signals+p.negatives).toLocaleString("en")+" synthetic examples in clean and simulated rooms.",
+      "The score is "+percent(p.score)+". It gives equal weight to waking on a command and staying quiet otherwise. Lower error rates are better.",
+      "All models heard the same "+(p.signals+p.negatives).toLocaleString("en")+" synthetic examples in clean and simulated rooms.",
       "A false positive means any of the six words triggered on a similar sound or a mid-sentence mention. We divide by the number of lines meant to stay quiet.",
       "A false negative means a command didn’t get exactly one correct wake from 140 ms before to 150 ms after the word ended. We divide by all commands."+
         (breakdown ? " This model’s misses were "+breakdown+"." : ""),
@@ -189,8 +193,10 @@ export function home(words,release) {
     if (!built) {
       const grid=$("scores");
       const history=words.map(w=>series(snapshot,w));
-      const high=ceiling(history.flat());
-      grid.replaceChildren(...words.map((word,i)=>card(word,history[i],high)));
+      const scores=history.flat().map(p=>p.score).filter(Number.isFinite);
+      const low=Math.max(0,Math.floor(Math.min(99,...scores))-1);
+      const high=Math.min(100,Math.ceil(Math.max(1,...scores))+1);
+      grid.replaceChildren(...words.map((word,i)=>card(word,history[i],low,high)));
       $("bench").hidden=false;
       built=true;
     }

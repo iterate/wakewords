@@ -29,10 +29,10 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
       await page.waitForFunction(()=>document.querySelectorAll("#scores .picture svg").length===6);
       const card=page.locator('.point-card[data-model="iterate"]');
       assert.deepEqual(await page.locator("#scores .card-top").evaluateAll(nodes=>nodes.map(n=>n.firstChild.textContent)),
-        ["“Computer”","“OK, Computer”","“Iterate”","“OK, Iterate”","“Jeeves”","“OK, Jeeves”"]);
-      assert.deepEqual(await card.locator(".card-score strong").allTextContents(),["0.94%","7.92%"]);
-      assert.match(await card.getAttribute("aria-label"),/False positives 0.94% · False negatives 7.92%/);
-      assert.ok(await card.locator("path").count()>=2);
+        ["Computer","OK, Computer","Iterate","OK, Iterate","Jeeves","OK, Jeeves"]);
+      assert.deepEqual(await card.locator(".card-score strong").allTextContents(),["95.6%"]);
+      assert.match(await card.getAttribute("aria-label"),/Iterate · 95\.6%/);
+      assert.ok(await card.locator(".picture path").count()>=1);
       assert.ok(await card.locator("path").first().getAttribute("d").then(d=>d.includes("C")));
       await card.focus();
       await page.keyboard.press("ArrowLeft");
@@ -52,8 +52,8 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
         await card.locator(".bubble").waitFor({state:"visible"});
         await card.click({position:{x:32,y:15}});
       }
-      assert.equal(await page.innerText("#model-title"),"“Iterate”");
-      assert.equal(await page.innerText("#try-one"),"Try “Iterate”");
+      assert.equal(await page.innerText("#model-title"),"Iterate");
+      assert.equal(await page.innerText("#try-one"),"Try Iterate");
       for (const size of [{width:320,height:390},{width:375,height:535},{width,height}]) {
         await page.setViewportSize(size);
         await page.waitForFunction(()=>{
@@ -65,6 +65,7 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
         assert.ok(box.y>=0 && box.y+box.height<=size.height-10,"Both actions fit "+size.height+"px");
       }
       assert.match(await page.innerText("#which"),/Model 11.*In use/);
+      assert.deepEqual(await page.locator("#trace .rate-key").allTextContents(),["False positives","False negatives"]);
       assert.deepEqual(await page.locator("#trace .error-rates b").allTextContents(),["0.94%","7.92%"]);
       assert.match(await page.innerText("#metrics"),/12 \/ 1270[\s\S]*131 \/ 1654/);
       assert.match(await page.textContent("#method"),/silent/);

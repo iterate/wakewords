@@ -176,15 +176,15 @@
       Say your wake word five times to train a personal detector in this browser. The word is sent to look up practice phrases. Your recordings and personal model stay here unless you explicitly opt in to share audio during practice.
     </p>
     <div class="input-row">
-      <input type="text" id="wordInput" class="wake" placeholder="e.g. “Computer”, “Biscuit”, “Hey Nova”" value="Computer" maxlength="24" />
+      <input type="text" id="wordInput" class="wake" placeholder="e.g. Computer, Biscuit, Hey Nova" value="Computer" maxlength="24" />
       <button class="btn" id="startForgeBtn" disabled>Start Forging →</button>
     </div>
     <div class="chips">
-      <button class="chip wake" data-word="Computer">“Computer”</button>
-      <button class="chip wake" data-word="Biscuit">“Biscuit”</button>
-      <button class="chip wake" data-word="Hey Nova">“Hey Nova”</button>
-      <button class="chip wake" data-word="Okay, T-L-draw">“Okay, T-L-draw”</button>
-      <button class="chip wake" data-word="Iterate">“Iterate”</button>
+      <button class="chip wake" data-word="Computer">Computer</button>
+      <button class="chip wake" data-word="Biscuit">Biscuit</button>
+      <button class="chip wake" data-word="Hey Nova">Hey Nova</button>
+      <button class="chip wake" data-word="Okay, T-L-draw">Okay, T-L-draw</button>
+      <button class="chip wake" data-word="Iterate">Iterate</button>
     </div>
     <a href="/open">Explore the public models</a>
   </section>
@@ -196,7 +196,7 @@
     </div>
     <div class="take-card">
       <div class="take-style" id="takeStyle">Take 1 of 5 · Say ONLY the wake word</div>
-      <div class="take-phrase wake" id="takePhrase">“Computer”</div>
+      <div class="take-phrase wake" id="takePhrase">Computer</div>
       <button class="mic-ring" id="recTakeBtn" type="button" aria-label="Record take">🎙️</button>
       <div class="status-line" id="takeStatus">Tap the mic and say just the wake word (2.0s)</div>
     </div>
@@ -288,7 +288,7 @@
 <script type="module">
 import { percent } from "/js/rates.js";
 import { publicClipConsent } from "/js/conditions.js";
-import { quote } from "/js/links.js";
+import { unquote } from "/js/links.js";
 import { includeWord, spoken } from "/js/words.js";
 import { encodePCM, speakerId, uploadClip } from "/js/feedback.js";
 import { connectMic, micConstraints } from "/js/capture.js";
@@ -499,7 +499,7 @@ $("toggleMic").onclick = async () => {
 
 function renderTakeUI() {
   $("takeStyle").textContent = `Take ${currentTake+1} of 5 · ${takeStyles[currentTake]}`;
-  $("takePhrase").textContent = quote(wordPhrase);
+  $("takePhrase").textContent = unquote(wordPhrase);
   $("takeCountLabel").textContent = `${currentTake} / 5 recorded`;
   [...$("takeDots").children].forEach((d, i) => {
     d.className = "dot" + (i < currentTake ? " done" : i === currentTake ? " now" : "");
@@ -598,7 +598,7 @@ async function nextPrompt() {
   tag.textContent = isRed
     ? `TRAP (${currentPrompt.category}) · SHOULD STAY SILENT${deliv}`
     : `SAY THIS (${currentPrompt.category}) · SHOULD TRIGGER${deliv}`;
-  $("bossPrompt").replaceChildren(spoken(quote(currentPrompt.text)));
+  $("bossPrompt").replaceChildren(spoken(unquote(currentPrompt.text)));
   $("wordStrip").textContent = "Speak the phrase above — triggered word will highlight here.";
   $("bossHeard").textContent = liveActive ? `Listening (th=${currentThreshold.toFixed(2)})…` : "Microphone paused";
   $("bossStatus").textContent = "Say the prompt above, then tap Yes or No.";
@@ -666,8 +666,8 @@ async function onLiveTrigger(sm) {
       return part;
     }));
     $("bossStatus").replaceChildren(spoken(isRight
-      ? `✓ Fired on ${quote(words[bestIdx].word)} — tap Yes to advance!`
-      : `✕ Wrong word (${quote(words[bestIdx].word)})! Tap “No, fix it” to block it.`));
+      ? `✓ Fired on ${unquote(words[bestIdx].word)} — tap Yes to advance!`
+      : `✕ Wrong word (${unquote(words[bestIdx].word)})! Tap “No, fix it” to block it.`));
   } catch (e) {}
 }
 

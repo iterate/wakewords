@@ -15,7 +15,7 @@ import { spoken, spokenHTML } from "./words.js";
 import { speechTurn } from "./turn.js";
 import { prepareReplies,reply } from "./reaction.js";
 import { listener } from "./character.js";
-import { displayName as phrase, displayPrompt, quote, splitPrompt } from "./links.js";
+import { displayName as phrase, displayPrompt, unquote, splitPrompt } from "./links.js";
 import { selectedPack } from "./detector.js";
 import { promptLeadSamples } from "./capture.js";
 import { recorder, contribution } from "./take.js";
@@ -532,7 +532,7 @@ function renderScriptSelect() {
   const opts = [`<option value="">Free listening</option>`];
   for (const [id, s] of Object.entries(PRESET_SCRIPTS)) {
     const style = s.title.includes("“") ? ' class="wake"' : "";
-    opts.push(`<option value="${esc(id)}"${style}>Script: ${esc(s.title)}</option>`);
+    opts.push(`<option value="${esc(id)}"${style}>Script: ${esc(s.title.replace(/[“”]/g,""))}</option>`);
   }
   if (customPrompts.length) opts.push(`<option value="custom">Script: Custom prompts (from link)</option>`);
   sel.innerHTML = opts.join("");
@@ -639,7 +639,7 @@ function renderDock() {
   $("nextPromptBtn").hidden = !p;
   $("listenBtn").setAttribute("aria-keyshortcuts",sessionActive ? "T" : "Enter");
   $("listenBtnLabel").textContent = starting ? "Opening mic…" : sessionActive
-    ? "Stop" : ending ? "Saving…" : last ? "Again" : "Start training";
+    ? "Stop" : ending ? "Saving…" : last ? "Again" : "Try it";
   const frozen = sessionActive || starting || ending;
   $("listenBtn").disabled = starting || ending || loading || !wwProc?.models.length;
   $("scriptSelect").disabled = frozen || loading;
@@ -965,7 +965,7 @@ bus.on("feedback.missed", (evt) => {
 });
 
 bus.on("transcript.segment", (evt) => {
-  setTranscript(quote(evt.text));
+  setTranscript(unquote(evt.text));
   log(`transcript.segment [${(evt.startMs / 1000).toFixed(1)}s]: "${evt.text}"`);
 });
 
@@ -981,14 +981,14 @@ const ICON_DOWNLOAD = `<svg class="i" viewBox="0 0 16 16" aria-hidden="true"><pa
 function renderLibrary(history) {
   const byName = Object.fromEntries((CATALOG.models || []).map((m) => [m.name, m]));
   $("packList").innerHTML = (CATALOG.packs || []).map((p) => {
-    const title = p.filename === DEFAULT_PACK ? "Starter pack" : quote(p.title);
+    const title = p.filename === DEFAULT_PACK ? "Starter pack" : unquote(p.title);
     const single = p.models.length === 1 ? byName[p.models[0]] : null;
     const metrics = [];
     if (single) {
       if (history?.runs.at(-1).sha256===release.sha256 && history.tests[single.name]) {
         const rates=timed(history.tests[single.name],history.runs.at(-1).counts[single.name]);
-        metrics.push(["Six-word test · false wakes",percent(rates.fpr,2)]);
-        metrics.push(["Six-word test · misses",percent(rates.fnr,2)]);
+        metrics.push(["Six-word test · false positives",percent(rates.fpr,2)]);
+        metrics.push(["Six-word test · false negatives",percent(rates.fnr,2)]);
       }
       metrics.push(["Threshold", fmtTh(single.threshold)]);
       metrics.push(["Flash size", kb(p.bytes)]);
@@ -1170,7 +1170,7 @@ async function loadSessions() {
   }).join("") : `<div class="empty-takes">
     <h2>Your first session will appear here</h2>
     <p>Record a few words, then play them back and check what the cards heard.</p>
-    <a class="btn primary" href="/">Start training</a>
+    <a class="btn primary" href="/">Try it</a>
   </div>`);
 }
 

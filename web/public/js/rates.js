@@ -20,8 +20,11 @@ export function timed(tests,counts) {
   return {...r,...errors(r)};
 }
 
-// Keep the original numeric value for the reproducibility checks.
-export const balanced = r => r.signals>0 && r.negatives>0 ? 50*(r.correct/r.signals + r.quiet/r.negatives) : null;
+// Balanced accuracy gives both kinds of trial equal weight regardless of sample counts.
+export function balanced(r) {
+  const {fpr,fnr}=errors(r);
+  return fpr==null || fnr==null ? null : 100-(fpr+fnr)/2;
+}
 
 export function series({tests,runs},word) {
   return runs.map((run,index)=>{

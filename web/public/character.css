@@ -10,39 +10,45 @@
 }
 .listener { display:block; width:100%; height:100%; color:var(--voice,#ff652e); user-select:none; }
 .listener svg { display:block; height:100%; width:100%; overflow:visible; }
-.listener .sprite, .listener .eyes, .listener .meter-bars path, .listener .zzz, .listener .accent {
-  transform-box:fill-box; transform-origin:center;
-}
-.listener .meter-bars path { transition:transform .09s ease-out; }
-.listener :is(.zzz,.happy,.lid,.cheek,.accent,.flat,.oh) { display:none; }
-.listener[data-pose=sleep] .sprite { transform:translateY(6px) scale(1.04,.88); animation:nap 4s ease-in-out infinite; }
-.listener[data-pose=sleep] .zzz { display:block; animation:dream 4s ease-in-out infinite; }
-.listener[data-pose=sleep] .meter-bars path { transform:scaleY(.5); }
-.listener[data-pose=sleep] .lid, .listener[data-pose=sleep] .oh { display:block; }
-.listener:is([data-pose=sleep],[data-pose=heard],[data-pose=finish]) .eyes,
-.listener:is([data-pose=sleep],[data-pose=wait],[data-pose=think]) .smile { display:none; }
-.listener[data-pose=wait] .meter-bars path { transform:scaleY(.3); }
-.listener[data-pose=wait] .flat, .listener[data-pose=think] .oh { display:block; }
-.listener[data-pose=listen] .sprite { animation:perk .25s ease-out, breathe 3.3s .25s ease-in-out infinite; }
-.listener[data-pose=listen] .face { transform-box:fill-box; transform-origin:center;
-  animation:look 7.8s ease-in-out infinite; }
-.listener[data-pose=listen] .eyes { animation:blink 5s ease-in-out infinite; }
-.listener[data-pose=listen] .meter-bars path { transform:scaleY(.3); }
-.listener:is([data-pose=heard],[data-pose=finish]) .sprite { animation:cheer .36s ease-out, breathe 2.6s .36s ease-in-out infinite; }
-.listener:is([data-pose=heard],[data-pose=finish]) :is(.cheek,.happy,.accent) { display:block; }
-.listener:is([data-pose=heard],[data-pose=finish]) .accent { animation:perk .35s ease-out, twinkle 2.6s .35s ease-in-out infinite; }
-.listener[data-pose=think] .sprite { transform:rotate(-9deg); }
+/* Keep the monitor's base planted. Expressions live inside the curved glass. */
+.listener :is(.sprite,.meter-bars path,.crt-rays,.crt-doze),
+:is(.listener,#film-entry) .crt-eyes { transform-box:fill-box; transform-origin:center; }
+.listener .sprite { transform-origin:50% 98%; }
+.listener .meter-bars path { transition:transform 85ms cubic-bezier(.23,1,.32,1); transform:scaleY(.28); }
+.listener :is(.crt-doze,.crt-rays,.crt-smileEyes,.crt-closed,.crt-shine,.crt-smallSmile,.crt-curious) { display:none; }
+.listener .crt-pupils { transform:translate(11px,-4px); }
+.listener[data-pose=sleep] .sprite { transform:rotate(-4deg); animation:nap 4.6s ease-in-out infinite; }
+.listener[data-pose=sleep] .crt-doze { display:block; animation:dream 4.6s ease-in-out infinite; color:var(--muted,#708174); }
+.listener[data-pose=sleep] :is(.crt-closed,.crt-curious),
+.listener[data-pose=wait] .crt-smallSmile,
+.listener[data-pose=think] .crt-curious { display:block; }
+.listener[data-pose=sleep] :is(.crt-brows,.meter-bars,.crt-marks),
+.listener:is([data-pose=sleep],[data-pose=heard],[data-pose=finish]) .crt-eyes,
+.listener:is([data-pose=sleep],[data-pose=wait],[data-pose=think]) .crt-smile { display:none; }
+.listener[data-pose=sleep] .crt-glass path:nth-child(3) { fill:#365e4a; }
+.listener[data-pose=sleep] :is(.crt-closed,.crt-curious) path { color:#a6cc9d; }
+.listener[data-pose=sleep] .crt-closed path { stroke:currentColor; }
+.listener[data-pose=sleep] .crt-curious path { fill:currentColor; }
+.listener[data-pose=listen] .sprite { animation:breathe 4.5s ease-in-out infinite; }
+.listener[data-pose=listen] .crt-eyes { animation:blink 4.8s linear infinite; }
+.listener[data-pose=listen] .crt-pupils { animation:look 8.6s ease-in-out infinite; }
+.listener[data-pose=think] .sprite { transform:rotate(-6deg); }
+.listener[data-pose=think] .crt-pupils { transform:translate(18px,-13px); }
+.listener:is([data-pose=heard],[data-pose=finish]) .sprite { animation:cheer .28s cubic-bezier(.23,1,.32,1); }
+.listener:is([data-pose=heard],[data-pose=finish]) :is(.crt-shine,.crt-smileEyes,.crt-rays) { display:block; }
+.listener:is([data-pose=heard],[data-pose=finish]) .crt-rays { animation:perk .24s cubic-bezier(.23,1,.32,1); }
+.listener:is([data-pose=heard],[data-pose=finish]) .crt-glass path:nth-child(3) { fill:#57d592; }
+.listener:is([data-pose=heard],[data-pose=finish]) .crt-marks { display:none; }
 [data-icon] { display:inline-flex; align-items:center; justify-content:center; }
-@keyframes breathe { 50% { transform:translateY(-3px) scale(.988,1.028); } }
-@keyframes look { 0%,28%,52%,100% { transform:translate(0); }
-  34%,44% { transform:translate(3px,-1px) rotate(3deg); }
-  72%,80% { transform:translate(-2px,1px) rotate(-3deg); } }
-@keyframes twinkle { 50% { transform:scale(1.06); opacity:.65; } }
-@keyframes nap { 50%{transform:translateY(2px) scale(1,.94)} }
-@keyframes dream { 50%{transform:translate(3px,-4px); opacity:.72} }
-@keyframes blink { 0%,45%,49%,100%{transform:scaleY(1)} 47%{transform:scaleY(.1)} }
-@keyframes perk { 0%{transform:translateY(4px) scale(.96,.83)} 60%{transform:translateY(-2px) scale(1.02,1.05)} }
-@keyframes cheer { 0%{transform:scale(1,.92)} 40%{transform:translateY(-7px) rotate(4deg)} 80%{transform:translateY(1px) rotate(-2deg)} }
+@keyframes breathe { 50% { transform:rotate(1.4deg); } }
+@keyframes look { 0%,22%,38%,100% { transform:translate(11px,-4px); }
+  26%,34% { transform:translate(1px,0); }
+  72%,80% { transform:translate(17px,-7px); } }
+@keyframes nap { 50% { transform:rotate(-2deg); } }
+@keyframes dream { 50% { transform:translate(10px,-22px); opacity:.5; } }
+@keyframes blink { 0%,45%,48%,100% { transform:scaleY(1); } 46.5% { transform:scaleY(.07); } }
+@keyframes perk { from { transform:translateY(5px) scale(.94); opacity:0; } }
+@keyframes cheer { 0% { transform:translateY(5px) rotate(2deg); } 45% { transform:translateY(-18px) rotate(-4deg); } 81% { transform:translateY(1px) rotate(1deg); } }
 @media(prefers-reduced-motion:reduce) {
   .listener *, .listener .meter-bars path { animation:none!important; transition:none!important; }
 }

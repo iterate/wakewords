@@ -167,7 +167,7 @@
     <div class="grid">
       <div class="card">
         <div class="new-campaign">
-          <input id="new-word-input" class="wake" placeholder="“Jarvis”" aria-label="New wake word" maxlength="24" />
+          <input id="new-word-input" class="wake" placeholder="Jarvis" aria-label="New wake word" maxlength="24" />
           <button id="create-camp-btn" class="btn primary sm">Create</button>
         </div>
         <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:8px;text-transform:uppercase;">
@@ -268,12 +268,12 @@
   </div>
 
   <script type="module">
-    import { displayName, quote } from "/js/links.js";
+    import { displayName, unquote } from "/js/links.js";
     import { includeWord, spoken } from "/js/words.js";
     import { connectMic, micConstraints } from "/js/capture.js";
     import { loadDetector } from "/js/detector.js";
 
-    const label = model => model.title ? quote(model.title) : displayName(model.name);
+    const label = model => model.title ? unquote(model.title) : displayName(model.name);
     let models = [];
     let selected = null;
     let currentData = null;

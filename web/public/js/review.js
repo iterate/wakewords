@@ -1,6 +1,6 @@
 import { spokenHTML } from "./words.js";
 import { conditions, testConditions } from "./conditions.js";
-import { displayName as phrase, displayPrompt, quote } from "./links.js";
+import { displayName as phrase, displayPrompt, unquote } from "./links.js";
 import { reviewRows, summarize, revise, markAt, wantsPublic, publicConsent } from "./recording.js";
 import { compareSessions, studioRating, studioSettings } from "./activity.js";
 import { donate } from "./take.js";
@@ -179,7 +179,7 @@ export function createReview({ shelf, esc, downloadBlob, onUpdate }) {
       const end = e.endMs ?? rec.events.find(x => x.type === "prompt.completed" && x.promptId === e.id)?.tMs ?? summary.duration_ms;
       const kind = e.type === "transcript.segment" ? "Transcript" : e.kind === "positive" ? "Say" : "Stay quiet";
       return `<li><button class="replay" type="button" data-start="${start}" data-end="${end}" aria-label="Play segment ${i+1}">▶ ${clock(start)}</button>
-        <span>${kind} · ${spokenHTML(e.type === "transcript.segment" ? quote(e.text) : displayPrompt(e.text))}</span></li>`;
+        <span>${kind} · ${spokenHTML(e.type === "transcript.segment" ? unquote(e.text) : displayPrompt(e.text))}</span></li>`;
     }).join("");
   }
   $("scriptMoments").onclick = e => {

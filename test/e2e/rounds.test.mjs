@@ -218,18 +218,18 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   await visible("#judge");
   assert.equal(await text("#rating-pace"),"Rate when you’re ready");
   await voice("yay");
-  assert.equal(await text("#cue"),"Say “OK, Computer”");
+  assert.equal(await text("#cue"),"Say OK, Computer");
   await voice("computer");
   await visible("#judge");
   await voice("nay");
-  assert.equal(await text("#cue"),"Say “Iterate”");
+  assert.equal(await text("#cue"),"Say Iterate");
   await voice("computer");
   await voice("jeeves");
   await visible("#responses");
   await key("J");
   assert.equal(await page.locator("#responses [aria-pressed=true]").count(),1);
   await key("K");
-  assert.equal(await text("#cue"),"Say “OK, Iterate”");
+  assert.equal(await text("#cue"),"Say OK, Iterate");
   await key("T");
   await visible("#local-take");
   const labels=votes.slice(begin).filter(v=>v.label!=="wake");
@@ -253,7 +253,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
     }
   }
   await visible("#round-end");
-  assert.equal(await text("#hint"),"“Computer” 1/2 · “OK, Computer” 1/2");
+  assert.equal(await text("#hint"),"Computer 1/2 · OK, Computer 1/2");
   await shot("match","#hint","#opt-in","#play-local-only");
   assert.equal(uploads.length,2);
   // Older Studio invitations use the same turns, including a pause

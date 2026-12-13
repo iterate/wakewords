@@ -153,7 +153,7 @@
   </div>
 
   <main class="view" id="view-intro">
-    <h1 id="intro-title">Lend your voice to “Computer”</h1>
+    <h1 id="intro-title">Lend your voice to Computer</h1>
     <p class="sub">
       Publish each clip (up to 2.5 seconds), the word and its label under <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0</a>. Anyone can reuse them, even commercially. Get everyone’s permission first. A random browser ID stays private for training and testing. Trained models are public.
     </p>
@@ -178,7 +178,7 @@
     </div>
     <div class="prompt">
       <div id="style-tag" class="cue">In your normal voice</div>
-      <div id="phrase-text" class="phrase">“Computer”</div>
+      <div id="phrase-text" class="phrase">Computer</div>
       <div id="delivery-hint" class="delivery">Say it clearly, the way you normally would.</div>
     </div>
     <div>
@@ -211,7 +211,7 @@
   </main>
 
   <script type="module">
-    import { allModels, campaignName, quickPath, quote } from "/js/links.js";
+    import { allModels, campaignName, quickPath, unquote } from "/js/links.js";
     import { includeWord, spoken } from "/js/words.js";
     import { publicClipConsent } from "/js/conditions.js";
     import { connectMic, micConstraints } from "/js/capture.js";
@@ -223,8 +223,8 @@
     const wordPhrase = campaignName(wordSlug);
     includeWord(wordPhrase);
 
-    $("word-pill").replaceChildren(spoken(quote(wordPhrase)));
-    $("intro-title").replaceChildren(spoken(`Lend your voice to ${quote(wordPhrase)}`));
+    $("word-pill").replaceChildren(spoken(unquote(wordPhrase)));
+    $("intro-title").replaceChildren(spoken(`Lend your voice to ${unquote(wordPhrase)}`));
     $("view-campaign-btn").href = `/c/${encodeURIComponent(wordSlug)}`;
 
     let participant;
@@ -317,7 +317,7 @@
       $("step-total").textContent = prompts.length;
       $("step-left").textContent = left === 1 ? "Last one" : left <= 3 ? "Nearly there" : "";
       $("style-tag").textContent = p.delivery;
-      $("phrase-text").replaceChildren(spoken(quote(p.text)));
+      $("phrase-text").replaceChildren(spoken(unquote(p.text)));
       $("delivery-hint").textContent = p.hint;
       $("rec-status").className = "status";
       $("rec-status").textContent = idx === 0 ? "Tap, then read the line out loud" : "Tap when you're ready";

@@ -210,7 +210,7 @@ function trace(points) {
     showRates($("error-rates"),p);
     const result=link(p.title,build(p.id));
     const detail=el("span",format(p.index));
-    const counts=number(p.fp)+"/"+number(p.negatives)+" false wakes · "+number(p.fn)+"/"+number(p.signals)+" misses";
+    const counts=number(p.fp)+"/"+number(p.negatives)+" false positives · "+number(p.fn)+"/"+number(p.signals)+" false negatives";
     $("result").replaceChildren(result,detail,el("small",counts));
     if (comparison(group)) {
       $("comparison-note").replaceChildren(group===pack ?

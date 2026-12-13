@@ -1,30 +1,15 @@
-// The same little listener appears on the quick test and recording invitations.
-// CSS handles idle motion. Only the meter bars need microphone frames.
-const art = `<svg viewBox="0 0 240 146" fill="none" aria-hidden="true" focusable="false">
-  <g class="meter-bars" stroke="currentColor" stroke-width="10" stroke-linecap="round">
-    <path d="M19 77v9"/><path d="M37 65v33"/><path d="M55 50v63"/>
-    <path d="M185 55v53"/><path d="M203 62v39"/><path d="M221 76v11"/>
-  </g>
-  <g class="sprite">
-    <path fill="currentColor" d="M120 20C153 20 171 42 171 82S153 135 120 135 69 122 69 82 87 20 120 20Z"/>
-    <g class="face" fill="#241b16">
-      <g class="eyes"><rect x="94" y="60" width="11" height="20" rx="5.5"/><rect x="135" y="60" width="11" height="20" rx="5.5"/></g>
-      <g stroke="#241b16" stroke-linecap="round" stroke-linejoin="round">
-        <path class="lid" d="M90 76q9 9 18 0m24 0q9 9 18 0" stroke-width="5.4"/>
-        <path class="happy" d="M90 73q9-15 18 0m24 0q9-15 18 0" stroke-width="5.4"/>
-        <path class="smile" d="M107 94q13 14 26 0" stroke-width="5"/>
-        <path class="flat" d="M114 99h12" stroke-width="4.5"/>
-      </g>
-      <ellipse class="oh" cx="120" cy="99" rx="5" ry="6"/>
-      <circle class="cheek" cx="90" cy="90" r="6" fill="#ffbea0"/>
-      <circle class="cheek" cx="150" cy="90" r="6" fill="#ffbea0"/>
-    </g>
-  </g>
-  <g stroke="currentColor" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round">
-    <path class="zzz" d="M168 25l10-3-7 13 11-3M185 8l13-3-9 16 14-4"/>
-    <path class="accent" d="M61 34l-8-12m23 4-3-14m-22 33-14-5m137-8 9-13m3 22 13-5"/>
-  </g>
-</svg>`;
+import { svg, layer, smile } from "./crt.js";
+
+// The same monitor listens on the test, the invitation and the about page.
+// Meter lengths follow the live signal without moving the case or the keyboard.
+const meters=`<g class="meter-bars" stroke="currentColor" stroke-width="25" stroke-linecap="round">
+  <path d="M-254 189v29"/><path d="M-193 150v106"/><path d="M-132 98v210"/>
+  <path d="M565 114v178"/><path d="M624 151v104"/><path d="M685 184v38"/>
+</g>`;
+const art=svg("-312 -114 1056 642",
+  layer("shadow")+meters+'<g class="sprite">'+layer("case")+layer("glass")+
+  '<g class="crt-face">'+smile+["closed","smileEyes","curious","smallSmile","shine"].map(layer).join("")+
+  '</g></g>'+layer("doze")+layer("rays"));
 
 const icons = {
   muted: '<path d="M11 4 5 9H2v6h3l6 5zM16 9l6 6m0-6-6 6"/>',
@@ -49,7 +34,7 @@ export function listener(node) {
   node.innerHTML = art;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const bars = [...node.querySelectorAll(".meter-bars path")];
-  const weights = [1.7,1.15,.94,.85,1,1.9];
+  const weights = [2.6,1.25,.77,.85,1.25,2.3];
   let smooth = 0, phase = 0;
   return {
     pose(next) {

@@ -1,5 +1,6 @@
 /** Render the link preview and browser icons from the site's own artwork. */
 import path from "node:path";
+import { logo } from "../web/public/js/crt.js";
 import { writeFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import { findChromium } from "../test/lib/browser-e2e.mjs";
@@ -7,9 +8,10 @@ import { startStaticServer } from "../test/lib/static-server.mjs";
 import { ROOT } from "../test/lib/shipped-path.mjs";
 
 const dest = path.join(ROOT,"web/public");
+await writeFile(path.join(dest,"voice.svg"),logo+"\n");
 const browser = await chromium.launch({
   headless:true, executablePath:findChromium() || undefined,
-  args:["--renderer-process-limit=1","--num-raster-threads=1","--disable-gpu"],
+  args:["--renderer-process-limit=1","--num-raster-threads=1","--disable-gpu","--mute-audio"],
 });
 const server = await startStaticServer(dest,0);
 try {
@@ -17,7 +19,7 @@ try {
     viewport:{ width:1200, height:630 }, colorScheme:"light", reducedMotion:"reduce",
   });
   await page.goto("http://127.0.0.1:" + server.address().port);
-  await page.waitForSelector("#face svg");
+  await page.waitForSelector("#face svg",{state:"attached"});
   const images = await page.evaluate(async () => {
     const face = new Image(), logo = new Image();
     face.src = "/favicon.svg";
@@ -30,7 +32,7 @@ try {
       if (size === 180) {
         ctx.fillStyle = "#faf9f5";
         ctx.fillRect(0,0,size,size);
-        ctx.drawImage(logo,12,38,156,104);
+        ctx.drawImage(logo,8,5,164,170);
       } else ctx.drawImage(face,0,0,size,size);
       return canvas.toDataURL().split(",")[1];
     });
@@ -54,15 +56,17 @@ try {
   await writeFile(path.join(dest,"favicon.ico"),Buffer.concat([directory,...pngs]));
   await page.evaluate(() => {
     const face = document.getElementById("face");
-    face.style.width = "500px"; // Ignore responsive sizing on the landing page.
+    document.body.classList.remove("home");
+    face.dataset.pose="listen";
+    face.style.width = "620px"; // Ignore responsive sizing on the landing page.
     const title = document.createElement("h1");
-    title.append("Can you",document.createElement("br"),"wake me up?");
+    title.append("Let’s train",document.createElement("br"),"wake words",document.createElement("br"),"together.");
     document.body.replaceChildren(title,face);
   });
   await page.addStyleTag({ content: `
     body { width:1200px; height:630px; position:relative; padding:0; }
-    h1 { position:absolute; left:84px; top:205px; font:720 94px/1.08 var(--ui); letter-spacing:-.038em; word-spacing:.045em; }
-    #face { position:absolute; right:42px; top:165px; }
+    h1 { position:absolute; left:78px; top:153px; margin:0; font:720 94px/1.08 var(--ui); letter-spacing:-.038em; word-spacing:.045em; }
+    #face { position:absolute; right:-5px; top:125px; }
   ` });
   await page.screenshot({ path:path.join(dest,"wake-card.png") });
 } finally {

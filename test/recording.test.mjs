@@ -13,7 +13,7 @@ import { testWorker } from "./lib/worker.mjs";
 import { installFakeWebAudio, readWav, readPack, loadWasmModule, ROOT } from "./lib/shipped-path.mjs";
 import { EventBus } from "../web/public/js/events.js";
 import { speechTurn } from "../web/public/js/turn.js";
-import { displayName, displayPrompt, quote, splitPrompt } from "../web/public/js/links.js";
+import { displayName, displayPrompt, unquote, splitPrompt } from "../web/public/js/links.js";
 import { phrase } from "../web/public/js/phrases.js";
 import { AudioCaptureProcessor, WakeWordWasmProcessor, VadTranscribeProcessor, FeedbackStateMachine, PromptTeleprompterProcessor, encodeWav16k } from "../web/public/js/processors.js";
 import { recordingBody } from "../web/public/js/sessions.js";
@@ -220,15 +220,15 @@ test("Only explicit votes count, even on expiry, a repeated detection, next prom
   assert.equal(reviewRows(marked).at(-1).windowEndMs, 5200);
 });
 
-test("Names and spoken lines get one pair of curly quotes without changing training prompts", () => {
-  assert.equal(displayName("ok_computer"), "“OK, Computer”");
-  assert.equal(displayName("hey_nova"), "“Hey Nova”");
-  assert.equal(quote(displayName("jeeves")), "“Jeeves”");
-  assert.equal(displayPrompt('Say "Okay, Jeeves, dim the lights"'), "Say “Okay, Jeeves, dim the lights”");
-  assert.equal(displayPrompt("Read: “We need to iterate.”"), "Read “We need to iterate.”");
-  assert.deepEqual(splitPrompt('Say softly: "Okay, Computer."'), {instr:"Say softly",quote:"“Okay, Computer.”"});
+test("Names and spoken lines drop enclosing quotes without changing training prompts", () => {
+  assert.equal(displayName("ok_computer"), "OK, Computer");
+  assert.equal(displayName("hey_nova"), "Hey Nova");
+  assert.equal(unquote("“Jeeves”"), "Jeeves");
+  assert.equal(displayPrompt('Say "Okay, Jeeves, dim the lights"'), "Say Okay, Jeeves, dim the lights");
+  assert.equal(displayPrompt("Read: “We need to iterate.”"), "Read We need to iterate.");
+  assert.deepEqual(splitPrompt('Say softly: "Okay, Computer."'), {instr:"Say softly",quote:"Okay, Computer."});
   const line = phrase("ok_computer","positive","What time is it?");
-  assert.equal(displayPrompt(line.text), "“OK, Computer, what time is it?”");
+  assert.equal(displayPrompt(line.text), "OK, Computer, what time is it?");
   assert.equal(line.text, "OK, Computer, what time is it?");
 });
 
