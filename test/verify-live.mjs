@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ROOT } from "./lib/shipped-path.mjs";
+import { checkRelease } from "./lib/community-release.mjs";
 
 const folder = path.join(ROOT, "web/public");
 const local = async (file) => readFile(path.join(folder, file));
@@ -206,7 +207,16 @@ for(const word of aggregate.models) {
   const page=await (await get("/api/open/clips/"+word)).json();
   assert.equal(page.license,"CC0-1.0");
   assert.doesNotMatch(JSON.stringify(page),/private-|speaker|participant|transcript|sessionId|receipt/);
-  assert.equal((await (await get("/api/open/releases/"+word)).json()).word,word);
+  const issued=await (await get("/api/open/releases/"+word)).json();
+  assert.equal(issued.word,word);
+  const checked=new Set();
+  for (const build of issued.releases) {
+    if (!build.method || checked.has(build.kind)) continue;
+    assert.equal(build.word,word);
+    assert.equal(build.release,aggregate.sha256);
+    console.log("Public release",word,build.id.slice(0,8),await checkRelease(build,get));
+    checked.add(build.kind);
+  }
 }
 console.log("Verified six practice banks, clips and releases");
 const method=digest(await local("training.md"));
@@ -217,7 +227,13 @@ for(const word of [...aggregate.models,"shared"]) {
   assert.equal(bill.word,word);
   assert.equal(bill.estimatedNanoUSD,bill.measuredNanoUSD+(bill.initial?.estimatedNanoUSD || 0));
   assert.ok(bill.volunteers.ms>=0 && bill.volunteers.browsers>=0 && bill.practice.ms>=0);
-  if (word!=="shared") assert.equal(bill.initial.history.length,chart.runs.length);
+  if (word!=="shared") {
+    assert.equal(bill.initial.history.length,chart.runs.length);
+    assert.ok(bill.pack.volunteers.browsers>=bill.volunteers.browsers);
+    assert.ok(bill.pack.volunteers.ms>=bill.volunteers.ms);
+    assert.ok(bill.pack.estimatedNanoUSD>=bill.estimatedNanoUSD);
+    if (bill.review?.at) assert.equal(bill.review.at%60000,0);
+  }
   assert.equal(bill.measuredNanoUSD,bill.stages.filter(row=>!row.extra).reduce((n,row)=>n+(row.estimatedNanoUSD||0),0));
   for(const run of bill.runs) {
     assert.equal(run.estimatedNanoUSD||0,run.parts.reduce((n,p)=>n+(p.charge||0),0));

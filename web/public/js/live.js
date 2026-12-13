@@ -56,3 +56,10 @@ export function liveQuery(views, read) {
     pause(value) { if (paused!==value) { paused=value; connect(); } },
   };
 }
+
+export function reviewTime(review) {
+  if (!review?.at) return "";
+  if (review.at<=Date.now()) return "Review due now.";
+  const time=new Date(review.at).toLocaleString(undefined,{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+  return "Next review around "+time+".";
+}

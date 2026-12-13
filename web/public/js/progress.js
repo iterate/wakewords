@@ -1,5 +1,5 @@
 import { displayName,quickPath,allModels } from "./links.js";
-import { liveQuery } from "./live.js";
+import { liveQuery,reviewTime } from "./live.js";
 
 const $ = id => document.getElementById(id);
 const pct = (value,precision=1) => value.toFixed(precision)+"%";
@@ -160,7 +160,7 @@ function community() {
   host.replaceChildren();
   if (!lab) return;
   if (!lab.scores.length) {
-    host.textContent = lab.needsFit ? "New examples are waiting for the next training run." : !lab.version ? "Training needs examples of both wakes and quiet." :
+    host.textContent = lab.needsFit ? ["Ready for training.",reviewTime(lab.review)].filter(Boolean).join(" ") : !lab.version ? "Training needs examples of both wakes and quiet." :
       "Scores unlock after 10 wake and 10 quiet examples from at least 3 validation browsers.";
     return;
   }

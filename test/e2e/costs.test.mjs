@@ -38,6 +38,9 @@ for (const [engine,width,height] of [[webkit,375,670],[chromium,1200,820]]) {
       assert.equal(await page.locator("#score-list .line").count(),11);
       assert.equal(await graph.getAttribute("aria-valuenow"),"11");
       await shot("first");
+      await page.click("#six summary");
+      assert.match(await page.innerText("#combined"),/0 browsers.*\$0.612/);
+      await page.click("#six summary");
       await graph.focus();
       await page.keyboard.press("Home");
       assert.equal(await graph.getAttribute("aria-valuenow"),"1");

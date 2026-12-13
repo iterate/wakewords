@@ -117,8 +117,8 @@ test("A public campaign clip is reusable, and a private donation stays private",
   const samples=readWav("test/fixtures/computer.wav").samples.slice(0,40000);
   const contribution={is_pos:true,label:"fn",client_id:"sample-1",speaker_id:"browser-secret",
     text:"do-not-echo",conditions:{accent:"gb"}};
-  const send=async (consent,audio)=>{
-    const reply=await mf.dispatchFetch(app+"/api/models/test_campaign/clips",{
+  const send=async (consent,audio,word="test_campaign")=>{
+    const reply=await mf.dispatchFetch(app+"/api/models/"+word+"/clips",{
       method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({...contribution,consent,pcm16_b64:encodePCM(audio)}),
     });
@@ -143,10 +143,22 @@ test("A public campaign clip is reusable, and a private donation stays private",
   assert.equal(costs.word,"test_campaign");
   assert.equal(costs.volunteers.ms,Math.round(samples.length/16));
   assert.equal(costs.initial,null);
+  assert.equal(costs.pack,null);
   assert.doesNotMatch(JSON.stringify(costs),/do-not-echo|browser-secret|sample-1/);
   assert.equal(clip.id,await sha256(samples));
   assert.equal(clip.label,"fn");
   for (const key of [id,old,contribution.text,contribution.speaker_id,"accent"]) assert.ok(!JSON.stringify(page).includes(key));
   assert.deepEqual(Buffer.from(await (await mf.dispatchFetch(app+clip.url)).arrayBuffer()),Buffer.from(clipWav(samples)));
   assert.equal((await mf.dispatchFetch(app+"/api/open/clips/test_campaign/"+await sha256(samples.slice(40))+".wav")).status,404);
+  // Two different recordings in the same browser are still one contributor.
+  await send(publicClipConsent,samples.slice(16),"computer");
+  await send(publicClipConsent,samples.slice(32),"jeeves");
+  let pack;
+  for(let i=0;i<80;i++) {
+    const bill=await (await mf.dispatchFetch(app+"/api/open/costs/computer")).json();
+    pack=bill.pack;
+    if (pack.volunteers.recordings===2) break;
+    await pause(80);
+  }
+  assert.deepEqual(pack.volunteers,{browsers:1,recordings:2,ms:samples.length/8-3});
 });

@@ -1,6 +1,6 @@
 import { allModels,displayName } from "./links.js";
 import { $,audio,choose,durations,el,get,labels,link,troubleRow } from "./lab-ui.js";
-import { liveQuery } from "./live.js";
+import { liveQuery,reviewTime } from "./live.js";
 
 const query=new URLSearchParams(location.search);
 const index=await get("/packs/index.json").catch(()=>({models:[]}));
@@ -115,8 +115,10 @@ async function releases(after="") {
   const page=await get(route("releases")+"?after="+after+(!after && pin ? "&build="+pin : ""));
   if (!after) {
     $("candidates").replaceChildren();
-    $("release-info").textContent=page.releases.length ? "Experiments for "+name+". The live model stays separate." :
-      "No community weights yet for "+name+". The first fit needs both wakes and quiet examples.";
+    const info=page.review?.needsFit ? "New examples are ready for training." :
+      page.releases.length ? "Experiments for "+name+". The live model stays separate." :
+      "The first fit needs both wake and quiet examples.";
+    $("release-info").textContent=[info,reviewTime(page.review)].filter(Boolean).join(" ");
   }
   $("candidates").append(...page.releases.filter(r=>!after || r.id!==pin).map(release));
   $("more-models").hidden=!page.after;

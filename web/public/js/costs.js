@@ -1,4 +1,5 @@
 import { $,el,get,link } from "./lab-ui.js";
+import { reviewTime } from "./live.js";
 import { balanced,series } from "./progress.js";
 
 const number=(n,digits=1)=>Number(n.toFixed(digits)).toLocaleString("en-US",{maximumFractionDigits:digits});
@@ -63,6 +64,16 @@ function replaceItems(host,items) {
 function summary(data) {
   const {initial:a,volunteers:v,practice:p,clips,stages:list,models}=data;
   const amount=data.estimatedNanoUSD;
+  const review=reviewTime(data.review);
+  $("next-review").hidden=!review;
+  $("next-review").textContent=review;
+  $("six").hidden=!data.pack;
+  if (data.pack) {
+    const all=data.pack.volunteers;
+    $("combined").textContent=minutes(all.ms)+" across "+plural(all.recordings,"recording")+" from "+
+      plural(all.browsers,"browser")+". We count each browser once across all six words. "+
+      money(data.pack.estimatedNanoUSD)+" in estimated costs so far, excluding unassigned and unpriced work.";
+  }
   $("totals").replaceChildren(item("Est. spend",amount ? money(amount) : "—"),
     item("Volunteer time",v.ms ? minutes(v.ms) : "—"),item("Browsers",number(v.browsers)));
   const gaps=data.earlierModelCalls+data.missing;

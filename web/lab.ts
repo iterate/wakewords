@@ -76,21 +76,37 @@ export class WordLab extends DurableObject<Env> {
   clips(word:string,after:string) { return this.data.clips(word,after); }
   forOwner(word:string,id:string) { return this.data.visible(word,id,true); }
   visible(word:string,id:string) { return this.data.visible(word,id); }
-  releases(word:string,after:string,requested=""):object { return this.data.releases(word,after,requested); }
+  private announced(word:string) {
+    return shipped.includes(word) || this.ctx.storage.sql.exec(
+      `SELECT 1 FROM publication WHERE word=?
+        UNION ALL SELECT 1 FROM catalog WHERE word=? AND public=1 AND excluded=0 LIMIT 1`,
+      word,word).toArray().length>0;
+  }
+
+  private review(word:string) {
+    // Return only the public queue minute and dataset readiness. Do not
+    // expose a private grant, request, journal entry or exact trigger time.
+    const due=this.ctx.storage.sql.exec<{due:number}>("SELECT due FROM agenda WHERE word=?",word).toArray()[0]?.due;
+    const state=this.ctx.storage.kv.get<Training>("training")?.[word];
+    return {at:due ? Math.ceil(due/60000)*60000 : null,needsFit:state?.needsFit || false};
+  }
+  releases(word:string,after:string,requested=""):object {
+    const page=this.data.releases(word,after,requested);
+    const review=this.announced(word) ? this.review(word) : null;
+    return {...page,review};
+  }
   published(word:string,id:string,ext:string) { return this.data.published(word,id,ext); }
 
   private restoring?:Promise<boolean>;
   async costs(word:string,before=0,runBefore=0):Promise<object|null> {
     // A grant or a private recording must not give away an unannounced word.
-    if (word!=="shared" && !shipped.includes(word) && !this.ctx.storage.sql.exec(
-      `SELECT 1 FROM publication WHERE word=?
-        UNION ALL SELECT 1 FROM catalog WHERE word=? AND public=1 AND excluded=0 LIMIT 1`,
-      word,word).toArray().length) return null;
+    if (word!=="shared" && !this.announced(word)) return null;
     if (!this.ctx.storage.kv.get("timing-ready")) {
       this.restoring??=this.ledger.recover(this.env.SESSIONS_R2).finally(()=>{ this.restoring=undefined; });
       if (await this.restoring) this.ctx.storage.kv.put("timing-ready",true);
     }
-    return this.ledger.report(word,this.ctx.storage.kv.get<Training>("training")?.[word],before,runBefore);
+    const report=this.ledger.report(word,this.ctx.storage.kv.get<Training>("training")?.[word],before,runBefore);
+    return {...report,review:this.review(word)};
   }
   method(id:string) { return this.ledger.method(id); }
 
@@ -185,8 +201,13 @@ export class WordLab extends DurableObject<Env> {
 
   private async run(run:Run,after="",insideReplay=false) {
     if (!this.contexts.start(run)) return false;
-    return this.ledger.measure(run.word,"context",meter=>this.perform(run,after,meter),
-      {objectRequests:Number(!insideReplay),workerRequests:Number(run.kind==="owner")});
+    try {
+      return await this.ledger.measure(run.word,"context",meter=>this.perform(run,after,meter),
+        {objectRequests:Number(!insideReplay),workerRequests:Number(run.kind==="owner")});
+    } finally {
+      // Expose the completed receipt even if no new weights were published.
+      this.changed("models");
+    }
   }
 
   private async perform({word,kind,message}:Run,after:string,meter:Meter) {
@@ -349,8 +370,12 @@ export class WordLab extends DurableObject<Env> {
   async progress() {
     this.ctx.waitUntil(this.recover());
     const [history,feedback] = await Promise.all([this.history(),this.ratings("",false)]);
+    const training=this.ctx.storage.kv.get<Training>("training") || {};
+    const queue=this.ctx.storage.sql.exec<{word:string,due:number}>("SELECT word,due FROM agenda").toArray();
+    const reviews=new Map(queue.map(({word,due})=>[word,{at:Math.ceil(due/60000)*60000}]));
     return { ...history, release, today:feedback.today, truncated:feedback.truncated, ratings:feedback.rows,
-      training:this.ctx.storage.kv.get<Training>("training") || {} };
+      training:Object.fromEntries(Object.entries(training).filter(([word])=>this.announced(word))
+        .map(([word,state])=>[word,{...state,review:reviews.get(word)}])) };
   }
 
   fetch() {

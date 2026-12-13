@@ -72,6 +72,20 @@ export function contributionTime(rows:Window[],events:Event[]) {
   return time;
 }
 
+// Count a browser and a recording once across the pack. Labor intervals
+// and provider charges are already apportioned when written.
+const members=Object.keys(archive.banks);
+const packSpeech=members.reduce((sum,w)=>sum+(initial(w)?.estimatedNanoUSD || 0),0);
+function packTotals(sql:SqlStorage,word:string) {
+  if (!members.includes(word) || release!==archive.release) return null;
+  const words=JSON.stringify(members);
+  const volunteers=sql.exec(`SELECT COUNT(DISTINCT donor) AS browsers,COUNT(DISTINCT take) AS recordings,
+    COALESCE(SUM(ms),0) AS ms FROM labor WHERE word IN (SELECT value FROM json_each(?))`,words).one();
+  const measuredNanoUSD=sql.exec<{cost:number}>(`SELECT COALESCE(SUM(nano),0) AS cost FROM expense
+    WHERE extra=0 AND word IN (SELECT value FROM json_each(?))`,words).one().cost;
+  return {words:members,volunteers,measuredNanoUSD,estimatedNanoUSD:measuredNanoUSD+packSpeech};
+}
+
 export class Ledger {
   private sql:SqlStorage;
   constructor(sql:SqlStorage) {
@@ -224,7 +238,7 @@ export class Ledger {
     const historyCosts=initial(word), totals=this.summary(word);
     const estimatedNanoUSD=Number(totals.measuredNanoUSD)+(historyCosts?.estimatedNanoUSD || 0);
     return {word,release,method,tariff,rates,meteredFromDay:cutoff.firstDay,earlierModelCalls:earlier,
-      ...totals,estimatedNanoUSD,...this.receipts(word,runBefore),...resources(sql,word),initial:historyCosts,days,
+      ...totals,estimatedNanoUSD,pack:packTotals(sql,word),...this.receipts(word,runBefore),...resources(sql,word),initial:historyCosts,days,
       stages:stages.map(s=>({...s,units:Object.fromEntries(units.filter(u=>u.stage===s.stage && u.tariff===s.tariff).map(u=>[u.k,u.v]))})),
       baseline:training?.baseline || null,models,before:history.length>100 ? history[99].seq : null};
   }

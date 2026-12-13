@@ -105,6 +105,8 @@ test("Private practice effort counts once across detectors, retries and out of o
   assert.equal(a.volunteers.browsers,0);
   assert.equal(a.measuredNanoUSD,a.stages[0].estimatedNanoUSD);
   assert.equal(a.estimatedNanoUSD,a.measuredNanoUSD+a.initial.estimatedNanoUSD);
+  assert.equal(a.pack.words.length,6);
+  assert.equal(a.pack.estimatedNanoUSD,a.measuredNanoUSD+a.pack.words.reduce((sum,w)=>sum+initial(w).estimatedNanoUSD,0));
   for (const privateValue of [vote.id,vote.round,"speaker_id","private-recordings","anchorMs"])
     assert.ok(!JSON.stringify(a).includes(privateValue));
   const md=readFileSync("web/public/training.md");
