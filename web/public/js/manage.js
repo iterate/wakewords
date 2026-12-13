@@ -109,8 +109,9 @@ async function refresh() {
   $("workspace").hidden=false;
   const t=view.training;
   $("state").textContent=t ? t.train+" training · "+t.validation+" validation · "+t.test+" test" : "No verified examples yet.";
-  const check=view.clips.find(c=>c.pending && !c.excluded);
-  if (check) $("state").append(" · ",link("Check misses ↓","#clip-"+check.id));
+  const checks=view.clips.filter(c=>c.pending && !c.excluded);
+  if (checks.length) $("state").append(" · ",link(checks.length===1 ? "Check 1 possible miss ↓" :
+    "Check "+checks.length+" possible misses ↓","#clip-"+checks[0].id));
   $("schedule").textContent=view.due ? "Next run "+date(view.due) : "Runs when new evidence arrives";
   $("public").href="/open?word="+word+"#clips";
   $("samples").replaceChildren(...view.clips.map(sample));

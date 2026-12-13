@@ -161,8 +161,8 @@ function community() {
   host.replaceChildren();
   if (!lab) return;
   if (!lab.scores.length) {
-    host.textContent = lab.needsFit ? ["Ready for training.",reviewTime(lab.review)].filter(Boolean).join(" ") : !lab.version ? "Training needs examples of both wakes and quiet." :
-      "Scores unlock after 10 wake and 10 quiet examples from at least 3 validation browsers.";
+    host.textContent = reviewTime({...lab,at:lab.review?.at}) || (!lab.version ? "Training needs examples of both wakes and quiet." :
+      "Scores unlock after 10 wake and 10 quiet examples from at least 3 validation browsers.");
     return;
   }
   const best = lab.scores.reduce((a,b)=>balanced(b)>=balanced(a)?b:a);

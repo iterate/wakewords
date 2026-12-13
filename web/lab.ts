@@ -95,7 +95,8 @@ export class WordLab extends DurableObject<Env> {
     // expose a private grant, request, journal entry or exact trigger time.
     const due=this.ctx.storage.sql.exec<{due:number}>("SELECT due FROM agenda WHERE word=?",word).toArray()[0]?.due;
     const state=this.ctx.storage.kv.get<Training>("training")?.[word];
-    return {at:due ? Math.ceil(due/60000)*60000 : null,needsFit:state?.needsFit || false};
+    return {at:due ? Math.ceil(due/60000)*60000 : null,needsFit:state?.needsFit || false,
+      ...(state?.train ? {signals:state.signals,negatives:state.negatives} : {})};
   }
   releases(word:string,after:string,requested=""):object {
     const page=this.data.releases(word,after,requested);

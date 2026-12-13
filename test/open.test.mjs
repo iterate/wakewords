@@ -7,6 +7,7 @@ import path from "node:path";
 import {testWorker} from "./lib/worker.mjs";
 import {readWav} from "./lib/shipped-path.mjs";
 import {snapshot} from "../tools/dataset.mjs";
+import {reviewTime} from "../web/public/js/live.js";
 import {extract} from "../tools/recordings.mjs";
 import {encodePCM} from "../web/public/js/feedback.js";
 import {clipConsent,publicClipConsent} from "../web/public/js/conditions.js";
@@ -189,6 +190,10 @@ test("An inferred miss needs a listener before fitting or scoring. A review pres
   assert.equal(before.training.train,1);
   assert.equal(before.training.validation,1);
   assert.equal(before.training.pending,2);
+  const gap=(await get("open/releases")).review;
+  assert.equal(gap.signals,1);
+  assert.equal(gap.negatives,0);
+  assert.match(reviewTime(gap),/stay quiet/);
   assert.equal(before.training.version,0);
   assert.equal(before.training.signals,1);
   assert.equal(before.training.test,2);
@@ -221,4 +226,13 @@ test("An inferred miss needs a listener before fitting or scoring. A review pres
   assert.equal(costs.clips.pending,0);
   assert.equal(costs.clips.train,2);
   for (const id of submitted) assert.ok(!JSON.stringify(reviewed).includes(id));
+});
+
+test("Readiness, missing classes and a scheduled review are distinct",()=>{
+  assert.equal(reviewTime(null),"");
+  assert.equal(reviewTime({signals:0,negatives:7}),"Training needs a confirmed wake.");
+  assert.equal(reviewTime({signals:7,negatives:0}),"Training needs an example that should stay quiet.");
+  assert.equal(reviewTime({needsFit:true}),"Ready for a new fit. No review queued.");
+  assert.match(reviewTime({needsFit:true,at:Date.now()+900000}),/Next review around/);
+  assert.match(reviewTime({at:100}),/due now/);
 });

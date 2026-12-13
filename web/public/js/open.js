@@ -121,10 +121,9 @@ async function releases(after="") {
   const page=await get(route("releases")+"?after="+after+(!after && pin ? "&build="+pin : ""));
   if (!after) {
     $("candidates").replaceChildren();
-    const info=page.review?.needsFit ? "New examples are ready for training." :
-      page.releases.length ? "Experiments for "+name+". The live model stays separate." :
+    const info=page.releases.length ? "Experiments for "+name+". The live model stays separate." : "";
+    $("release-info").textContent=[info,reviewTime(page.review)].filter(Boolean).join(" ") ||
       "The first fit needs both wake and quiet examples.";
-    $("release-info").textContent=[info,reviewTime(page.review)].filter(Boolean).join(" ");
     if (shared && page.releases.length) $("release-info").append(" ",
       link("First results","https://github.com/iterate/wakewords/blob/main/COMMUNITY.md"));
   }

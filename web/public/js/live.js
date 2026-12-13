@@ -58,8 +58,13 @@ export function liveQuery(views, read) {
 }
 
 export function reviewTime(review) {
-  if (!review?.at) return "";
-  if (review.at<=Date.now()) return "Review due now.";
-  const time=new Date(review.at).toLocaleString(undefined,{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
-  return "Next review around "+time+".";
+  if (!review) return "";
+  const {signals,negatives,at,needsFit}=review;
+  const status=signals===0 && negatives>0 ? "Training needs a confirmed wake." :
+    negatives===0 && signals>0 ? "Training needs an example that should stay quiet." :
+    needsFit ? "Ready for a new fit." : "";
+  const next=!at ? (needsFit ? "No review queued." : "") :
+    at<=Date.now() ? "Review due now." : "Next review around "+
+      new Date(at).toLocaleString(undefined,{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})+".";
+  return [status,next].filter(Boolean).join(" ");
 }

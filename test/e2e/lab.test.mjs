@@ -132,6 +132,8 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mixed practice, 
   const pending=page.locator("#samples article:target");
   const pin=await pending.getAttribute("id");
   await shot("pending");
+  await pending.locator("audio").evaluate(async audio=>{ audio.muted=true; await audio.play(); });
+  await page.waitForFunction(()=>document.querySelector("#samples article:target audio")?.currentTime>.02);
   await pending.getByRole("button",{name:"Confirm miss"}).tap();
   await page.locator("#"+pin+" select").waitFor();
   assert.equal(await page.inputValue("#"+pin+" select"),"fn");
