@@ -57,7 +57,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film star
   await page.tap("#film-entry");
   await page.waitForSelector("#film-error:visible");
   await shot("recovery");
-  assert.equal(await page.getAttribute("#film-error a","href"),"/inline.mp4?v=10");
+  assert.equal(await page.getAttribute("#film-error a","href"),"/inline.mp4?v=11");
   offline=false;
   let release;
   gate=new Promise(r=>release=r);
@@ -129,7 +129,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film star
   // cancel it before asking for the microphone, even on a slow network.
   failStream=true;
   gate=new Promise(r=>release=r);
-  await page.evaluate(()=>sessionStorage.setItem("wake.intro.10","yes"));
+  await page.evaluate(()=>sessionStorage.setItem("wake.intro.seen","yes"));
   await page.goto(origin+"/?mock-mic");
   await page.waitForSelector("#mic-btn:enabled");
   const requested=page.waitForRequest(req=>req.url().includes("inline.mp4?complete"));

@@ -9,7 +9,7 @@ import {readWav,ROOT} from "../lib/shipped-path.mjs";
 import {decodeStored} from "../../web/recordings.ts";
 import {replay} from "../../tools/replay.mjs";
 
-for (const engine of [webkit,chromium]) test(engine.name()+" · silent turns explain misses and short attempts offer a single manual vote",{timeout:35000},async t=>{
+for (const engine of [webkit,chromium]) test(engine.name()+" · each expected wake can be reported immediately or scored automatically",{timeout:35000},async t=>{
   const phone=engine===webkit;
   const executablePath=phone ? process.env.WEBKIT_PATH || webkit.executablePath() : findChromium();
   if (!executablePath || !existsSync(executablePath)) return t.skip("Install "+engine.name());
@@ -44,10 +44,10 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · silent turns exp
   await fill(5000);
   await speak(60);
   await fill(2000);
-  await page.keyboard.press("M");
   assert.match(await target(),/^Say “Computer,/);
   assert.deepEqual(votes,[]);
-  assert.equal(await button.isVisible(),false);
+  assert.equal(await button.isVisible(),true);
+  await shot("ready",button);
   assert.equal(await report.textContent(),"");
   await speak(800);
   await fill(460);
@@ -71,7 +71,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · silent turns exp
   await page.keyboard.press("M");
   await page.keyboard.press("Space");
   await fill(900);
-  assert.equal(await button.isVisible(),false);
+  assert.equal(await button.isVisible(),true);
   await speak(180);
   await fill(2200);
   if (phone) await button.tap();
@@ -101,5 +101,40 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · silent turns exp
   const rec=decodeStored(new Uint8Array(await (await bucket.get("private-recordings/v2/"+receipt+".iwr")).arrayBuffer()));
   assert.deepEqual(rec.events.filter(e=>e.type==="feedback.missed").map(e=>[e.model,e.method]),[["computer","automatic"],["iterate",undefined]]);
   assert.equal(await replay(rec),"matched");
+  // Report a loss from a silent mic. It changes the score straight away
+  // but there is no audio label to train on. A second tap is harmless.
+  await page.goto(origin+"/?test=commands&words=iterate,computer,jeeves");
+  await page.tap("body.watched #mic-btn:enabled");
+  await page.waitForFunction(()=>!!window.feed);
+  await fill(4000);
+  await button.waitFor();
+  const before=votes.length, line=await target();
+  await shot("silent",button);
+  if (phone) await button.tap();
+  else await page.keyboard.press("M");
+  await button.evaluate(n=>n.click());
+  assert.notEqual(await target(),line);
+  assert.match(await report.textContent(),/^Miss logged for /);
+  await fill(1300);
+  await speak(700);
+  await fill(300);
+  const second=await target();
+  assert.equal(await button.isVisible(),true);
+  await button.tap();
+  assert.notEqual(await target(),second,"the button also works during the automatic pause");
+  await fill(2600);
+  await page.tap("#mic-btn");
+  await page.waitForSelector("#contribute");
+  assert.deepEqual(votes.slice(before).map(v=>v.label),["fn","fn"]);
+  assert.equal(uploads.length,1);
+  await page.tap("#contribute");
+  const repeat=page.waitForResponse(r=>r.url().endsWith("/api/recordings"));
+  await page.tap("#give");
+  const next=await repeat;
+  assert.equal(next.status(),200);
+  const key=(await next.json()).receipt;
+  const secondTake=decodeStored(new Uint8Array(await (await bucket.get("private-recordings/v2/"+key+".iwr")).arrayBuffer()));
+  assert.deepEqual(secondTake.events.filter(e=>e.type==="feedback.missed").map(e=>e.model),[votes[before+1].word]);
+  assert.equal(await replay(secondTake),"matched");
   assert.deepEqual(problems,[]);
 });

@@ -49,7 +49,7 @@ test("the intro, cover, social player and subtitles refer to the same edit",asyn
   for(const line of ["What if you could give your computer a name?", "Computer?", "Yes?",
     "A wake word neural net needs training data.", "Lots of different voices.",
     "Play our game. Read a line.", "Computer, what time is it?", "Correct or Wrong?",
-    "Share your clips if you like.", "Your clips teach it how you say…", "Computer!",
+    "Upload if you like.", "Your clips teach it how you say…", "Computer!",
     "We publish the model online. Anyone can use it.", "But why stop at Computer?",
     "Iterate? Jeeves? Bob?", "Tap the mic, then say “hello”."])
     assert.ok(transcript.includes(line),line);

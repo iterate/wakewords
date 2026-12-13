@@ -18,7 +18,7 @@ import { speechTurn } from "./turn.js";
 import { recorder, contribution } from "./take.js";
 
 // Both entry points share the same player, including after a failed preload.
-const film = await import("./intro.js?v=16").catch(() => import("./intro.js?v=16&retry"));
+const film = await import("./intro.js?v=19").catch(() => import("./intro.js?v=19&retry"));
 const {playback, showFilm, stopFilm, illustrated, trainingReady, leaveSetup}=film;
 const $ = (id) => document.getElementById(id);
 const cards = new Map();
@@ -125,7 +125,8 @@ let missed=false, noteTimer, lastSignal;
 const turn=speechTurn(reply);
 bus.on("prompt.shown",({text})=>turn.prompt(text));
 const quietUI=quietCheck($("quiet-check"),$("quiet-pass"),$("signals"));
-const missUI=missCheck($("miss-status"),$("target-miss"));
+const missUI=missCheck($("miss-status"));
+const markMiss=$("target-miss");
 let active = [];
 
 function note(message, duration = 0) {
@@ -507,6 +508,7 @@ function render() {
   $("signals").querySelector("summary").inert=checking || paused;
   $("word-tiles").hidden=checking || paused;
   $("focus-track").hidden=checking;
+  markMiss.hidden=!playing || paused || hit || !promptId || negative();
   if (!playing || paused || hit) missUI.clear();
   quietUI.visible(playing && !hit && !paused && target && negative());
   showProgress(playing && !looping());
@@ -569,8 +571,9 @@ function render() {
 function submit(decisions) {
   if (!running || checking || !decisions.length) return;
   const saved=[];
-  for (const {word,label,id,method} of decisions) {
-    if (!feedback.rate(word,label,decisions.length>1,id,method)) continue;
+  for (const {word,label,id,method,unheard} of decisions) {
+    if (unheard) bus.emit("ui.reported_miss",{model:word,promptId});
+    else if (!feedback.rate(word,label,decisions.length>1,id,method)) continue;
     tally[label]++;
     saved.push([word,label]);
   }
@@ -585,7 +588,10 @@ function submit(decisions) {
   note("");
   render();
   if (result[1]==="tn" && promptId) quietUI.passed();
-  if (result[1]==="fn" && guide) missUI.logged(result[0]);
+  if (result[1]==="fn" && guide && promptId) {
+    missUI.logged(result[0]);
+    ignoreRepeatUntil=performance.now()+500;
+  }
   if (running) $("cue").focus({preventScroll:true});
 }
 function rateSingle(label,method) {
@@ -594,11 +600,16 @@ function rateSingle(label,method) {
 }
 $("correct").onclick=()=>rateSingle("tp");
 $("incorrect").onclick=()=>rateSingle("fp");
-$("target-miss").onclick=()=>{
-  // Recheck at click time. A late activation or automatic verdict can arrive
-  // between pointerdown and click, and must never score the following line.
-  if (!promptId || mic.muted || negative() || feedback.pending.size || turn.missState()!=="manual") return;
-  submit([{word:targetWord(),label:"fn"}]);
+// The same control persists between lines. A late wake, an automatic
+// verdict under a finger or a double tap must not score the next line.
+let pressedPrompt, ignoreRepeatUntil=0;
+markMiss.onpointerdown=()=>{ pressedPrompt=promptId; };
+markMiss.onclick=event=>{
+  if (markMiss.hidden || !promptId || feedback.pending.size || mic.muted || negative()) return;
+  if (event.detail && pressedPrompt && pressedPrompt!==promptId) return;
+  if (performance.now()<ignoreRepeatUntil && !turn.missState()) return;
+  const unheard=!turn.missState() || !feedback.hasVoice();
+  submit([{word:targetWord(),label:"fn",unheard}]);
 };
 $("missed").onclick=()=>{
   if (missed) { missed=false; render(); return; }

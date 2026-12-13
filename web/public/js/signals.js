@@ -204,13 +204,12 @@ export function quietCheck(status,pass,tray) {
 
 // Keep feedback below the meter. Once the next line appears, name the
 // previous word so the player knows exactly which miss was counted.
-export function missCheck(status,button) {
+export function missCheck(status) {
   let state=null, reset;
   function draw(next,word) {
     if (state===next && !word) return;
     clearTimeout(reset);
     state=next;
-    button.hidden=next!=="manual";
     status.replaceChildren();
     if (next==="automatic") status.textContent="Misses count automatically";
     if (next==="logged") {
@@ -224,7 +223,7 @@ export function missCheck(status,button) {
     logged:word=>draw("logged",word),
     update(turn,expected) {
       if (state==="logged" && !turn.progress()) return;
-      draw(expected ? turn.missState() : null);
+      draw(expected && turn.missState()==="automatic" ? "automatic" : null);
     },
   };
 }

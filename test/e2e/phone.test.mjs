@@ -144,7 +144,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await choose("jeeves","tp");
       assert.equal(uploads.length,0);
       assert.equal(await page.innerText("#cue"), "Say “OK, Computer”");
-      assert.equal(await page.isVisible("#target-miss"),false);
+      assert.equal(await page.isVisible("#target-miss"),true);
       await page.waitForTimeout(900);
       await say("computer");
       await visible("#incorrect");

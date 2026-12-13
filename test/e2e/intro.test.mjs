@@ -54,7 +54,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     assert.equal(await page.isVisible("#mic-btn"),false);
     await shot("play");
     await page.evaluate(async()=>{
-      const film=(await import("/js/intro.js?v=16")).playback();
+      const film=(await import("/js/intro.js?v=19")).playback();
       film.currentTime=26.7;
       await film.play();
     });
@@ -76,10 +76,10 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     await page.tap("#mic-btn");
     await page.waitForSelector("body.checking #cue");
     await page.waitForFunction(()=>!document.querySelector("#face .crt-case") &&
-      document.querySelector("#face .crt-shell image")?.getAttribute("href")==="/film/desk.webp?v=10");
+      document.querySelector("#face .crt-shell image")?.getAttribute("href")==="/film/desk.webp?v=11");
     await shot("hello");
     assert.equal(await page.isVisible("#home-film"),false);
-    assert.equal(await page.evaluate(()=>sessionStorage.getItem("wake.intro.10")),"yes");
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem("wake.intro.seen")),"yes");
     await page.evaluate(()=>{window.speak(true);return window.finishedSpeaking;});
     await page.tap("#begin");
     await page.waitForSelector("#live.on");
@@ -94,6 +94,32 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     await page.waitForSelector("body.watched #mic-btn .ic-mic:visible");
     assert.equal(await page.isVisible("#mic-btn .ic-play"),false);
     assert.equal(await page.isVisible("#film-entry"),true);
+    // A returning tab can have the player but still be waiting for the
+    // mic bundle. A tap on the triangle may only play the film.
+    const slow=await browser.newPage(options);
+    slow.setDefaultTimeout(6400);
+    slow.on("pageerror",e=>issues.push(e.message));
+    await fakeInput(slow,{firstVisit:true});
+    await slow.addInitScript(()=>sessionStorage.setItem("wake.intro.10","yes"));
+    let unblock;
+    const bundle=new Promise(resolve=>unblock=resolve);
+    await slow.route("**/js/wake.js?*",async route=>{
+      await bundle;
+      return route.continue();
+    });
+    try {
+      await slow.goto(origin+"/",{waitUntil:"domcontentloaded"});
+      await slow.waitForSelector("#film-entry .asleep");
+      assert.ok(await slow.isVisible("#mic-btn .ic-play"));
+      await slow.tap("#mic-btn");
+      await waitForFilmTime(slow,.15);
+      assert.ok(!await slow.isVisible("#startup-error"));
+    } finally { unblock(); }
+    await slow.waitForSelector("body.watched #scores svg",{state:"attached"});
+    await slow.keyboard.press("Escape");
+    await slow.waitForSelector("#mic-btn .ic-mic:visible");
+    assert.equal(await slow.evaluate(()=>!!window.testTrack),false);
+    await slow.close();
     // A dropped stylesheet or script should not leave a blank page or a
     // dead button. Hold back each original response for the entire page.
     const cold=await browser.newPage(options);
@@ -128,7 +154,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     assert.equal(await cold.locator("#film-entry svg").count(),1);
     await waitForFilmTime(cold,.15,true);
     await cold.evaluate(async()=>{
-      const film=(await import("/js/intro.js?v=16&retry")).playback();
+      const film=(await import("/js/intro.js?v=19&retry")).playback();
       film.currentTime=28.6;
       await film.play();
     });
@@ -151,7 +177,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     await page.tap("#mic-btn");
     await waitForFilmTime(page,.15);
     await page.evaluate(async()=>{
-      const film=(await import("/js/intro.js?v=16")).playback();
+      const film=(await import("/js/intro.js?v=19")).playback();
       film.currentTime=28.51;
       await film.play();
     });

@@ -77,7 +77,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · mic check, hands-
   await page.waitForSelector("#live.on");
   assert.equal(await enabled(),true);
   assert.equal(await page.isVisible("#contribute"),false);
-  assert.equal(await page.isVisible("#target-miss"),false);
+  assert.equal(await page.isVisible("#target-miss"),true);
   assert.equal(await page.getAttribute(".brand #progress","aria-valuetext"),"Phrase 1 of 2");
   assert.equal(await page.locator("#progress i").count(),2);
   assert.equal(await page.isVisible("#word-tiles"),false);
@@ -113,7 +113,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · mic check, hands-
   assert.equal(await page.innerText("#cue"),"Computer");
   await page.tap("#correct");
   assert.equal(await enabled(),true);
-  assert.equal(await page.isVisible("#target-miss"),false);
+  assert.equal(await page.isVisible("#target-miss"),true);
   await speak(true);
   assert.equal(await page.isVisible("#judge"),false);
   await page.waitForSelector("body.finished #preview-take");

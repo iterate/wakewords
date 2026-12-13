@@ -77,7 +77,7 @@ export function animation(canvas,refresh,failed,ended=()=>{}) {
       }
       ctx.resume().catch(()=>{});
       if (!mix) {
-        fetching??=fetch("/film/score.mp3?v=10",{signal:cancel.signal})
+        fetching??=fetch("/film/score.mp3?v=11",{signal:cancel.signal})
           .then(r=>r.ok ? r.arrayBuffer() : Promise.reject())
           .then(raw=>ctx.decodeAudioData(raw))
           .finally(()=>{fetching=null;});
@@ -88,17 +88,16 @@ export function animation(canvas,refresh,failed,ended=()=>{}) {
     } catch { /* The illustration and sound retry stay usable offline. */ }
   }
   async function load() {
-    document.fonts.load("400 36px Bangers").catch(()=>{});
     // A failed import can stay cached until reload. A deliberate retry
     // must re-request the module even in an in-app browser.
-    const file="/film/draw.js?v=10"+(retries ? "&retry="+retries : "");
+    const file="/film/draw.js?v=11"+(retries ? "&retry="+retries : "");
     const desk=new Image();
-    desk.src="/film/desk.webp?v=10";
+    desk.src="/film/desk.webp?v=11";
     // The opening only needs the illustration and mix. Decode the game
     // in parallel, at lower priority, and retry a lost response once.
     const image=new Image();
     image.fetchPriority="low";
-    image.src="/film/screen.webp?v=10";
+    image.src="/film/screen.webp?v=11";
     frames=image.decode().catch(()=>{
       if (closed) return;
       image.src+="&retry";

@@ -121,7 +121,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
     await shot("notes-desktop");
     await page.tap("#copy-notes");
     const text=await page.evaluate(()=>window.copied);
-    assert.ok(text.startsWith("Wake words · Cut 10"));
+    assert.ok(text.startsWith("Wake words · Cut 11"));
     assert.match(text,/0:04[.]22[0-9]  A little faster <here>/);
     await page.reload();
     await page.waitForSelector("#mic-btn:enabled");

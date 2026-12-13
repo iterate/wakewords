@@ -31,13 +31,16 @@ export function recorder(bus, mic, shelf, onSave = () => {}) {
   });
   bus.on("prompt.shown", evt => { prompt = evt; timed = false; });
   bus.on("prompt.completed", () => { prompt = null; });
-  for (const type of ["detector.activated", ...Object.keys(labelOf)]) {
+  // A player can report a miss even if the mic picked up no speech.
+  // It counts in the scores without creating a training clip of silence.
+  const outcomes={...labelOf,"ui.reported_miss":"fn"};
+  for (const type of ["detector.activated", ...Object.keys(outcomes)]) {
     bus.on(type, evt => {
       if (!take || !allModels.includes(evt.model)) return;
       const triggered = type === "detector.activated" || Boolean(evt.activationEventId);
       // One interval on the unmuted sample clock, even when several heads
       // wake together. Neither a replay edit nor a wake alone adds effort.
-      const label=labelOf[type];
+      const label=outcomes[type];
       let effort;
       if (label && prompt && !timed && evt.tMs>prompt.tMs) {
         effort={position:prompt.index,workMs:Math.min(300000,Math.max(100,Math.round((evt.tMs-prompt.tMs)/100)*100))};

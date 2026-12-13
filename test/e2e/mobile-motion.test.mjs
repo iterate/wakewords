@@ -89,7 +89,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   await page.waitForFunction(()=>window.mixSeconds>28 && window.mixSeconds<29);
   await waitForFilmTime(page,.3);
   const active=()=>page.evaluate(async()=>{
-    const film=(await import("/js/intro.js?v=16")).playback();
+    const film=(await import("/js/intro.js?v=19")).playback();
     return [film.currentTime,film.paused,film.silent];
   });
   assert.deepEqual((await active()).slice(1),[false,false]);
@@ -180,7 +180,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   assert.equal((await active())[2],false);
   await page.evaluate(async()=>{
     window.previousAudio=window.testAudio;
-    const film=(await import("/js/intro.js?v=16")).playback();
+    const film=(await import("/js/intro.js?v=19")).playback();
     film.currentTime=26.5;
     await film.play();
   });

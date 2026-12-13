@@ -1,9 +1,3 @@
-/* Keep the words recognizable without adding punctuation to what people read. */
-@font-face {
-  font-family:Bangers;
-  src:url("/fonts/bangers-latin.woff2") format("woff2");
-  font-style:normal; font-weight:400; font-display:swap;
-}
 /* Match the surrounding sentence, including its weight and letter spacing. */
 .wake, #scriptSelect:has(option.wake:checked), #customPromptsInput::placeholder {
   font-style:italic;

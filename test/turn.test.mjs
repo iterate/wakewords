@@ -79,9 +79,9 @@ test("A missed call explains itself without making silence or a short sound an a
   assert.equal(frames(40),"manual");
   assert.equal(frames(120),"manual");
   assert.deepEqual(ends,[]);
-  assert.equal(frames(24,.04),null);
+  assert.equal(frames(24,.04),"manual");
   assert.equal(frames(16),"automatic");
-  assert.equal(frames(15,.04),null);
+  assert.equal(frames(15,.04),"manual");
   assert.equal(frames(79),"automatic");
   assert.deepEqual(ends,[]);
   assert.equal(frames(1),null);

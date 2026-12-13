@@ -46,16 +46,14 @@ export function speechTurn(recognize=()=>null) {
     if (quiet<14 || remaining()>pauseFrames) return "voice";
     return remaining();
   }
-  // The expected word has not fired. Explain the automatic decision during
-  // the pause. Offer a manual fallback only if the line would otherwise stall.
-  // A tap or the tail of the previous command never enables the button.
+  // A player can report a miss at any time. Only attach a training label
+  // to a fresh attempt that has speech, never a tap or the last line’s tail.
   function missState() {
     if (state!=="reading") return null;
     if (short) return "manual";
     if (voiced<6) return null;
     if (quiet>=14 && enough()) return "automatic";
-    if (quiet>=40 || span>=200) return "manual";
-    return null;
+    return "manual";
   }
   function push(pcm,rms,floor) {
     const speech=rms>Math.max(.003,2.4*floor);
@@ -89,8 +87,8 @@ export function speechTurn(recognize=()=>null) {
     if (quiet===12 && (voiced<6 || tail/quiet>=peak*.5)) { clear(); return "ready"; }
     if (quiet<pauseFrames) return;
     if (!enough()) {
-      // Preserve the option to mark this short utterance without letting it
-      // contribute any frames to the next automatic decision.
+      // Keep this attempt available for a manual label. Its frames do not
+      // count toward an automatic verdict on a repeated attempt.
       const offer=voiced>=6;
       clear();
       short=offer;
