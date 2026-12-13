@@ -48,15 +48,18 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · each expected wa
   assert.deepEqual(votes,[]);
   assert.equal(await button.isVisible(),true);
   await shot("ready",button);
+  const position=await button.boundingBox();
   assert.equal(await report.textContent(),"");
   await speak(800);
   await fill(460);
   assert.equal(await report.textContent(),"Misses count automatically");
   await shot("counting",report);
+  assert.deepEqual(await button.boundingBox(),position,"the automatic hint never moves the tap target");
   await speak(300);
   assert.equal(await report.textContent(),"","a mid-line pause can be cancelled");
   await fill(1460);
   assert.deepEqual(votes,[]);
+  await button.dispatchEvent("pointerdown",{pointerType:"touch"});
   await fill(360);
   assert.match(await target(),/^Say “Iterate,/);
   assert.equal(await report.textContent(),"Miss logged for Computer");
@@ -66,6 +69,10 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · each expected wa
   await fill(2800);
   assert.equal(await report.textContent(),"");
   await shot("manual",button);
+  // The first finger went down on Computer. Even though Iterate now has
+  // enough speech to rate, that old press must never score the new word.
+  await button.dispatchEvent("click",{detail:1});
+  assert.match(await target(),/^Say “Iterate,/);
   await page.keyboard.press("Space");
   assert.equal(await button.isVisible(),false);
   await page.keyboard.press("M");
@@ -108,6 +115,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · each expected wa
   await page.waitForFunction(()=>!!window.feed);
   await fill(4000);
   await button.waitFor();
+  assert.equal(await button.innerText(),"Mark as missed");
   const before=votes.length, line=await target();
   await shot("silent",button);
   if (phone) await button.tap();

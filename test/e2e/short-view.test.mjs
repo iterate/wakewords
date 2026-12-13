@@ -108,12 +108,12 @@ for (const engine of [webkit,chromium]) {
       await tap("#mic-btn");
       await visible("#live.on");
       assert.ok(await page.evaluate(()=>window.tones.every(t=>t.disconnected)));
-      await aboveFold("#mic-btn","#mute","#cue","#pickup","#face");
+      await aboveFold("#mic-btn","#mute","#cue","#pickup","#face","#target-miss");
       assert.equal(await page.isVisible("#contribute"),false);
       assert.equal(await page.locator("#skip,#step,#talk,#hands-free").count(),0);
       assert.equal(await page.isVisible("#sound"),true);
       await resize(390,510);
-      await aboveFold("#cue","#mute","#signals");
+      await aboveFold("#cue","#mute","#signals","#target-miss");
       await page.evaluate(()=>{window.speak();return window.finishedSpeaking;});
       await visible("#correct");
       await resize(320,390);

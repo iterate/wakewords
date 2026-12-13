@@ -226,7 +226,13 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   const info=await video.evaluate(v=>[v.duration,v.videoWidth,v.videoHeight,v.controls]);
   assert.ok(info[0]>28 && info[0]<30);
   assert.deepEqual(info.slice(1),[1080,1350,true]);
-  await video.evaluate(v=>{v.pause();v.currentTime=10.15;});
+  // The demonstration can move between cuts. Seek into the actual cue.
+  await page.waitForFunction(()=>document.querySelector("video").textTracks[0].cues?.length>0);
+  await video.evaluate(v=>{
+    v.pause();
+    const prompt=Array.from(v.textTracks[0].cues).find(c=>c.text.includes("what time"));
+    v.currentTime=(prompt.startTime+prompt.endTime)/2;
+  });
   await page.waitForFunction(()=>{
     const v=document.querySelector("video");
     return !v.seeking && v.textTracks[0].activeCues?.[0]?.text.includes("what time");
