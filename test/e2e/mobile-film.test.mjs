@@ -29,6 +29,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film star
     const req=route.request(), url=new URL(req.url());
     if(req.method()==="POST") { problems.push(url.pathname); return route.abort(); }
     if(blockApp && url.pathname==="/js/demo.js") return route.abort();
+    if(offline && blockApp && url.pathname==="/film/draw.js") return route.abort();
     if(url.pathname==="/inline.mp4") {
       if(offline || (failStream && !url.searchParams.has("complete"))) return route.fulfill({status:503,body:"Unavailable"});
       await gate;
@@ -104,6 +105,15 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film star
   await page.waitForSelector("#film-entry:visible");
   await page.waitForLoadState("networkidle");
   assert.ok(await movie.evaluate(v=>v.paused && v.hidden && !v.currentTime));
+  // In-app viewers without a working media decoder can still play the
+  // original mix and illustration. Nothing needs microphone permission.
+  offline=true;
+  await page.reload();
+  await page.tap("#film-entry");
+  await page.waitForSelector("#motion-film:visible");
+  assert.ok(!await page.isVisible("#film-error"));
+  await page.keyboard.press("Escape");
+  offline=false;
   // Starting training while the range-free fallback is in flight must
   // cancel it before asking for the microphone, even on a slow network.
   failStream=true;

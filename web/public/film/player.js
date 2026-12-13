@@ -1,8 +1,9 @@
 // Play the source artwork with the final mix. The audio graph is opened
 // directly on the gesture. No video codec, redirects or ranges are needed.
+let retries=0;
 export function animation(canvas,refresh,failed) {
   let at=0, length=28.8, start=0, frame=0, draw, running=false, closed=false;
-  let ctx, mix, source, ready, image, intent=0;
+  let ctx, mix, fetching, source, ready, image, intent=0;
   const clock=()=>performance.now()/1000;
   const time=()=>Math.min(length,running ? (source ? ctx.currentTime : clock())-start : at);
   const cancel=new AbortController();
@@ -29,20 +30,48 @@ export function animation(canvas,refresh,failed) {
     refresh();
     if (running) frame=requestAnimationFrame(paint);
   }
-  function audio() {
+  // The animation may already be moving when a slow soundtrack or an
+  // interrupted audio session becomes available. Join its current frame.
+  function sync() {
+    if (!running || closed || !mix || source || document.hidden || ctx.state!=="running") return;
+    const offset=time();
+    if (offset>=mix.duration || offset>=length) return;
+    const node=ctx.createBufferSource();
+    node.buffer=mix;
+    node.connect(ctx.destination);
+    node.start(0,offset);
+    source=node;
+    start=ctx.currentTime-offset;
+    refresh();
+  }
+  async function audio() {
     try {
-      ctx??=new (window.AudioContext || window.webkitAudioContext)();
+      if (!ctx) {
+        ctx=new (window.AudioContext || window.webkitAudioContext)();
+        ctx.onstatechange=()=>{
+          if (ctx.state==="running") sync();
+          else if (source) pause();
+        };
+      }
       ctx.resume().catch(()=>{});
-      if (mix) return Promise.resolve();
-      return fetch("/film/score.mp3",{signal:cancel.signal})
-        .then(r=>r.ok ? r.arrayBuffer() : Promise.reject())
-        .then(raw=>ctx.decodeAudioData(raw)).then(result=>{mix=result;}).catch(()=>{});
-    } catch { return Promise.resolve(); }
+      if (!mix) {
+        fetching??=fetch("/film/score.mp3",{signal:cancel.signal})
+          .then(r=>r.ok ? r.arrayBuffer() : Promise.reject())
+          .then(raw=>ctx.decodeAudioData(raw))
+          .finally(()=>{fetching=null;});
+        const decoded=await fetching;
+        if (!closed) mix=decoded;
+      }
+      sync();
+    } catch { /* The illustration and sound retry stay usable offline. */ }
   }
   async function load() {
     image=new Image();
     image.src="/film/screen.webp";
-    const [art]=await Promise.all([import("./draw.js"),image.decode()]);
+    // A failed import can stay cached until reload. A deliberate retry
+    // must re-request the module even in an in-app browser.
+    const file="./draw.js"+(retries ? "?retry="+retries : "");
+    const [art]=await Promise.all([import(file),image.decode()]);
     if (closed) return;
     length=art.duration;
     draw=art.renderer(canvas,image);
@@ -52,7 +81,7 @@ export function animation(canvas,refresh,failed) {
     const id=intent;
     const sound=edit ? Promise.resolve() : audio();
     try { await (ready??=load()); }
-    catch { if (!closed) failed("Couldn’t download the animation."); return; }
+    catch { if (!closed) { retries++; failed("Couldn’t download the animation."); } return; }
     if (closed) return;
     if (id!==intent) { if (!running) paint(); return; }
     // A blocked audio request must not strand the picture.
@@ -60,14 +89,9 @@ export function animation(canvas,refresh,failed) {
     if (closed || document.hidden) return;
     if (id!==intent) { if (!running) paint(); return; }
     if (at>=length) at=0;
-    if (mix && ctx.state==="running" && !edit) {
-      source=ctx.createBufferSource();
-      source.buffer=mix;
-      source.connect(ctx.destination);
-      source.start(0,at);
-    }
-    start=(source ? ctx.currentTime : clock())-at;
+    start=clock()-at;
     running=!edit;
+    sync();
     paint();
   }
   return {
@@ -76,12 +100,12 @@ export function animation(canvas,refresh,failed) {
     set currentTime(seconds){pause(); at=Math.min(length,Math.max(0,seconds)); paint();},
     get paused(){return !running;},
     get silent(){return running && !source;},
-    play,pause,
+    play,pause,audio,
     close() {
       closed=true;
       pause();
       cancel.abort();
-      ctx?.close().catch(()=>{});
+      if (ctx) { ctx.onstatechange=null; ctx.close().catch(()=>{}); }
       draw=image=mix=null;
       canvas.width=canvas.width;
     },

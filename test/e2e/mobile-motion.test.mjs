@@ -18,11 +18,14 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   const page=await browser.newPage({viewport:{width:402,height:812},isMobile:true,hasTouch:true,
     userAgent:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1"});
   const errors=[],requests=[];
+  let blockArt=false,gate,allow;
   page.on("pageerror",e=>errors.push(e.message));
-  await page.route("**/*",route=>{
+  await page.route("**/*",async route=>{
     const r=route.request(),file=new URL(r.url()).pathname;
     if (file.endsWith(".mp4")) t.diagnostic([file,r.resourceType(),r.headers().range,r.headers().purpose,r.headers()["sec-fetch-dest"],requests.slice(-3)].join(" / "));
     requests.push(file);
+    if (file==="/film/draw.js" && blockArt) return route.abort();
+    if (file==="/film/score.mp3" && gate) await gate;
     if(file.endsWith(".mp4") || r.method()==="POST") {errors.push(file);return route.abort();}
     return route.continue();
   });
@@ -36,7 +39,11 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
       constructor(...args) { super(...args); window.testAudio=this; }
       createBufferSource(){
         const s=super.createBufferSource(),begin=s.start.bind(s);
-        s.start=(...args)=>{window.mixSeconds=s.buffer?.duration;begin(...args);};
+        s.start=(...args)=>{
+          window.mixSeconds=s.buffer?.duration;
+          window.offset=args[1];
+          begin(...args);
+        };
         return s;
       }
     };
@@ -75,7 +82,27 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   await page.tap("#prev-frame");
   assert.equal((await active())[1],true);
   await page.tap("#notes-back");
-  await page.tap("#pause-film");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#film-entry:visible");
+  // A failed dynamic import is cached by the browser. Retry it in the
+  // same document, then let the picture start ahead of slow audio.
+  blockArt=true;
+  await page.reload();
+  await page.waitForSelector("#mic-btn:enabled");
+  await page.tap("#film-entry");
+  await page.waitForSelector("#film-error:visible");
+  await page.waitForFunction(()=>window.testAudio.state==="closed");
+  blockArt=false;
+  gate=new Promise(resolve=>{allow=resolve;});
+  await page.tap("#film-retry");
+  await page.waitForSelector("#film-unmute:visible");
+  await page.waitForFunction(async ()=>(await import("/js/film.js?v=6")).playback().currentTime>.25);
+  assert.equal((await active())[2],true);
+  allow();
+  await page.waitForFunction(()=>document.getElementById("film-unmute").hidden);
+  const offset=await page.evaluate(()=>window.offset);
+  assert.ok(offset>=.24 && Math.abs((await active())[0]-offset)<1.2);
+  assert.equal((await active())[2],false);
   await page.evaluate(()=>window.previousAudio=window.testAudio);
   await page.tap("#mic-btn");
   await page.waitForFunction(()=>window.micRequest && window.previousAudio.state==="closed");

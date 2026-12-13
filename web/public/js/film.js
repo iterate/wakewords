@@ -22,8 +22,8 @@ function motionControls() {
     pause.setAttribute("aria-label",reel.paused ? "Play film" : "Pause film");
     pause.hidden=false;
     seek.hidden=!reel.paused;
-    sound.hidden=!reel.silent;
   }
+  if (sound.hidden===reel.silent) sound.hidden=!reel.silent;
   if (reel.paused) seek.value=reel.currentTime;
   if (!notes.hidden) movie.dispatchEvent(new Event("timeupdate"));
 }
@@ -63,6 +63,7 @@ function clearStatus() {
 }
 function problem(message) {
   if (movie.hidden) return;
+  leaveMotion();
   clearStatus();
   pause.hidden=sound.hidden=true;
   error.querySelector("span").textContent=message;
@@ -81,9 +82,9 @@ export function showFilm(edit=false) {
   $("more").close();
   cover.hidden=true;
   movie.hidden=false;
-  // Notes refer to exact 60 fps frames in the master. Normal phone
-  // playback uses the same cut at 30 fps with a smaller first segment.
-  if (edit && apple) {
+  // Notes refer to the original edit. The illustrated player can draw
+  // individual frames. Native playback switches to the 60 fps master.
+  if (edit && (apple || reel)) {
     if (reel) reel.pause(); else drawFilm(true);
     return true;
   }
@@ -119,12 +120,13 @@ export function stopFilm() {
   } else if (movie.readyState) movie.currentTime=0;
 }
 
-// A native media request can fail on an iPhone even when ordinary HTTP
-// works. Retry once without byte ranges or the cached partial response.
-// Play the downloaded file in this same element, including its captions.
+// Retry a failing media stream once without ranges or the cached
+// partial response. If a browser cannot decode the full file either,
+// use the same illustrated player as iPhone.
 async function recover() {
   if (apple || movie.hidden || download || reel) return;
-  if (local || !notes.hidden || movie.getAttribute("src")===master) return problem("Couldn’t load the film.");
+  if (!notes.hidden || movie.getAttribute("src")===master) return problem("Couldn’t load the film.");
+  if (local) return drawFilm(false);
   const id=++attempt, at=movie.currentTime;
   download=new AbortController();
   movie.pause();
@@ -142,7 +144,7 @@ async function recover() {
     if (at>0) movie.currentTime=at;
     start(id);
   } catch {
-    if (id===attempt) problem("Couldn’t load the film.");
+    if (id===attempt) drawFilm(false);
   } finally {
     if (id===attempt) download=null;
   }
@@ -186,7 +188,7 @@ function start(id) {
 cover.onclick=$("film-menu").onclick=$("film-retry").onclick=play;
 pause.onclick=()=>reel?.paused ? reel.play() : playback().pause();
 sound.onclick=()=>{
-  if (reel) return reel.play();
+  if (reel) return reel.audio();
   movie.muted=mutedFallback=false;
   sound.hidden=true;
   movie.play().catch(()=>problem("Couldn’t turn on sound."));
@@ -207,7 +209,7 @@ movie.onplay=()=>{
 movie.onwaiting=()=>{ if (!movie.paused) loading(); };
 movie.onplaying=()=>{ clearStatus(); controls(); };
 movie.onpause=()=>{
-  if (!movie.paused || movie.error || download) return;
+  if (reel || !movie.paused || movie.error || download) return;
   if (!wait.hidden) clearStatus();
   controls();
 };
