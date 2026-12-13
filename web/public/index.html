@@ -53,6 +53,7 @@
     window.wakeCatalog = fetch("/packs/index.json", {cache:"no-cache"})
       .then(r => r.ok ? r.json() : null).catch(() => null);
   </script>
+  <script type="module" src="/js/film.js"></script>
   <link rel="modulepreload" href="/js/character.js">
   <link rel="modulepreload" href="/js/activity.js">
   <link rel="modulepreload" href="/js/capture.js">
@@ -77,7 +78,7 @@
   <link rel="stylesheet" href="/shortcuts.css">
   <script type="module" src="/js/shortcuts.js"></script>
 </head>
-<body>
+<body class="home">
   <header class="brand">
     <a class="link" id="more-lines" aria-keyshortcuts="P" hidden>More lines →</a>
     <div id="giving" hidden>
@@ -102,14 +103,21 @@
   <main>
     <section class="stage" aria-label="Wake word test">
       <div id="cinema">
-        <button id="film-entry" type="button" aria-controls="home-film" aria-label="Watch the 29-second film" aria-keyshortcuts="F">
+        <a id="film-entry" href="/inline.mp4?v=4" aria-controls="home-film" aria-label="Watch the 29-second film" aria-keyshortcuts="F">
           <img alt="" src="/film-hero.webp?v=4" width="636" height="430">
           <span><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path fill="currentColor" d="M1 1Q1 0 2 .5L11 6Q12 7 11 8L2 13.5Q1 14 1 13Z"/></svg>0:29<kbd aria-hidden="true">F</kbd></span>
-        </button>
-        <video id="home-film" hidden controls playsinline disablepictureinpicture preload="none" aria-label="Wake words film" aria-keyshortcuts="Space" width="1080" height="1350" data-src="/wakewords.mp4?v=4">
+        </a>
+        <video id="home-film" hidden controls playsinline webkit-playsinline disablepictureinpicture preload="none" aria-label="Wake words film" aria-keyshortcuts="Space" width="1080" height="1350" src="/inline.mp4?v=4">
           <track label="English" kind="captions" srclang="en" src="/wakewords.vtt?v=4">
         </video>
         <button id="pause-film" type="button" hidden aria-controls="home-film" aria-label="Pause film" title="Pause (Space) · Film notes (N)" aria-keyshortcuts="Space"></button>
+        <button id="film-unmute" type="button" hidden aria-keyshortcuts="U">Sound on</button>
+        <div id="film-wait" role="status" hidden>Loading film…</div>
+        <div id="film-error" hidden>
+          <span role="status"></span>
+          <button id="film-retry" class="btn primary" type="button" aria-keyshortcuts="R">Retry</button>
+          <a class="link" href="/inline.mp4?v=4" aria-keyshortcuts="V">Open video ↗</a>
+        </div>
       </div>
       <section id="film-notes" aria-label="Film notes" data-cut="4" hidden>
         <div id="playhead">

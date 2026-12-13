@@ -123,9 +123,13 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
     await home.evaluate(v=>v.muted=true);
     await page.tap("#film-entry");
     await page.waitForFunction(()=>document.querySelector("#home-film").currentTime>.1);
+    let ready;
+    const master=new Promise(resolve=>ready=resolve);
+    await page.route("**/wakewords.mp4*",async route=>{ await master; return route.continue(); });
     await page.tap("#more-open");
     await page.tap("#film-feedback");
     await page.tap("#note-list button:first-child");
+    ready();
     await page.waitForFunction(()=>Math.abs(document.querySelector("#home-film").currentTime-4.225)<.005);
     await page.tap("#note-list button:nth-child(2)");
     await page.fill("#film-comment","Try this");

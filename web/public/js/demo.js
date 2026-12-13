@@ -1,3 +1,4 @@
+import {movie, showFilm, stopFilm} from "./film.js";
 import { listener, soundSwitch } from "./character.js";
 import { compareSessions } from "./activity.js";
 import { promptLeadSamples } from "./capture.js";
@@ -201,56 +202,11 @@ function showDialog(id) {
 }
 $("more-open").onclick = () => showDialog("more");
 
-// Leave the MP4 unloaded until the gesture. The player and the microphone
-// are mutually exclusive, even while permission is pending.
-const movie=$("home-film"), cover=$("film-entry");
-function showFilm() {
-  $("more").close();
-  if (starting || running || !$("results").hidden) return false;
-  closePlayer();
-  cover.hidden=true;
-  movie.hidden=false;
-  if (!movie.src) movie.src=movie.dataset.src;
-  return true;
-}
-function stopFilm() {
-  if (movie.hidden) return;
-  movie.pause();
-  if (!$("film-notes").hidden) $("notes-back").click();
-  movie.hidden=pauseFilm.hidden=true;
-  cover.hidden=false;
-  if (movie.readyState) movie.currentTime=0;
-}
-$("film-menu").onclick=cover.onclick=()=>{
-  if (showFilm()) movie.play().catch(()=>{}); // Native controls remain available.
-};
-// Keep browser controls clear of the drawings. A tap pauses the film
-// and reveals native seeking, volume, captions and fullscreen controls.
-const pauseFilm=$("pause-film");
-pauseFilm.onclick=()=>movie.pause();
-function filmControls() {
-  if (starting || running || movie.hidden) movie.pause();
-  const playing=!movie.paused && !movie.hidden && !document.fullscreenElement && !movie.webkitDisplayingFullscreen;
-  pauseFilm.hidden=!playing || !$("film-notes").hidden;
-  movie.controls=!playing && $("film-notes").hidden;
-}
-movie.onplay=movie.onpause=filmControls;
-document.addEventListener("fullscreenchange",filmControls);
 $("film-feedback").onclick=async()=>{
-  if (!showFilm()) return;
-  movie.pause();
+  if (!showFilm(true)) return;
   try { (await import("./film-notes.js")).review(); }
   catch { note("Couldn’t load film notes. Please try again."); }
 };
-document.addEventListener("keydown",event=>{
-  if (movie.hidden || event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey ||
-      event.metaKey || event.shiftKey || document.querySelector("dialog[open]") ||
-      event.target.closest("input,textarea,select")) return;
-  if (event.key==="Escape" && !document.fullscreenElement) {
-    if (!$("film-notes").hidden) $("notes-back").click();
-    else { stopFilm(); cover.focus({preventScroll:true}); }
-  } else if (event.key.toLowerCase()==="n" && $("film-notes").hidden) $("film-feedback").click();
-});
 $("compare").onchange = guideLabel;
 for (const dialog of document.querySelectorAll("dialog")) {
   dialog.addEventListener("click",event=>{

@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {testWorker} from "./lib/worker.mjs";
 
-test("the public film supports WebKit probes, open-ended seeks, suffixes and retries",async t=>{
-  const file=await readFile("web/public/wakewords.mp4");
+for (const name of ["inline.mp4","wakewords.mp4"]) test(name+" supports WebKit probes, open-ended seeks, suffixes and retries",async t=>{
+  const file=await readFile("web/public/"+name);
   const mf=await testWorker();
   t.after(()=>mf.dispose());
-  const url=new URL("/wakewords.mp4",await mf.ready);
+  const url=new URL("/"+name,await mf.ready);
   const parts=[["0-1",0,2],["50201-120478",50201,120479],["-101",file.length-101,file.length],
     [(file.length-20)+"-",file.length-20,file.length],[(file.length-11)+"-99999999",file.length-11,file.length]];
   for(const [spec,start,limit] of parts) {

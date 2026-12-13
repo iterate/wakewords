@@ -1,0 +1,96 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {existsSync} from "node:fs";
+import path from "node:path";
+import {chromium,webkit} from "playwright-core";
+import {findChromium} from "../lib/browser-e2e.mjs";
+import {testWorker} from "../lib/worker.mjs";
+
+for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film starts independently, retries, handles sound restrictions and ignores late loads",{timeout:60000},async t=>{
+  const executablePath=engine===webkit ? process.env.WEBKIT_PATH || webkit.executablePath() : findChromium();
+  if (!executablePath || !existsSync(executablePath)) return t.skip("Install "+engine.name());
+  const server=process.env.WAKEWORDS_URL ? null : await testWorker();
+  t.after(()=>server?.dispose());
+  const origin=server ? (await server.ready).origin : new URL(process.env.WAKEWORDS_URL).origin;
+  const browser=await engine.launch({executablePath,headless:true,args:engine===chromium?
+    ["--renderer-process-limit=1","--num-raster-threads=1","--disable-gpu","--mute-audio"]:[]});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:375,height:570},isMobile:true,hasTouch:true,
+    userAgent:engine===webkit ? "Mozilla/5.0 (iPhone; CPU iPhone OS 18_3 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Twitter for iPhone" :
+      "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Mobile Safari/537.36 TwitterAndroid"});
+  page.setDefaultTimeout(10000);
+  const shot=async name=>{
+    if (process.env.WAKEWORDS_SCREENSHOTS) await page.screenshot({path:path.join(process.env.WAKEWORDS_SCREENSHOTS,engine.name()+"-tap-"+name+".png")});
+  };
+  const problems=[];
+  page.on("pageerror",e=>problems.push(e.message));
+  let blockApp=true, offline=true, gate;
+  await page.route("**/*",async route=>{
+    const req=route.request(), url=new URL(req.url());
+    if(req.method()==="POST") { problems.push(url.pathname); return route.abort(); }
+    if(blockApp && url.pathname==="/js/demo.js") return route.abort();
+    if(url.pathname==="/inline.mp4") {
+      if(offline) return route.fulfill({status:503,body:"Unavailable"});
+      await gate;
+    }
+    return route.continue();
+  });
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,"mediaDevices",{value:{}});
+    const play=HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play=function() {
+      if (window.blockAudio && !this.muted) return Promise.reject(new DOMException("Needs a gesture","NotAllowedError"));
+      return play.call(this);
+    };
+  });
+  await page.goto(origin+"/");
+  const movie=page.locator("#home-film");
+  if (!await movie.evaluate(v=>v.canPlayType("video/mp4"))) return t.skip("Needs MP4 playback");
+  await page.tap("#film-entry");
+  await page.waitForSelector("#film-error:visible");
+  await shot("recovery");
+  assert.equal(await page.getAttribute("#film-error a","href"),"/inline.mp4?v=4");
+  offline=false;
+  let release;
+  gate=new Promise(r=>release=r);
+  await page.tap("#film-retry");
+  await page.waitForSelector("#film-wait:visible");
+  assert.ok(!await page.isVisible("#pause-film"));
+  await page.tap("#film-wait");
+  await shot("slow");
+  release();
+  const playing=()=>page.waitForFunction(()=>{
+    const v=document.querySelector("#home-film");
+    return !v.paused && v.currentTime>.15 && v.videoWidth===720 && !document.querySelector("#pause-film").hidden;
+  });
+  await playing();
+  assert.ok(await movie.evaluate(v=>!v.muted && v.playsInline && v.videoHeight===900));
+  await shot("playing");
+  assert.equal(page.url(),origin+"/");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#film-entry:visible");
+  blockApp=false;
+  await page.reload();
+  await page.evaluate(()=>window.blockAudio=true);
+  const pill=await page.locator("#film-entry span").boundingBox();
+  await page.touchscreen.tap(pill.x+pill.width/2,pill.y+pill.height/2);
+  await playing();
+  await page.waitForSelector("#film-unmute:visible");
+  assert.ok(await movie.evaluate(v=>v.muted));
+  await shot("muted");
+  await page.evaluate(()=>window.blockAudio=false);
+  await page.tap("#film-unmute");
+  await playing();
+  assert.ok(await movie.evaluate(v=>!v.muted));
+  await page.keyboard.press("Escape");
+  await page.reload();
+  gate=new Promise(r=>release=r);
+  await page.tap("#film-entry");
+  await page.waitForSelector("#film-wait:visible");
+  await page.keyboard.press("Escape");
+  release();
+  await page.waitForSelector("#film-entry:visible");
+  await page.waitForLoadState("networkidle");
+  assert.ok(await movie.evaluate(v=>v.paused && v.hidden && !v.currentTime));
+  assert.deepEqual(problems,[]);
+});

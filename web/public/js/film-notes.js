@@ -22,9 +22,17 @@ function refresh() {
 }
 for(const event of ["timeupdate","seeked","pause","play"]) film.addEventListener(event,refresh);
 
+// Loading the master can take longer than opening the notes. Retain
+// the last requested frame until a real seek is possible.
+let pending;
+film.addEventListener("loadedmetadata",()=>{
+  if (!panel.hidden && pending!=null) seek(pending);
+});
 function seek(t) {
   film.pause();
-  if (Number.isFinite(film.duration)) film.currentTime=Math.max(0,Math.min(t,film.duration-1/1000));
+  if (!Number.isFinite(film.duration)) { pending=t; return; }
+  pending=undefined;
+  film.currentTime=Math.max(0,Math.min(t,film.duration-1/1000));
   refresh();
 }
 function step(delta) {
@@ -122,6 +130,7 @@ $("copy-notes").onclick=async()=>{
   }
 };
 $("notes-back").onclick=()=>{
+  pending=undefined;
   film.pause();
   film.controls=true;
   film.setAttribute("aria-keyshortcuts","Space");
