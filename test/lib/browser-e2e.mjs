@@ -35,6 +35,7 @@ export async function runBrowser(wavPath, { seconds, url = process.env.WAKEWORDS
     // Observe real Chromium media APIs and the rendered cards. No hooks or
     // special test mode in the shipping page, no audio upload or transcription.
     await page.addInitScript(() => {
+      sessionStorage.setItem("wake.intro.8","yes");
       sessionStorage.setItem("wake.checked","yes");
       const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
       navigator.mediaDevices.getUserMedia = async (options) => {
@@ -48,7 +49,11 @@ export async function runBrowser(wavPath, { seconds, url = process.env.WAKEWORDS
         constructor(...args) { super(...args); window.testContext = this; }
       };
     });
-    await page.goto(url || "http://127.0.0.1:" + server.address().port + "/");
+    const target=new URL(url || "http://127.0.0.1:" + server.address().port + "/");
+    // This regression fixture plays every released head, including legacy invitations.
+    target.searchParams.set("test","mix");
+    target.searchParams.set("words","computer,ok_computer,iterate,ok_iterate,jeeves,ok_jeeves");
+    await page.goto(target.href);
     await page.waitForSelector("#mic-btn:enabled", { timeout: 15000 });
     await page.evaluate(() => {
       window.testHits = [];
@@ -78,7 +83,7 @@ export async function runBrowser(wavPath, { seconds, url = process.env.WAKEWORDS
     }));
     await page.click("#mic-btn");
     const stopped = await page.evaluate(() => window.testTrack.readyState === "ended" &&
-      !document.querySelector("#live.on") && document.querySelector("#mic-label").textContent === "Try it");
+      !document.querySelector("#live.on") && document.querySelector("#mic-label").textContent === "Wake up");
     return { ...info, stopped, errors, posts, packs };
   } finally {
     await browser?.close();

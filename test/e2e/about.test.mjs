@@ -57,7 +57,8 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · About plays real
   await page.setViewportSize({width:320,height:390});
   await page.tap("#first-results summary");
   assert.ok(await page.isVisible("#first-results a[href$='COMMUNITY.md']"));
-  assert.equal(await page.getAttribute("#first-results a:last-child[href^='/?test=']", "href"),"/?test=mix&words=computer,ok_computer");
+  assert.equal(await page.getAttribute("#first-results a:last-child[href='/']", "href"),"/");
+  assert.deepEqual(await page.locator("#first-results p:last-child .wake").allTextContents(),["Computer","Iterate","Jeeves"]);
   await shot("first-results");
   await page.tap("header a[href='#propose']");
   await page.fill("#word","Hey Nova");

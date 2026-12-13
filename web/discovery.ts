@@ -1,0 +1,139 @@
+// Read-only descriptions of the same public data a visitor sees. No lab,
+// OAuth, upload or microphone access is needed to answer these requests.
+import archive from "./public/packs/history.json" with {type:"json"};
+import { plainWords, displayName, quickPath } from "./public/js/links.js";
+import { series, percent, describeRates } from "./public/js/rates.js";
+
+const site="https://wakewords.iterate.com";
+const markdown="text/markdown; charset=utf-8";
+const search=site+"/.well-known/search?q={query}";
+const title="Computer, wake up!";
+const summary="Train open wake words together. Play the 29-second introduction, tap the mic and say hello. Read a line aloud and rate each activation as Correct or Wrong.";
+const instructions="Search for public models, test links, training instructions and benchmark results.";
+const pages=[
+  ["",title,summary],
+  ["/about","How it works","How neural networks listen for a word, how to contribute recordings and how to propose a new word."],
+  ["/watch","Introduction","Watch the film with music and narration. English captions are available."],
+  ["/open","Model weights and public data","Download published model releases and public training, validation and test clips. Review volunteer time and costs."],
+  ["/dashboard","Listener feedback","Explore aggregate ratings, false positives and false negatives from practice sessions."],
+];
+const entries=[
+  ...plainWords.map((word:string)=>{
+    const p=series(archive,word).at(-1)!;
+    return [quickPath([word],"mix"),"Practice "+displayName(word),
+      "Synthetic speech benchmark · "+percent(p.score)+" balanced accuracy · "+describeRates(p)+
+      ". [Weights, clips and costs]("+site+"/open?word="+word+")."];
+  }),
+  ...pages.slice(1),
+  ["/training.md","Training method","Instructions used to fit, evaluate and publish a model."],
+  ["/api/open","Model inventory","JSON with release identifiers, file sizes and SHA-256 hashes."],
+  ["/api/progress","Results over time","Comparable synthetic tests across releases, with live ratings kept separate."],
+];
+const list=(items:string[][])=>items.map(([path,name,text])=>"- ["+name+"]("+site+path+") — "+text).join("\n");
+const intro=`---
+agent:
+  instructions: "${instructions}"
+  endpoint: "${search}"
+  method: GET
+---
+
+# ${title}
+
+${summary}
+
+Ratings are sent without audio. Recordings stay local unless you choose to contribute them.
+Sharing sends recordings privately for verification. Eligible clips and labels are published under CC0.
+Only share if everyone recorded agrees. We’ll share the model weights with the community.
+
+${list(entries)}
+
+[Public API](${site}/.well-known/api-catalog) · [Source code](https://github.com/iterate/wakewords)
+`;
+export const discoveryLinks=[
+  '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"',
+  '</openapi.json>; rel="service-desc"; type="application/vnd.oai.openapi+json"',
+  '</training.md>; rel="service-doc"; type="text/markdown"',
+  '</sitemap.xml>; rel="sitemap"; type="application/xml"',
+  '</llms.txt>; rel="alternate"; type="text/markdown"',
+].join(", ");
+
+const name="compare-wake-words";
+const description="Compare published wake word detectors on matched trials and create practice links for Computer, Iterate or Jeeves.";
+const skillPath="/.well-known/agent-skills/"+name+"/SKILL.md";
+const skill=`---
+name: ${name}
+description: ${description}
+---
+
+# Compare wake words
+
+1. Read [release history](${site}/packs/history.json). Use the same release and testing protocol for each word. Report the SHA-256 and label these results as synthetic speech.
+2. For each word, pair its six test counts with the six correct counts from the chosen run. The first three counts cover positive speech, near matches and mid-sentence mentions. The last three repeat those categories with room effects.
+3. Pool counts before dividing. False negatives are missed positives divided by all positives. False positives are triggered negatives divided by all negatives. Include denominators. Balanced accuracy is one minus the average of those two rates. Leave missing rates unknown.
+4. Link the word’s public report at ${site}/open?word=computer#costs. Substitute the requested word. Keep volunteer minutes separate from money and retain unknown costs. Compare field ratings separately.
+5. Offer a practice link such as ${site}/?test=mix&words=computer,jeeves using the selected names in lowercase. Let the visitor operate the mic, rate detections and decide whether to share audio.
+`;
+const apiPaths={
+  "/api/open":"List released models, files and SHA-256 hashes",
+  "/api/progress":"Read release benchmarks and aggregate feedback",
+  "/api/open/releases/{word}":"List published model releases for one word",
+  "/api/open/clips/{word}":"List public clips and their dataset splits for one word",
+  "/api/open/costs/{word}":"Read estimated costs and volunteer time for one word",
+};
+const paths=Object.fromEntries(Object.entries(apiPaths).map(([path,summary])=>[path,{get:{
+  summary,parameters:path.includes("{word}") ? [{name:"word",in:"path",required:true,schema:{type:"string"},example:"computer"}] : [],
+  responses:{"200":{description:summary,content:{"application/json":{schema:{type:"object"}}}}},
+}}]));
+function wantsMarkdown(accept:string) {
+  const q=(type:string)=>Math.max(0,...accept.toLowerCase().split(",").map(part=>{
+    const [mime,...options]=part.trim().split(";");
+    if (mime.trim()!==type) return 0;
+    const weight=options.find(s=>s.trim().startsWith("q="));
+    return weight ? Number(weight.split("=")[1])||0 : 1;
+  }));
+  return q("text/markdown")>0 && q("text/markdown")>=q("text/html");
+}
+
+export async function discover(req:Request,url:URL) {
+  if (!["GET","HEAD"].includes(req.method)) return;
+  const send=(body:string,type=markdown,headers:Record<string,string>={})=>new Response(req.method==="HEAD"?null:body,
+    {headers:{"Content-Type":type,"X-Content-Type-Options":"nosniff","Access-Control-Allow-Origin":"*",...headers}});
+  const json=(data:unknown,type="application/json")=>send(JSON.stringify(data),type);
+  switch (url.pathname) {
+    case "/":
+      if (wantsMarkdown(req.headers.get("Accept")||""))
+        return send(intro,markdown,{Vary:"Accept",Link:discoveryLinks});
+      return;
+    case "/llms.txt": return send(intro);
+    case "/robots.txt": return send(`User-agent: *
+Content-Signal: search=yes, ai-input=yes
+Allow: /
+Disallow: /manage
+Disallow: /api/owner/
+Disallow: /api/sessions
+Disallow: /api/recordings
+
+Sitemap: ${site}/sitemap.xml
+`,"text/plain; charset=utf-8");
+    case "/sitemap.xml": return send('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+
+      pages.map(([path])=>"<url><loc>"+site+(path||"/")+"</loc></url>").join("\n")+"\n</urlset>","application/xml");
+    case "/.well-known/search": {
+      // Match only a small public index. Never echo untrusted search text as Markdown.
+      const terms=url.searchParams.get("q")?.slice(0,180).toLowerCase().match(/[a-z0-9]{2,}/g)||[];
+      const hits=entries.filter(row=>!terms.length || terms.some(term=>row.join(" ").toLowerCase().includes(term)));
+      return send("# Search results for: Wake words\n\n"+(list(hits)||"No matches. Try a word name, scores or training.")+"\n",markdown,{"Accept-Query":"q"});
+    }
+    case "/.well-known/api-catalog": return json({linkset:[{anchor:site+"/api/open",
+      "service-desc":[{href:site+"/openapi.json",type:"application/vnd.oai.openapi+json"}],
+      "service-doc":[{href:site+"/open",type:"text/html"},{href:site+"/training.md",type:"text/markdown"}],
+    }]},"application/linkset+json");
+    case "/openapi.json": return json({openapi:"3.1.0",info:{title:"Wake words public data",version:"1.0.0"},servers:[{url:site}],paths},"application/vnd.oai.openapi+json");
+    case skillPath: return send(skill);
+    case "/.well-known/agent-skills/index.json": {
+      const bytes=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(skill)));
+      const digest="sha256:"+Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+      return json({$schema:"https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+        skills:[{name,description,type:"skill-md",url:skillPath,digest}]});
+    }
+  }
+}

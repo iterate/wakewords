@@ -13,6 +13,11 @@
   <title>Computer, wake up! · Wake words</title>
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Help train Computer, Iterate and Jeeves. Read a line and rate what you hear. We’ll share the model weights with the community.">
+  <meta name="agent:instructions" content="Search for public models, test links, training instructions and benchmark results.">
+  <meta name="agent:endpoint" content="https://wakewords.iterate.com/.well-known/search?q={query}">
+  <meta name="agent:method" content="GET">
+  <link rel="alternate" type="text/markdown" href="/llms.txt">
+  <link rel="api-catalog" type="application/linkset+json" href="/.well-known/api-catalog">
   <link rel="canonical" href="https://wakewords.iterate.com/">
   <meta property="og:url" content="https://wakewords.iterate.com/">
   <meta property="og:site_name" content="Wake words">
@@ -52,11 +57,29 @@
     }
   </script>
   <script type="module" src="/js/intro.js?v=10"></script>
+  <script type="module">
+    // Optional read-only WebMCP surface. No permission or application state.
+    if (document.modelContext?.registerTool) {
+      try {
+        await document.modelContext.registerTool({
+          name:"search_wake_words",
+          description:"Find public benchmark results, practice links, weights and training instructions.",
+          inputSchema:{type:"object",properties:{query:{type:"string",maxLength:180}},required:["query"]},
+          annotations:{readOnlyHint:true},
+          async execute({query}) {
+            const response=await fetch("/.well-known/search?q="+encodeURIComponent(query),{credentials:"omit"});
+            if (!response.ok) throw Error("Search unavailable");
+            return {content:[{type:"text",text:await response.text()}]};
+          }
+        });
+      } catch { /* Browser support varies. The public search URL works independently. */ }
+    }
+  </script>
   <link rel="modulepreload" href="/js/wake.js?v=10">
   <link rel="stylesheet" href="/character.css">
   <link rel="stylesheet" href="/quick.css">
   <link rel="stylesheet" href="/signals.css">
-  <link rel="stylesheet" href="/progress.css">
+  <link rel="stylesheet" href="/progress.css?v=10">
   <link rel="stylesheet" href="/cinema.css?v=10">
   <script type="module" src="/js/wake.js?v=10"></script>
   <link rel="stylesheet" href="/rates.css">

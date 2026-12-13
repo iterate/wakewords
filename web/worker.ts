@@ -9,6 +9,7 @@ import { owner, login, manage, answer } from "./owners";
 import { openData } from "./open";
 import { audioUnits,provider } from "./provider";
 import { serveFilm } from "./film";
+import { discover, discoveryLinks } from "./discovery";
 export { WordLab };
 import { countRatings, submitRatings } from "./ratings";
 
@@ -171,6 +172,8 @@ export default {
     }
     if (url.pathname==="/api/owner/login" || url.pathname==="/api/owner/logout" ||
         url.pathname==="/" && url.searchParams.get("state")?.startsWith("ww-")) return login(request);
+    const info=await discover(request,url);
+    if (info) return info;
     if (url.pathname==="/api/open" || url.pathname.startsWith("/api/open/")) return openData(request,env);
     // Historical donations stay in R2. No public listing, reads or writes,
     // even for someone holding an old audio URL. Operators use R2 directly.
@@ -632,6 +635,10 @@ export default {
     const res = await env.ASSETS.fetch(assetReq);
     const headers = new Headers(res.headers);
     headers.set("Access-Control-Allow-Origin", "*");
+    if (url.pathname==="/") {
+      headers.set("Link",discoveryLinks);
+      headers.append("Vary","Accept");
+    }
     if (["/wakewords.mp4","/inline.mp4"].includes(url.pathname) && res.status === 200) return serveFilm(request, res, headers);
     if (url.pathname.endsWith(".ikww")) {
       headers.set("Content-Type", "application/octet-stream");

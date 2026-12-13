@@ -24,6 +24,10 @@ Run `npm run build` after changing the browser code. It emits a small independen
 
 The homepage and watch page offer the same 720 × 900 H.264 stream to Open Graph and X. The full 1080 × 1350 master remains available as a download. The isolated player at `/player` loads no microphone code or analytics. It keeps a native player with captions when scripts are disabled. Share the bare homepage for the full experience. Word invitations keep their specific test and selection.
 
+### Public discovery
+
+Request the homepage with `Accept: text/markdown` or open [llms.txt](https://wakewords.iterate.com/llms.txt) for current synthetic trial scores. Each link opens the corresponding practice deck. The [public API catalog](https://wakewords.iterate.com/.well-known/api-catalog) lists the read-only OpenAPI description. [Search](https://wakewords.iterate.com/.well-known/search?q=Jeeves) matches the public index only. A compatible browser can search it through WebMCP. The [comparison guide](https://wakewords.iterate.com/.well-known/agent-skills/compare-wake-words/SKILL.md) shows how to compute both error rates and preserve the split between matched tests and volunteer feedback.
+
 ## Testing and contributing from a phone
 
 Open [the test](https://wakewords.iterate.com/), watch the introduction, tap the mic and allow access. The first time in a tab, say “hello” and tap **Continue** when the character turns green. The mic check measures sound level and saves nothing. **Check microphone** in the menu repeats it. If the in-app browser blocks the mic, tap **Copy test link** and open it in Safari or Chrome.
