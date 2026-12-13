@@ -3,6 +3,7 @@ import { allModels, spokenName, selection } from "./links.js";
 import { connectMic, prepareMic, micConstraints, promptLeadSamples } from "./capture.js";
 
 import { feedbackTypes, maxDurationMs } from "./recording.js";
+import { pauseFrames } from "./turn.js";
 
 export function encodeWav16k(int16Chunks, sampleRate = 16000) {
   let totalSamples = 0;
@@ -318,15 +319,28 @@ export class FeedbackStateMachine {
     bus.on("audio.chunk", (evt) => {
       // Free listening counts captured milliseconds, so Mute also pauses
       // the time available to rate a detection.
-      if (this.eachWake && this.pending.size && !this.getContext().promptId) {
+      const guided = Boolean(this.getContext().promptId);
+      if (this.eachWake && this.pending.size && !guided) {
         for (const [id,{evt:wake}] of this.pending) {
           if (evt.tMs-wake.tMs >= (wake.countdownMs || 8000)) this.expire(id,wake);
         }
       }
       this.floor += (evt.rms - this.floor) * (evt.rms < this.floor ? .16 : .003);
       if (evt.rms > Math.max(.003, this.floor * 2.4)) {
-        if (this.lastVoice === null || evt.tMs - this.lastVoice > 800) this.firstVoice = evt.tMs;
+        // A pause after the name belongs to the same command until the
+        // guided turn ends. Free listening has no prompt or countdown.
+        if (this.lastVoice === null || evt.tMs - this.lastVoice > (guided ? pauseFrames * 20 : 800)) {
+          this.clearVoice();
+          this.firstVoice = evt.tMs;
+        }
         this.lastVoice = evt.tMs;
+      }
+      // Keep only rising levels, never another copy of the audio. A 1%
+      // increase bounds the list even if the mic is left open for minutes.
+      if (guided && this.firstVoice !== null && !this.hadActivation) {
+        this.level += .25 * (evt.rms - this.level);
+        if (this.level > (this.highs.at(-1)?.level || 0) * 1.01)
+          this.highs.push({ t:evt.tMs, level:this.level });
       }
     });
     bus.on("prompt.shown", () => this.nextPrompt());
@@ -368,7 +382,21 @@ export class FeedbackStateMachine {
     return Array.from(this.pending.values(), entry => entry.evt);
   }
 
-  clearVoice() { this.firstVoice = this.lastVoice = null; }
+  clearVoice() {
+    this.firstVoice = this.lastVoice = null;
+    this.highs = [];
+    this.level = 0;
+  }
+
+  // Allow 200 ms before speech and 400 ms after it in the 2.5 s clip.
+  // For longer lines start 800 ms before the first strong syllable. Cap
+  // the level so a louder command is less likely to obscure the name.
+  promptAnchor() {
+    if (!this.highs.length || this.lastVoice - this.firstVoice <= 1900) return this.lastVoice;
+    const target = Math.min(.03, this.highs.at(-1).level / 2);
+    const first = this.highs.find(point => point.level >= target);
+    return Math.min(this.lastVoice, Math.max(this.firstVoice + 1550, first.t + 1300));
+  }
 
   hasVoice() {
     return this.lastVoice !== null && (Boolean(this.getContext().promptId) || this.bus.nowMs()-this.lastVoice<=8000);
@@ -393,7 +421,9 @@ export class FeedbackStateMachine {
         this.ratedQuiet = true;
       }
       // Include the beginning of longer commands instead of a tail such as "minutes".
-      anchor = this.hasVoice() ? Math.min(this.lastVoice, this.firstVoice + 1550) : this.lastActivation;
+      if (!this.hasVoice()) anchor = this.lastActivation;
+      else if (method === "automatic") anchor = this.promptAnchor();
+      else anchor = Math.min(this.lastVoice, this.firstVoice + 1550);
     }
     this.stats[label]++;
     this.bus.emit(feedbackTypes[label], {

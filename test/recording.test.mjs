@@ -12,6 +12,7 @@ import { sharedCohort } from "../web/recordings.ts";
 import { testWorker } from "./lib/worker.mjs";
 import { installFakeWebAudio, readWav, readPack, loadWasmModule, ROOT } from "./lib/shipped-path.mjs";
 import { EventBus } from "../web/public/js/events.js";
+import { speechTurn } from "../web/public/js/turn.js";
 import { displayName, displayPrompt, quote, splitPrompt } from "../web/public/js/links.js";
 import { phrase } from "../web/public/js/phrases.js";
 import { AudioCaptureProcessor, WakeWordWasmProcessor, VadTranscribeProcessor, FeedbackStateMachine, PromptTeleprompterProcessor, encodeWav16k } from "../web/public/js/processors.js";
@@ -98,6 +99,51 @@ function setup() {
   };
   return { bus, sm, prompts, activate, at: t => { clock = t; } };
 }
+
+function guidedLine(text) {
+  const {bus,sm,at}=setup(), turn=speechTurn();
+  turn.prompt(text);
+  let t=0;
+  function frames(count,rms=0) {
+    let countdown=false;
+    for (let i=0;i<count;i++) {
+      at(t+=20);
+      bus.emit("audio.chunk",{rms});
+      const end=turn.push(null,rms,sm.floor);
+      if (end==="ready") sm.clearVoice();
+      if (end==="quiet") assert.ok(sm.rate("computer","fn",false,null,"automatic"));
+      countdown ||= typeof turn.progress()==="number";
+    }
+    return countdown;
+  }
+  return {frames,rows:()=>reviewRows(closeTimeline(bus.getPersistedEvents(),t,"stopped"))};
+}
+
+test("An adapting noise floor cannot count a steady background as someone speaking",()=>{
+  for (const level of [.004,.01,.02]) {
+    const {frames,rows}=guidedLine("Computer");
+    frames(25);
+    assert.equal(frames(575,level),false);
+    assert.equal(rows().length,0);
+    frames(25,level*6); frames(90,level);
+    assert.equal(rows().length,1);
+  }
+});
+
+test("A pause after the name keeps the name in a missed command, even just before the countdown ends",()=>{
+  for (const [gap,background] of [[25,0],[40,0],[64,0],[79,0],[64,110]]) {
+    const {frames,rows:review}=guidedLine("Computer, dim the lights");
+    frames(25); frames(background,.006);
+    const nameStart=(25+background)*20;
+    frames(25,.05); frames(gap); frames(56,.15); frames(90);
+    const rows=review();
+    assert.equal(rows.length,1);
+    assert.equal(rows[0].label,"fn");
+    assert.ok(rows[0].windowStartMs<=nameStart && rows[0].windowEndMs>=nameStart+500,
+      "Lost the name after "+gap*20+" ms pause with "+background*20+" ms of background");
+    assert.ok(rows[0].windowEndMs-rows[0].windowStartMs<=2500);
+  }
+});
 
 test("Each wake can be rated independently, including repeats of one word",()=>{
   const bus=new EventBus();

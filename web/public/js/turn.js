@@ -4,9 +4,9 @@
 export const pauseFrames=80;
 export function speechTurn(recognize=()=>null) {
   let state="reading", quiet=0, voiced=0, span=0, answer=[];
-  let elapsed=0, minimum=0, required=12;
+  let elapsed=0, minimum=0, required=12, peak=0, tail=0;
   function clear() {
-    quiet=voiced=span=0;
+    quiet=voiced=span=peak=tail=0;
     answer=[];
   }
   function reset(pending=false) {
@@ -68,7 +68,14 @@ export function speechTurn(recognize=()=>null) {
       reset(true);
       return label;
     }
-    if (!voiced || quiet<pauseFrames) return;
+    if (!voiced) return;
+    if (speech) { peak=Math.max(peak,rms); tail=0; }
+    else tail+=rms;
+    // A fan can cross the adaptive threshold as the floor catches up.
+    // Require a real drop in level before starting the countdown. Discard
+    // separated taps here too, including their tentative clip anchors.
+    if (quiet===12 && (voiced<6 || tail/quiet>=peak*.5)) { clear(); return "ready"; }
+    if (quiet<pauseFrames) return;
     if (!enough()) { clear(); return; }
     if (remaining()>0) return;
     reset();

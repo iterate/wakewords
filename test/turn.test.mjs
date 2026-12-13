@@ -35,7 +35,7 @@ test("Only speech followed by a full pause advances a prompt with no wake",()=>{
   const push=(n,rms=0)=>{
     for(let i=0;i<n;i++) {
       const result=turn.push(new Int16Array(320),rms,.001);
-      if(result) events.push(result);
+      if(result && result!=="ready") events.push(result);
     }
   };
   push(600);
@@ -47,6 +47,24 @@ test("Only speech followed by a full pause advances a prompt with no wake",()=>{
   push(20,.05); turn.reset(); push(100);
   assert.deepEqual(events,["quiet"]);
 });
+test("Separated taps never add up to a sentence or use up the next spoken line",()=>{
+  const turn=speechTurn(), results=[];
+  turn.prompt("Computer");
+  function frames(n,rms=0) {
+    for (let i=0;i<n;i++) {
+      const end=turn.push(null,rms,.001);
+      if (end && end!=="ready") results.push(end);
+    }
+  }
+  frames(20);
+  for (const n of [2,4,2,3,4,1]) { frames(n,.05); frames(25); }
+  frames(150);
+  assert.equal(turn.progress(),null);
+  assert.deepEqual(results,[]);
+  frames(25,.05); frames(80);
+  assert.deepEqual(results,["quiet"]);
+});
+
 test("A visible quiet countdown uses the exact remaining microphone frames",()=>{
   const turn=speechTurn();
   const push=(n,rms=0)=>{
