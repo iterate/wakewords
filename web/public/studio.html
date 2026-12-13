@@ -57,6 +57,7 @@
     } catch (e) {}
   })();
 </script>
+  <link rel="stylesheet" href="/words.css">
   <link rel="stylesheet" href="/shortcuts.css">
   <script type="module" src="/js/shortcuts.js"></script>
 </head>
@@ -390,7 +391,7 @@
     <details id="addMoment">
       <summary>Add a miss or a quiet example</summary>
       <p class="review-note">Pause just after the word or sound. Choose the word I missed or ignored.</p>
-      <label class="review-word">At <output id="markTime">0:00</output><select id="markWord" aria-label="Card that stayed dark"></select></label>
+      <label class="review-word">At <output id="markTime">0:00</output><select class="wake" id="markWord" aria-label="Card that stayed dark"></select></label>
       <div class="review-buttons">
         <button class="btn sm" type="button" id="markMiss">Missed me</button>
         <button class="btn sm" type="button" id="markQuiet">Correctly quiet</button>

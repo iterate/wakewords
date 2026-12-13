@@ -1,3 +1,4 @@
+import { spoken } from "./words.js";
 import { displayName } from "./links.js";
 import { icon } from "./character.js";
 import { pauseFrames } from "./turn.js";
@@ -48,7 +49,7 @@ export function wordTile(model) {
   node.setAttribute("aria-valuemax","100");
   node.className="word-tile";
   node.dataset.word=word;
-  node.innerHTML='<span class="tile-top"><strong></strong><i></i></span><span class="track"><b></b><em></em></span>';
+  node.innerHTML='<span class="tile-top"><strong class="wake"></strong><i></i></span><span class="track"><b></b><em></em></span>';
   const fill=node.querySelector("b"),marker=node.querySelector("em"),status=node.querySelector("i");
   node.querySelector("strong").textContent=title;
   marker.style.left=(model.threshold*100)+"%";
@@ -209,7 +210,7 @@ export function wakeRow(event, index, choose) {
   row.dataset.word=event.model;
   const name=displayName(event.model)+(index>1 ? " · "+index : "");
   const word=document.createElement("strong");
-  word.textContent=name;
+  word.append(spoken(name));
   row.append(word);
   for (const [label,title,symbol] of [["tp","Correct","check"],["fp","Wrong","close"]]) {
     const button=document.createElement("button");

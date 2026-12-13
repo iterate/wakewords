@@ -10,7 +10,11 @@ Pause for about a second, then say a phrase on its own or start a request with i
 | “Iterate” · “OK, Iterate” | `iterate` · `ok_iterate` | `/agents/main` |
 | “Jeeves” · “OK, Jeeves” | `jeeves` · `ok_jeeves` | `/agents/butler` |
 
-## The film
+## The headline and film
+
+“Computer, wake up!” is in the homepage HTML. The other requests live in [examples.js](web/public/js/examples.js). The bubble pauses while the film plays or the test runs. Choose **… → Pause headline** to hold a line. With reduced motion on, the first line stays in place.
+
+[words.js](web/public/js/words.js) gives wake words in quoted speech a distinct typeface. Use `spoken(text)` for mixed copy and the `wake` class for a single name. Prompts, events, transcripts and export files keep their original text.
 
 Tap the illustration on the homepage or press **F** to play the film in place. Tap again to pause and show playback controls. **Esc** restores the illustration. The 29-second film uses an animated introduction, synthetic voices and an actual browser run with a local test server. Watching never starts the microphone. Choose **… → Film notes** or press **N** during playback to step through frames with **J** and **K**. Save a comment at a moment, tap its timestamp to return there, or tap the text to edit. **Copy notes** puts the cut number, times and comments on your clipboard for pasting into a chat. Notes stay in this browser, separate from test feedback.
 
@@ -82,7 +86,7 @@ Use the six IDs above. `word`, `words` and the original `models` parameter accep
 
 ## Follow each word
 
-The home charts show the current detector and the best score on the same set of synthetic trials. Hover or use the arrow keys to inspect a point. Tap a card to compare runs, see the underlying counts and try just that word. The score gives equal weight to timely recognition and correct rejection. Each positive needs exactly one correct wake within 140 ms before to 150 ms after the estimated word end. Negatives include similar sounds and words inside sentences. Clean and simulated room trials are pooled in each rate. A synthetic score says little about a particular voice. [Recorded speech, pause sensitivity and false wakes](BENCHMARK.md) are separate checks.
+The home charts pair each name with its “OK” version and show the latest score on the same synthetic trials. Hover over a line or use the arrow keys to inspect a point. Tap a row to compare the current and best runs, see the counts and try just that word. The score gives equal weight to timely recognition and correct rejection. Each positive needs exactly one correct wake within 140 ms before to 150 ms after the estimated word end. Negatives include similar sounds and words inside sentences. Clean and simulated room trials are pooled in each rate. A synthetic score says little about a particular voice. [Recorded speech, pause sensitivity and false wakes](BENCHMARK.md) are separate checks.
 
 [The export](tools/benchmarks.mjs) checks the candidate hashes, equal trial counts and shipped results. Rows follow experiment order. They include unreleased experiments. Generate `web/public/packs/history.json` with `node tools/benchmarks.mjs "$RUNS" chosen pause duo2 reliable contextual aware steady wide clear wide-extra-52 twin`. Use the original frozen protocol and replace the candidate list when releasing a new pack.
 
@@ -236,3 +240,5 @@ The [invitation codes](web/public/invite) contain only public test URLs. Recreat
 ## License
 
 [MIT](LICENSE)
+
+The site serves [Fraunces](https://fontsource.org/fonts/fraunces) locally. The italic Latin variable font comes from @fontsource-variable/fraunces 5.3.2 under the [SIL Open Font License 1.1](web/public/fonts/Fraunces-OFL.txt).

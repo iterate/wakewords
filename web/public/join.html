@@ -142,6 +142,7 @@
     }
     @media (prefers-reduced-motion: reduce) { .lvl, .seg, .mic-btn { transition: none; } }
   </style>
+  <link rel="stylesheet" href="/words.css">
   <link rel="stylesheet" href="/shortcuts.css">
   <script type="module" src="/js/shortcuts.js"></script>
 </head>
@@ -211,6 +212,7 @@
 
   <script type="module">
     import { allModels, campaignName, quickPath, quote } from "/js/links.js";
+    import { includeWord, spoken } from "/js/words.js";
     import { publicClipConsent } from "/js/conditions.js";
     import { connectMic, micConstraints } from "/js/capture.js";
     import { speakerId, encodePCM, uploadClip } from "/js/feedback.js";
@@ -219,9 +221,10 @@
     const wordSlug = (m ? m[1] : new URLSearchParams(location.search).get("word") || "computer").toLowerCase();
     if (allModels.includes(wordSlug)) location.replace(quickPath([wordSlug]));
     const wordPhrase = campaignName(wordSlug);
+    includeWord(wordPhrase);
 
-    $("word-pill").textContent = quote(wordPhrase);
-    $("intro-title").textContent = `Lend your voice to ${quote(wordPhrase)}`;
+    $("word-pill").replaceChildren(spoken(quote(wordPhrase)));
+    $("intro-title").replaceChildren(spoken(`Lend your voice to ${quote(wordPhrase)}`));
     $("view-campaign-btn").href = `/c/${encodeURIComponent(wordSlug)}`;
 
     let participant;
@@ -314,7 +317,7 @@
       $("step-total").textContent = prompts.length;
       $("step-left").textContent = left === 1 ? "Last one" : left <= 3 ? "Nearly there" : "";
       $("style-tag").textContent = p.delivery;
-      $("phrase-text").textContent = quote(p.text);
+      $("phrase-text").replaceChildren(spoken(quote(p.text)));
       $("delivery-hint").textContent = p.hint;
       $("rec-status").className = "status";
       $("rec-status").textContent = idx === 0 ? "Tap, then read the line out loud" : "Tap when you're ready";

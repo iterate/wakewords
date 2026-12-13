@@ -16,40 +16,34 @@ body:not(.listening,.finished) .stage { padding-top:0; }
 }
 body:not(.finished) main { padding-bottom:8px; }
 #bench { margin:0 auto; width:min(100%,850px); padding:8px 0 19px; }
-.bench-title { display:flex; align-items:center; justify-content:space-between; margin:0 3px 14px; }
-.bench-title h2 { font-size:21px; letter-spacing:-.035em; line-height:1.2; }
-.bench-title p { font-size:13px; color:var(--muted); }
-.bench-title p { margin-top:3px; }
-#scores { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
-#bench:has(.point-card:only-child) { max-width:410px; }
-#bench:has(.point-card:nth-child(2):last-child) { max-width:630px; }
-#scores:has(.point-card:nth-child(2):last-child) { grid-template-columns:repeat(2,1fr); }
+.bench-title { display:flex; align-items:baseline; justify-content:space-between; margin:0 3px 10px; }
+.bench-title h2 { font-size:20px; letter-spacing:-.035em; line-height:1.2; }
+.bench-title p { font-size:14px; color:var(--muted); }
+#scores { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:clamp(32px,5vw,68px); }
+#bench:has(.point-card:only-child) { max-width:440px; }
 .point-card:only-child { grid-column:1/-1; }
-.point-card { display:block; position:relative; min-width:0; border-radius:20px;
-  padding:13px 16px 8px; background:var(--surface); text-align:left;
-  box-shadow:0 0 0 1px color-mix(in srgb,var(--line) 10%,var(--soft));
-  font-variant-numeric:tabular-nums; touch-action:pan-y;
-  transition:box-shadow .2s,transform .16s; }
-.card-top,.card-score { display:flex; align-items:baseline; justify-content:space-between; gap:2px; }
-.card-top { font-weight:620; font-size:17px; letter-spacing:-.023em; }
-.card-top span { font-size:15px; color:var(--muted); font-weight:480; }
-.card-score strong { font-size:26px; line-height:1.4; font-weight:680; letter-spacing:-.035em; }
-.card-score small { font-size:13px; color:var(--muted); }
-.picture { position:relative; min-width:0; display:block; height:47px; pointer-events:none; overflow:hidden; }
+.point-card { display:grid; grid-template-columns: 43% 1fr auto; align-items:center; gap:14px;
+  position:relative; min-width:0; border-top:1px solid var(--rule); padding:13px 3px;
+  text-align:left; font-variant-numeric:tabular-nums; touch-action:pan-y; }
+.card-top { font-size:19px; white-space:nowrap; }
+.card-score { grid-area:1/3; }
+.card-score strong { font-size:19px; line-height:1.4; font-weight:670; letter-spacing:-.035em; }
+.picture { position:relative; min-width:0; display:block; height:39px; pointer-events:none; overflow:hidden; }
 .picture svg { display:block; user-select:none; }
 #trace .picture::after,.point-card:has(.bubble:not([hidden])) .picture::after {
   content:""; position:absolute; width:8px; height:8px; border-radius:50%; z-index:1;
   box-shadow:0 0 0 1.5px var(--surface); background:var(--line);
   left:calc(1px + (100% - 10px) * var(--at)); top:calc(1px + (100% - 6px) * var(--y));
 }
-.point-card .picture { margin:3px -5px 0; border-radius:0 0 9px 9px; }
+.point-card .picture { height:36px; }
 .bubble { position:absolute; z-index:1; border-radius:10px; pointer-events:none; padding:5px 9px;
   background:var(--ink); color:var(--paper); white-space:nowrap; font-size:12px; font-weight:560;
   font-variant-numeric:tabular-nums; left:clamp(68px,100% * var(--at),100% - 68px); transform:translateX(-50%); }
-.point-card .bubble { bottom:calc(100% + 4px); box-shadow:0 4px 12px rgb(0 0 0/.13); }
+.point-card .bubble { grid-area:1/2/2/3; left:calc(5px + (100% - 10px) * var(--at)); bottom:calc(100% + 5px);
+  box-shadow:0 4px 12px rgb(0 0 0/.13); }
 .point-card:has(.bubble:not([hidden])) { z-index:2; }
 @media(hover:hover) {
-  .point-card:hover { box-shadow:0 0 0 1.5px var(--line); transform:translateY(-2px); }
+  .point-card:hover .card-top { color:var(--green); }
 }
 #model { width:min(460px,calc(100vw - 18px)); }
 #comparison,.seek-model,#metrics p { display:flex; align-items:center; justify-content:space-between; gap:10px; }
@@ -86,29 +80,17 @@ body:not(.finished) main { padding-bottom:8px; }
   .seek-model { margin:2px 0 5px; }
   #try-one { min-height:44px; }
 }
-@media(max-width:730px) {
-  #scores { grid-template-columns:repeat(2,1fr); gap:11px; }
-  .point-card { padding:9px 12px 6px; border-radius:17px; }
-  .card-top { font-size:15px; }
-  .card-score strong { font-size:21px; }
-  .card-score small { font-size:11px; }
-  .point-card .picture { margin-top:1px; }
-}
-@media(max-width:360px) {
-  .card-top { font-size:14px; letter-spacing:-.035em; }
-  .card-top span { font-size:13px; }
-  .card-score strong { font-size:19px; }
-  .point-card { padding:9px 9px 5px; }
-  .card-score small { font-size:10px; }
-  .bench-title p { font-size:12px; }
+@media(max-width:779px) {
+  #bench { max-width:520px; }
+  #scores { grid-template-columns:minmax(0,1fr); }
+  .point-card { padding:10px 3px; }
+  .card-top { font-size:clamp(15px,4.9vw,19px); }
+  .card-score strong { font-size:18px; }
+  .bench-title h2 { font-size:19px; }
+  .bench-title p { font-size:13px; }
 }
 @media(prefers-color-scheme:dark) {
   .picture svg { filter:brightness(1.33) saturate(.92); }
-}
-@media(min-height:621px) and (max-height:880px) and (max-width:730px) {
-  .point-card .picture { height:39px; }
-  .bench-title { margin-bottom:10px; }
-  #scores { gap:9px; }
 }
 @media(prefers-reduced-motion:no-preference) {
   .point-card .picture { animation:draw-in .46s ease-out; }

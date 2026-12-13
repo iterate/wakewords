@@ -154,6 +154,7 @@
   .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 380px; width: 100%; margin: 0 auto; }
   .status-line { text-align: center; font-size: 12.5px; color: var(--ink-2); height: 22px; line-height: 22px; margin-top: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
+  <link rel="stylesheet" href="/words.css">
   <link rel="stylesheet" href="/shortcuts.css">
   <script type="module" src="/js/shortcuts.js"></script>
 </head>
@@ -175,15 +176,15 @@
       Say your wake word five times to train a personal detector in this browser. The word is sent to look up practice phrases. Your recordings and personal model stay here unless you explicitly opt in to share audio during practice.
     </p>
     <div class="input-row">
-      <input type="text" id="wordInput" placeholder="e.g. “Computer”, “Biscuit”, “Hey Nova”" value="Computer" maxlength="24" />
+      <input type="text" id="wordInput" class="wake" placeholder="e.g. “Computer”, “Biscuit”, “Hey Nova”" value="Computer" maxlength="24" />
       <button class="btn" id="startForgeBtn" disabled>Start Forging →</button>
     </div>
     <div class="chips">
-      <button class="chip" data-word="Computer">“Computer”</button>
-      <button class="chip" data-word="Biscuit">“Biscuit”</button>
-      <button class="chip" data-word="Hey Nova">“Hey Nova”</button>
-      <button class="chip" data-word="Okay, T-L-draw">“Okay, T-L-draw”</button>
-      <button class="chip" data-word="Iterate">“Iterate”</button>
+      <button class="chip wake" data-word="Computer">“Computer”</button>
+      <button class="chip wake" data-word="Biscuit">“Biscuit”</button>
+      <button class="chip wake" data-word="Hey Nova">“Hey Nova”</button>
+      <button class="chip wake" data-word="Okay, T-L-draw">“Okay, T-L-draw”</button>
+      <button class="chip wake" data-word="Iterate">“Iterate”</button>
     </div>
     <a href="/open">Explore the public models</a>
   </section>
@@ -195,7 +196,7 @@
     </div>
     <div class="take-card">
       <div class="take-style" id="takeStyle">Take 1 of 5 · Say ONLY the wake word</div>
-      <div class="take-phrase" id="takePhrase">“Computer”</div>
+      <div class="take-phrase wake" id="takePhrase">“Computer”</div>
       <button class="mic-ring" id="recTakeBtn" type="button" aria-label="Record take">🎙️</button>
       <div class="status-line" id="takeStatus">Tap the mic and say just the wake word (2.0s)</div>
     </div>
@@ -287,6 +288,7 @@
 <script type="module">
 import { publicClipConsent } from "/js/conditions.js";
 import { quote } from "/js/links.js";
+import { includeWord, spoken } from "/js/words.js";
 import { encodePCM, speakerId, uploadClip } from "/js/feedback.js";
 import { connectMic, micConstraints } from "/js/capture.js";
 const $ = (id) => document.getElementById(id);
@@ -595,7 +597,7 @@ async function nextPrompt() {
   tag.textContent = isRed
     ? `TRAP (${currentPrompt.category}) · SHOULD STAY SILENT${deliv}`
     : `SAY THIS (${currentPrompt.category}) · SHOULD TRIGGER${deliv}`;
-  $("bossPrompt").textContent = quote(currentPrompt.text);
+  $("bossPrompt").replaceChildren(spoken(quote(currentPrompt.text)));
   $("wordStrip").textContent = "Speak the phrase above — triggered word will highlight here.";
   $("bossHeard").textContent = liveActive ? `Listening (th=${currentThreshold.toFixed(2)})…` : "Microphone paused";
   $("bossStatus").textContent = "Say the prompt above, then tap Yes or No.";
@@ -657,14 +659,14 @@ async function onLiveTrigger(sm) {
       part.className = "w-tok";
       part.textContent = w.word;
       if (i === bestIdx) {
-        part.classList.add(isRight ? "good" : "wrong");
+        part.classList.add("wake", isRight ? "good" : "wrong");
         part.textContent += isRight ? " ✓" : " ✕";
       }
       return part;
     }));
-    $("bossStatus").textContent = isRight
+    $("bossStatus").replaceChildren(spoken(isRight
       ? `✓ Fired on ${quote(words[bestIdx].word)} — tap Yes to advance!`
-      : `✕ Wrong word (${quote(words[bestIdx].word)})! Tap “No, fix it” to block it.`;
+      : `✕ Wrong word (${quote(words[bestIdx].word)})! Tap “No, fix it” to block it.`));
   } catch (e) {}
 }
 
@@ -903,6 +905,7 @@ $("startForgeBtn").addEventListener("click", () => {
   const val = $("wordInput").value.trim();
   if (!val) return;
   wordPhrase = val;
+  includeWord(wordPhrase);
   wordSlug = val.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 20) || "custom";
   takes = []; currentTake = 0; liveActive = false;
   promptQueue = []; seenTexts = [];

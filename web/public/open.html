@@ -13,13 +13,14 @@
   <link rel="stylesheet" href="/lab.css">
   <link rel="stylesheet" href="/costs.css">
   <script type="module" src="/js/open.js"></script>
+  <link rel="stylesheet" href="/words.css">
   <link rel="stylesheet" href="/shortcuts.css">
   <script type="module" src="/js/shortcuts.js"></script>
 </head>
 <body>
   <header><a href="/">← Play</a><a href="/about">About</a><a href="/manage" id="manage">Manage ↗</a></header>
   <main>
-    <div class="word"><h1>Open lab</h1><select id="word" aria-label="Wake word"></select></div>
+    <div class="word"><h1>Open lab</h1><select id="word" class="wake" aria-label="Wake word"></select></div>
     <nav aria-label="Explore"><a href="#models">Releases</a><a href="#clips">Voice clips</a><a href="#practice">Tricky lines</a><a href="#costs" id="cost-tab">Costs</a></nav>
     <p id="status" role="status"></p>
     <div id="models" role="tabpanel">

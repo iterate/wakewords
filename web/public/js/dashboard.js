@@ -1,10 +1,11 @@
+import { spoken } from "./words.js";
 import { liveQuery } from "./live.js";
 import { allModels, displayName, selection, testLink } from "./links.js";
 
 const $ = id => document.getElementById(id);
 function el(tag, text, cls) {
   const node = document.createElement(tag);
-  if (text != null) node.textContent = text;
+  if (text != null) node.append(spoken(text));
   if (cls) node.className = cls;
   return node;
 }
@@ -42,7 +43,7 @@ function updateScope() {
   for (const key of ["period","source","variant"]) {
     if ($(key).value) labels.push($(key).selectedOptions[0].textContent);
   }
-  $("scope").textContent = labels.filter(Boolean).join(" · ");
+  $("scope").replaceChildren(spoken(labels.filter(Boolean).join(" · ")));
   $("filter-open").classList.toggle("filtered", Boolean($("source").value || $("variant").value || $("period").value !== "7"));
 }
 
@@ -95,7 +96,7 @@ function invite(changed) {
     const name = chip.dataset.word;
     chip.setAttribute("aria-pressed", String(name ? !all && words.includes(name) : all));
   }
-  $("selection").textContent = all ? "all six" : words.length === 1 ? displayName(words[0]) : words.length + " words";
+  $("selection").replaceChildren(spoken(all ? "all six" : words.length === 1 ? displayName(words[0]) : words.length + " words"));
   $("copy").disabled = $("share").disabled = !words.length;
   updateScope();
   if (words.length) {
@@ -176,8 +177,8 @@ function render(changed = false) {
     confusions.set(key, (confusions.get(key) || 0) + row.fp);
   }
   $("confusion").hidden = !confusions.size;
-  $("confusion").textContent = [...confusions].sort((a,b) => b[1] - a[1]).slice(0,3)
-    .map(([pair,n]) => pair + " " + n + (n === 1 ? " time." : " times.")).join(" ");
+  $("confusion").replaceChildren(spoken([...confusions].sort((a,b) => b[1] - a[1]).slice(0,3)
+    .map(([pair,n]) => pair + " " + n + (n === 1 ? " time." : " times.")).join(" ")));
   const sessions = report.sessions.filter(s => s.day >= start && s.day <= end &&
     (!source || s.source === source) && (!variant || s.variant === variant))
     .map(s => ({ ...s, words: s.words.filter(row => words.includes(row.word)) })).filter(s => s.words.length);
@@ -195,10 +196,10 @@ function renderSessions(sessions) {
   const top = scores.sort((a,b) => b.rated - a.rated)[0];
   const rare = scores.at(-1);
   $("roundCount").textContent = fmt(sessions.length) + " rated session" + (sessions.length === 1 ? "" : "s");
-  $("popular").textContent = words.length === 1 ? displayName(top.word) + " · " + top.rated + " ratings" :
-    "Most rated · " + displayName(top.word) + " (" + top.rated + ")";
+  $("popular").replaceChildren(spoken(words.length === 1 ? displayName(top.word) + " · " + top.rated + " ratings" :
+    "Most rated · " + displayName(top.word) + " (" + top.rated + ")"));
   $("challenge").href = testLink([rare.word],"quick-1");
-  $("challenge").textContent = "Try " + displayName(rare.word) + " ↗";
+  $("challenge").replaceChildren(spoken("Try " + displayName(rare.word) + " ↗"));
   $("sessionList").replaceChildren(...sessions.slice(0,show).map(s => {
     const result = summarize(s.words);
     const article = el("article");

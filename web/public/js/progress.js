@@ -1,3 +1,4 @@
+import { spoken } from "./words.js";
 import { displayName,quickPath,allModels } from "./links.js";
 import { liveQuery,reviewTime } from "./live.js";
 
@@ -22,7 +23,7 @@ export function series({tests,runs}, word) {
 function explore(node,rows,select,clear) {
   const peek = e => {
     const box = node.querySelector(".picture").getBoundingClientRect();
-    if (clear && (e.clientY<box.top || e.clientY>box.bottom || e.pointerType==="touch")) return clear();
+    if (clear && (e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom || e.pointerType==="touch")) return clear();
     const x = (e.clientX-box.left-5)/Math.max(1,box.width-10);
     select(Math.round(Math.max(0,Math.min(1,x))*(rows.length-1)));
   };
@@ -75,13 +76,13 @@ function card(word,data) {
   node.className = "point-card";
   node.dataset.model = word;
   node.setAttribute("aria-haspopup","dialog");
-  node.innerHTML = `<span class="card-top">${name}<span aria-hidden="true">↗</span></span>
-    <span class="card-score"><strong>${pct(current.score)}</strong><small>Best ${pct(best.score)}</small></span>
+  node.innerHTML = `<span class="card-top wake">${name}</span>
+    <span class="card-score"><strong>${pct(current.score)}</strong></span>
     <span class="picture" aria-hidden="true" inert></span><span class="bubble" hidden></span>`;
   node.dataset.index = current.index;
   node.onclick = e => {
     const box = node.querySelector(".picture").getBoundingClientRect();
-    const onChart = e.detail===0 || e.clientY>=box.top && e.clientY<=box.bottom;
+    const onChart = e.detail===0 || e.clientX>=box.left && e.clientX<=box.right && e.clientY>=box.top && e.clientY<=box.bottom;
     details({ word,name,color,points,current,best },onChart ? Number(node.dataset.index) : current.index);
   };
   explore(node,points,i=>focus(node,points,i),()=>focus(node,points,null));
@@ -95,7 +96,7 @@ function details(model,initial) {
   const {word,name,points,current,best,color} = model;
   const dialog = $("model"), graph=$("trace");
   $("model-title").textContent = name;
-  $("try-one").textContent = "Try "+name;
+  $("try-one").replaceChildren(spoken("Try "+name));
   $("try-one").href = quickPath([word]);
   const bare=word.replace(/^ok_/,"");
   $("try-pair").href=quickPath([bare,"ok_"+bare],"mix");
@@ -188,7 +189,7 @@ export function home(words,release) {
     if (snapshot.runs.at(-1)?.sha256!==release) return;
     if (!built) {
       const grid=$("scores");
-      $("protocol").textContent = snapshot.runs.length+" models · Synthetic speech";
+      $("protocol").textContent = "Synthetic speech";
       grid.replaceChildren(...words.map(word=>card(word,snapshot)));
       $("bench").hidden=false;
       built=true;

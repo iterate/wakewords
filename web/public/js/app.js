@@ -1,3 +1,4 @@
+import { spoken, spokenHTML } from "./words.js";
 /**
  * Wake words app shell.
  *
@@ -245,7 +246,7 @@ function focusCards() {
     }
     c.root.hidden = guided && (!p || !(expanded || active || name === target));
     if (guided && c.root.dataset.state === "listening") {
-      c.note.textContent = expanded ? "Missed " + phrase(name) : "It missed me";
+      c.note.replaceChildren(spoken(expanded ? "Missed " + phrase(name) : "It missed me"));
     }
   }
   const more = $("otherWords");
@@ -292,7 +293,7 @@ function renderCards() {
     card.innerHTML = `
       <button class="ww-hit" type="button" aria-label="${esc(phrase(m.name))}: it missed me"></button>
       <div class="ww-head">
-        <div class="ww-phrase">${esc(phrase(m.name))}</div>
+        <div class="ww-phrase wake">${esc(phrase(m.name))}</div>
         <div class="ww-status" aria-live="polite"></div>
       </div>
       <div class="ww-meter" aria-hidden="true">
@@ -458,8 +459,8 @@ function renderTele() {
       $("teleCue").textContent = neg ? "I should stay quiet." : "";
       $("nextPromptLabel").textContent = p.index + 1 >= total ? "Finish" : "Next";
     } else {
-      $("teleCue").textContent = neg ? "I should stay quiet." :
-        p.expectedModel ? `${phrase(p.expectedModel)} should light up` : "A word should light up";
+      $("teleCue").replaceChildren(spoken(neg ? "I should stay quiet." :
+        p.expectedModel ? `${phrase(p.expectedModel)} should light up` : "A word should light up"));
       $("nextPromptLabel").textContent = p.index + 1 >= total ? "Finish" : "Next";
     }
     markExpected(neg ? null : p.expectedModel);
@@ -487,7 +488,7 @@ function renderTele() {
     markExpected(null);
   }
   const el = $("teleText");
-  el.textContent = text;
+  el.replaceChildren(spoken(text));
   el.dataset.long = String(text.length > 22);
   focusCards();
   if (text !== lastTeleText) {
@@ -529,7 +530,10 @@ function advancePrompt() {
 function renderScriptSelect() {
   const sel = $("scriptSelect");
   const opts = [`<option value="">Free listening</option>`];
-  for (const [id, s] of Object.entries(PRESET_SCRIPTS)) opts.push(`<option value="${esc(id)}">Script: ${esc(s.title)}</option>`);
+  for (const [id, s] of Object.entries(PRESET_SCRIPTS)) {
+    const style = s.title.includes("“") ? ' class="wake"' : "";
+    opts.push(`<option value="${esc(id)}"${style}>Script: ${esc(s.title)}</option>`);
+  }
   if (customPrompts.length) opts.push(`<option value="custom">Script: Custom prompts (from link)</option>`);
   sel.innerHTML = opts.join("");
   sel.value = promptProc.scriptId || "";
@@ -571,7 +575,7 @@ let transcribeAvailable = true;
 
 function setTranscript(text, placeholder = false) {
   const el = $("transcriptLine");
-  el.textContent = text;
+  el.replaceChildren(spoken(text));
   el.classList.toggle("is-placeholder", placeholder);
   el.classList.remove("is-new");
   if (!placeholder) {
@@ -856,7 +860,7 @@ function renderThresholds() {
     row.className = "th-row";
     row.innerHTML = `
       <div class="th-head">
-        <span class="th-name">${esc(phrase(m.name))}</span>
+        <span class="th-name wake">${esc(phrase(m.name))}</span>
         <span class="th-vals"><span class="th-score">0.00</span> / <output>${fmtTh(m.threshold)}</output></span>
       </div>
       <div class="th-meter" aria-hidden="true"><i></i><b style="left:${Math.round(m.threshold * 100)}%"></b></div>
@@ -997,15 +1001,15 @@ function renderLibrary() {
         <div class="pack-top">
           <div>
             <div class="pack-title">
-              <h2>${esc(title)}</h2>
+              <h2>${spokenHTML(title)}</h2>
               <span class="tag">${esc(p.filename)}</span>
             </div>
-            <p class="pack-desc">${esc(p.description)}</p>
+            <p class="pack-desc">${spokenHTML(p.description)}</p>
           </div>
           <button class="btn" type="button" data-action="test" data-file="${esc(p.filename)}" data-title="${esc(title)}">Test in Listen</button>
         </div>
         <dl class="metrics">
-          ${metrics.map(([k, v, cls]) => `<div class="metric"><dt>${esc(k)}</dt><dd class="${cls || ""}">${esc(v)}</dd></div>`).join("")}
+          ${metrics.map(([k, v, cls]) => `<div class="metric"><dt>${esc(k)}</dt><dd class="${cls || ""}">${spokenHTML(v)}</dd></div>`).join("")}
         </dl>
         <div class="pack-actions">
           <a class="btn sm ghost" href="/packs/${esc(p.filename)}" download="${esc(p.filename)}">${ICON_DOWNLOAD}.ikww</a>
@@ -1024,7 +1028,7 @@ function renderBuilder(selected) {
     <div class="builder-row">
       <label>
         <input type="checkbox" class="bld-chk" data-name="${esc(m.name)}" ${!sel || sel.has(m.name) ? "checked" : ""} />
-        ${esc(phrase(m.name))}
+        ${spokenHTML(phrase(m.name))}
       </label>
       <div class="route-field">
         <span>routes to</span>
@@ -1077,7 +1081,7 @@ function buildShareUrl() {
 
 function renderShare() {
   $("shareModels").innerHTML = (CATALOG.models || []).map((m) =>
-    `<button type="button" class="chip" data-name="${esc(m.name)}" aria-pressed="${share.models.has(m.name)}">${esc(phrase(m.name))}</button>`,
+    `<button type="button" class="chip wake" data-name="${esc(m.name)}" aria-pressed="${share.models.has(m.name)}">${esc(phrase(m.name))}</button>`,
   ).join("");
 
   const opts = Object.entries(PRESET_SCRIPTS).map(([id, s]) => ({
@@ -1090,7 +1094,7 @@ function renderShare() {
   $("shareScripts").innerHTML = opts.map((o) => `
     <label class="opt">
       <input type="radio" name="shareScript" value="${esc(o.id)}" ${share.script === o.id ? "checked" : ""} />
-      <span><span class="opt-title">${esc(o.title)}</span><span class="opt-sub">${esc(o.sub)}</span></span>
+      <span><span class="opt-title">${spokenHTML(o.title)}</span><span class="opt-sub">${spokenHTML(o.sub)}</span></span>
     </label>`).join("");
 
   $("customPromptsInput").value = share.prompts;
@@ -1102,7 +1106,7 @@ function updateShare() {
   $("customPromptsWrap").hidden = share.script !== "custom";
   if (share.script === "custom") {
     $("promptPreview").innerHTML = classifyPrompts(sharePromptLines()).map((p) => `
-      <li><span class="kind ${isNegative(p) ? "negative" : "positive"}">${isNegative(p) ? "Do not trigger" : "Should trigger"}</span><span>${esc(displayPrompt(p.text))}</span></li>`).join("");
+      <li><span class="kind ${isNegative(p) ? "negative" : "positive"}">${isNegative(p) ? "Do not trigger" : "Should trigger"}</span><span>${spokenHTML(displayPrompt(p.text))}</span></li>`).join("");
   }
   const url = buildShareUrl();
   $("deepLinkPreview").textContent = url;
@@ -1156,7 +1160,7 @@ async function loadSessions() {
     return `<article class="take-saved">
       <div>
         <p class="take-date">${esc(date)} · ${fmtDuration(row.duration_ms)} · ${kb(row.bytes)}</p>
-        <h2>${esc(title(row))}${row.participant ? " · " + esc(row.participant) : ""}</h2>
+        <h2>${spokenHTML(title(row))}${row.participant ? " · " + esc(row.participant) : ""}</h2>
         <p>${tp} right · ${fp} wrong · ${fn} missed · ${tn} quiet · ${unrated} unrated</p>
       </div>
       <div class="take-actions"><span>${status}</span><button class="btn sm" data-id="${esc(row.id)}" type="button">Review</button></div>

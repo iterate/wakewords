@@ -3,19 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/fraunces-latin-wght-italic.woff2" crossorigin>
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" media="(prefers-color-scheme:light)" content="#faf9f5">
   <meta name="theme-color" media="(prefers-color-scheme:dark)" content="#161715">
-  <title>Can we call a computer “Computer”?</title>
+  <title>“Computer, wake up!” · Wake words</title>
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Help train “Computer”, “Jeeves” and “Iterate”. Does “OK, Computer” work better than “Computer”? We’ll share the model weights with the community.">
   <link rel="canonical" href="https://wakewords.iterate.com/">
   <meta property="og:url" content="https://wakewords.iterate.com/">
   <meta property="og:type" content="video.other">
-  <meta property="og:title" content="Can we call a computer “Computer”?">
+  <meta property="og:title" content="“Computer, wake up!” · Wake words">
   <meta property="og:description" content="Help train “Computer”, “Jeeves” and “Iterate”. Does “OK, Computer” work better than “Computer”? We’ll share the model weights with the community.">
   <meta property="og:image" content="https://wakewords.iterate.com/film-card.png?v=4">
   <meta property="og:image:type" content="image/png">
@@ -30,7 +31,7 @@
   <meta property="video:duration" content="29">
   <meta name="twitter:card" content="player">
   <meta name="twitter:site" content="@iterate">
-  <meta name="twitter:title" content="Can we call a computer “Computer”?">
+  <meta name="twitter:title" content="“Computer, wake up!” · Wake words">
   <meta name="twitter:description" content="Help train “Computer”, “Jeeves” and “Iterate”. Does “OK, Computer” work better than “Computer”? We’ll share the model weights with the community.">
   <meta name="twitter:image" content="https://wakewords.iterate.com/film.jpg?v=4">
   <meta name="twitter:image:alt" content="A baker rolls dough while a smart speaker listens for “Computer”.">
@@ -54,10 +55,12 @@
       .then(r => r.ok ? r.json() : null).catch(() => null);
   </script>
   <script type="module" src="/js/film.js?v=6"></script>
+  <link rel="modulepreload" href="/js/examples.js">
   <link rel="modulepreload" href="/js/character.js">
   <link rel="modulepreload" href="/js/activity.js">
   <link rel="modulepreload" href="/js/capture.js">
   <link rel="modulepreload" href="/js/links.js">
+  <link rel="modulepreload" href="/js/words.js">
   <link rel="modulepreload" href="/js/detector.js">
   <link rel="modulepreload" href="/js/feedback.js">
   <link rel="modulepreload" href="/js/conditions.js">
@@ -72,9 +75,10 @@
   <link rel="stylesheet" href="/quick.css">
   <link rel="stylesheet" href="/signals.css">
   <link rel="stylesheet" href="/progress.css">
-  <link rel="stylesheet" href="/cinema.css?v=6">
+  <link rel="stylesheet" href="/cinema.css?v=7">
   <script defer src="/wakeword.js?v=2"></script>
-  <script type="module" src="/js/demo.js?v=6"></script>
+  <script type="module" src="/js/demo.js?v=7"></script>
+  <link rel="stylesheet" href="/words.css">
   <link rel="stylesheet" href="/shortcuts.css">
   <script type="module" src="/js/shortcuts.js"></script>
 </head>
@@ -149,7 +153,7 @@
       </section>
       <div id="face" class="listener" data-pose="sleep" aria-hidden="true"></div>
       <div id="welcome" class="intro">
-        <h1>Can we call a computer <span>“Computer”?</span></h1>
+        <h1><span id="saying"><span class="wake">“Computer,</span> <span class="request short">wake up!”</span></span></h1>
         <p id="intro">Let’s train wake words together.</p>
       </div>
       <div id="deck" hidden>
@@ -229,14 +233,14 @@
   </main>
   <section id="bench" aria-label="Model scores" hidden>
     <div class="bench-title">
-      <div><h2>Model scores</h2><p id="protocol"></p></div>
+      <h2>Model scores</h2><p id="protocol"></p>
     </div>
     <div id="scores"></div>
     <a class="link" id="open-lab" href="/open">Models &amp; training data ↗</a>
   </section>
   <dialog id="model" aria-labelledby="model-title">
     <div class="row">
-      <h2 id="model-title"></h2>
+      <h2 id="model-title" class="wake"></h2>
       <form method="dialog"><button class="link" type="submit">Close</button></form>
     </div>
     <div id="comparison"></div>
@@ -304,6 +308,7 @@
     <button type="button" class="link" id="pick-more" aria-keyshortcuts="W" aria-haspopup="dialog">Choose words</button>
     <nav class="studio-links" aria-label="Recording tools">
       <button id="film-menu" type="button" aria-keyshortcuts="F">Watch the 29-second film</button>
+      <button type="button" id="pause-examples" aria-keyshortcuts="A" hidden>Pause headline</button>
       <button type="button" id="film-feedback" aria-keyshortcuts="N" aria-controls="film-notes">Film notes</button>
       <a href="/studio#share">Make a custom test</a>
       <a class="stats-link" href="/dashboard">Feedback dashboard</a>
@@ -316,7 +321,7 @@
     <button type="button" class="link" id="rehearse">Check microphone</button>
     <div id="compare-options" hidden>
       <label class="contribute"><input id="compare" type="checkbox" autocomplete="off" aria-describedby="compare-help"> Compare versions</label>
-      <p id="compare-help" class="create-help">Both listen locally. The old version had no “OK, Computer”.</p>
+      <p id="compare-help" class="create-help">Both listen locally. The old version had no <span class="wake">“OK, Computer”</span>.</p>
     </div>
     <details><summary>What gets shared?</summary>
       <p class="create-help">Detections and ratings update public scores. Each test gets a random code. Audio stays here unless you contribute. Verified clips from new contributions are public. You can listen, edit ratings or delete your local copy in My recordings.</p></details>
@@ -355,7 +360,7 @@
     <section class="create">
       <div class="label"><span>New wake word</span></div>
       <form class="create-row" id="create-form">
-        <input id="word-input" placeholder="“Hey Nova”" maxlength="24" autocomplete="off" aria-label="New wake word" />
+        <input class="wake" id="word-input" placeholder="“Hey Nova”" maxlength="24" autocomplete="off" aria-label="New wake word" />
         <button class="btn" type="submit">Create</button>
       </form>
       <p class="create-help">You'll get a link to send to a few people. Each records for about 90 seconds.</p>

@@ -1,3 +1,4 @@
+import { includeWord, spoken } from "./words.js";
 import { listener } from "./character.js";
 import { wordTile, microphone } from "./signals.js";
 import { loadDetector } from "./detector.js";
@@ -66,7 +67,7 @@ async function play(button) {
     tile.clear();
     wave.clear();
     face.pose("listen");
-    $("what").textContent="Listening for “Iterate”…";
+    $("what").replaceChildren(spoken("Listening for “Iterate”…"));
     const start=context.currentTime+.02;
     source.start(start);
     let pos=0;
@@ -132,7 +133,8 @@ $("proposal").onsubmit=async event=>{
       status.textContent=data.error || "Please try again.";
       return;
     }
-    status.textContent="Thanks! "+quote(phrase)+" is in the review inbox.";
+    includeWord(phrase);
+    status.replaceChildren(spoken("Thanks! "+quote(phrase)+" is in the review inbox."));
     field.value="";
     face.pose("finish");
   } catch {

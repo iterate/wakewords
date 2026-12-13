@@ -57,11 +57,15 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   for(const [width,height] of [[1280,720],[320,390],[390,568]]) {
     await page.setViewportSize({width,height});
     const film=await page.locator("#film-entry").boundingBox();
-    const intro=await page.locator("#welcome").boundingBox();
+    const bubble=await page.locator("#saying").boundingBox();
+    const intro=await page.locator("#intro").boundingBox();
     const action=await page.locator("#mic-btn").boundingBox();
     assert.ok(action.y+action.height<=height);
-    if (width>=680) assert.ok(film.x+film.width<=Math.min(intro.x,action.x));
-    else assert.ok(film.y+film.height<=intro.y+1);
+    if (width>=680) assert.ok(film.x+film.width<=Math.min(bubble.x,intro.x,action.x));
+    else {
+      assert.ok(bubble.y+bubble.height<=film.y);
+      assert.ok(film.y+film.height<=intro.y+1);
+    }
   }
   await page.tap("#more-open");
   assert.equal(await page.getAttribute("#history-link","href"),"/studio#sessions");
@@ -71,7 +75,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   assert.equal(await page.evaluate(()=>window.shared),origin+"/");
   assert.ok(!requests.some(p=>p.endsWith(".mp4")),"No video download before play");
   await page.locator("#home-film").evaluate(v=>v.muted=true);
-  const layout=()=>page.evaluate(()=>["cinema","welcome","mic-btn"].map(id=>{
+  const layout=()=>page.evaluate(()=>["cinema","saying","mic-btn","intro"].map(id=>{
     const r=document.getElementById(id).getBoundingClientRect();
     return [r.x,r.y,r.width,r.height];
   }));
@@ -84,9 +88,16 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   assert.deepEqual(await layout(),initial);
   for(const [width,height] of [[1236,694],[618,695],[320,390],[390,568]]) {
     await page.setViewportSize({width,height});
-    const [frame,heading,action]=await layout();
+    const [frame,heading,action,intro]=await layout();
     assert.ok(action[1]+action[3]<=height);
-    assert.ok(width>=600 ? frame[0]+frame[2]<=heading[0] : frame[1]+frame[3]<=heading[1]+1);
+    if (width>=600) {
+      assert.ok(frame[0]+frame[2]<=heading[0]);
+      assert.ok(await page.isVisible("#saying"));
+    } else {
+      assert.equal(await page.isVisible("#saying"),false);
+      assert.ok(frame[1]<=heading[1]+1 && frame[1]+frame[3]<=intro[1]+1);
+      assert.ok(frame[3]>heading[3]+88,"Film uses both rows");
+    }
     assert.ok(await page.locator("#cinema").evaluate(el=>el.scrollHeight<=el.clientHeight+1 && el.scrollWidth<=el.clientWidth+1));
     await shot("inline-"+width);
   }
@@ -237,6 +248,13 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   await page.setViewportSize({width:375,height:535});
   await page.goto(origin+"/?utm_source=x");
   await page.waitForSelector("#copy-test");
+  assert.ok(await page.isVisible("#saying"));
+  assert.match(await page.innerText("#mic-instructions"),/Safari|Chrome/);
+  for (const [width,height] of [[320,390],[375,535]]) {
+    await page.setViewportSize({width,height});
+    const copy=await page.locator("#copy-test").boundingBox();
+    assert.ok(copy.y+copy.height<=height,"Mic fallback above the fold at "+width);
+  }
   await shot("blocked");
   await page.locator("#home-film").evaluate(v=>v.muted=true);
   await page.tap("#film-entry");

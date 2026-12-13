@@ -1,10 +1,11 @@
+import { spoken, includeWord } from "./words.js";
 import { displayName, quote } from "./links.js";
 export const $=id=>document.getElementById(id);
 export const labels={tp:"Correct wake",fp:"False wake",fn:"Missed",tn:"Stayed quiet"};
 export const durations=c=>(c.durationMs/1000).toFixed(2)+" s · "+c.split;
 export function el(tag,text,className) {
   const node=document.createElement(tag);
-  if (text) node.textContent=text;
+  if (text) node.append(spoken(text));
   if (className) node.className=className;
   return node;
 }
@@ -25,6 +26,7 @@ export function audio(src,label) {
 export function choose(words) {
   const selected=new URLSearchParams(location.search).get("word");
   const word=words.includes(selected) ? selected : words[0];
+  includeWord(displayName(word));
   $("word").replaceChildren(...words.map(w=>new Option(displayName(w),w,w===word,w===word)));
   $("word").onchange=()=>location.assign(location.pathname+"?word="+$("word").value+location.hash);
   return word;

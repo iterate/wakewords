@@ -35,6 +35,13 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
       await card.focus();
       await page.keyboard.press("ArrowLeft");
       assert.match(await card.locator(".bubble").innerText(),/Model 10/);
+      for (const key of ["Home","End"]) {
+        await page.keyboard.press(key);
+        const tip=await card.locator(".bubble").boundingBox(), plot=await card.locator(".picture").boundingBox();
+        const x=plot.x+(key==="Home" ? 5 : plot.width-5);
+        assert.ok(Math.abs(tip.x+tip.width/2-x)<2 && tip.x>0 && tip.x+tip.width<width,
+          "Tooltip follows "+key+" at "+x+"px, got "+JSON.stringify(tip));
+      }
       await page.keyboard.press("Escape");
       assert.ok(await card.locator(".bubble").isHidden());
       if(engine===webkit) await card.tap();

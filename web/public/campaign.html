@@ -175,6 +175,7 @@
     }
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
   </style>
+  <link rel="stylesheet" href="/words.css">
   <link rel="stylesheet" href="/shortcuts.css">
   <script type="module" src="/js/shortcuts.js"></script>
 </head>
@@ -185,7 +186,7 @@
     </a>
 
     <div class="hero">
-      <h1 id="title">“Computer”</h1>
+      <h1 id="title" class="wake">“Computer”</h1>
       <p class="sub" id="subtitle">Try it out loud, then invite a few people to add their voices.</p>
     </div>
 
@@ -262,6 +263,7 @@
 
   <script type="module">
     import { allModels, displayName, quickPath } from "/js/links.js";
+    import { includeWord, spoken } from "/js/words.js";
     import { connectMic, micConstraints } from "/js/capture.js";
     import { loadDetector } from "/js/detector.js";
 
@@ -271,12 +273,13 @@
     const word = (m ? m[1] : "computer").toLowerCase();
     if (allModels.includes(word)) location.replace(quickPath([word]));
     const pretty = displayName(word);
+    includeWord(pretty);
     const inviteLink = `${location.origin}/c/${encodeURIComponent(word)}/join`;
     const verLabel = (v) => (!v ? "live version" : v === "static" ? "Base" : v);
 
     document.title = `${pretty} · Wake words`;
     $("title").textContent = pretty;
-    $("subtitle").textContent = `Say ${pretty} out loud to try it, then invite a few people to add their voices. It takes each of them about 90 seconds.`;
+    $("subtitle").replaceChildren(spoken(`Say ${pretty} out loud to try it, then invite a few people to add their voices. It takes each of them about 90 seconds.`));
     $("join-btn").href = `/c/${encodeURIComponent(word)}/join`;
     $("dl-btn").href = `/packs/${encodeURIComponent(word)}.ikww`;
     $("invite-url").textContent = inviteLink.replace(/^https?:\/\//, "");
@@ -380,7 +383,7 @@
           if (trig > 0) {
             hits++;
             $("test-hits").textContent = `${hits} detected`;
-            $("test-label").textContent = `Detected ${pretty}`;
+            $("test-label").replaceChildren(spoken(`Detected ${pretty}`));
             $("test-box").classList.add("hit");
             clearTimeout(window._h);
             window._h = setTimeout(() => {
@@ -399,7 +402,7 @@
         $("test-box").classList.add("on");
         $("test-btn-label").textContent = "Stop";
         $("test-label").textContent = listeningText;
-        $("test-hint").textContent = `Say ${pretty} out loud.`;
+        $("test-hint").replaceChildren(spoken(`Say ${pretty} out loud.`));
         syncTestButtons();
       } catch (e) {
         if (id !== generation) return;

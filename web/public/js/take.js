@@ -1,3 +1,4 @@
+import { spoken } from "./words.js";
 // A test has one private timeline. Its public projection gets only a word,
 // outcome and short-lived edit tokens. It never sees the audio or take ID.
 import { allModels } from "./links.js";
@@ -189,7 +190,7 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
       input.name = key;
       input.add(new Option("Skip",""));
       for (const [v,title] of Object.entries(choices)) input.add(new Option(title,v));
-      label.append(name,input);
+      label.append(spoken(name),input);
       fields.append(label);
     }
     dialog.showModal();

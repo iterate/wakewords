@@ -1,3 +1,4 @@
+import { spoken } from "./words.js";
 import { $,audio,choose,durations,el,get,labels,link } from "./lab-ui.js";
 import { displayName, quote } from "./links.js";
 
@@ -145,7 +146,7 @@ async function inbox(id) {
   $("proposal-count").textContent=String(total);
   $("inbox").replaceChildren(...items.map(item=>{
     const row=el("div","","row"),button=el("button","Archive","link");
-    const phrase=el("b",quote(item.phrase));
+    const phrase=el("b",quote(item.phrase),"wake");
     phrase.dir="auto";
     button.onclick=()=>{
       button.disabled=true;
@@ -169,7 +170,7 @@ async function start() {
     if (!words.length) return login("This account doesn’t own any wake words.");
     word=choose(words);
     base="/api/owner/"+word;
-    $("agent").textContent=displayName(word)+" agent";
+    $("agent").replaceChildren(spoken(displayName(word)+" agent"));
     await refresh();
     if (reviewProposals) {
       $("proposals").hidden=false;

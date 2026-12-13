@@ -1,3 +1,4 @@
+import { spoken } from "./words.js";
 // A read-only view of the proposed submission. All data comes from this
 // take, including unsaved recordings. Closing it never grants permission.
 import { partition } from "./cohort.js";
@@ -38,8 +39,8 @@ function showData(data, header, rows) {
   const list = data.querySelector("dl");
   const add = (label, value) => {
     const term = document.createElement("dt"), description = document.createElement("dd");
-    term.textContent = label;
-    description.textContent = value;
+    term.append(spoken(label));
+    description.append(spoken(value));
     list.append(term, description);
   };
   const first = header.events[0];
@@ -106,7 +107,7 @@ export function previewRecording(rec, { live = false, muted = false, details = r
       <p>Ratings and detections go to public scores separately. Tap a word on the home page to track progress.</p>
     </div>`;
   const find = selector => dialog.querySelector(selector);
-  const text = (selector, value) => { find(selector).textContent = value; };
+  const text = (selector, value) => { find(selector).replaceChildren(spoken(value)); };
   const player = find("audio");
   const open = wantsPublic(rec);
   find(".published").hidden = !open;
@@ -147,9 +148,9 @@ export function previewRecording(rec, { live = false, muted = false, details = r
         "No eligible clips. Only our team receives this test.");
       for (const {row, sound} of clips) {
         const name = document.createElement("strong"), clip = document.createElement("audio");
-        name.textContent = displayName(row.model) + " · " +
+        name.replaceChildren(spoken(displayName(row.model) + " · " +
           ({tp:"Correct wake",fp:"False wake",fn:"Missed",tn:"Stayed quiet"})[row.label] +
-          " · " + (row.windowStartMs/1000).toFixed(2) + "–" + (row.windowEndMs/1000).toFixed(2) + " s";
+          " · " + (row.windowStartMs/1000).toFixed(2) + "–" + (row.windowEndMs/1000).toFixed(2) + " s"));
         clip.controls = true;
         clip.preload = "none";
         clip.setAttribute("aria-label",name.textContent);

@@ -1,3 +1,5 @@
+import { spoken } from "./words.js";
+import {examples} from "./examples.js";
 import {playback, showFilm, stopFilm} from "./film.js?v=6";
 import { listener, soundSwitch } from "./character.js";
 import { compareSessions } from "./activity.js";
@@ -31,6 +33,8 @@ const query = args.get("test");
 const requested = selection(args);
 const onHomepage=!query && !requested.models && !args.has("phrase");
 document.body.classList.toggle("home",onHomepage);
+const saying=$("saying");
+if (onHomepage) examples(saying,$("home-film"),$("pause-examples"));
 const paired=query==="endings";
 const words = paired ? endingWords.filter(w=>!requested.models || requested.models.includes(w)) : requested.models || allModels;
 const subset = words.length !== allModels.length;
@@ -119,14 +123,14 @@ let active = [];
 function note(message, duration = 0) {
   clearTimeout(noteTimer);
   if (message) ($("results").open ? $("peer-result") : $("mic-help")).before($("notice"));
-  $("notice").textContent = message;
+  $("notice").replaceChildren(spoken(message));
   if (duration) noteTimer = setTimeout(() => { $("notice").textContent = ""; }, duration);
 }
 
 function el(tag, className, text = "") {
   const node = document.createElement(tag);
   node.className = className;
-  node.textContent = text;
+  node.append(node.classList.contains("wake") ? text : spoken(text));
   return node;
 }
 
@@ -140,7 +144,7 @@ function makeCard(model) {
   const hits = el("span", "hits");
   const status = el("span", "acc", included ? "Ready" : "Optional");
   meta.append(el("span", "dot"), status, el("span", "heard", "Heard"), hits);
-  card.append(el("div", "word-name", title), meta);
+  card.append(el("div", "word-name wake", title), meta);
   $(included ? "word-grid" : "extra-grid").append(card);
   cards.set(model.name, { card, hits, title, status, included, count: 0, model, timer: 0 });
 }
@@ -153,7 +157,10 @@ function guideLabel() {
   const first = words[0];
   const n = promptCount();
   const title = document.querySelector(".intro h1");
-  title.textContent = !first ? "Choose a wake word" : quiet ? "Can you fool me?" : "Can you wake me up?";
+  const story=onHomepage && mixed && first;
+  if (story) {
+    if (title.firstChild!==saying) title.replaceChildren(saying);
+  } else title.textContent = !first ? "Choose a wake word" : quiet ? "Can you fool me?" : "Can you wake me up?";
   const intro = $("intro");
   const name = word => el("strong","",displayName(word));
   // Put the actual invitation on screen before the permission prompt.
@@ -165,15 +172,14 @@ function guideLabel() {
   intro.replaceChildren();
   if (!first) {
     intro.textContent = "This link doesn’t match an available word.";
-  } else if (onHomepage && mixed) {
-    title.replaceChildren("Can we call a computer ",el("span","","“Computer”?"));
+  } else if (story) {
     intro.textContent = "Let’s train wake words together.";
   } else if (mixed && match) {
     title.textContent="Which works better?";
     names();
     intro.append(document.createElement("br"),"Two requests each. Two false alarm checks.");
   } else if (mixed && paired) {
-    intro.append("“Iterate” or “Iterates”? Read "+n+" short lines.");
+    intro.append(spoken("“Iterate” or “Iterates”? Read "+n+" short lines."));
   } else if (mixed) {
     if (words.length<=2) { names(); intro.append(document.createElement("br")); }
     intro.append(n===1 ? "Read one tricky line." : "Read aloud. Was I right to wake up?");
@@ -471,6 +477,11 @@ function render() {
   $("live-note").textContent=leadRemaining && !paused ? "Waiting for microphone audio…" : "";
   scores?.pause(running || starting || completed);
   $("welcome").hidden=running || completed;
+  // The speaker switches detector chimes, never the film soundtrack.
+  if (onHomepage) {
+    const before=running ? $("share") : $("film-feedback");
+    if ($("sound").nextElementSibling!==before) before.before($("sound"));
+  }
   $("share").hidden=completed;
   $("more-lines").hidden=!completed || between;
   if (completed) $("more-lines").href=quickPath(words,"mix",$("compare").checked);
@@ -533,12 +544,12 @@ function render() {
     wakes.map(e=>cards.get(e.model).title).join(", ")+" activated" : "";
   $("cue").classList.toggle("sr-only",!cue);
   if ($("cue").textContent!==cue) {
-    $("cue").textContent=cue;
+    $("cue").replaceChildren(spoken(cue));
     $("cue").dataset.long=String(cue.length>23);
     if (playing && !matchMedia("(prefers-reduced-motion:reduce)").matches)
       $("cue").animate?.([{opacity:.45,transform:"translateY(4px)"},{opacity:1,transform:"none"}],{duration:200,easing:"ease-out"});
   }
-  $("hint").textContent=hint;
+  if ($("hint").textContent!==hint) $("hint").replaceChildren(spoken(hint));
 }
 
 function submit(decisions) {
@@ -671,7 +682,7 @@ function invitation() {
 $("show-code").onclick = () => {
   const { path, code, title } = invitation();
   $("invite-link").href = "https://wakewords.iterate.com" + path;
-  $("invite-mode").textContent = title;
+  $("invite-mode").replaceChildren(spoken(title));
   $("invite-code").src = code;
   $("invite").showModal();
 };
@@ -911,7 +922,9 @@ function micHelp(denied=false) {
     ? "This browser can’t use the mic. Paste the link in "+browser+" to play."
     : "If it’s blocked here, open this link in Safari or Chrome.";
   if (blocked) {
-    document.querySelector(".intro h1").textContent="Open in "+browser;
+    if (saying.isConnected) {
+      $("mic-instructions").textContent="This browser can’t use the mic. Open in "+browser+" to train with us.";
+    } else document.querySelector(".intro h1").textContent="Open in "+browser;
     $("mic-label").textContent="Try mic again";
     $("mic-btn").setAttribute("aria-label","Try mic again");
     note("");
@@ -1095,7 +1108,7 @@ window.wakeCatalog.then(async (idx) => {
   if (subset) {
     $("pack-title").textContent = "Selected words";
     if (!words.includes("ok_computer")) $("compare-help").textContent = "Both listen locally. Review the results at the end.";
-    $("say-example").textContent = "Try " + quote(requests[words[0]]) + " Pause before the wake word.";
+    $("say-example").replaceChildren(spoken("Try " + quote(requests[words[0]]) + " Pause before the wake word."));
     $("show-code").hidden = $("extras").hidden = true;
     for (const a of document.querySelectorAll(".stats-link")) a.href = "/dashboard?words=" + words.join(",");
     for (const a of document.querySelectorAll(".more-tests a")) a.href = quickPath(words, new URL(a.href).searchParams.get("test"));

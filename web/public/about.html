@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="/about.css">
   <script defer src="/wakeword.js?v=2"></script>
   <script type="module" src="/js/about.js"></script>
+  <link rel="stylesheet" href="/words.css">
   <link rel="stylesheet" href="/shortcuts.css">
   <script type="module" src="/js/shortcuts.js"></script>
 </head>
@@ -24,7 +25,7 @@
   <main>
     <article>
       <h1>What wakes me up?</h1>
-      <p class="intro">We’re building open-source wake words together. Can a tiny neural net wake for “Computer, lights on” and stay quiet for “My computer froze”?</p>
+      <p class="intro">We’re building open-source wake words together. Can a tiny neural net wake for “<span class="wake">Computer</span>, lights on” and stay quiet for “My <span class="wake">computer</span> froze”?</p>
       <p class="watch"><a href="/watch" aria-keyshortcuts="W">Watch the 29-second film</a></p>
       <section id="demo" aria-label="Try two example recordings">
         <div id="face" class="listener" data-pose="sleep" aria-hidden="true"></div>
@@ -33,10 +34,10 @@
         <div id="what" role="status">Play a clip to see the detector work.</div>
         <div class="examples">
           <button type="button" data-sample="iterate" aria-pressed="false">
-            <span>“<b>Iterate,</b> stop.”</span>
+            <span>“<b class="wake">Iterate</b>, stop.”</span>
           </button>
           <button type="button" data-sample="neg_mid_sentence" aria-pressed="false">
-            <span>“We need to <b>iterate</b> on this design before Friday.”</span>
+            <span>“We need to <b class="wake">iterate</b> on this design before Friday.”</span>
           </button>
         </div>
         <small>Synthetic voice · Your mic stays off</small>
@@ -48,7 +49,7 @@
           <li><b>Look for the pattern.</b> Two neural nets compare the last couple of seconds with patterns they learned from speech. Each wake word gets its own moving score. Watch the bar as you play a clip.</li>
           <li><b>Check the ending.</b> Crossing the little line is a possible match. A final network checks nearby sounds so “iterated” can stay quiet. Green means the detector actually fired.</li>
         </ol>
-        <p><a href="/?test=endings&words=iterate">Try “Iterate” and “Iterates”</a> with your voice. That last little sound still catches me out.</p>
+        <p><a href="/?test=endings&words=iterate">Try <span class="wake">“Iterate”</span> and “Iterates”</a> with your voice. That last little sound still catches me out.</p>
         <details>
           <summary>What runs on my device?</summary>
           <p>This page runs the same C detector as the voice boards, compiled to WebAssembly. The six-word pack fits in 253,408 bytes. It works on 16 kHz mono audio and produces scores without transcribing the conversation.</p>
@@ -64,9 +65,9 @@
         <p>Each browser stays in one group. Training examples teach the model. Validation examples compare new versions. We keep the test group separate for a fresh score.</p>
         <details id="first-results">
           <summary>What did the first recordings teach us?</summary>
-          <p>We learned to double-check misses. A prompt can say “Computer” even if the recording caught only the rest of the sentence. Now a listener checks those clips before we train on them.</p>
+          <p>We learned to double-check misses. A prompt can say <span class="wake">“Computer”</span> even if the recording caught only the rest of the sentence. Now a listener checks those clips before we train on them.</p>
           <p>Our first six experimental detectors woke 1,032 times in just over 20 hours of speech. The original woke three times on the same audio, so we kept it. <a href="https://github.com/iterate/wakewords/blob/main/COMMUNITY.md">Read the first results</a>.</p>
-          <p>Does “OK, Computer” work better than “Computer”? We need more people saying both. <a href="/?test=mix&amp;words=computer,ok_computer">Try the pair</a>.</p>
+          <p>Does <span class="wake">“OK, Computer”</span> work better than <span class="wake">“Computer”</span>? We need more people saying both. <a href="/?test=mix&amp;words=computer,ok_computer">Try the pair</a>.</p>
         </details>
         <details>
           <summary>When does a new model come out?</summary>
@@ -80,7 +81,7 @@
         <p>Anyone can propose a wake word. Try saying it out loud. Two or three distinct syllables are a good start.</p>
         <form id="proposal">
           <label for="word">Your wake word</label>
-          <div class="entry"><input id="word" placeholder="“Hey Mango”" minlength="2" maxlength="40" required autocomplete="off" dir="auto">
+          <div class="entry"><input id="word" class="wake" placeholder="“Hey Mango”" minlength="2" maxlength="40" required autocomplete="off" dir="auto">
             <button class="primary" type="submit">Propose</button></div>
           <p role="status" id="sent">Just the phrase goes to the team for review.</p>
         </form>

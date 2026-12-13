@@ -1,0 +1,61 @@
+// The first line is in the HTML, including on a slow connection. Keep
+// examples separate from the prompts that actually enter a recording.
+export const requests = [
+  "wake up!", "play some jazz.", "set a timer.", "dim the lights.", "tell me a joke.",
+  "read to me.", "flip a coin.", "find my phone.", "start the car.", "more bass!",
+  "show the moon.", "call Mum.", "open the blinds.", "what time is it?", "next song.",
+  "take us home.", "sing with me!", "start the kettle.", "save my spot.", "order pizza.",
+  "how’s traffic?", "open the gate.", "read the news.", "roll the dice.", "take a photo.",
+  "check the oven.", "one more song!", "start a list.", "water the fern.", "turn the page.",
+  "is it raining?", "play it again.", "speak softly.", "start a workout.", "let’s dance!",
+  "send it.", "close the roof.", "where’s Mars?", "set an alarm.", "lights out.",
+];
+
+export function showRequest(line,text) {
+  line.textContent=text+"”";
+  line.classList.toggle("long",text.length>12);
+  line.classList.toggle("short",text.length<10);
+}
+
+export function examples(bubble,player,menu) {
+  const line=bubble.querySelector(".request");
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)");
+  let index=0, timer, paused=false;
+  const ready=()=>!paused && !reduce.matches && !document.hidden && player.hidden &&
+    bubble.isConnected && !bubble.closest("[hidden]");
+  function schedule() {
+    clearTimeout(timer);
+    menu.hidden=reduce.matches || !bubble.isConnected || !!bubble.closest("[hidden]");
+    if (reduce.matches && index) {
+      index=0;
+      showRequest(line,requests[0]);
+    }
+    if (ready()) timer=setTimeout(next,3600);
+  }
+  async function next() {
+    if (ready() && !document.querySelector("dialog[open]") && bubble.getBoundingClientRect().bottom>0) {
+      await line.animate([{transform:"none",opacity:1},{transform:"translateY(-30%)",opacity:0}],
+        {duration:150,easing:"ease-in"}).finished;
+      if (ready() && !document.querySelector("dialog[open]")) {
+        index=(index+1)%requests.length;
+        showRequest(line,requests[index]);
+        line.animate([{transform:"translateY(35%)",opacity:0},{transform:"none",opacity:1}],
+          {duration:300,easing:"cubic-bezier(.18,.82,.26,1)"});
+      }
+    }
+    schedule();
+  }
+  menu.onclick=()=>{
+    paused=!paused;
+    menu.textContent=paused ? "Resume headline" : "Pause headline";
+    menu.toggleAttribute("data-paused",paused);
+    schedule();
+  };
+  reduce.addEventListener("change",schedule);
+  document.addEventListener("visibilitychange",schedule);
+  const observer=new MutationObserver(schedule);
+  for (const node of [player,bubble.closest("#welcome")])
+    observer.observe(node,{attributes:true,attributeFilter:["hidden"]});
+  observer.observe(bubble.parentElement,{childList:true});
+  schedule();
+}

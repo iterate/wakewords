@@ -100,8 +100,8 @@ addEventListener("keydown",e=>{
     return hide();
   }
   if (!["Enter","Space"].includes(key) && !/^[A-Z0-9]$/.test(key)) return;
-  // Keep the word picker and recording history one keystroke away.
-  if (!prefix && (key==="W" || key==="H") && scope()===document.body && !target.closest?.(native)) {
+  // Keep frequent menu actions one keystroke away.
+  if (!prefix && ["W","H","S"].includes(key) && scope()===document.body && !target.closest?.(native)) {
     const menu=document.getElementById("more-open");
     const action=document.querySelector('#more [aria-keyshortcuts="'+key+'"]');
     if (menu && action && hit(menu)) {

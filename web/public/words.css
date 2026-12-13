@@ -1,0 +1,13 @@
+/* The same voice in the headline, practice prompts and results. */
+@font-face {
+  font-family:Fraunces;
+  src:url("/fonts/fraunces-latin-wght-italic.woff2") format("woff2");
+  font-style:italic; font-weight:100 900; font-display:swap;
+}
+:root { --wake-face:Fraunces,Georgia,serif; }
+.wake, #scriptSelect:has(option.wake:checked), #customPromptsInput::placeholder {
+  font-family:var(--wake-face); font-style:italic; font-weight:640;
+  letter-spacing:-.022em; font-synthesis:none;
+}
+#intro-title { text-wrap:balance; }
+#intro-title .wake { display:inline-block; max-width:100%; overflow-wrap:anywhere; }

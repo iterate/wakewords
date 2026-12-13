@@ -1,3 +1,4 @@
+import { spokenHTML } from "./words.js";
 import { conditions, testConditions } from "./conditions.js";
 import { displayName as phrase, displayPrompt, quote } from "./links.js";
 import { reviewRows, summarize, revise, markAt, wantsPublic, publicConsent } from "./recording.js";
@@ -118,10 +119,10 @@ export function createReview({ shelf, esc, downloadBlob, onUpdate }) {
       return `<li data-row="${i}">
         <div class="moment-head">
           <button type="button" class="replay" aria-label="Play ${esc(phrase(row.model))} at ${clock(row.anchorMs)}">▶ ${clock(row.anchorMs)}</button>
-          <strong>${esc(phrase(row.model))}</strong>
+          <strong class="wake">${esc(phrase(row.model))}</strong>
           <small>${row.triggered ? Math.round(row.score * 100) + "% score" : "No wake"}</small>
         </div>
-        ${row.prompt ? `<p class="review-note">${esc(displayPrompt(row.prompt.text))}</p>` : ""}
+        ${row.prompt ? `<p class="review-note">${spokenHTML(displayPrompt(row.prompt.text))}</p>` : ""}
         ${decision}
       </li>`;
     }).join("");
@@ -178,7 +179,7 @@ export function createReview({ shelf, esc, downloadBlob, onUpdate }) {
       const end = e.endMs ?? rec.events.find(x => x.type === "prompt.completed" && x.promptId === e.id)?.tMs ?? summary.duration_ms;
       const kind = e.type === "transcript.segment" ? "Transcript" : e.kind === "positive" ? "Say" : "Stay quiet";
       return `<li><button class="replay" type="button" data-start="${start}" data-end="${end}" aria-label="Play segment ${i+1}">▶ ${clock(start)}</button>
-        <span>${kind} · ${esc(e.type === "transcript.segment" ? quote(e.text) : displayPrompt(e.text))}</span></li>`;
+        <span>${kind} · ${spokenHTML(e.type === "transcript.segment" ? quote(e.text) : displayPrompt(e.text))}</span></li>`;
     }).join("");
   }
   $("scriptMoments").onclick = e => {
@@ -215,7 +216,7 @@ export function createReview({ shelf, esc, downloadBlob, onUpdate }) {
   function details() {
     const forIterate = summary.models.some(m => m.name.endsWith("iterate"));
     $("detailChoices").innerHTML = Object.entries(conditions).filter(([k]) => k !== "first_t" || forIterate)
-      .map(([key, [title, choices]]) => `<label>${esc(title)}
+      .map(([key, [title, choices]]) => `<label>${spokenHTML(title)}
         <select name="${key}"><option value="">Skip</option>
           ${Object.entries(choices).map(([id, text]) =>
             `<option value="${id}" ${rec.details?.[key] === id ? "selected" : ""}>${esc(text)}</option>`).join("")}
