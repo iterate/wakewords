@@ -93,6 +93,22 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   await page.tap("#pause-film");
   await page.waitForSelector("#motion-position:visible");
   assert.equal((await active())[1],true);
+  // A paused shot should show the word and mascot unobstructed.
+  const checkTransport=async (button,slider)=>{
+    const {right,center}=await page.locator(button).evaluate(el=>{
+      const badge=el.querySelector("span");
+      const css=getComputedStyle(badge || el,badge ? null : "::after");
+      const box=el.getBoundingClientRect();
+      return {right:box.left+parseFloat(css.left)+parseFloat(css.width),
+        center:box.bottom-parseFloat(css.bottom)-parseFloat(css.height)/2};
+    });
+    const rect=await page.locator(slider).boundingBox();
+    assert.ok(right<=rect.x && Math.abs(center-rect.y-rect.height/2)<2);
+  };
+  for(const [width,height] of [[320,390],[690,350],[402,812]]) {
+    await page.setViewportSize({width,height});
+    await checkTransport("#pause-film","#motion-position");
+  }
   for (const t of [1.3,3.2,5.28,7.9,9.9,11.8,13.3,14.6,15.8,16.78,18.8,23.3,27.4]) {
     await page.locator("#motion-position").evaluate((n,t)=>{ n.value=t; n.dispatchEvent(new Event("input")); },t);
     assert.equal(await page.isVisible("#film-error"),false,"scene "+t);
@@ -147,6 +163,10 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   await page.tap("#film-toggle");
   await page.waitForSelector("#film-scrub:visible");
   await page.locator("#film-scrub").evaluate(s=>{s.value=17.3;s.dispatchEvent(new Event("input"));});
+  for(const [width,height] of [[320,390],[402,812]]) {
+    await page.setViewportSize({width,height});
+    await checkTransport("#film-toggle","#film-scrub");
+  }
   await shot("watch-pause");
   await page.tap("#film-toggle");
   await page.waitForFunction(()=>window.offset>=17.29);
