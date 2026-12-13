@@ -65,6 +65,42 @@ test("Separated taps never add up to a sentence or use up the next spoken line",
   assert.deepEqual(results,["quiet"]);
 });
 
+test("A missed call explains itself without making silence or a short sound an automatic miss",()=>{
+  const turn=speechTurn(), ends=[];
+  function frames(n,rms=0) {
+    for (let i=0;i<n;i++) if (turn.push(null,rms,.001)==="quiet") ends.push(i);
+    return turn.missState();
+  }
+  turn.prompt("Computer, set a timer.");
+  assert.equal(frames(250),null);
+  frames(4,.04);
+  assert.equal(frames(150),null);
+  frames(9,.04);
+  assert.equal(frames(40),"manual");
+  assert.equal(frames(120),"manual");
+  assert.deepEqual(ends,[]);
+  assert.equal(frames(24,.04),null);
+  assert.equal(frames(16),"automatic");
+  assert.equal(frames(15,.04),null);
+  assert.equal(frames(79),"automatic");
+  assert.deepEqual(ends,[]);
+  assert.equal(frames(1),null);
+  assert.equal(ends.length,1);
+  turn.prompt("Jeeves");
+  frames(20);
+  assert.equal(frames(201,.04),"manual");
+  turn.wake();
+  assert.equal(frames(150),null);
+  turn.prompt("Iterate");
+  frames(15,.04);
+  assert.equal(frames(100),null,"tail of previous command");
+  frames(7,.04);
+  assert.equal(frames(50),"manual");
+  turn.prompt("Iterate");
+  assert.equal(frames(200),null,"mute discards the short attempt");
+  assert.equal(ends.length,1);
+});
+
 test("A visible quiet countdown uses the exact remaining microphone frames",()=>{
   const turn=speechTurn();
   const push=(n,rms=0)=>{

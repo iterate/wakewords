@@ -261,6 +261,11 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.equal(decisions().at(-1).position,0);
       assert.ok(decisions().at(-1).workMs>=1000);
       await page.locator("#quiet-pass").evaluate(node=>node.getAnimations().forEach(a=>{a.pause();a.currentTime=230;}));
+      assert.equal(await page.isVisible("#target-miss"),false);
+      assert.equal(await page.textContent("#miss-status"),"");
+      const pass=await page.locator("#quiet-pass").boundingBox();
+      const signals=await page.locator("#signals").boundingBox();
+      assert.ok(pass.y>=signals.y+signals.height && pass.y+pass.height<=height,"pass is visible below the meter");
       await capture("quiet-pass");
       await say("computer");
       await visible("#incorrect");

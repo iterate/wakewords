@@ -2,7 +2,7 @@
 /* Let the same shortcut that handles a key draw its hint. The full map
    is available with ? for the other controls, including dynamic ones. */
 @media (hover:hover) and (pointer:fine) {
-  :is(#live #mic-btn,#begin,#judge button,#play-local-only)[aria-keyshortcuts]:enabled::after,
+  :is(#live #mic-btn,#begin,#judge button,#target-miss,#play-local-only)[aria-keyshortcuts]:enabled::after,
   a.play[aria-keyshortcuts]::after, #film-entry kbd, #controls #keyboard-help::before,
   #more .studio-links [aria-keyshortcuts]::after,
   :is(#mute,#stop-slot #mic-btn,#listenBtn,.wake-row button,#nextPromptBtn,.ww-card .ww-btn)[aria-keyshortcuts]::after {

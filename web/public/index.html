@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <link rel="stylesheet" href="/home.css?v=16" onerror="this.onerror=null; this.href+='&amp;retry'">
+  <link rel="stylesheet" href="/home.css?v=17" onerror="this.onerror=null; this.href+='&amp;retry'">
   <link rel="preload" as="image" imagesrcset="/film/hero-480.webp?v=10 1x, /film/hero-810.webp?v=10 2x, /film-hero.webp?v=10 3x" fetchpriority="high">
   <link rel="preload" as="font" type="font/woff2" href="/fonts/bangers-latin.woff2" crossorigin>
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
@@ -59,7 +59,7 @@
     }
   </script>
   <link rel="modulepreload" href="/js/intro.js?v=16">
-  <link rel="modulepreload" href="/js/wake.js?v=16">
+  <link rel="modulepreload" href="/js/wake.js?v=17">
   <script type="module">
     // Optional read-only WebMCP surface. No permission or application state.
     if (document.modelContext?.registerTool) {
@@ -173,7 +173,6 @@
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" pathLength="100"/></svg><b></b>
           </span>
         </div>
-        <div id="quiet-pass" role="status" hidden><span data-icon="check"></span>Stayed asleep</div>
         <details id="signals" hidden>
           <summary aria-keyshortcuts="V" title="Live detector scores (V)" aria-label="Live detector scores">
             <span id="pickup" role="meter" aria-label="Microphone level in dBFS" aria-valuemin="-80" aria-valuemax="0" aria-valuenow="-80"></span>
@@ -198,6 +197,9 @@
           <button type="button" class="btn" id="play-local-only" aria-keyshortcuts="Enter">Keep audio local</button>
           <button type="button" class="link" id="round-preview" aria-keyshortcuts="P">Listen &amp; see what’s shared</button>
         </div>
+        <div id="quiet-pass" role="status" hidden><span data-icon="check"></span>Stayed asleep</div>
+        <p id="miss-status" role="status" aria-atomic="true"></p>
+        <button type="button" class="btn" id="target-miss" aria-keyshortcuts="M" hidden>Mark as missed</button>
       </div>
       <h2 id="paused-title" tabindex="-1" role="status" hidden>Mic paused</h2>
       <div id="live" class="live">
@@ -422,7 +424,7 @@
         if (!document.hidden) cover.click();
       },failed);
       // The film has its own recovery UI if the mic app is unavailable.
-      load("/js/wake.js?v=16").catch(()=>{});
+      load("/js/wake.js?v=17").catch(()=>{});
     }
   </script>
 </body>

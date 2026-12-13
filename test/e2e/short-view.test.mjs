@@ -29,7 +29,7 @@ for (const engine of [webkit,chromium]) {
       colorScheme:engine === webkit ? "light" : "dark"});
     page.setDefaultTimeout(8500);
     const failures = [], ratings = [];
-    let empty = false;
+    let empty = false, voiceRequests = 0;
     const visible = sel => page.locator(sel).waitFor({state:"visible"});
     const tap = sel => page.locator(sel).tap();
     const resize = (width,height) => page.setViewportSize({width,height});
@@ -60,6 +60,12 @@ for (const engine of [webkit,chromium]) {
       page.on("pageerror",e=>failures.push(e.message));
       await page.route("**/*", route => {
         const req = route.request(), pathname = new URL(req.url()).pathname;
+        // listen.test covers the actual spoken reply. If the voice is
+        // unavailable the green state and the two-note cue must still fire.
+        if (pathname==="/jeeves-yes.wav") {
+          voiceRequests++;
+          return route.fulfill({status:503,body:""});
+        }
         if (pathname.startsWith("/api/dashboard/")) {
           const day = Math.floor(Date.now()/86400000);
           const row = {day,word:"computer",target:"computer",mode:"commands",source:"quick",variant:"subset",tp:3,tn:0,fn:1,fp:1,wake:1};
@@ -113,6 +119,8 @@ for (const engine of [webkit,chromium]) {
       await resize(320,390);
       await aboveFold("#cue","#correct","#incorrect","#mute","#mic-btn");
       assert.equal(await page.getAttribute("#face","data-pose"),"heard");
+      assert.ok(voiceRequests>0);
+      assert.equal(await page.evaluate(()=>window.replies.length),0);
       assert.equal(await page.evaluate(()=>window.tones.length),4);
       await snap("heard");
       await tap("#correct");

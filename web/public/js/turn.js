@@ -4,9 +4,10 @@
 export const pauseFrames=80;
 export function speechTurn(recognize=()=>null) {
   let state="reading", quiet=0, voiced=0, span=0, answer=[];
-  let elapsed=0, minimum=0, required=12, peak=0, tail=0;
+  let elapsed=0, minimum=0, required=12, peak=0, tail=0, short=false;
   function clear() {
     quiet=voiced=span=peak=tail=0;
+    short=false;
     answer=[];
   }
   function reset(pending=false) {
@@ -45,6 +46,17 @@ export function speechTurn(recognize=()=>null) {
     if (quiet<14 || remaining()>pauseFrames) return "voice";
     return remaining();
   }
+  // The expected word has not fired. Explain the automatic decision during
+  // the pause. Offer a manual fallback only if the line would otherwise stall.
+  // A tap or the tail of the previous command never enables the button.
+  function missState() {
+    if (state!=="reading") return null;
+    if (short) return "manual";
+    if (voiced<6) return null;
+    if (quiet>=14 && enough()) return "automatic";
+    if (quiet>=40 || span>=200) return "manual";
+    return null;
+  }
   function push(pcm,rms,floor) {
     const speech=rms>Math.max(.003,2.4*floor);
     quiet=speech ? 0 : quiet+1;
@@ -58,7 +70,7 @@ export function speechTurn(recognize=()=>null) {
       if (quiet>=16) reset(state==="tail");
       return;
     }
-    if (speech) ++voiced;
+    if (speech) { ++voiced; short=false; }
     if (voiced) ++span;
     if (state==="answer") {
       if (answer.length<78) answer.push(pcm);
@@ -76,10 +88,17 @@ export function speechTurn(recognize=()=>null) {
     // separated taps here too, including their tentative clip anchors.
     if (quiet===12 && (voiced<6 || tail/quiet>=peak*.5)) { clear(); return "ready"; }
     if (quiet<pauseFrames) return;
-    if (!enough()) { clear(); return; }
+    if (!enough()) {
+      // Preserve the option to mark this short utterance without letting it
+      // contribute any frames to the next automatic decision.
+      const offer=voiced>=6;
+      clear();
+      short=offer;
+      return;
+    }
     if (remaining()>0) return;
     reset();
     return "quiet";
   }
-  return {push,reset,wake,advance,progress,prompt};
+  return {push,reset,wake,advance,progress,prompt,missState};
 }

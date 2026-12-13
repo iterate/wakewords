@@ -11,7 +11,7 @@ import { EventBus } from "./events.js?studio=2";
 import { AudioCaptureProcessor, FeedbackStateMachine } from "./processors.js";
 import { SessionShelf } from "./sessions.js";
 import { practice, endingWords, versionsOfOneWord } from "./phrases.js";
-import { signals, wakeRow, quietCheck } from "./signals.js";
+import { signals, wakeRow, quietCheck, missCheck } from "./signals.js";
 import { rounds } from "./rounds.js";
 import { prepareReplies, reply } from "./reaction.js";
 import { speechTurn } from "./turn.js";
@@ -125,6 +125,7 @@ let missed=false, noteTimer, lastSignal;
 const turn=speechTurn(reply);
 bus.on("prompt.shown",({text})=>turn.prompt(text));
 const quietUI=quietCheck($("quiet-check"),$("quiet-pass"),$("signals"));
+const missUI=missCheck($("miss-status"),$("target-miss"));
 let active = [];
 
 function note(message, duration = 0) {
@@ -255,6 +256,7 @@ function describeWakes(wakes) {
 
 function showPrompt() {
   const target = targetWord();
+  missUI.clear();
   panel.focus(target);
   quietUI.prompt(Boolean(target && negative()));
   if (!target) return;
@@ -506,6 +508,7 @@ function render() {
   $("signals").querySelector("summary").inert=checking || paused;
   $("word-tiles").hidden=checking || paused;
   $("focus-track").hidden=checking;
+  if (!playing || paused || hit) missUI.clear();
   quietUI.visible(playing && !hit && !paused && target && negative());
   showProgress(playing && !looping());
   if (!visible && !completed) {
@@ -583,6 +586,7 @@ function submit(decisions) {
   note("");
   render();
   if (result[1]==="tn" && promptId) quietUI.passed();
+  if (result[1]==="fn" && guide) missUI.logged(result[0]);
   if (running) $("cue").focus({preventScroll:true});
 }
 function rateSingle(label,method) {
@@ -591,6 +595,12 @@ function rateSingle(label,method) {
 }
 $("correct").onclick=()=>rateSingle("tp");
 $("incorrect").onclick=()=>rateSingle("fp");
+$("target-miss").onclick=()=>{
+  // Recheck at click time. A late activation or automatic verdict can arrive
+  // between pointerdown and click, and must never score the following line.
+  if (!promptId || mic.muted || negative() || feedback.pending.size || turn.missState()!=="manual") return;
+  submit([{word:targetWord(),label:"fn"}]);
+};
 $("missed").onclick=()=>{
   if (missed) { missed=false; render(); return; }
   if (!feedback.hasVoice()) {
@@ -806,6 +816,7 @@ bus.on("audio.chunk", ({samples16k:frame,rms:level,tMs})=>{
     const ending=turn.push(frame,level,feedback.floor);
     if (ending==="ready") feedback.clearVoice();
     quietUI.update(turn);
+    if (promptId && !feedback.pending.size) missUI.update(turn,!negative());
     if (ending==="quiet" && promptId && !feedback.pending.size && feedback.hasVoice()) {
       const label=negative()?"tn":"fn";
       submit([{word:targetWord(),label,method:"automatic"}]);
