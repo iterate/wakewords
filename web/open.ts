@@ -34,6 +34,21 @@ export async function openData(request:Request,env:Env) {
   if (request.method!=="GET" && request.method!=="HEAD") return new Response(null,{status:405});
   const lab=env.LAB.getByName(release);
   if (url.pathname==="/api/open") return json({ ...inventory, words:shipped });
+  const method=url.pathname.match(/^\/api\/open\/methods\/([a-f0-9]{64})\.md$/);
+  if (method) {
+    const source=await lab.method(method[1]);
+    if (!source) return missing();
+    return new Response(request.method==="HEAD" ? null : source,{headers:{...noStore,
+      "Content-Type":"text/markdown; charset=utf-8","X-Content-Type-Options":"nosniff",
+      "Cache-Control":"public, max-age=31536000, immutable"}});
+  }
+  const cost=url.pathname.match(/^\/api\/open\/costs\/([a-z0-9_]+)$/);
+  if (cost) {
+    const word=cost[1], before=Number(url.searchParams.get("before") || 0), runBefore=Number(url.searchParams.get("runBefore") || 0);
+    if (!slug(word) || ![before,runBefore].every(n=>Number.isSafeInteger(n) && n>=0)) return missing();
+    const report=await lab.costs(word,before,runBefore);
+    return report ? json(report) : missing();
+  }
   const parts=url.pathname.match(/^\/api\/open\/(networks|releases|clips)\/([a-z0-9_]+)(?:\/([a-f0-9]{64}))?(?:\.(wav|json|ikww|npz|zip))?$/);
   if (!parts) return missing();
   const [,kind,word,id,ext]=parts;

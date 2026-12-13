@@ -36,6 +36,15 @@ test("A provider outage leaves playable lines and one bounded retry without disc
   assert.ok(view.due>Date.now()+5*3600000);
   assert.ok(view.history.some(e=>e.kind==="agent.failed"));
   assert.equal(requests,1);
+  const bill=await (await mf.dispatchFetch(api+"open/costs/iterate")).json();
+  assert.equal(bill.failed,1);
+  assert.equal(bill.missing,1);
+  assert.equal(bill.runs.length,1);
+  assert.equal(bill.runs[0].failed,1);
+  assert.equal(bill.runs[0].unpriced,1);
+  assert.equal(bill.runs[0].estimatedNanoUSD,bill.measuredNanoUSD);
+  assert.equal(bill.stages.find(s=>s.stage==="planner").units.modelCalls,1);
+  assert.doesNotMatch(JSON.stringify(bill),/temporary_failure|private provider|local-only/);
 });
 test("Six diverse banks, distinct IDs, bounded lines, no immediate repeats or arbitrary text",()=>{
   const pool=allModels.flatMap(seeds);
@@ -108,7 +117,7 @@ test("The scheduled agent receives aggregate evidence and private answers stay i
     if (process.env.TRAINER_TEST)
       return new Response(execFileSync("python",[process.env.TRAINER_TEST],{input:raw}));
     const bytes=readFileSync("web/public/legacy/computer.ikww");
-    return Response.json({ikww_b64:bytes.toString("base64"),sha256:await sha256(bytes)});
+    return Response.json({train_ms:517,ikww_b64:bytes.toString("base64"),sha256:await sha256(bytes)});
   };
   const mf=await testWorker({...access,trainer,bindings:{...access.bindings,OPENAI_API_KEY:"mock-key"},outboundService:async request=>{
     if (new URL(request.url).hostname!=="api.openai.com") return access.outboundService(request);
@@ -118,7 +127,9 @@ test("The scheduled agent receives aggregate evidence and private answers stay i
     const reply={action:owner?"wait":"train_release",message:owner?"Here is a possible correction.":"Look for short commands.",effort:"light",
       phrases:[{body:owner?"tell me the time?":"is my coffee hot?",kind:"positive"},{body:"go to https://wrong",kind:"negative"}],
       edits:[{sample:1,action:"eject"}]};
-    return Response.json({status:"completed",model:body.model,output:[{type:"message",content:[{type:"output_text",text:JSON.stringify(reply)}]}]});
+    return Response.json({status:"completed",model:body.model,
+      usage:{input_tokens:1000,input_tokens_details:{cached_tokens:500},output_tokens:250},
+      output:[{type:"message",content:[{type:"output_text",text:JSON.stringify(reply)}]}]});
   }});
   t.after(()=>mf.dispose());
   const get=async path=>(await mf.dispatchFetch(api+path,{headers})).json();
@@ -151,6 +162,38 @@ test("The scheduled agent receives aggregate evidence and private answers stay i
   const page=await get("open/releases/computer");
   assert.deepEqual(page.releases.map(r=>r.kind),["ikww1","six-head-logistic-v1"]);
   const network=page.releases[0];
+  const bill=await get("open/costs/computer");
+  assert.equal(bill.missing,0);
+  assert.equal(bill.volunteers.browsers,1);
+  assert.equal(bill.volunteers.recordings,1);
+  assert.ok(bill.volunteers.ms>0 && bill.volunteers.ms<=6000);
+  assert.equal(bill.volunteers.ms,bill.clips.ms);
+  assert.equal(bill.clips.count,2);
+  assert.equal(bill.stages.find(s=>s.stage==="planner").estimatedNanoUSD>=14200000,true);
+  const net=bill.stages.find(s=>s.stage==="network");
+  assert.equal(net.units.containerCalls,1);
+  assert.equal(net.units.trainingClips,2);
+  assert.equal(net.units.classA,1);
+  assert.equal(net.units.classB,2);
+  assert.ok(net.units.readRows>=2 && net.units.writtenRows>=1);
+  if (!process.env.TRAINER_TEST) assert.equal(net.units.fitMs,517);
+  assert.equal(bill.models.length,2);
+  const runReceipt=bill.runs.find(r=>r.parts.some(p=>p.build===network.id));
+  assert.ok(runReceipt && !runReceipt.failed && !runReceipt.pending && !runReceipt.unpriced);
+  assert.deepEqual(runReceipt.parts.filter(p=>p.build).map(p=>p.build),bill.models.map(m=>m.id).reverse());
+  assert.equal(runReceipt.estimatedNanoUSD,runReceipt.parts.reduce((total,p)=>total+p.charge,0));
+  assert.equal(runReceipt.method,bill.models[0].method);
+  assert.equal(bill.models[0].run,runReceipt.run);
+  assert.equal(bill.models[0].missing,0);
+  assert.equal((await get("open/costs/computer?runBefore=1")).runs.length,0);
+  assert.ok(bill.models[0].measuredNanoUSD>bill.models[1].measuredNanoUSD);
+  assert.equal(bill.models[0].method,network.method);
+  assert.equal(bill.models[0].id,network.id);
+  const md=await mf.dispatchFetch(api+"open/methods/"+network.method+".md");
+  assert.equal(md.status,200);
+  assert.equal(await sha256(await md.arrayBuffer()),network.method);
+  assert.doesNotMatch(JSON.stringify(bill),/do-not-echo|private-|\.iwr|mock-key|speaker_id|\.wav|"transcript"/);
+  assert.ok(!JSON.stringify(bill).includes(receipt.receipt));
   const downloaded=await mf.dispatchFetch(app+network.url);
   assert.equal(downloaded.status,200);
   assert.equal(await sha256(await downloaded.arrayBuffer()),network.id);

@@ -154,7 +154,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       assert.equal(await page.evaluate(() => localStorage.getItem("iterate_ww_speaker_id")),null);
       assert.deepEqual(activity.map(v => v.label).sort(), ["fn", "fp", "tp", "wake", "wake"]);
       assert.equal(activity.every(v => v.source === "studio" && v.variant === "default" && v.mode === "free"), true);
-      assert.ok(activity.every(v => Object.keys(v).sort().join(" ") === "day id label mode revision round source target variant word"));
+      assert.ok(activity.every(v => Object.keys(v).filter(k=>!["workMs","position"].includes(k)).sort().join(" ") === "day id label mode revision round source target variant word"));
       await tap("#moments li:first-child .replay");
       await page.waitForFunction(() => document.querySelector("#playback").currentTime > .01);
       await tap('#moments li:first-child [data-label="fp"]');
@@ -254,6 +254,9 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await snap("guided");
       await page.evaluate(() => window.speak());
       await visible('[data-model="computer"][data-state="fired"] .right');
+      // Let the first speaker finish. A new line ignores speech that
+      // straddles its start until there has been a clean break.
+      await page.evaluate(()=>window.finishedSpeaking);
       await tap("#nextPromptBtn"); // no answer
       assert.ok(await promptVisible(), "advancing keeps the next line in view");
       for (let i = 0; i < 5; i++) await tap("#nextPromptBtn");
@@ -477,7 +480,10 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       const fix = await rate('#moments li:first-child [data-label="fp"]',"fp");
       await visible('#moments [data-label="fp"][aria-pressed="true"]');
       await tap("#reviewClose");
-      assert.deepEqual(fix,{...vote,revision:vote.revision+1,label:"fp"});
+      const {workMs,position,...original}=vote;
+      assert.equal(position,0);
+      assert.ok(workMs>0 && workMs%100===0);
+      assert.deepEqual(fix,{...original,revision:vote.revision+1,label:"fp"},"edits must not charge for the same line twice");
       assert.equal(requests.length,3);
 
       // The main action on the finished screen opens consent. Cancelling

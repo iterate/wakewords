@@ -67,7 +67,11 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
         }
         if (target.startsWith("/api/events/")) {
           const vote = r.postDataJSON();
-          const fields = Object.keys(vote).sort().join(" ");
+          const fields = Object.keys(vote).filter(k=>!["workMs","position"].includes(k)).sort().join(" ");
+          if ("workMs" in vote || "position" in vote) {
+            assert.ok(["tp","fp","tn","fn"].includes(vote.label) && vote.workMs>0 && vote.workMs<=300000);
+            assert.ok(vote.workMs%100===0 && Number.isInteger(vote.position));
+          }
           if (fields !== "day id label mode revision round source target variant word" ||
               vote.source !== "quick" || vote.variant !== "default" || r.headers()["referer"] ||
               r.headers()["cookie"] || !/^\/api\/events\/[a-f0-9]{64}$/.test(target)) errors.push("Unsafe automatic payload");
@@ -253,6 +257,8 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await page.locator("#cue").filter({hasText:"Okay, commuter."}).waitFor();
       await visible("#quiet-pass");
       assert.equal(decisions().at(-1).label,"tn");
+      assert.equal(decisions().at(-1).position,0);
+      assert.ok(decisions().at(-1).workMs>=1000);
       await page.locator("#quiet-pass").evaluate(node=>node.getAnimations().forEach(a=>{a.pause();a.currentTime=230;}));
       await capture("quiet-pass");
       await say("computer");

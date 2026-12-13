@@ -43,7 +43,7 @@ for (const name of [
   "wakeword_train.js", "wakeword_train.wasm", "js/mic-worklet.js", "js/demo.js",
   "js/feedback.js", "js/detector.js", "js/capture.js", "js/bundle.js", "js/forge-worker.js",
   "voice.svg", "favicon.ico", "favicon.svg", "apple-touch-icon.png", "wake-card.png", "character.css", "js/character.js", "quick.css", "guided.css", "signals.css","js/signals.js",
-  "js/open.js","js/phrases.js","js/lab-ui.js","js/manage.js","js/cohort.js","lab.css","packs/models.json",
+  "training.md","js/costs.js","costs.css","js/open.js","js/phrases.js","js/lab-ui.js","js/manage.js","js/cohort.js","lab.css","packs/models.json",
   "progress.css","js/live.js","js/plot.js","js/progress.js","packs/history.json",
   "about.css","js/about.js","film-card.png","film-hero.webp","cinema.css","js/film-notes.js","js/film.js","inline.mp4","film/player.js","film/draw.js","film/screen.webp","film/score.mp3","film.jpg","wakewords.vtt","wakewords.mp4",
   "shortcuts.css","js/shortcuts.js","js/turn.js","js/rounds.js","js/reaction.js","replies-v1.json","examples/iterate.wav","examples/neg_mid_sentence.wav",
@@ -209,6 +209,23 @@ for(const word of aggregate.models) {
   assert.equal((await (await get("/api/open/releases/"+word)).json()).word,word);
 }
 console.log("Verified six practice banks, clips and releases");
+const method=digest(await local("training.md"));
+assert.equal(digest(Buffer.from(await (await get("/api/open/methods/"+method+".md")).arrayBuffer())),method);
+for(const word of [...aggregate.models,"shared"]) {
+  const bill=await (await get("/api/open/costs/"+word)).json();
+  assert.equal(bill.method,method);
+  assert.equal(bill.word,word);
+  assert.equal(bill.estimatedNanoUSD,bill.measuredNanoUSD+(bill.initial?.estimatedNanoUSD || 0));
+  assert.ok(bill.volunteers.ms>=0 && bill.volunteers.browsers>=0 && bill.practice.ms>=0);
+  if (word!=="shared") assert.equal(bill.initial.history.length,chart.runs.length);
+  assert.equal(bill.measuredNanoUSD,bill.stages.filter(row=>!row.extra).reduce((n,row)=>n+(row.estimatedNanoUSD||0),0));
+  for(const run of bill.runs) {
+    assert.equal(run.estimatedNanoUSD||0,run.parts.reduce((n,p)=>n+(p.charge||0),0));
+    assert.ok(bill.rates[run.tariff]);
+  }
+  assert.doesNotMatch(JSON.stringify(bill),/private-recordings|speaker_id|participant|owner.asked|sessionId|anchorMs|@/);
+}
+console.log("Verified cost ledgers, historical runs and archived training instructions");
 const inventory=await (await get("/api/open")).json();
 assert.equal(inventory.release,aggregate.sha256);
 const downloads=new Set();

@@ -7,10 +7,10 @@ const MODES = ["mix", "free", "words", "commands", "quiet", "guided", "custom"];
 const VARIANTS = ["default", "subset", "adjusted"];
 const LABELS = ["wake", "tp", "fp", "fn", "tn", "removed"] as const;
 type Label = typeof LABELS[number];
-type Vote = { phrase?:string, day: number, word: string, target: string | null, source: string, mode: string, variant: string, label: Label };
+type Vote = { workMs?:number, position?:number, phrase?:string, day: number, word: string, target: string | null, source: string, mode: string, variant: string, label: Label };
 type Input = Vote & { id: string, revision: number, round: string };
 type Word = Pick<Vote, "word"> & Partial<Record<Label, number>>;
-export type Rating = { key:string; vote:Vote; updated:number };
+export type Rating = { key:string; vote:Vote; updated:number; duplicate?:boolean };
 const allowed = "day id label mode revision round source target variant word";
 const uuid = (s: string) => typeof s === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(s);
 const digest = (s: string) => sha256(new TextEncoder().encode(s));
@@ -21,7 +21,11 @@ const invalid = () => response({ error: "Invalid feedback event" }, 400);
 const datePrefix = (day: number) => String(999999 - day).padStart(6, "0");
 
 function valid(v: Input, today: number) {
-  return v && Object.keys(v).filter(k=>k!=="phrase").sort().join(" ") === allowed &&
+  return v && Object.keys(v).filter(k=>!["phrase","workMs","position"].includes(k)).sort().join(" ") === allowed &&
+    ((!Object.hasOwn(v,"workMs") && !Object.hasOwn(v,"position")) ||
+      (["tp","fp","tn","fn"].includes(v.label) && v.mode!=="free" &&
+        typeof v.workMs==="number" && Number.isInteger(v.workMs) && v.workMs>0 && v.workMs<=300000 && v.workMs%100===0 &&
+        typeof v.position==="number" && Number.isInteger(v.position) && v.position>=0 && v.position<10000)) &&
     (!Object.hasOwn(v,"phrase") || (v.mode==="mix" && ["quick","hold"].includes(v.source) && v.target!==null &&
       typeof v.phrase==="string" && /^p[a-f0-9]{8}$/.test(v.phrase))) &&
     uuid(v.id) && uuid(v.round) &&
@@ -60,7 +64,7 @@ export async function submitEvent(request: Request, r2: R2Bucket, pack: string, 
   if (!object || (!stored && object.customMetadata?.vote !== encoded)) {
     return response({ error: "Conflicting revision" }, 409);
   }
-  await committed?.({key:suffix,vote,updated:object.uploaded.getTime()});
+  await committed?.({key:suffix,vote,updated:object.uploaded.getTime(),...(!stored && {duplicate:true})});
   return response({ ok: true });
 }
 
@@ -89,12 +93,19 @@ export class Activity {
       day INTEGER, run TEXT, id TEXT, rev INTEGER, updated INTEGER,
       source TEXT, mode TEXT, variant TEXT, word TEXT, target TEXT, label TEXT,
       PRIMARY KEY(day,run,id))`);
+    store.sql.exec(`CREATE TABLE IF NOT EXISTS effort(
+      run TEXT, position INTEGER, word TEXT, day INTEGER, ms INTEGER, PRIMARY KEY(run,position));
+      CREATE INDEX IF NOT EXISTS effort_by_word ON effort(word,day)`);
     if (!store.sql.exec("PRAGMA table_info(verdict)").toArray().some(c=>c.name==="phrase"))
       store.sql.exec("ALTER TABLE verdict ADD COLUMN phrase TEXT");
   }
 
   add({key,vote:v,updated}:Rating) {
     const [,run,id,revision] = key.split("/");
+    // Corrections can arrive before the original. Credit the prompt once,
+    // regardless of arrival order, later edits or replay of an R2 page.
+    if (v.workMs) this.store.sql.exec("INSERT OR IGNORE INTO effort VALUES(?,?,?,?,?)",
+      run,v.position!,v.target || v.word,v.day,v.workMs);
     const changed = this.store.sql.exec(`INSERT INTO verdict VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(day,run,id) DO UPDATE SET rev=excluded.rev, updated=excluded.updated,
       source=excluded.source, mode=excluded.mode, variant=excluded.variant,

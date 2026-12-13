@@ -8,10 +8,10 @@ import { ROOT } from "./shipped-path.mjs";
 export async function testWorker({trainer,...options}={}) {
   const output = await build({
     entryPoints: [path.join(ROOT, "web/worker.ts")],
-    external: ["cloudflare:*","*.wasm"], format: "esm", bundle: true, write: false,
+    external: ["cloudflare:*","node:*","*.wasm"], format: "esm", bundle: true, write: false,
   });
   return new Miniflare(convertV4MiniflareOptions({
-    name: "iterate-wakewords", r2Buckets: ["SESSIONS_R2"], compatibilityDate: "2026-04-01", cf: false,
+    name: "iterate-wakewords", r2Buckets: ["SESSIONS_R2"], compatibilityDate: "2026-04-01", compatibilityFlags:["nodejs_als"], cf: false,
     serviceBindings:{ ASSETS:staticAssets,...(trainer ? {TRAIN:trainer} : {}) },
     durableObjects:{ LAB:{ className:"WordLab", useSQLite:true },
       ...(trainer ? {TRAINER_CONTAINER:{className:"TestTrainer",useSQLite:true}} : {}) },

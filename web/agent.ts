@@ -1,4 +1,5 @@
 import instructions from "./generated/instructions.mjs";
+import { count,responseUsage } from "./meter.ts";
 import { release } from "./insights";
 
 const model="gpt-6.3-astra";
@@ -26,16 +27,19 @@ export async function plan(key:string,word:string,evidence:object,conversation?:
     instructions:policy,input:JSON.stringify({word,release,evidence,conversation}),
     text:{format:{type:"json_schema",name:"word_run",strict:true,schema}},
   };
+  count({modelCalls:1});
   const response=await fetch("https://api.openai.com/v1/responses",{
     method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},
     body:JSON.stringify(request),redirect:"manual",signal:AbortSignal.timeout(55000),
   });
   if (!response.ok) {
     const error=await response.json<any>().catch(()=>null);
+    if (error?.usage) responseUsage(error);
     const code=String(error?.error?.code || "").replace(/[^a-z_]/g,"").slice(0,45);
     throw Error("Model HTTP "+response.status+" "+code);
   }
   const reply=await response.json<any>();
+  responseUsage(reply);
   const text=reply.output?.flatMap((item:any)=>item.content || []).find((c:any)=>c.type==="output_text")?.text;
   if (reply.status!=="completed" || !text) throw Error("Model reply incomplete");
   const result=JSON.parse(text) as Plan;

@@ -96,6 +96,8 @@ function release(r) {
   const box=item(title,new Date(r.created).toLocaleDateString(),r.id);
   box.append(el("p",r.train+" training clips · "+(network ? "Standalone IKWW1" : "Uses the live network")));
   box.append(link("Download weights",r.url),link("Release link",drill(r.id)),el("code","SHA-256 "+r.id));
+  if (r.method) box.append(link("Training instructions","/api/open/methods/"+r.method+".md"),
+    link("Training costs",drill(r.id)+"#costs"));
   if (network) box.append(el("code",JSON.stringify(r,null,2)));
   return box;
 }
@@ -164,6 +166,10 @@ async function practice() {
 function error(e) { $("status").textContent=e.message; }
 async function refresh() {
   try {
+    if (tab==="costs") {
+      const {costs}=await import("./costs.js");
+      if (tab==="costs") await costs(word,requested);
+    }
     if (tab==="practice") await practice();
     if (tab==="models" && !$("candidates").querySelector("details[open]")) await releases();
     if (tab==="clips" && ![...document.querySelectorAll("audio")].some(p=>!p.paused)) await examples();
@@ -171,7 +177,7 @@ async function refresh() {
   } catch(e) {error(e);}
 }
 function view() {
-  tab=["practice","clips"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "models";
+  tab=["practice","clips","costs"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "models";
   for (const a of document.querySelectorAll("nav a")) {
     const id=a.hash.slice(1);
     $(id).hidden=id!==tab;

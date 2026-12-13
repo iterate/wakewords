@@ -5,7 +5,7 @@ import { setTimeout as pause } from "node:timers/promises";
 import { testWorker } from "./lib/worker.mjs";
 import { readPack } from "./lib/shipped-path.mjs";
 import { benchmarks,publishBenchmarks } from "../web/insights.ts";
-import { fit, measure } from "../web/readout.ts";
+import { fit, measure, recipe } from "../web/readout.ts";
 import { sha256, recordingType } from "../web/public/js/recording.js";
 import { reproduce } from "../tools/checkpoint.mjs";
 import { describe } from "../web/dataset.ts";
@@ -148,8 +148,25 @@ test("Private recording → detector replay → fit → matched validation, with
   const digest = nextKey.slice(-69,-5);
   const bytes = async key=>Buffer.from(await (await bucket.get(key)).arrayBuffer());
   const reads = [];
-  const proof = await reproduce("computer",digest,key=>{reads.push(key);return bytes(key)});
-  assert.deepEqual(proof,{word:"computer",digest,takes:2,windows:4,exact:true});
+  // Simulate tomorrow's defaults changing. Reproduce yesterday's
+  // calibration with only the recipe committed to its own manifest.
+  const epochs=recipe.epochs;
+  try {
+    recipe.epochs=epochs===7 ? 9 : 7;
+    const proof=await reproduce("computer",digest,key=>{reads.push(key);return bytes(key)});
+    assert.deepEqual(proof,{word:"computer",digest,takes:2,windows:4,exact:true});
+  } finally { recipe.epochs=epochs; }
+  const account=await (await mf.dispatchFetch(site+"/api/open/costs/computer")).json();
+  assert.ok(account.volunteers.ms>0 && account.volunteers.browsers>=12);
+  assert.equal(account.clips.train,4);
+  assert.equal(account.clips.test,2);
+  assert.equal(account.clips.validation,20);
+  assert.equal(account.models.length,2);
+  assert.equal(account.models[0].replay.version,2);
+  assert.equal(account.models[1].replay.version,1);
+  assert.ok(account.models[0].volunteers.ms>account.models[1].volunteers.ms);
+  assert.ok(account.models.every(m=>m.replay.signals===10 && m.replay.negatives===10));
+  assert.doesNotMatch(JSON.stringify(account),/private-recordings|do-not-echo|speaker_id|manifest|owner.asked/);
   assert.equal(reads.length,3);
   assert.ok(!reads.some(key=>key.includes(blind)));
   const saved = JSON.parse(await bytes(nextKey));

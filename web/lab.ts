@@ -2,10 +2,13 @@ import { DurableObject } from "cloudflare:workers";
 import { getContainer } from "@cloudflare/containers";
 import { plan, WordContexts, type Run } from "./agent";
 import { trainNetwork } from "./network";
+import { Ledger } from "./ledger";
+import { trackedStorage,trackedBucket,type Meter } from "./meter";
+import type { Units } from "./pricing";
 import { Activity, type Rating } from "./activity";
 import { Dataset, clipKey, type Training } from "./dataset";
 import { loadDetector } from "./engine.js";
-import { registered } from "./registry";
+import { registered,shipped } from "./registry";
 import { examples,standalone } from "./features.js";
 import { Curriculum } from "./curriculum";
 import { benchmarks, publishBenchmarks, release } from "./insights";
@@ -19,6 +22,8 @@ const day = 86400000;
 // commits. WebSockets receive invalidations, never private event payloads.
 export class WordLab extends DurableObject<Env> {
   private data:Dataset;
+  private ledger:Ledger;
+  private bucket:R2Bucket;
   private curriculum:Curriculum;
   private activity:Activity;
   private contexts:WordContexts;
@@ -27,10 +32,13 @@ export class WordLab extends DurableObject<Env> {
 
   constructor(ctx:DurableObjectState, env:Env) {
     super(ctx,env);
-    this.data = new Dataset(ctx.storage);
-    this.activity = new Activity(ctx.storage);
-    this.contexts = new WordContexts(ctx.storage);
-    this.curriculum = new Curriculum(ctx.storage);
+    const store=trackedStorage(ctx.storage);
+    this.data = new Dataset(store);
+    this.activity = new Activity(store);
+    this.contexts = new WordContexts(store);
+    this.curriculum = new Curriculum(store);
+    this.bucket=trackedBucket(env.SESSIONS_R2);
+    this.ledger=new Ledger(ctx.storage.sql);
     ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS job (key TEXT PRIMARY KEY, state TEXT DEFAULT 'pending')");
     if (ctx.id.name==="proposals") ctx.storage.sql.exec(
       "CREATE TABLE IF NOT EXISTS proposal(id INTEGER PRIMARY KEY, name TEXT UNIQUE, phrase TEXT, at INTEGER, archived INTEGER DEFAULT 0)");
@@ -71,6 +79,30 @@ export class WordLab extends DurableObject<Env> {
   releases(word:string,after:string,requested=""):object { return this.data.releases(word,after,requested); }
   published(word:string,id:string,ext:string) { return this.data.published(word,id,ext); }
 
+  private restoring?:Promise<boolean>;
+  async costs(word:string,before=0,runBefore=0):Promise<object|null> {
+    // A grant or a private recording must not give away an unannounced word.
+    if (word!=="shared" && !shipped.includes(word) && !this.ctx.storage.sql.exec(
+      `SELECT 1 FROM publication WHERE word=?
+        UNION ALL SELECT 1 FROM catalog WHERE word=? AND public=1 AND excluded=0 LIMIT 1`,
+      word,word).toArray().length) return null;
+    if (!this.ctx.storage.kv.get("timing-ready")) {
+      this.restoring??=this.ledger.recover(this.env.SESSIONS_R2).finally(()=>{ this.restoring=undefined; });
+      if (await this.restoring) this.ctx.storage.kv.put("timing-ready",true);
+    }
+    return this.ledger.report(word,this.ctx.storage.kv.get<Training>("training")?.[word],before,runBefore);
+  }
+  method(id:string) { return this.ledger.method(id); }
+
+  // Private Worker RPC for the optional Forge and Studio provider calls.
+  beginTool(word:string,stage:"synthesis"|"alignment"|"transcription"|"sandbox") {
+    return this.ledger.begin(word,stage);
+  }
+  finishTool(n:number,word:string,units:Units,failed:boolean) {
+    this.ledger.finish(n,word,units,failed);
+    this.changed("models");
+  }
+
   receipt(id:string) {
     const key=prefix+id+".iwr";
     const job=this.ctx.storage.sql.exec<{state:string}>("SELECT state FROM job WHERE key=?",key).toArray()[0];
@@ -80,14 +112,18 @@ export class WordLab extends DurableObject<Env> {
 
   async append(event:Change) {
     if (event.type==="rating") {
-      if (this.activity.add(event.entry)) {
-        this.changed("ratings");
-        const {target,phrase,label}=event.entry.vote;
+      const {word,target,phrase,label}=event.entry.vote;
+      const apply=async()=>{
+        if (!this.activity.add(event.entry)) return;
         if (this.env.OPENAI_API_KEY && this.ctx.id.name===release && target && phrase && label!=="wake") {
           this.contexts.schedule(target);
           await this.schedule();
         }
-      }
+        this.changed("ratings");
+      };
+      if (this.ctx.id.name!==release) return apply();
+      return this.ledger.measure(target || word,"feedback",apply,
+        {workerRequests:1,classA:1,objectRequests:phrase ? 2 : 1,...(event.entry.duplicate ? {classB:1} : {})});
     } else {
       this.enqueue(event.key);
       await this.schedule();
@@ -111,9 +147,12 @@ export class WordLab extends DurableObject<Env> {
   }
 
   private async update(word:string,train=false) {
-    const record=await this.data.score(word,this.env.SESSIONS_R2,train);
-    const kv=this.ctx.storage.kv;
-    kv.put("training",{...kv.get<Training>("training"),[word]:record});
+    const record=await this.ledger.measure(word,train?"calibration":"evaluation",async()=>{
+      const value=await this.data.score(word,this.bucket,train);
+      const kv=trackedStorage(this.ctx.storage).kv;
+      kv.put("training",{...kv.get<Training>("training"),[word]:value});
+      return value;
+    });
     this.changed("models");
     return record;
   }
@@ -133,7 +172,7 @@ export class WordLab extends DurableObject<Env> {
   }
 
   async requestTraining(word:string) {
-    const training=await this.data.score(word,this.env.SESSIONS_R2);
+    const training=await this.update(word);
     if (!training.signals || !training.negatives) return false;
     this.contexts.schedule(word,0);
     await this.schedule();
@@ -144,10 +183,14 @@ export class WordLab extends DurableObject<Env> {
     return this.run({word,kind:"owner",message},after);
   }
 
-  private async run(run:Run,after="") {
-    const {word,kind,message}=run;
-    const owner=kind==="owner";
+  private async run(run:Run,after="",insideReplay=false) {
     if (!this.contexts.start(run)) return false;
+    return this.ledger.measure(run.word,"context",meter=>this.perform(run,after,meter),
+      {objectRequests:Number(!insideReplay),workerRequests:Number(run.kind==="owner")});
+  }
+
+  private async perform({word,kind,message}:Run,after:string,meter:Meter) {
+    const owner=kind==="owner";
     let failed=false;
     const record=(kind:string,data:object)=>this.contexts.append(word,kind,data);
     try {
@@ -166,7 +209,7 @@ export class WordLab extends DurableObject<Env> {
       let action="wait",light=true;
       if (key) {
         try {
-          const turn=await plan(key,word,evidence,conversation);
+          const turn=await this.ledger.measure(word,"planner",()=>plan(key,word,evidence,conversation));
           action=turn.action;
           light=turn.effort==="light";
           const added=owner ? 0 : this.curriculum.add(word,turn.phrases);
@@ -195,8 +238,8 @@ export class WordLab extends DurableObject<Env> {
         if (score.version>training.version) record("release.published",{version:score.version,train:score.train});
         if (this.env.TRAINER_CONTAINER) {
           try {
-            const network=await trainNetwork(this.data,this.env.SESSIONS_R2,word,light,request=>
-              getContainer(this.env.TRAINER_CONTAINER,"trainer-v2").fetch(request));
+            const network=await this.ledger.measure(word,"network",()=>trainNetwork(this.data,this.bucket,word,light,
+              request=>getContainer(this.env.TRAINER_CONTAINER,"trainer-v2").fetch(request)));
             record("trainer.finished",{message:network});
             await this.update(word);
           } catch {
@@ -212,6 +255,7 @@ export class WordLab extends DurableObject<Env> {
       record("run.failed",{message:"Could not finish processing these examples."});
       return true;
     } finally {
+      if (failed) meter.add({runFailed:1});
       if (!owner) this.contexts.finishScheduled(word,failed);
       this.contexts.done(word);
       await this.schedule();
@@ -248,21 +292,27 @@ export class WordLab extends DurableObject<Env> {
     const {sql} = this.ctx.storage;
     let state = "complete";
     try {
-      const bucket = this.env.SESSIONS_R2;
-      const object = await bucket.get(key);
-      if (!object) throw Error("Recording unavailable");
-      const stage=(id:string,wav:Uint8Array)=>bucket.put(clipKey(id),wav,{onlyIf:new Headers({"If-None-Match":"*"})});
-      const bytes=new Uint8Array(await object.arrayBuffer());
-      const rows=key.startsWith("clips/") ? await standalone(key,bytes,stage) :
-        await examples(key,bytes,()=>loadDetector(this.env.ASSETS),stage);
-      const changed = this.data.add(rows);
+      const {rows,changed}=await this.ledger.measure("shared","replay",async meter=>{
+        const bucket=this.bucket;
+        const object=await bucket.get(key);
+        if (!object) throw Error("Recording unavailable");
+        const stage=(id:string,wav:Uint8Array)=>bucket.put(clipKey(id),wav,{onlyIf:new Headers({"If-None-Match":"*"})});
+        const bytes=new Uint8Array(await object.arrayBuffer());
+        const rows=key.startsWith("clips/") ? await standalone(key,bytes,stage) :
+          await examples(key,bytes,()=>loadDetector(this.env.ASSETS),stage);
+        const changed=this.data.add(rows);
+        this.ledger.labor(key,bytes);
+        meter.words=[...changed];
+        meter.add({replayedClips:rows.length,uploads:1});
+        return {rows,changed};
+      },info.retryCount ? {objectRequests:1} : {objectRequests:2,workerRequests:1,classA:1});
       for (const word of changed) {
         this.contexts.append(word,"samples.received",{count:rows.filter(r=>r.word===word).length});
         if (!registered(this.env).includes(word)) { this.changed("models"); continue; }
         if (this.env.OPENAI_API_KEY) {
           await this.update(word);
           this.contexts.schedule(word);
-        } else await this.run({word,kind:"schedule"});
+        } else await this.run({word,kind:"schedule"},"",true);
       }
       if (!changed.size) state = "excluded";
     } catch {

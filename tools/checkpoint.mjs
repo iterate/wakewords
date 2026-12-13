@@ -6,6 +6,7 @@ import { readPack, loadWasmModule } from "../test/lib/shipped-path.mjs";
 import { engineFrom } from "../web/replay.js";
 import { SHARED_WORDS } from "../web/recordings.ts";
 import { examples } from "../web/features.js";
+import { calibrationRecipe } from "../web/recipe.ts";
 import { fit } from "../web/readout.ts";
 import { describe, modelKey } from "../web/dataset.ts";
 
@@ -16,7 +17,9 @@ export async function reproduce(word,digest,read=readObject) {
   if (!Array.isArray(manifest) || manifest.length<2 || manifest.length>1024) throw Error("Invalid training set");
   // Verify the whole recipe and manifest against the requested ID before
   // fetching any audio. Re-read each referenced take exactly once.
-  const expected = await describe(word,manifest);
+  const {epochs,step,ridge}=saved.recipe || {};
+  const recipe=calibrationRecipe({epochs,step,ridge});
+  const expected = await describe(word,manifest,recipe);
   if (expected.digest!==digest || JSON.stringify({...expected.input,weights})!==JSON.stringify(saved)) {
     throw Error("Checkpoint identity mismatch");
   }
@@ -43,8 +46,8 @@ export async function reproduce(word,digest,read=readObject) {
     if (!rows.has(digest) || i>0 && digest<=manifest[i-1].digest) throw Error("Missing or duplicate example");
     return rows.get(digest);
   });
-  if ((await describe(word,train)).digest!==digest) throw Error("Training labels or windows changed");
-  const actual = fit(train);
+  if ((await describe(word,train,recipe)).digest!==digest) throw Error("Training labels or windows changed");
+  const actual = fit(train,recipe);
   if (!actual || !Array.isArray(weights) || actual.length!==weights.length ||
       actual.some((v,i)=>!Number.isFinite(weights[i]) || Math.abs(v-weights[i])>1e-12)) {
     throw Error("Rebuilt weights differ");

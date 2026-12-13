@@ -3,12 +3,12 @@ import { liveQuery } from "./live.js";
 
 const $ = id => document.getElementById(id);
 const pct = (value,precision=1) => value.toFixed(precision)+"%";
-const balanced = r => 50*(r.correct/r.signals + r.quiet/r.negatives);
+export const balanced = r => 50*(r.correct/r.signals + r.quiet/r.negatives);
 const describe = (r,i) => "Model "+(i+1)+" · "+pct(r.score,2);
 let graphic;
 const colors = ["#147d65","#4780cb","#8c60c2","#d26338","#c05481","#208a9c"];
 
-function series({tests,runs}, word) {
+export function series({tests,runs}, word) {
   const n = tests[word];
   return runs.map((run,index)=>{
     const c = run.counts[word];
@@ -101,6 +101,7 @@ function details(model,initial) {
   $("try-pair").href=quickPath([bare,"ok_"+bare],"mix");
   $("difficult").href="/open?word="+word+"#practice";
   $("word-release").href="/open?word="+word;
+  $("word-costs").href="/open?word="+word+"#costs";
   $("ratings-link").href = "/dashboard?words="+word;
   $("contribute-quiet").href = quickPath([word],"quiet");
   $("contribute-endings").hidden = !word.endsWith("iterate");

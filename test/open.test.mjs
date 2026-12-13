@@ -118,7 +118,7 @@ test("A public campaign clip is reusable, and a private donation stays private",
   const contribution={is_pos:true,label:"fn",client_id:"sample-1",speaker_id:"browser-secret",
     text:"do-not-echo",conditions:{accent:"gb"}};
   const send=async (consent,audio)=>{
-    const reply=await mf.dispatchFetch(app+"/api/models/biscuit/clips",{
+    const reply=await mf.dispatchFetch(app+"/api/models/test_campaign/clips",{
       method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({...contribution,consent,pcm16_b64:encodePCM(audio)}),
     });
@@ -126,20 +126,27 @@ test("A public campaign clip is reusable, and a private donation stays private",
     return (await reply.json()).id;
   };
   const old=await send(clipConsent,samples.slice(40));
+  const report=()=>mf.dispatchFetch(app+"/api/open/costs/test_campaign");
+  assert.equal((await report()).status,404);
   const id=await send(publicClipConsent,samples);
   assert.equal(await send(publicClipConsent,samples),id);
   let page;
   for(let i=0;i<80;i++) {
-    page=await (await mf.dispatchFetch(app+"/api/open/clips/biscuit")).json();
+    page=await (await mf.dispatchFetch(app+"/api/open/clips/test_campaign")).json();
     if (page.clips.length) break;
     await pause(80);
   }
   assert.equal(page.clips.length,1);
   const [clip]=page.clips;
   assert.equal(clip.source,"standalone");
+  const costs=await (await report()).json();
+  assert.equal(costs.word,"test_campaign");
+  assert.equal(costs.volunteers.ms,Math.round(samples.length/16));
+  assert.equal(costs.initial,null);
+  assert.doesNotMatch(JSON.stringify(costs),/do-not-echo|browser-secret|sample-1/);
   assert.equal(clip.id,await sha256(samples));
   assert.equal(clip.label,"fn");
   for (const key of [id,old,contribution.text,contribution.speaker_id,"accent"]) assert.ok(!JSON.stringify(page).includes(key));
   assert.deepEqual(Buffer.from(await (await mf.dispatchFetch(app+clip.url)).arrayBuffer()),Buffer.from(clipWav(samples)));
-  assert.equal((await mf.dispatchFetch(app+"/api/open/clips/biscuit/"+await sha256(samples.slice(40))+".wav")).status,404);
+  assert.equal((await mf.dispatchFetch(app+"/api/open/clips/test_campaign/"+await sha256(samples.slice(40))+".wav")).status,404);
 });

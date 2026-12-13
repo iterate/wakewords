@@ -1,0 +1,217 @@
+{
+  "banks": {
+    "computer": {
+      "edgeCalls": 336,
+      "edgeSamples": 11336448,
+      "extractedClips": 4661,
+      "extractedSamples": 144293952,
+      "geminiCalls": 60,
+      "geminiSamples": 1449920,
+      "kokoroClips": 306,
+      "kokoroSamples": 9188400,
+      "openaiCalls": 150,
+      "openaiSamples": 4028000,
+      "piperClips": 13395,
+      "piperSamples": 246598334
+    },
+    "iterate": {
+      "edgeCalls": 336,
+      "edgeSamples": 11238912,
+      "extractedClips": 1373,
+      "extractedSamples": 22326016,
+      "geminiCalls": 60,
+      "geminiSamples": 1382080,
+      "kokoroClips": 306,
+      "kokoroSamples": 8584000,
+      "openaiCalls": 150,
+      "openaiSamples": 3998400,
+      "piperClips": 13855,
+      "piperSamples": 235662698
+    },
+    "jeeves": {
+      "edgeCalls": 336,
+      "edgeSamples": 10914432,
+      "extractedClips": 3373,
+      "extractedSamples": 53951616,
+      "geminiCalls": 60,
+      "geminiSamples": 1368000,
+      "kokoroClips": 306,
+      "kokoroSamples": 7877600,
+      "openaiCalls": 150,
+      "openaiSamples": 4049600,
+      "piperClips": 13394,
+      "piperSamples": 210607019
+    },
+    "ok_computer": {
+      "edgeCalls": 336,
+      "edgeSamples": 13485696,
+      "geminiCalls": 60,
+      "geminiSamples": 2049600,
+      "kokoroClips": 306,
+      "kokoroSamples": 11451600,
+      "openaiCalls": 150,
+      "openaiSamples": 5683200,
+      "piperClips": 13395,
+      "piperSamples": 335172118
+    },
+    "ok_iterate": {
+      "edgeCalls": 335,
+      "edgeSamples": 13369728,
+      "geminiCalls": 60,
+      "geminiSamples": 2170560,
+      "kokoroClips": 306,
+      "kokoroSamples": 10829600,
+      "openaiCalls": 150,
+      "openaiSamples": 5739200,
+      "piperClips": 13855,
+      "piperSamples": 331587005
+    },
+    "ok_jeeves": {
+      "edgeCalls": 336,
+      "edgeSamples": 13108992,
+      "geminiCalls": 60,
+      "geminiSamples": 1753920,
+      "kokoroClips": 306,
+      "kokoroSamples": 10422400,
+      "openaiCalls": 150,
+      "openaiSamples": 5483200,
+      "piperClips": 13395,
+      "piperSamples": 303820566
+    }
+  },
+  "captures": [
+    {
+      "at": 1797037386100,
+      "model": "chosen"
+    },
+    {
+      "at": 1797038012913,
+      "model": "pause"
+    },
+    {
+      "at": 1797039200876,
+      "model": "duo2"
+    },
+    {
+      "at": 1797042494412,
+      "model": "reliable"
+    },
+    {
+      "at": 1797044374436,
+      "model": "contextual"
+    },
+    {
+      "at": 1797047063835,
+      "model": "aware"
+    },
+    {
+      "at": 1797051725940,
+      "model": "steady"
+    },
+    {
+      "at": 1797053261670,
+      "model": "wide"
+    },
+    {
+      "at": 1797053536504,
+      "model": "clear"
+    },
+    {
+      "at": 1797056406940,
+      "model": "wide-extra-52"
+    },
+    {
+      "at": 1797056954539,
+      "model": "twin"
+    }
+  ],
+  "fits": [
+    {
+      "at": 1797031271740,
+      "fit": "pilot2",
+      "wallMs": 55300
+    },
+    {
+      "at": 1797031329596,
+      "fit": "pilot1",
+      "wallMs": 56300
+    },
+    {
+      "at": 1797034388658,
+      "fit": "base",
+      "wallMs": 572200
+    },
+    {
+      "at": 1797035582639,
+      "fit": "tuned",
+      "wallMs": 394000
+    },
+    {
+      "at": 1797036550682,
+      "fit": "fresh",
+      "wallMs": 801300
+    },
+    {
+      "at": 1797036918934,
+      "fit": "refine",
+      "wallMs": 320300
+    },
+    {
+      "at": 1797038553491,
+      "fit": "addressed",
+      "wallMs": 308800
+    },
+    {
+      "at": 1797041237054,
+      "fit": "phonetic",
+      "wallMs": 1325100
+    },
+    {
+      "at": 1797042185612,
+      "fit": "listening",
+      "wallMs": 509100
+    },
+    {
+      "at": 1797044156956,
+      "fit": "margin",
+      "wallMs": 519200
+    },
+    {
+      "at": 1797046247624,
+      "fit": "response",
+      "wallMs": 428700
+    },
+    {
+      "at": 1797050342607,
+      "fit": "audible",
+      "wallMs": 646400
+    },
+    {
+      "at": 1797050805026,
+      "fit": "ranged",
+      "wallMs": 306500
+    },
+    {
+      "at": 1797053045341,
+      "fit": "consistent",
+      "wallMs": 375900
+    },
+    {
+      "at": 1797054238620,
+      "fit": "speechfit",
+      "wallMs": 426500
+    },
+    {
+      "at": 1797056319160,
+      "fit": "precise",
+      "wallMs": 528400
+    }
+  ],
+  "release": "128363755a378de29d2f8563a13b22b974daa5f14887dc6c4ffab979ce52f65d",
+  "shared": {
+    "edgeRetriesOrErrors": 15,
+    "extractedClips": 49469,
+    "extractedSamples": 10393006216,
+    "geminiRetriesOrErrors": 20
+  }
+}

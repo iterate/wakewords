@@ -294,6 +294,8 @@ const $ = (id) => document.getElementById(id);
 let WW = null;
 let worker = new Worker("/js/forge-worker.js");
 let wordPhrase = "Computer";
+const publicWords=new Set();
+fetch("/packs/index.json").then(r=>r.json()).then(p=>p.models.forEach(m=>publicWords.add(m.name))).catch(()=>{});
 let wordSlug = "computer";
 let takes = [];
 let currentTake = 0;
@@ -615,6 +617,7 @@ async function onLiveTrigger(sm) {
   try {
     const fd = new FormData();
     fd.append("file", encodeWav16k(snap), "turn.wav");
+    if (publicWords.has(wordSlug)) fd.append("word",wordSlug);
     const res = await fetch("/api/forge/align", { method: "POST", body: fd });
     if (!res.ok) return;
     const data = await res.json();
@@ -699,6 +702,7 @@ async function onNay() {
     try {
       const fd = new FormData();
       fd.append("file", encodeWav16k(clip), "miss.wav");
+      if (publicWords.has(wordSlug)) fd.append("word",wordSlug);
       const res = await fetch("/api/forge/align", { method: "POST", body: fd });
       if (res.ok) {
         const data = await res.json();
@@ -803,7 +807,7 @@ async function runSelfPlayBoost() {
       const res = await fetch("/api/forge/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: j.text, voice: j.voice, instructions: j.instructions }),
+        body: JSON.stringify({ text: j.text, voice: j.voice, instructions: j.instructions, word:publicWords.has(wordSlug) ? wordSlug : undefined }),
       });
       if (!res.ok) return;
       const pcm = await decodeWavTo16kInt16(await res.arrayBuffer());

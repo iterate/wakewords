@@ -47,12 +47,16 @@ if (typeof window !== "undefined") {
   window.addEventListener("pagehide", () => flush(true));
 }
 
-export function report(pack, previous, { round, source, mode, variant, word, target, label, phrase }) {
+export function report(pack, previous, { round, source, mode, variant, word, target, label, phrase, effort }) {
   const id = previous?.id || crypto.randomUUID();
   const day = previous?.day ?? Math.floor(Date.now() / 86400000);
   const revision = (previous?.revision ?? -1) + 1;
   const data = { id, round, day, revision, source, mode, variant, word, target: target || null, label };
   if (mode==="mix" && phrase) data.phrase=phrase;
+  if (effort) {
+    data.workMs=effort.workMs;
+    data.position=effort.position;
+  }
   const entry = { pack, data, attempt: 0 };
   if (queue.size >= 128 && !queue.has(id)) queue.delete(queue.keys().next().value);
   queue.set(id, entry);
@@ -81,7 +85,7 @@ export function studioRating(rec, row, label) {
   rec.round ??= crypto.randomUUID();
   rec.tokens[row.id] = report(first.release_sha256, token, {
     round: rec.round, ...studioSettings(first),
-    word: row.model, target: row.prompt?.expectedModel, phrase:row.prompt?.phraseId,
+    word: row.model, target: row.prompt?.expectedModel, phrase:row.prompt?.phraseId, effort:row.effort,
     label: label || (row.triggered ? "wake" : "removed"),
   });
 }

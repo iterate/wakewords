@@ -103,7 +103,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · Space toggles mut
   await page.waitForSelector("#correct");
   await page.evaluate(()=>window.finishedSpeaking);
   await snap("hit");
-  for(const [control,key] of [["#correct","Y"],["#incorrect","N"],["#mute","Space"],["#mic-btn","T"]])
+  for(const [control,key] of [["#correct","J"],["#incorrect","K"],["#mute","Space"],["#mic-btn","T"]])
     await hint(control,key);
   assert.equal(await page.evaluate(()=>window.tones.length),0);
   await page.keyboard.press("Space");

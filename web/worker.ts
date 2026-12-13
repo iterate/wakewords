@@ -7,6 +7,7 @@ import { WordLab } from "./lab";
 import { release } from "./insights";
 import { owner, login, manage, answer } from "./owners";
 import { openData } from "./open";
+import { audioUnits,provider } from "./provider";
 import { serveFilm } from "./film";
 export { WordLab };
 import { countRatings, submitRatings } from "./ratings";
@@ -287,11 +288,11 @@ export default {
       upstreamForm.append("model", "gpt-4o-mini-transcribe");
       upstreamForm.append("language", "en");
       upstreamForm.append("response_format", "json");
-      const res = await fetch("https://api.openai.com/v1/audio/transcriptions", {
+      const res = await provider(env,"transcription",null,()=>fetch("https://api.openai.com/v1/audio/transcriptions", {
         method: "POST",
         headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}` },
         body: upstreamForm,
-      });
+      }),await audioUnits(file));
       if (!res.ok) {
         const err = await res.text();
         return jsonResponse({ error: "Transcription failed", detail: err.slice(0, 300) }, res.status);
@@ -316,11 +317,11 @@ export default {
       upstreamForm.append("language", "en");
       upstreamForm.append("response_format", "verbose_json");
       upstreamForm.append("timestamp_granularities[]", "word");
-      const res = await fetch("https://api.openai.com/v1/audio/transcriptions", {
+      const res = await provider(env,"alignment",form.get("word"),()=>fetch("https://api.openai.com/v1/audio/transcriptions", {
         method: "POST",
         headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}` },
         body: upstreamForm,
-      });
+      }),await audioUnits(file));
       if (!res.ok) {
         const err = await res.text();
         return jsonResponse({ error: "Alignment failed", detail: err.slice(0, 300) }, res.status);
@@ -340,13 +341,14 @@ export default {
       const reqBody = (await request.json()) as {
         text?: string;
         voice?: string;
+        word?: string;
         instructions?: string;
       };
       const text = (reqBody.text || "").trim().slice(0, 140);
       if (!text) return jsonResponse({ error: "Missing text" }, 400);
       const allowedVoices = new Set(["alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer"]);
       const voice = allowedVoices.has(reqBody.voice || "") ? reqBody.voice! : "alloy";
-      const res = await fetch("https://api.openai.com/v1/audio/speech", {
+      const res = await provider(env,"synthesis",reqBody.word,()=>fetch("https://api.openai.com/v1/audio/speech", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${env.OPENAI_API_KEY}`,
@@ -359,7 +361,7 @@ export default {
           instructions: (reqBody.instructions || "Speak clearly and naturally.").slice(0, 200),
           response_format: "wav",
         }),
-      });
+      }),{characters:text.length+Math.min(200,(reqBody.instructions || "Speak clearly and naturally.").length)});
       if (!res.ok) {
         const err = await res.text();
         return jsonResponse({ error: "TTS failed", detail: err.slice(0, 300) }, res.status);
@@ -564,13 +566,14 @@ export default {
         if (clip.consent === clipConsent && clip.word === word && clip.split === "eval") evalSamples.push(clip);
       }
       const container = getContainer(env.TRAINER_CONTAINER, "trainer-primary");
-      const cRes = await container.fetch(
+      const cRes = await provider(env,"sandbox",word,()=>container.fetch(
         new Request("http://container/evaluate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ikww_b64: bytesToBase64(ikwwBytes), eval_samples: evalSamples }),
         })
-      );
+      ),{classA:1,classB:listed.objects.filter(o=>o.customMetadata?.split==="eval").length+Number(ver!=="static"),
+        validationClips:evalSamples.length});
       const out = await cRes.json<{ metrics?:Record<string,unknown> }>();
       return answer({ word, version: ver, metrics: publicMetrics(out.metrics) }, cRes.status);
     }

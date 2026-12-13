@@ -11,6 +11,7 @@
   <title>Releases · Wake words</title>
   <link rel="stylesheet" href="/character.css">
   <link rel="stylesheet" href="/lab.css">
+  <link rel="stylesheet" href="/costs.css">
   <script type="module" src="/js/open.js"></script>
   <link rel="stylesheet" href="/shortcuts.css">
   <script type="module" src="/js/shortcuts.js"></script>
@@ -19,7 +20,7 @@
   <header><a href="/">← Play</a><a href="/about">About</a><a href="/manage" id="manage">Manage ↗</a></header>
   <main>
     <div class="word"><h1>Open lab</h1><select id="word" aria-label="Wake word"></select></div>
-    <nav aria-label="Explore"><a href="#models">Releases</a><a href="#clips">Voice clips</a><a href="#practice">Tricky lines</a></nav>
+    <nav aria-label="Explore"><a href="#models">Releases</a><a href="#clips">Voice clips</a><a href="#practice">Tricky lines</a><a href="#costs" id="cost-tab">Costs</a></nav>
     <p id="status" role="status"></p>
     <div id="models" role="tabpanel">
       <section>
@@ -50,10 +51,57 @@
         <div id="builds"></div>
         <button id="more" hidden>Show more</button>
       </section>
+      <p><a href="/training.md">Training instructions (Markdown)</a> · <a href="#costs">Time and cost</a></p>
       <details class="item"><summary>How to reproduce a run</summary>
         <p>Start with the <a href="https://git.iterate.com/repos/kit/tree/main/wakeword-lab">training lab</a> and its <a id="source">source revision</a>. It lists the corpora, synthesis steps and evaluation recipe. Original datasets have their own terms. Earlier private voice donations stay private.</p>
         <p><a href="https://github.com/iterate/wakewords">Runtime and training tools</a> · <a href="https://github.com/iterate/wakewords/blob/main/LICENSE">MIT license</a></p>
       </details>
+    </div>
+    <div id="costs" role="tabpanel" hidden>
+      <div id="totals" class="numbers"></div>
+      <p id="coverage"></p>
+      <section class="box" id="performance">
+        <div class="row">
+          <h2>Balanced accuracy</h2>
+          <select id="axis" aria-label="Compare performance by">
+            <option value="fit">Fit minutes</option>
+            <option value="at">Date</option>
+            <option value="usd">Est. spend</option>
+            <option value="time">Volunteer min</option>
+          </select>
+        </div>
+        <div class="controls" id="cohorts"></div>
+        <p id="scored-on"></p>
+        <div id="curve" role="slider" tabindex="0" aria-label="Explore model results" aria-valuemin="1">
+          <div id="curve-area"></div>
+          <small id="scale-hi"></small><small id="scale-lo"></small>
+          <div id="cursor" aria-hidden="true"><b></b></div>
+        </div>
+        <div class="row" id="range"></div>
+        <div id="result"></div>
+        <p id="comparison-note"></p>
+        <details id="results-table"><summary>All scores</summary><div id="score-list"></div></details>
+      </section>
+      <section><h2>Volunteer time</h2><p id="effort"></p><p id="practice-time"></p>
+        <p id="split"></p>
+      </section>
+      <section><h2>Where the money went</h2>
+        <div id="breakdown"></div>
+        <p id="unpriced"></p>
+        <details class="item" id="experiments"><summary>Separate experiments</summary><div id="other-costs"></div></details>
+        <details class="item" id="run-ledger" hidden><summary>Agent runs</summary>
+          <p>Each run includes its planning, fitting and checks. These costs are already included above.</p>
+          <div id="runs"></div><a id="older-runs" hidden>Earlier runs (JSON)</a>
+        </details>
+        <details class="item" id="build-ledger" hidden><summary>Per release</summary><div id="bills"></div>
+          <a id="older-builds" hidden>Earlier releases (JSON)</a>
+        </details>
+      </section>
+      <section><h2>How we train</h2>
+        <p>This file drives the agent and sets the training parameters. Each new release keeps its version.</p>
+        <div class="controls"><a class="button good" href="/training.md" download="training.md">Training.md ↓</a>
+          <a id="cost-data">Usage &amp; rates (JSON)</a></div>
+      </section>
     </div>
     <div id="clips" role="tabpanel" hidden>
       <h2>Public examples</h2>
@@ -73,5 +121,5 @@
       <section><h2>Try something new</h2><p id="lines"></p><div id="new-lines"></div></section>
     </div>
   </main>
-  <footer><a href="/">Start a test</a><a href="/dashboard">All scores</a><a href="/api/open">Release index</a></footer>
+  <footer><a href="/">Start training</a><a href="/dashboard">All scores</a><a href="/api/open">Release index</a></footer>
 </body></html>

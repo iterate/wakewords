@@ -1,3 +1,5 @@
+import { readParameters } from "../web/recipe.ts";
+import { createHash } from "node:crypto";
 import { build } from "esbuild";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 
@@ -22,7 +24,16 @@ await build({
 
 // Keep the policy editable and reviewable as plain text. Bundling it here
 // avoids fetching a mutable prompt or interpreting a remote document.
+const markdown=await readFile("web/public/training.md","utf8");
+const method=createHash("sha256").update(markdown).digest("hex");
+const sections=markdown.split(/^## /m);
 const instructions={};
-for(const name of ["word","train","phrases"])
-  instructions[name]=await readFile("web/agents/"+name+".md","utf8");
-await writeFile("web/generated/instructions.mjs","export default "+JSON.stringify(instructions)+";\n");
+for (const [name,title] of Object.entries({word:"Word context",train:"When the scheduled run wakes up",phrases:"Practice lines"})) {
+  const text=sections.filter(section=>section.startsWith(title+"\n"));
+  if (text.length!==1) throw Error("Expected one training section for "+name);
+  instructions[name]="## "+text[0].trimEnd();
+}
+await writeFile("web/generated/instructions.mjs",
+  "export const method="+JSON.stringify(method)+",markdown="+JSON.stringify(markdown)+";\n"+
+  "export const parameters="+JSON.stringify(readParameters(markdown))+";\n"+
+  "export default "+JSON.stringify(instructions)+";\n");

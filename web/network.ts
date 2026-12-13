@@ -1,3 +1,5 @@
+import { limits,neuralRecipe } from "./readout.ts";
+import { count,sandbox } from "./meter.ts";
 import type { Dataset,Row } from "./dataset";
 import { sha256 } from "./public/js/recording.js";
 import { assemble } from "./public/js/bundle.js";
@@ -9,11 +11,10 @@ const positive=(row:Row)=>row.label==="tp" || row.label==="fn";
 // format from the serving detector. Do not feed it a multi-head pack.
 export async function trainNetwork(data:Dataset,bucket:R2Bucket,word:string,light:boolean,
   invoke:(request:Request)=>Promise<Response>) {
-  const train=selectAudio(data.fold(word,"train"),24);
+  const train=selectAudio(data.fold(word,"train"),limits.trainPerClass);
   if (!train.some(positive) || train.every(positive)) return "Needs public examples of both classes";
-  const validation=selectAudio(data.fold(word,"validation"),12);
-  const recipe={word,rounds:light?3:6,steps_per_round:18,seed:4207,acoustic_aug:true,
-    reset_head:1,window_frames:4,route:"/agents/"+word};
+  const validation=selectAudio(data.fold(word,"validation"),limits.validationPerClass);
+  const recipe=neuralRecipe(word,light);
   const inputs=examplesOf(train);
   const source=await sha256(new TextEncoder().encode(JSON.stringify({recipe,inputs})));
   if (data.trained(word,source)) return "Already released";
@@ -32,13 +33,15 @@ export async function trainNetwork(data:Dataset,bucket:R2Bucket,word:string,ligh
     return result;
   };
   const body=JSON.stringify({...recipe,samples:await samples(train),eval_samples:await samples(validation)});
-  const stillCurrent=()=>JSON.stringify(examplesOf(selectAudio(data.fold(word,"train"),24)))===JSON.stringify(inputs) &&
-    JSON.stringify(examplesOf(selectAudio(data.fold(word,"validation"),12)))===JSON.stringify(examplesOf(validation));
+  const stillCurrent=()=>JSON.stringify(examplesOf(selectAudio(data.fold(word,"train"),limits.trainPerClass)))===JSON.stringify(inputs) &&
+    JSON.stringify(examplesOf(selectAudio(data.fold(word,"validation"),limits.validationPerClass)))===JSON.stringify(examplesOf(validation));
   if (!stillCurrent()) throw Error("Dataset changed");
-  const response=await invoke(new Request("http://container/train",{method:"POST",body,
-    headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(90000)}));
+  count({trainingClips:train.length,validationClips:validation.length,requestBytes:body.length});
+  const response=await sandbox(()=>invoke(new Request("http://container/train",{method:"POST",body,
+    headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(90000)})));
   if (!response.ok) throw Error("Trainer HTTP "+response.status);
   const result=await response.json<any>();
+  if (Number.isSafeInteger(result.train_ms) && result.train_ms>=0) count({fitMs:result.train_ms});
   const bytes=Uint8Array.from(atob(result.ikww_b64),c=>c.charCodeAt(0));
   if (bytes.length!==30484 || bytes[8]!==1 || await sha256(bytes)!==result.sha256) throw Error("Invalid detector");
   assemble([{name:word,bytes}]); // validates model name, version, length and CRC
@@ -46,6 +49,9 @@ export async function trainNetwork(data:Dataset,bucket:R2Bucket,word:string,ligh
   const {pos_total,pos_timely,neg_total,neg_rej}=result.metrics || {};
   const metrics=[pos_total,pos_timely,neg_total,neg_rej].every(x=>x===null || Number.isFinite(x))
     ? {pos_total,pos_timely,neg_total,neg_rej} : null;
-  return data.publish(bucket,word,"ikww1",bytes,{recipe,source,inputs,heldOut:examplesOf(validation),
+  const heldOut=examplesOf(validation);
+  const cohort=await sha256(new TextEncoder().encode(JSON.stringify(heldOut)));
+  return data.publish(bucket,word,"ikww1",bytes,{recipe,source,inputs,heldOut,cohort,
+    validationBrowsers:new Set(validation.map(r=>r.group)).size,
     train:train.length,validation:validation.length,metrics});
 }

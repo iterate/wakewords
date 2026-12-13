@@ -1,0 +1,254 @@
+import { $,el,get,link } from "./lab-ui.js";
+import { balanced,series } from "./progress.js";
+
+const number=(n,digits=1)=>Number(n.toFixed(digits)).toLocaleString("en-US",{maximumFractionDigits:digits});
+const money=n=>n==null ? "Unknown" : n===0 ? "$0" : n<100 ? "<$0.0000001" :
+  "$"+(n/1e9).toFixed(n<1e6 ? 7 : n<1e7 ? 5 : n<1e9 ? 3 : 2);
+const minutes=ms=>ms<6000 ? number(ms/1000)+" s" : number(ms/60000,2)+" min";
+const when=at=>new Date(at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"UTC"})+" UTC";
+const plural=(n,label)=>number(n)+" "+label+(n===1?"":"s");
+const percent=n=>n.toFixed(2)+"%";
+const methods=id=>"/api/open/methods/"+id+".md";
+const stages={context:"Run overhead",planner:"Agent requests",network:"Neural training",calibration:"Calibration",replay:"Recording replay",
+  feedback:"Ratings",evaluation:"Evaluation",synthesis:"Speech generation",alignment:"Word alignment",
+  transcription:"Transcription",sandbox:"Legacy evaluation"};
+const item=(label,value)=>{
+  const slot=el("div");
+  slot.append(el("strong",value),el("small",label));
+  return slot;
+};
+function bill(label,value,note) {
+  const row=el("details",null,"item");
+  const title=el("summary");
+  title.append(el("b",money(value)),document.createTextNode(label));
+  row.append(title,el("p",note));
+  return row;
+}
+function charge(s) {
+  const u=s.units, counts=[plural(s.attempts,"attempt")];
+  if (s.failed) counts.push(s.failed+" failed");
+  if (s.pending) counts.push(s.pending+" unfinished");
+  if (s.unpriced) counts.push(s.unpriced+" with missing charges");
+  if (u.modelInput!=null) counts.push(number(u.modelInput)+" tokens in", number(u.modelOutput)+" out");
+  if (u.modelInput!=null && (u.astraCached || u.longCached)) counts.push(number((u.astraCached||0)+(u.longCached||0))+" cached");
+  if (u.fitMs) counts.push(minutes(u.fitMs)+" fitting");
+  if (u.containerMs) counts.push(minutes(u.containerMs)+" container request time");
+  if (u.classA || u.classB) counts.push(number((u.classA||0)+(u.classB||0),2)+" R2 operations");
+  if (u.readRows || u.writtenRows) counts.push(number(u.readRows||0)+" rows read",number(u.writtenRows||0)+" rows written");
+  if (u.objectMs) counts.push(minutes(u.objectMs)+" object time");
+  if (u.audioMs || u.ttsMs) counts.push(minutes(u.audioMs||u.ttsMs)+" audio");
+  return bill(stages[s.stage],s.estimatedNanoUSD,counts.join(" · ")+". Rates dated "+s.tariff+".");
+}
+
+function runItem(run) {
+  const day=new Date(run.day*86400000).toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"});
+  const state=run.pending ? " · unfinished" : run.failed ? " · failed step" : run.unpriced ? " · partial" : "";
+  const group=el("details",null,"item"), title=el("summary");
+  title.append(el("b",money(run.estimatedNanoUSD)),document.createTextNode("Run "+run.run+" · "+day+state));
+  group.append(title);
+  for (const p of run.parts) {
+    const row=el("div",null,"line");
+    const name=stages[p.stage]+(p.status==="done" ? "" : " · "+p.status);
+    row.append(p.build ? link(name,build(p.build)) : el("span",name),el("b",money(p.charge)));
+    group.append(row);
+  }
+  group.append(link("Run instructions",methods(run.method)));
+  return group;
+}
+function replaceItems(host,items) {
+  const opened=new Set([...host.querySelectorAll("details[open]")].map(row=>row.firstChild.lastChild.textContent));
+  for (const row of items) row.open=opened.has(row.firstChild.lastChild.textContent);
+  host.replaceChildren(...items);
+}
+function summary(data) {
+  const {initial:a,volunteers:v,practice:p,clips,stages:list,models}=data;
+  const amount=data.estimatedNanoUSD;
+  $("totals").replaceChildren(item("Est. spend",amount ? money(amount) : "—"),
+    item("Volunteer time",v.ms ? minutes(v.ms) : "—"),item("Browsers",number(v.browsers)));
+  const gaps=data.earlierModelCalls+data.missing;
+  $("coverage").textContent=(amount ? "Partial estimate at list prices." : "No priced activity yet.")+
+    (gaps ? " "+plural(gaps,"request")+(gaps===1?" has":" have")+" incomplete costs." : "");
+  $("effort").textContent=v.ms ? minutes(v.ms)+" across "+plural(v.recordings,"recording")+" from "+plural(v.browsers,"browser")+
+    ". A family can share a browser. A person can use several." : "No measured contributions yet.";
+  $("practice-time").textContent=p.prompts ? plural(p.prompts,"timed line")+" took "+minutes(p.ms)+
+    " in "+plural(p.batches,"practice round")+". This includes unshared takes and overlaps with contributions." : "We also time new practice lines, even if the recording stays local.";
+  $("split").textContent=plural(clips.count,"verified clip")+" · "+minutes(clips.ms)+" of audio · "+clips.train+" train · "+
+    clips.validation+" validation · "+clips.test+" blind test.";
+  const breakdown=list.filter(s=>!s.extra).map(charge);
+  if (a) {
+    const u=a.units;
+    const speech=bill("Original speech",a.estimatedNanoUSD,
+      "OpenAI generated "+u.openaiCalls+" recordings ("+minutes(u.openaiSamples/16)+"). Gemini generated "+
+      u.geminiCalls+" ("+minutes(u.geminiSamples/16)+"). We count each cached response once, before trimming.");
+    const local=bill("Local training & data",null,minutes(a.history.at(-1).allocatedMs)+" allocated to this word across "+
+      a.fits.length+" logged fits. "+number(u.piperClips+u.kokoroClips+u.edgeCalls)+" other speech clips and "+
+      number(u.extractedClips)+" extracted examples. "+number(a.shared.extractedClips)+" additional clips shared by all six words.");
+    breakdown.unshift(speech,local);
+  }
+  replaceItems($("breakdown"),breakdown);
+  $("unpriced").textContent="We count measured work before credits. Earlier API bills, machine power, idle capacity, CPU usage and ongoing storage are unknown.";
+  $("experiments").hidden=!list.some(s=>s.extra);
+  $("other-costs").replaceChildren(el("p","Optional tools, excluded from model costs."),...list.filter(s=>s.extra).map(charge));
+  $("run-ledger").hidden=!data.runs.length;
+  replaceItems($("runs"),data.runs.map(runItem));
+  for (const [id,key] of [["older-runs","runBefore"],["older-builds","before"]]) {
+    $(id).hidden=!data[key];
+    if (data[key]) $(id).href=$("cost-data").href+"?"+key+"="+data[key];
+  }
+  $("build-ledger").hidden=!models.length;
+  $("bills").replaceChildren(...models.map(r=>{
+    const row=el("div",null,"line"), info=el("div");
+    info.append(link(title(r),build(r.id)),el("p","Run "+r.run+" · "+money(r.fitNanoUSD)+" fit · "+
+      money(r.measuredNanoUSD+(a?.estimatedNanoUSD||0))+" to date · "+minutes(r.volunteers.ms)+" contributed"));
+    row.append(info,link("Method",methods(r.method)));
+    return row;
+  }));
+}
+
+let word,selected,axis="fit",group,archive;
+const build=id=>"/open?word="+word+"&build="+id+"#models";
+const title=r=>r.kind==="ikww1" ? "Network "+r.id.slice(0,7) : "Calibration "+r.version;
+const coordinates={at:when,fit:minutes,usd:money,time:minutes};
+
+// The historical protocol and each validation cohort get their own series.
+// A change of baseline or withheld examples must never look like a gain.
+export function cohorts(data,benchmark) {
+  const result=new Map(), a=data.initial;
+  if (a && benchmark?.runs.at(-1).sha256===data.release) {
+    const points=series(benchmark,data.word).map((r,i)=>({
+      ...r,id:a.history[i].model,title:"Model "+(i+1),at:a.history[i].at,fit:a.history[i].allocatedMs,
+      usd:a.estimatedNanoUSD,time:null,
+    }));
+    result.set("Original benchmark",points);
+  }
+  for (const r of data.models.slice().reverse()) {
+    const m=r.metrics;
+    let score, label;
+    if (r.replay) { score=balanced(r.replay); label="Calibration"; }
+    else if (m?.pos_total>=10 && m.neg_total>=10 && Number.isFinite(m.neg_rej) && Number.isFinite(m.pos_timely) &&
+      m.neg_rej>=0 && m.neg_rej<=1 && m.pos_timely>=0 && m.pos_timely<=m.pos_total && r.validationBrowsers>=3 && r.cohort) {
+      score=50*(m.pos_timely/m.pos_total+m.neg_rej);
+      label="Network · "+r.cohort;
+    } else continue;
+    if (!result.has(label)) result.set(label,[]);
+    result.get(label).push({score,id:r.id,title:title(r),at:r.created,fit:r.fitMs,
+      usd:(a?.estimatedNanoUSD||0)+r.measuredNanoUSD,time:r.volunteers.ms,method:r.method});
+  }
+  return result;
+}
+
+function trace(points) {
+  const graph=$("curve"),target=$("curve-area"),select=$("axis");
+  for(const opt of select.options) opt.disabled=!points.some(p=>p[opt.value]!=null && p[opt.value]>0);
+  if (select.querySelector('[value="'+axis+'"]').disabled) axis="at";
+  select.value=axis;
+  const format=coordinates[axis];
+  const rows=points.map(p=>({...p,index:p[axis]}));
+  const xs=rows.map(p=>p.index),min=Math.min(...xs),max=Math.max(...xs),single=max===min;
+  const domain=single ? [min-1,min+1] : [min,max];
+  const ys=rows.map(r=>r.score);
+  const low=Math.max(0,Math.floor(Math.min(...ys)-.5)),high=Math.min(100,Math.ceil(Math.max(...ys)+.5));
+  const project=p=>single ? .5 : (p.index-min)/(max-min);
+  const color=axis==="usd" ? "#9264c8" : axis==="time" ? "#307dca" : "#139367";
+  graph.style.setProperty("--tone",color);
+  graph.setAttribute("aria-valuemax",rows.length);
+  $("scale-hi").textContent=high+"%";
+  $("scale-lo").textContent=low+"%";
+  $("range").replaceChildren(...(single ? ["",format(min),""] : [format(min),format(max)]).map(t=>el("small",t)));
+  $("comparison-note").textContent=group==="Original benchmark" ?
+    axis==="usd" ? "All builds reused the same generated speech. We have no separate machine bill for each fit." :
+    "Fit minutes split logged training time evenly across six words. Dates come from the original model files." :
+    "Each point includes measured costs and contributions up to that release. Some charges are unknown.";
+  const highlight=i=>{
+    const p=rows[i];
+    selected=p.id;
+    graph.setAttribute("aria-valuenow",i+1);
+    graph.setAttribute("aria-valuetext",p.title+", "+percent(p.score)+", "+format(p.index));
+    graph.style.setProperty("--x",project(p));
+    graph.style.setProperty("--y",(high-p.score)/(high-low));
+    $("cursor").firstElementChild.textContent=percent(p.score);
+    $("cursor").classList.toggle("below",p.score>high-(high-low)*.32);
+    const result=link(p.title,build(p.id));
+    const detail=el("span",format(p.index));
+    $("result").replaceChildren(result,el("strong",percent(p.score)),detail);
+  };
+  const current=rows.findIndex(r=>r.id===selected);
+  highlight(current<0 ? rows.length-1 : current);
+  const inspect=e=>{
+    const box=target.getBoundingClientRect();
+    const x=(e.clientX-box.left-5)/(box.width-10);
+    const y=(e.clientY-box.top-5)/(box.height-6);
+    const distance=p=>Math.abs(project(p)-x)+.07*Math.abs((high-p.score)/(high-low)-y);
+    const i=rows.reduce((best,p,i)=>distance(p)<distance(rows[best]) ? i : best,0);
+    if (selected!==rows[i].id) highlight(i);
+  };
+  graph.onpointerdown=graph.onpointermove=inspect;
+  graph.onkeydown=e=>{
+    const i=rows.findIndex(r=>r.id===selected);
+    const next={ArrowRight:i+1,ArrowLeft:i-1,ArrowUp:i+1,ArrowDown:i-1,Home:0,End:rows.length-1}[e.key];
+    if (Number.isInteger(next)) { e.preventDefault(); highlight(Math.max(0,Math.min(rows.length-1,next))); }
+  };
+  target.host?.destroy();
+  target.replaceChildren();
+  const render=target.render=Symbol();
+  import("./plot.js").then(({plot})=>{
+    if (target.render!==render) return;
+    target.host=plot(target,rows,{large:true,color,low,high,domain,pointsOnly:single,
+      selected:-1,label:"Balanced accuracy by "+select.selectedOptions[0].text});
+  }).catch(()=>{ graph.hidden=true; $("results-table").open=true; });
+  $("score-list").replaceChildren(...rows.map((p,i)=>{
+    const row=el("div",null,"line");
+    const b=el("button",p.title,"link");
+    b.onclick=()=>{ highlight(i); graph.focus(); };
+    row.append(b,el("span",format(p.index)),el("strong",percent(p.score)));
+    return row;
+  }));
+}
+
+let last;
+export async function costs(current,requested) {
+  word=current;
+  const endpoint="/api/open/costs/"+word;
+  $("cost-data").href=endpoint;
+  const data=await get(endpoint).catch(error=>{
+    if (error.status!==404) throw error;
+    return null;
+  });
+  for (const section of $("costs").querySelectorAll("section:not(:last-child)")) section.hidden=!data;
+  if (!data) {
+    last=null;
+    $("totals").replaceChildren();
+    $("coverage").textContent="Costs appear after the first public clip or model.";
+    return;
+  }
+  if (data.initial && !archive) archive=await get("/api/progress").catch(()=>get("/packs/history.json"));
+  if ($("costs").hidden) return;
+  const id=JSON.stringify(data);
+  if (id===last && $("curve-area").host) return;
+  last=id;
+  summary(data);
+  const set=cohorts(data,archive);
+  selected??=requested;
+  group??=[...set].find(([,points])=>points.some(p=>p.id===selected))?.[0];
+  if (!set.has(group)) group=set.keys().next().value;
+  const available=Boolean(group);
+  for(const id of ["curve","range","result","results-table","axis"]) $(id).hidden=!available;
+  const controls=$("cohorts");
+  controls.hidden=set.size<2;
+  const change=()=>{
+    $("scored-on").textContent=!available ? "No comparable scores yet." :
+      group==="Original benchmark" ? set.get(group).length+" builds · Fixed synthetic benchmark" :
+      group.slice(0,20)+" · Same volunteer validation set";
+    if (available) trace(set.get(group));
+    for(const btn of controls.children) btn.setAttribute("aria-pressed",String(btn.dataset.key===group));
+  };
+  controls.replaceChildren(...[...set.keys()].map(key=>{
+    const b=el("button",key.slice(0,20));
+    b.dataset.key=key;
+    b.onclick=()=>{group=key;change();};
+    return b;
+  }));
+  $("axis").onchange=e=>{axis=e.target.value;change();};
+  change();
+  if (!data.models.some(m=>m.replay)) $("split").append(" Calibration scores need 10 wake examples, 10 quiet examples and 3 browsers in validation.");
+}

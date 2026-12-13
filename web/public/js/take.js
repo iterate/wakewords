@@ -9,7 +9,7 @@ import { conditions, testConditions } from "./conditions.js";
 import { previewRecording, previewChanged } from "./preview.js";
 
 export function recorder(bus, mic, shelf, onSave = () => {}) {
-  let take, prompt, nextSave, saving;
+  let take, prompt, timed, nextSave, saving;
   // Snapshot both streams before the first await. Another take can start
   // immediately, even if a checkpoint is still being written to IndexedDB.
   const save = async (rec, reason, prior) => {
@@ -28,13 +28,21 @@ export function recorder(bus, mic, shelf, onSave = () => {}) {
     nextSave = tMs + Math.min(30000, Math.max(8000,tMs/6));
     saving = save(take,"checkpoint").catch(() => {}).finally(() => { saving = null; });
   });
-  bus.on("prompt.shown", evt => { prompt = evt; });
+  bus.on("prompt.shown", evt => { prompt = evt; timed = false; });
   bus.on("prompt.completed", () => { prompt = null; });
   for (const type of ["detector.activated", ...Object.keys(labelOf)]) {
     bus.on(type, evt => {
       if (!take || !allModels.includes(evt.model)) return;
       const triggered = type === "detector.activated" || Boolean(evt.activationEventId);
-      studioRating(take, { id:evt.activationEventId || evt.id, model:evt.model, triggered, prompt }, labelOf[type]);
+      // One interval on the unmuted sample clock, even when several heads
+      // wake together. Neither a replay edit nor a wake alone adds effort.
+      const label=labelOf[type];
+      let effort;
+      if (label && prompt && !timed && evt.tMs>prompt.tMs) {
+        effort={position:prompt.index,workMs:Math.min(300000,Math.max(100,Math.round((evt.tMs-prompt.tMs)/100)*100))};
+        timed=true;
+      }
+      studioRating(take, { id:evt.activationEventId || evt.id, model:evt.model, triggered, prompt, effort }, label);
       if (triggered && !evt.activationEventId) return;
       const last = take.events.at(-1).durationMs || 0;
       nextSave = Math.min(nextSave, Math.max(last + Math.min(15000, Math.max(3000, evt.tMs/8)),evt.tMs+1200));
