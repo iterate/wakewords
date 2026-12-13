@@ -18,7 +18,7 @@ import { speechTurn } from "./turn.js";
 import { recorder, contribution } from "./take.js";
 
 // Both entry points share the same player, including after a failed preload.
-const film = await import("./intro.js?v=11").catch(() => import("./intro.js?v=11&retry"));
+const film = await import("./intro.js?v=13").catch(() => import("./intro.js?v=13&retry"));
 const {playback, showFilm, stopFilm, illustrated, trainingReady, leaveSetup}=film;
 const $ = (id) => document.getElementById(id);
 const cards = new Map();
@@ -173,7 +173,8 @@ function guideLabel() {
     if (words.length === 2) intro.append(" and ", name(words[1]));
   };
   $("show-code").hidden = subset || !guide || mixed;
-  $("mic-label").textContent = document.body.classList.contains("setup") ? "Turn on mic" : guide || !film.watched ? startLabel : "Start listening";
+  $("mic-label").textContent = document.body.classList.contains("setup") ? "Turn on mic" :
+    !film.watched ? "Play introduction" : guide ? startLabel : "Start listening";
   intro.hidden=!!story;
   intro.replaceChildren();
   if (story) return;

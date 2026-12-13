@@ -2,12 +2,16 @@ import { svg, layer, smile } from "./crt.js";
 
 // The same monitor listens on the test, the invitation and the about page.
 // Meter lengths follow the live signal without moving the case or the keyboard.
-const meters=`<g class="meter-bars" stroke="currentColor" stroke-width="25" stroke-linecap="round">
-  <path d="M-254 189v29"/><path d="M-193 150v106"/><path d="M-132 98v210"/>
-  <path d="M565 114v178"/><path d="M624 151v104"/><path d="M685 184v38"/>
+const meters=`<g class="meter-bars" stroke="currentColor" stroke-width="32" stroke-linecap="round">
+  <path d="M-370 237v30"/><path d="M-315 199v106"/><path d="M-260 147v210"/>
+  <path d="M580 147v210"/><path d="M635 199v106"/><path d="M690 237v30"/>
 </g>`;
-const art=svg("-312 -114 1056 642",
-  layer("shadow")+meters+'<g class="sprite">'+layer("case")+layer("glass")+
+// The keyboard and case are the very same cel as the opening shot. The
+// viewBox excludes its printed rays. Only the live detector earns those.
+const chassis=`<svg class="crt-shell" x="-190.865" y="-40.286" width="701.923" height="622.594"
+  viewBox="641 116 584 518" overflow="hidden"><image width="1233" height="841"/></svg>`;
+const art=svg("-415 -106 1150 716",
+  meters+'<g class="sprite">'+layer("case")+chassis+layer("glass")+
   '<g class="crt-face">'+smile+["closed","smileEyes","curious","smallSmile","shine"].map(layer).join("")+
   '</g></g>'+layer("doze")+layer("rays"));
 
@@ -32,12 +36,23 @@ for (const el of document.querySelectorAll("[data-icon]")) el.innerHTML = icon(e
 
 export function listener(node) {
   node.innerHTML = art;
+  const image=node.querySelector(".crt-shell image"), movie=document.getElementById("home-film");
+  image.onload=()=>node.querySelector(".crt-case")?.remove();
+  function load() {
+    if (!image.hasAttribute("href")) image.setAttribute("href","/film/desk.webp?v=9");
+  }
+  if (!movie?.hidden) load();
+  else {
+    const once=new MutationObserver(()=>{ once.disconnect(); load(); });
+    once.observe(movie,{attributes:true,attributeFilter:["hidden"]});
+  }
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const bars = [...node.querySelectorAll(".meter-bars path")];
   const weights = [2.6,1.25,.77,.85,1.25,2.3];
   let smooth = 0, phase = 0;
   return {
     pose(next) {
+      if (next!=="sleep") load();
       if (node.dataset.pose === next) return;
       node.dataset.pose = next;
       smooth = 0;

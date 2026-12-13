@@ -15,7 +15,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   const browser=await engine.launch({executablePath,headless:true,args:engine===chromium?
     ["--renderer-process-limit=1","--num-raster-threads=1","--disable-gpu","--mute-audio"]:[]});
   t.after(()=>browser.close());
-  const page=await browser.newPage({viewport:{width:402,height:812},isMobile:true,hasTouch:true,
+  const page=await browser.newPage({viewport:{width:402,height:812},deviceScaleFactor:3,isMobile:true,hasTouch:true,
     userAgent:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1"});
   const errors=[],requests=[];
   let blockArt=false,gate,allow,loadApp;
@@ -77,10 +77,12 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   assert.ok(!requests.some(p=>p.endsWith(".mp3") || p.endsWith("screen.webp") || p.endsWith("desk.webp")));
   await page.tap("#mic-btn");
   await page.waitForSelector("#motion-film:visible");
+  assert.ok(await page.locator("#motion-film").evaluate(c=>c.width>=innerWidth*devicePixelRatio &&
+    c.width<=1440 && c.height===5*c.width/4));
   await page.waitForFunction(()=>window.mixSeconds>28 && window.mixSeconds<29);
-  await page.waitForFunction(async ()=>(await import("/js/intro.js?v=11")).playback().currentTime>.3);
+  await page.waitForFunction(async ()=>(await import("/js/intro.js?v=13")).playback().currentTime>.3);
   const active=()=>page.evaluate(async()=>{
-    const film=(await import("/js/intro.js?v=11")).playback();
+    const film=(await import("/js/intro.js?v=13")).playback();
     return [film.currentTime,film.paused,film.silent];
   });
   assert.deepEqual((await active()).slice(1),[false,false]);
@@ -120,7 +122,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
     await shot(String(t));
   }
   await page.tap("#pause-film");
-  await page.waitForFunction(async ()=>(await import("/js/intro.js?v=11")).playback().currentTime>27.7);
+  await page.waitForFunction(async ()=>(await import("/js/intro.js?v=13")).playback().currentTime>27.7);
   await page.tap("#more-open");
   await page.tap("#film-feedback");
   await page.waitForSelector("#film-comment:visible");
@@ -145,7 +147,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   gate=new Promise(resolve=>{allow=resolve;});
   await page.tap("#film-retry");
   await page.waitForSelector("#film-unmute:visible");
-  await page.waitForFunction(async ()=>(await import("/js/intro.js?v=11")).playback().currentTime>.25);
+  await page.waitForFunction(async ()=>(await import("/js/intro.js?v=13")).playback().currentTime>.25);
   assert.equal((await active())[2],true);
   allow();
   await page.waitForFunction(()=>document.getElementById("film-unmute").hidden);
@@ -154,7 +156,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   assert.equal((await active())[2],false);
   await page.evaluate(async()=>{
     window.previousAudio=window.testAudio;
-    const film=(await import("/js/intro.js?v=11")).playback();
+    const film=(await import("/js/intro.js?v=13")).playback();
     film.currentTime=26.5;
     await film.play();
   });
@@ -167,6 +169,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   await shot("watch-poster");
   await page.tap("#film-toggle");
   await page.waitForSelector("#film-canvas:visible");
+  assert.ok(await page.locator("#film-canvas").evaluate(c=>c.width>=innerWidth*devicePixelRatio));
   await page.waitForFunction(()=>window.mixSeconds>28);
   await page.waitForFunction(()=>window.testAudio.currentTime>.4);
   assert.ok(!await page.isVisible("#film-toggle span"));

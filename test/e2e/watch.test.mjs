@@ -50,7 +50,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   assert.equal(player.origin,"https://wakewords.iterate.com");
   await page.waitForSelector("#mic-btn:enabled");
   assert.equal(await meta("og:url"),"https://wakewords.iterate.com/");
-  assert.equal(await page.innerText("#mic-label"),"Wake up");
+  assert.equal(await page.innerText("#mic-label"),"Play introduction");
   assert.equal(await page.isVisible("#keyboard-help"),false);
   assert.equal(await page.isVisible("#film-entry kbd"),false);
   assert.equal(await page.locator("#privacy,#paths,#bench .stats-link").count(),0);
@@ -121,7 +121,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
     await shot("notes-desktop");
     await page.tap("#copy-notes");
     const text=await page.evaluate(()=>window.copied);
-    assert.ok(text.startsWith("Wake words · Cut 8"));
+    assert.ok(text.startsWith("Wake words · Cut 9"));
     assert.match(text,/0:04[.]22[0-9]  A little faster <here>/);
     await page.reload();
     await page.waitForSelector("#mic-btn:enabled");
@@ -233,7 +233,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   });
   await shot("captions");
   const lastCaption=await video.evaluate(v=>Array.from(v.textTracks[0].cues).at(-1).text);
-  assert.equal(lastCaption.replace(/\s+/g," "),"Your turn! Tap the mic, then say hello.");
+  assert.equal(lastCaption.replace(/\s+/g," "),"Tap the mic, then say hello.");
   await video.evaluate(v=>{v.currentTime=v.duration-.46;return v.play();});
   await page.waitForFunction(()=>document.querySelector("video").ended);
   await page.tap("a.play");

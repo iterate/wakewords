@@ -9,10 +9,10 @@
     --soft:#2b2c27; --green:#88d5a9; --good:#253c30; --bad:#ff916e; --voice:#ff7846; }
 }
 .listener { display:block; width:100%; height:100%; color:var(--voice,#ff652e); user-select:none; }
-.listener svg { display:block; height:100%; width:100%; overflow:visible; }
+.listener > svg { display:block; height:100%; width:100%; overflow:visible; }
 /* Keep the monitor's base planted. Expressions live inside the curved glass. */
 .listener :is(.sprite,.meter-bars path,.crt-rays,.crt-doze),
-:is(.listener,#film-entry) .crt-eyes { transform-box:fill-box; transform-origin:center; }
+.listener .crt-eyes { transform-box:fill-box; transform-origin:center; }
 .listener .sprite { transform-origin:50% 98%; }
 .listener .meter-bars path { transition:transform 85ms cubic-bezier(.23,1,.32,1); transform:scaleY(.28); }
 .listener :is(.crt-doze,.crt-rays,.crt-smileEyes,.crt-closed,.crt-shine,.crt-smallSmile,.crt-curious) { display:none; }

@@ -81,6 +81,8 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · headline, motion
   await page.emulateMedia({reducedMotion:"no-preference"});
   await page.waitForFunction(()=>document.querySelector("#saying .request").textContent==="play some jazz.");
   assert.deepEqual(await cta.boundingBox(),initial);
+  assert.equal(await page.locator("#film-entry .awake,#film-entry .crt-eyes").count(),0);
+  assert.equal(await page.isVisible("#film-entry .asleep"),true);
   await page.click("#more-open");
   assert.equal(await page.isVisible("#more #sound"),true);
   await page.click("#pause-examples");

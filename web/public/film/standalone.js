@@ -1,13 +1,13 @@
 // A standalone watch page and a cross-origin player card. Native controls
 // and a direct MP4 work without scripts. No application state or telemetry.
-import {animation,apple} from "./player.js?v=10";
+import {animation,apple} from "./player.js?v=13";
 
 const film=document.querySelector("video");
 const cover=document.getElementById("film-toggle");
 function done() {
   const link=document.querySelector("a.play");
   if (!link) return;
-  try { sessionStorage.setItem("wake.intro.8","yes"); } catch {}
+  try { sessionStorage.setItem("wake.intro.9","yes"); } catch {}
   link.href="/#mic";
   link.textContent="Mic check";
 }
@@ -40,7 +40,7 @@ function illustrate() {
     film.parentElement.append(node);
     return node;
   };
-  const canvas=add("canvas","film-canvas",{width:720,height:900,"aria-label":"Wake words film"});
+  const canvas=add("canvas","film-canvas",{width:1080,height:1350,"aria-label":"Wake words film"});
   const toggle=cover || add("button","film-toggle",{"aria-keyshortcuts":"Space"});
   const label=document.createElement("span");
   toggle.replaceChildren(label);

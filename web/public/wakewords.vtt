@@ -10,42 +10,57 @@ Computer, take us home.
 Computer, lights on.
 
 3
-00:00:04.320 --> 00:00:06.188
-Computer, set a timer.
+00:00:04.040 --> 00:00:05.510
+Can we skip the small talk?
 
 4
-00:00:06.620 --> 00:00:09.270
-Let’s train wake words together.
-Read aloud.
+00:00:05.540 --> 00:00:06.600
+Here’s how it works.
 
 5
-00:00:09.300 --> 00:00:11.340 line:30%
+00:00:06.630 --> 00:00:09.830 line:80%
+One. Play a 30-second game
+to train our neural net.
+
+6
+00:00:09.860 --> 00:00:11.850 line:30%
 Computer, what time is it?
 [Wake chime]
 
-6
-00:00:11.370 --> 00:00:12.953 line:30%
+7
+00:00:11.880 --> 00:00:13.200 line:30%
 Tap Correct or Wrong.
 
-7
-00:00:13.680 --> 00:00:15.758 line:31%
-You can share your clips
-to help train it.
-
 8
-00:00:17.070 --> 00:00:18.192
-Why stop at one?
+00:00:13.230 --> 00:00:14.590 line:31%
+Share your clips if you like.
 
 9
-00:00:18.390 --> 00:00:20.520
-Let’s train Jeeves and Iterate too.
+00:00:14.620 --> 00:00:17.850 line:31%
+Two. We improve the wake word model
+and share its weights.
 
 10
-00:00:20.810 --> 00:00:23.268 line:29%
-We’ll share the model weights
-with the community.
+00:00:17.880 --> 00:00:19.050
+Three. You say...
 
 11
-00:00:24.400 --> 00:00:27.005 line:78%
-Your turn! Tap the mic,
-then say hello.
+00:00:19.080 --> 00:00:20.120
+Computer!
+
+12
+00:00:20.150 --> 00:00:21.450
+And your computer listens.
+
+13
+00:00:21.480 --> 00:00:24.310 line:87%
+But why stop there? Together we can
+train any wake word!
+
+14
+00:00:24.340 --> 00:00:26.376 line:87%
+Jeeves. Iterate. HAL. Pickles?
+
+15
+00:00:26.660 --> 00:00:28.730 line:78%
+Tap the mic, then say hello.

@@ -1,13 +1,13 @@
 import {examples} from "./examples.js";
 import {displayName,plainWords,selection} from "./links.js";
-import {animation,apple} from "../film/player.js?v=10";
+import {animation,apple} from "../film/player.js?v=13";
 // The player runs before the training app. A slow model or a blocked
 // microphone must never cost us the tap that authorizes playback.
 const $=id=>document.getElementById(id);
 export const movie=$("home-film");
 const cover=$("film-entry"), pause=$("pause-film"), sound=$("film-unmute");
 const wait=$("film-wait"), error=$("film-error"), notes=$("film-notes");
-const master="/wakewords.mp4?v=8", stream=$("film-error").querySelector("a").href;
+const master="/wakewords.mp4?v=9", stream=$("film-error").querySelector("a").href;
 const canvas=$("motion-film"), seek=$("motion-position");
 // Avoid speculative video loads. The cover is a button so the CDN’s
 // link prefetcher cannot request an MP4 on a tap.
@@ -15,7 +15,7 @@ if (!apple) movie.src=stream;
 let reel;
 export const playback=()=>reel || movie;
 const mic=$("mic-btn"), screen=document.body.classList;
-const introKey="wake.intro.8";
+const introKey="wake.intro.9";
 export let watched=false;
 try { watched=sessionStorage.getItem(introKey)==="yes"; } catch {}
 let connect;
@@ -27,7 +27,7 @@ export function trainingReady(start) {
 // The last painted microphone is a real hit target. Only an explicit tap
 // requests permission, even if the film finishes in a background tab.
 function cueMic() {
-  const available=notes.hidden && !movie.hidden && playback().currentTime>=25.65;
+  const available=notes.hidden && !movie.hidden && playback().currentTime>=26.56;
   if (available===screen.contains("handoff")) return;
   screen.toggle("handoff",available);
   mic.setAttribute("aria-label",available ? "Turn on mic" : $("mic-label").textContent);
@@ -180,7 +180,7 @@ async function recover() {
   clearStatus();
   loading();
   try {
-    const res=await fetch("/inline.mp4?complete=8",{cache:"no-store",signal:download.signal});
+    const res=await fetch("/inline.mp4?complete=9",{cache:"no-store",signal:download.signal});
     if (res.status!==200 || !res.headers.get("content-type")?.startsWith("video/mp4")) throw Error();
     const file=await res.blob();
     if (id!==attempt) return;

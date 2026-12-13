@@ -43,5 +43,10 @@ test("the intro, cover, social player and subtitles refer to the same edit",asyn
   }
   assert.ok(home.includes("/film-hero.webp?v="+cut));
   assert.deepEqual(captions.match(/^Computer, .+$/gm).slice(0,3),
-    ["Computer, take us home.","Computer, lights on.","Computer, set a timer."]);
+    ["Computer, take us home.","Computer, lights on.","Computer, what time is it?"]);
+  for(const line of ["Here’s how it works.","One. Play a 30-second game","Two. We improve the wake word model",
+    "Three. You say","Computer!","And your computer listens.","train any wake word!","HAL.","Tap the mic"])
+    assert.ok(captions.includes(line),line);
+  assert.doesNotMatch(captions,/Hey Siri|OK Google|OK, (Computer|Jeeves|Iterate)/i);
+  assert.ok(!home.includes("data-snooze"),"The cover stays asleep across requests.");
 });

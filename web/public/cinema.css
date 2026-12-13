@@ -65,6 +65,34 @@ body:is(.home,.setup,.screening):not(.listening,.finished) #cinema:has(+ #film-n
 body.home:not(.listening,.finished) #live { grid-area:3/1; width:var(--hero); }
 .home #live #mic-btn { min-height:clamp(44px,calc(var(--frame)*.115),58px); margin-top:0; }
 .ic-mic { display:flex; }
+.ic-play { display:none; }
+/* The play triangle is the only action on the cover. The microphone
+   appears at the end of the film, in exactly the same stage. */
+body.home:not(.screening,.setup,.blocked,.listening,.finished) #live #mic-btn {
+  --play:clamp(44px,calc(var(--frame)*.144),80px);
+  width:var(--play); height:var(--play); min-height:0; padding:0; position:relative;
+  border-radius:50%; transition:transform .17s ease,box-shadow .17s ease;
+}
+body.home:not(.screening,.setup,.blocked,.listening,.finished) #mic-btn .ic-play {
+  display:block; width:47%; height:auto;
+}
+body.home:not(.screening,.setup,.blocked,.listening,.finished) #mic-btn .ic-mic { display:none; }
+body.home:not(.screening,.setup,.blocked,.listening,.finished) #mic-label {
+  position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden;
+}
+body.home:not(.screening,.setup,.blocked,.listening,.finished) #live #mic-btn::after {
+  position:absolute; left:calc(100% + 12px); top:50%; transform:translateY(-50%);
+  color:var(--muted); opacity:0; transition:opacity .16s;
+}
+@media(hover:hover) {
+  body.home #live #mic-btn:is(:hover,:focus-visible)::after { opacity:1; }
+  #mic-btn:has(.ic-play):hover { box-shadow:0 0 0 6px var(--soft); }
+}
+body.home #live #mic-btn[aria-busy=true] .ic-play { display:none; }
+body.home #mic-btn[aria-busy=true]::before {
+  content:""; width:36%; aspect-ratio:1; border:3px solid currentColor; border-right-color:transparent;
+  border-radius:50%; animation:film-spin .72s linear infinite;
+}
 #startup-error { font-size:14px; z-index:1; border-radius:14px; background:var(--surface); padding:8px; }
 #startup-error a { color:var(--green); font-weight:600; }
 body:is(.screening,.setup):not(.blocked) #bench,
@@ -163,18 +191,18 @@ body:is(.home,.setup,.screening):not(.listening,.finished) :is(#notice:not(:empt
 #saying .request { font-size:.83em; letter-spacing:-.033em; }
 #saying .short { font-size:1em; letter-spacing:-.04em; }
 #saying .long { font-size:.72em; }
-#film-entry .asleep, #film-entry[data-snooze] .awake { opacity:0; }
-#film-entry[data-snooze] .asleep { opacity:1; }
+#film-entry .crt-glass path:nth-child(3) { fill:#365e4a; }
+#film-entry .crt-closed path { stroke:#b6d3a8; }
+#film-entry .crt-curious path { fill:#b6d3a8; }
 @media(prefers-reduced-motion:no-preference) {
-  #film-entry :is(.awake,.asleep) { transition:opacity .17s; }
-  #film-entry[data-snooze] .drift { animation:dream 2.1s ease-in-out infinite; }
-  #film-entry[data-snooze] .drift + .drift { animation-delay:-1.32s; }
-  #film-entry[data-snooze] .crt-curious { transform-origin:156px 206px; animation:breathe 2.1s ease-in-out infinite; }
-  @keyframes dream {
+  #film-entry .drift { animation:drift 2.1s ease-in-out infinite; }
+  #film-entry .drift + .drift { animation-delay:-1.32s; }
+  #film-entry .crt-curious { transform-origin:156px 206px; animation:snore 2.1s ease-in-out infinite; }
+  @keyframes drift {
     0%,100% { opacity:.26; transform:translate(13px,17px); }
     56% { opacity:.85; transform:translate(-7px,-12px); }
   }
-  @keyframes breathe { 50% { transform:scale(.8,.56); } }
+  @keyframes snore { 50% { transform:scale(.8,.56); } }
   #saying[data-hint]::after {
     content:""; position:absolute; left:50%; bottom:.12em; width:.084em; height:.084em;
     border-radius:50%; background:currentColor; color:var(--green);

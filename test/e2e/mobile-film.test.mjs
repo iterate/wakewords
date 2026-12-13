@@ -57,7 +57,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film star
   await page.tap("#film-entry");
   await page.waitForSelector("#film-error:visible");
   await shot("recovery");
-  assert.equal(await page.getAttribute("#film-error a","href"),"/inline.mp4?v=8");
+  assert.equal(await page.getAttribute("#film-error a","href"),"/inline.mp4?v=9");
   offline=false;
   let release;
   gate=new Promise(r=>release=r);
@@ -69,10 +69,10 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film star
   release();
   const playing=()=>page.waitForFunction(()=>{
     const v=document.querySelector("#home-film");
-    return !v.paused && v.currentTime>.15 && v.videoWidth===720 && !document.querySelector("#pause-film").hidden;
+    return !v.paused && v.currentTime>.15 && v.videoWidth===1080 && !document.querySelector("#pause-film").hidden;
   });
   await playing();
-  assert.ok(await movie.evaluate(v=>!v.muted && v.playsInline && v.videoHeight===900));
+  assert.ok(await movie.evaluate(v=>!v.muted && v.playsInline && v.videoHeight===1350));
   await shot("playing");
   assert.equal(page.url(),origin+"/");
   await page.keyboard.press("Escape");
@@ -129,7 +129,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film star
   // cancel it before asking for the microphone, even on a slow network.
   failStream=true;
   gate=new Promise(r=>release=r);
-  await page.evaluate(()=>sessionStorage.setItem("wake.intro.8","yes"));
+  await page.evaluate(()=>sessionStorage.setItem("wake.intro.9","yes"));
   await page.goto(origin+"/?mock-mic");
   await page.waitForSelector("#mic-btn:enabled");
   const requested=page.waitForRequest(req=>req.url().includes("inline.mp4?complete"));

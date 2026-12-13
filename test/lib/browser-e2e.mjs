@@ -35,7 +35,7 @@ export async function runBrowser(wavPath, { seconds, legacy=false, url = process
     // Observe real Chromium media APIs and the rendered cards. No hooks or
     // special test mode in the shipping page, no audio upload or transcription.
     await page.addInitScript(() => {
-      sessionStorage.setItem("wake.intro.8","yes");
+      sessionStorage.setItem("wake.intro.9","yes");
       sessionStorage.setItem("wake.checked","yes");
       const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
       navigator.mediaDevices.getUserMedia = async (options) => {

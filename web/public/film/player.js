@@ -57,7 +57,7 @@ export function animation(canvas,refresh,failed,ended=()=>{}) {
       }
       ctx.resume().catch(()=>{});
       if (!mix) {
-        fetching??=fetch("/film/score.mp3?v=8",{signal:cancel.signal})
+        fetching??=fetch("/film/score.mp3?v=9",{signal:cancel.signal})
           .then(r=>r.ok ? r.arrayBuffer() : Promise.reject())
           .then(raw=>ctx.decodeAudioData(raw))
           .finally(()=>{fetching=null;});
@@ -70,15 +70,21 @@ export function animation(canvas,refresh,failed,ended=()=>{}) {
   async function load() {
     document.fonts.load("400 36px Bangers").catch(()=>{});
     image=new Image();
-    image.src="/film/screen.webp?v=8";
+    image.src="/film/screen.webp?v=9";
     // A failed import can stay cached until reload. A deliberate retry
     // must re-request the module even in an in-app browser.
-    const file="/film/draw.js?v=8"+(retries ? "&retry="+retries : "");
+    const file="/film/draw.js?v=9"+(retries ? "&retry="+retries : "");
     const desk=new Image();
-    desk.src="/film/desk.webp?v=8";
+    desk.src="/film/desk.webp?v=9";
     const [art]=await Promise.all([import(file),image.decode(),desk.decode()]);
     if (closed) return;
     length=art.duration;
+    // The scene and its typography are drawn directly at display density.
+    // Reserve some room to rotate the phone without a second asset request.
+    const pixels=Math.max(innerWidth,screen.width)*devicePixelRatio;
+    const width=Math.min(1440,Math.max(1080,Math.ceil(pixels/8)*8));
+    canvas.width=width;
+    canvas.height=width*5/4;
     draw=art.renderer(canvas,image,desk);
   }
   async function play(edit=false) {

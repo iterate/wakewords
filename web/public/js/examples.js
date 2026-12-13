@@ -25,17 +25,14 @@ export function examples(bubble,player,menu,names) {
   const line=bubble.querySelector(".request");
   const cover=document.getElementById("film-entry");
   cover.insertAdjacentHTML("beforeend",heroFace);
-  const face=cover.lastElementChild;
   const reduce=matchMedia("(prefers-reduced-motion: reduce)");
-  let index=0, timer, nap, hint, paused=false;
+  let index=0, timer, hint, paused=false;
   const ready=()=>!paused && !reduce.matches && !document.hidden && player.hidden &&
     bubble.isConnected && !bubble.closest("[hidden]") && !document.body.classList.contains("setup");
   function schedule() {
     clearTimeout(timer);
-    clearTimeout(nap);
     clearTimeout(hint);
     bubble.removeAttribute("data-hint");
-    cover.removeAttribute("data-snooze");
     menu.hidden=reduce.matches || !bubble.isConnected || !!bubble.closest("[hidden]");
     if (reduce.matches && index) {
       index=0;
@@ -43,8 +40,6 @@ export function examples(bubble,player,menu,names) {
       showRequest(line,requests[0]);
     }
     if (!ready()) return;
-    if (!index) cover.setAttribute("data-snooze","");
-    else nap=setTimeout(()=>cover.setAttribute("data-snooze",""),1470);
     hint=setTimeout(()=>bubble.setAttribute("data-hint",""),2660);
     timer=setTimeout(next,3600);
   }
@@ -56,14 +51,6 @@ export function examples(bubble,player,menu,names) {
         index=(index+1)%requests.length;
         if (names.length>1) name.textContent=names[index%names.length]+",";
         showRequest(line,requests[index]);
-        // Read the new line, look back to the speaker. Blinks are infrequent.
-        const pupils=face.querySelector(".crt-pupils");
-        pupils.animate([{transform:"none"},{transform:"translate(11px,-11px)",offset:.22},
-          {transform:"translate(11px,-11px)",offset:.65},{transform:"none"}],
-          {duration:970,easing:"cubic-bezier(.23,1,.32,1)"});
-        if (index%2===1) face.querySelector(".crt-eyes").animate(
-          [{transform:"none"},{transform:"scaleY(.08)"},{transform:"none"}],
-          {duration:150,delay:740});
         line.animate([{transform:"translateY(22%)",opacity:0},{transform:"none",opacity:1}],
           {duration:200,easing:"cubic-bezier(.23,1,.32,1)"});
       }
