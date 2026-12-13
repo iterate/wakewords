@@ -1,10 +1,12 @@
 import { spoken } from "./words.js";
-import {examples} from "./examples.js";
-import {playback, showFilm, stopFilm} from "./film.js?v=9";
+import catalog from "../packs/index.json" with {type:"json"};
+import history from "../packs/history.json" with {type:"json"};
+import {home} from "./progress.js";
+import {playback, showFilm, stopFilm, trainingReady, watched, leaveSetup} from "./intro.js?v=10";
 import { listener, soundSwitch } from "./character.js";
 import { compareSessions } from "./activity.js";
 import { promptLeadSamples } from "./capture.js";
-import { allModels, displayName, unquote, selection, quickPath, spokenName } from "./links.js";
+import { allModels, plainWords, displayName, unquote, selection, quickPath, spokenName } from "./links.js";
 import { loadDetector, loadPreviousDetector, loadSelection } from "./detector.js";
 import { EventBus } from "./events.js?studio=2";
 import { AudioCaptureProcessor, FeedbackStateMachine } from "./processors.js";
@@ -27,16 +29,15 @@ const feedback = new FeedbackStateMachine(bus, () => ({promptId}), {eachWake:tru
 const face = listener($("face"));
 const sounds = soundSwitch($("sound"));
 const panel = signals(bus,$("word-tiles"),$("pickup"),$("focus-track"));
-const startLabel = $("mic-label").textContent;
+const startLabel = "Wake up";
 const args = new URLSearchParams(location.search);
 const query = args.get("test");
 const requested = selection(args);
 const onHomepage=!query && !requested.models && !args.has("phrase");
 document.body.classList.toggle("home",onHomepage);
 const saying=$("saying");
-if (onHomepage) examples(saying,$("home-film"),$("pause-examples"));
 const paired=query==="endings";
-const words = paired ? endingWords.filter(w=>!requested.models || requested.models.includes(w)) : requested.models || allModels;
+const words = paired ? endingWords.filter(w=>!requested.models || requested.models.includes(w)) : requested.models || plainWords;
 const subset = words.length !== allModels.length;
 const variant = subset ? "subset" : "default";
 const canCompare = words.some(w => w !== "ok_computer");
@@ -170,7 +171,7 @@ function guideLabel() {
     if (words.length === 2) intro.append(" and ", name(words[1]));
   };
   $("show-code").hidden = subset || !guide || mixed;
-  $("mic-label").textContent = guide ? startLabel : "Start listening";
+  $("mic-label").textContent = document.body.classList.contains("setup") ? "Turn on mic" : guide || !watched ? startLabel : "Start listening";
   intro.hidden=!!story;
   intro.replaceChildren();
   if (story) return;
@@ -210,7 +211,7 @@ $("more-open").onclick = () => showDialog("more");
 
 $("film-feedback").onclick=async()=>{
   if (!showFilm(true)) return;
-  try { (await import("./film-notes.js?v=9")).review(); }
+  try { (await import("./film-notes.js?v=10")).review(); }
   catch { note("Couldn’t load film notes. Please try again."); }
 };
 $("compare").onchange = guideLabel;
@@ -497,7 +498,7 @@ function render() {
   quietUI.visible(playing && !hit && !paused && target && negative());
   showProgress(playing && !looping());
   if (!visible && !completed) {
-    face.pose(running && !paused ? "wait" : "sleep");
+    face.pose(document.body.classList.contains("setup") ? "listen" : running && !paused ? "wait" : "sleep");
     return;
   }
   $("test-next").textContent=quiet ? "Try names" : "Check false wakes";
@@ -616,37 +617,37 @@ $("again").onclick = () => void start();
 $("rehearse").onclick=()=>{ checkedMic=false; void start(); };
 $("test-next").onclick = () => void start(quiet ? "words" : "quiet");
 $("test-commands").onclick = () => void start(commands ? "words" : "commands");
-let picked = [...words];
+let picked;
 function updatePick() {
-  const all = picked.length === allModels.length;
+  const all = picked.length === plainWords.length;
   for (const chip of $("pick-words").children) {
     const name = chip.dataset.word;
     chip.setAttribute("aria-pressed", String(name ? !all && picked.includes(name) : all));
   }
   const mode = $("pick-mode").value;
-  $("pick-info").textContent=mode==="mix" && versionsOfOneWord(picked)
-    ? "Try the same requests with and without OK." : "Pick one or more phrases.";
+  $("pick-info").textContent="Pick one or more words.";
   const url = location.origin + quickPath(picked, mode, $("compare").checked);
   $("pick-url").value = $("pick-play").href = url;
   $("pick-url").hidden = true;
   $("pick-status").textContent = "";
 }
-for (const name of ["", ...allModels]) {
+for (const name of ["", ...plainWords]) {
   const chip = el("button","btn",name ? displayName(name) : "All words");
   chip.type = "button";
   chip.dataset.word = name;
   chip.onclick = () => {
-    if (!name) picked = [...allModels];
-    else if (picked.length === allModels.length) picked = [name];
-    else if (picked.length === 1 && picked.includes(name)) picked = [...allModels];
-    else picked = allModels.filter(w => picked.includes(w) !== (w === name));
+    if (!name) picked = [...plainWords];
+    else if (picked.length === plainWords.length) picked = [name];
+    else if (picked.length === 1 && picked.includes(name)) picked = [...plainWords];
+    else picked = plainWords.filter(w => picked.includes(w) !== (w === name));
     updatePick();
   };
   $("pick-words").append(chip);
 }
 $("pick-more").onclick = () => {
   $("more").close();
-  picked = words.length ? [...words] : [...allModels];
+  picked = words.filter(w=>plainWords.includes(w));
+  if (!picked.length) picked=[...plainWords];
   $("pick-mode").value = currentMode()==="words" ? "1" : currentMode();
   $("pick-share").hidden = !navigator.share;
   updatePick();
@@ -933,6 +934,7 @@ function micHelp(denied=false) {
 async function start(mode) {
   $("more").close();
   if (running || starting || !starter) return;
+  if (!watched) return $("film-entry").click();
   if (ending || donate.busy()) return note("Finishing the previous test…",1500);
   if (shelf.unsaved.size >= 3) return note("Storage unavailable. Save your recordings before starting another test.");
   stopFilm();
@@ -1009,6 +1011,7 @@ async function start(mode) {
     starting = false;
     lastSignal = clippedUntil = 0;
     running = true;
+    leaveSetup();
     document.body.classList.add("listening");
     leadRemaining=promptLeadSamples;
     panel.load(engines.flatMap(e=>e.models));
@@ -1030,7 +1033,19 @@ async function start(mode) {
   }
 }
 
-$("mic-btn").onclick = () => { if (running) stop(); else void start(); };
+function activate(tap) {
+  if (running) return stop();
+  if (!tap) {
+    checkedMic=false;
+    face.pose("listen");
+    if (!canCapture()) {
+      $("mic-btn").hidden=true;
+      micHelp();
+    }
+    return;
+  }
+  void start();
+}
 window.addEventListener("pagehide", () => { if (running || starting) stop("interrupted"); });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { player.pause(); playback().pause(); }
@@ -1097,17 +1112,16 @@ $("create-form").onsubmit = (event) => {
 
 let scores;
 render();
-window.wakeCatalog.then(async (idx) => {
+async function boot(idx) {
   starter = idx.packs.find((p) => p.id === "iterate-pack");
   if (!starter?.models.length) throw new Error("Missing starter pack");
   if (requested.unknown) note("Some requested words aren’t in this release. Use Choose words to select another test.");
-  if (!words.length) { starter = null; return; }
+  if (!words.length) { starter = null; $("mic-btn").disabled=true; return; }
   for (const model of idx.models) if (!subset || words.includes(model.name)) makeCard(model);
   if (words.some(word => !cards.has(word) || !starter.models.includes(word))) throw new Error("Incomplete catalog");
   $("word-count").textContent = words.length;
   if (subset) {
     $("pack-title").textContent = "Selected words";
-    if (!words.includes("ok_computer")) $("compare-help").textContent = "Both listen locally. Review the results at the end.";
     $("say-example").replaceChildren(spoken("Try " + unquote(requests[words[0]]) + " Pause before the wake word."));
     $("show-code").hidden = $("extras").hidden = true;
     for (const a of document.querySelectorAll(".stats-link")) a.href = "/dashboard?words=" + words.join(",");
@@ -1122,16 +1136,23 @@ window.wakeCatalog.then(async (idx) => {
     }
   }
   $("community").hidden = false;
-  $("mic-btn").disabled = false;
-  if (!canCapture()) {
+  if (watched && location.hash==="#mic") {
+    document.body.classList.add("setup");
+    $("preflight").hidden=false;
+    guideLabel();
+    $("mic-btn").setAttribute("aria-label","Turn on mic");
+  }
+  trainingReady(activate);
+  if (watched && !canCapture()) {
     $("mic-btn").hidden=true;
     micHelp();
   }
-  import("./progress.js").then(({home})=>{
-    scores = home(words,starter.sha256);
+  try {
+    scores = home(words,starter.sha256,history);
     scores.pause(running || starting || document.body.classList.contains("finished"));
-  }).catch(()=>{ /* A chart failure must never disable the mic. */ });
-}).catch(() => {
+  } catch { /* A chart failure must never disable the mic. */ }
+}
+boot(catalog).catch(() => {
   starter = null;
-  note("Couldn’t load wake words. Refresh this page to try again.");
+  $("startup-error").hidden=false;
 });

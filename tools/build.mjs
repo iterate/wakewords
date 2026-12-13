@@ -22,6 +22,16 @@ await build({
   define:{"process.env.NODE_ENV":'"production"'},
 });
 
+// A single request can start the film on a cold phone. Keep the detector,
+// catalog and score history in a separate, coherent release. Charts and
+// film notes still load only when opened.
+const browser={bundle:true,format:"esm",target:["safari16","chrome110"],minify:true};
+await build({...browser,entryPoints:["web/public/js/film.js"],outfile:"web/public/js/intro.js"});
+await build({...browser,entryPoints:["web/public/js/demo.js"],outfile:"web/public/js/wake.js",
+  external:["./intro.js?v=10","./plot.js","./film-notes.js?v=10"],
+  banner:{js:loader.slice(0,loader.lastIndexOf(";if(typeof exports"))+";"},
+});
+
 // Keep the policy editable and reviewable as plain text. Bundling it here
 // avoids fetching a mutable prompt or interpreting a remote document.
 const markdown=await readFile("web/public/training.md","utf8");

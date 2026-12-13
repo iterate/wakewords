@@ -53,4 +53,9 @@ export function layer(name) {
 }
 export const smile=layer("brows")+'<g class="crt-eyes">'+layer("whites")+layer("pupils")+'</g>'+layer("smile")+layer("marks");
 export const logo=svg("-67 -85 600 620",layer("case")+layer("glass")+smile);
-export const heroFace=svg("0 0 1500 1000",'<g transform="translate(900,360)">'+layer('glass')+smile+'</g>');
+// The glass is in the same coordinate system as the illustrated cover.
+export const heroFace=svg("0 0 1500 1000",'<g transform="translate(900,360)">'+layer("glass")+
+  '<g class="awake">'+smile+'</g><g class="asleep">'+layer("closed")+layer("curious")+
+  '<path fill="var(--paper)" d="M-143-206H81V-62H5L-8-32H-134Z"/>'+
+  '<g stroke="var(--green)" stroke-width="10"><path class="drift" d="M-26-88l41-5-32 42 41-5"/>'+
+  '<path class="drift" d="M-78-161l50-7-38 51 53-6"/></g></g></g>');

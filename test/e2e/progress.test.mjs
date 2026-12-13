@@ -26,10 +26,10 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
       page.on("pageerror",err=>failures.push(err.message));
       page.on("websocket",ws=>ws.on("framereceived",e=>messages.push(e.payload)));
       await page.goto(root);
-      await page.waitForFunction(()=>document.querySelectorAll("#scores .picture svg").length===6);
+      await page.waitForFunction(()=>document.querySelectorAll("#scores .picture svg").length===3);
       const card=page.locator('.point-card[data-model="iterate"]');
       assert.deepEqual(await page.locator("#scores .card-top").evaluateAll(nodes=>nodes.map(n=>n.firstChild.textContent)),
-        ["Computer","OK, Computer","Iterate","OK, Iterate","Jeeves","OK, Jeeves"]);
+        ["Computer","Iterate","Jeeves"]);
       assert.deepEqual(await card.locator(".card-score strong").allTextContents(),["95.6%"]);
       assert.match(await card.getAttribute("aria-label"),/Iterate · 95\.6%/);
       assert.ok(await card.locator(".picture path").count()>=1);
@@ -61,8 +61,8 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
           const view=picture.querySelector("svg")?.viewBox.baseVal;
           return view && Math.abs(view.height-picture.clientHeight)<1 && Math.abs(view.width-picture.clientWidth)<1;
         });
-        const box=await page.locator("#try-pair").boundingBox();
-        assert.ok(box.y>=0 && box.y+box.height<=size.height-10,"Both actions fit "+size.height+"px");
+        const box=await page.locator("#try-one").boundingBox();
+        assert.ok(box.y>=0 && box.y+box.height<=size.height-10,"Training action fits "+size.height+"px");
       }
       assert.match(await page.innerText("#which"),/Model 11.*In use/);
       assert.deepEqual(await page.locator("#trace .rate-key").allTextContents(),["False positives","False negatives"]);
@@ -84,7 +84,7 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
       assert.match(await page.innerText("#samples"),/No verified/);
       assert.equal(await page.innerText("#n-train"),"0");
       assert.equal(await page.getAttribute("#contribute-quiet","href"),"/?test=quiet&words=iterate");
-      assert.equal(await page.getAttribute("#try-pair","href"),"/?test=mix&words=iterate,ok_iterate");
+      assert.equal(await page.locator("#try-pair").count(),0);
       assert.equal(await page.getAttribute("#contribute-endings","href"),"/?test=endings&words=iterate");
       const release=(await (await mf.dispatchFetch(root+"/api/progress")).json()).release;
       const vote={ id:randomUUID(),round:randomUUID(),day:Math.floor(Date.now()/86400000),

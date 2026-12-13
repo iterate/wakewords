@@ -159,7 +159,10 @@ test("Practice reshuffles exhausted decks and balances subsets across round boun
       for(let j=0;j<6;j++){
         const {word,id}=deck.line(j);
         const ids=pending.get(word);
-        if (!ids.size) for(const p of seeds(word)) ids.add(p.id);
+        if (!ids.size) for(const p of seeds(word)) {
+          if (!words.some(w=>w.startsWith("ok_")) && /^ok(?:ay)?\b/i.test(p.text)) continue;
+          ids.add(p.id);
+        }
         assert.ok(ids.delete(id),word+" repeated before the deck ran out");
         counts.set(word,counts.get(word)+1);
         deck.shown(j);

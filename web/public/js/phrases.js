@@ -161,7 +161,9 @@ function matchedRound(names,bank,recent) {
 // Keep one script fixed while the mic is hot. Only displayed lines
 // influence the next draw. A slow network never blocks microphone access.
 export function practice(words,focus,paired=false,match=false) {
-  let pool=words.flatMap(seeds), recent=[];
+  const plain=words.every(w=>!w.startsWith("ok_"));
+  const lines=bank=>plain ? bank.filter(p=>words.includes(p.word) && !/^ok(?:ay)?\b/i.test(p.text)) : bank;
+  let pool=lines(words.flatMap(seeds)), recent=[];
   try { recent=JSON.parse(sessionStorage.getItem("recent-lines") || "[]"); } catch {}
   if (!Array.isArray(recent)) recent=[];
   else recent=recent.filter(id=>typeof id==="string").slice(-3000);
@@ -178,7 +180,9 @@ export function practice(words,focus,paired=false,match=false) {
         if (res.ok && data.release===release && data.lines?.length) {
           // A remote bank may omit one of the two forms. Retain the
           // complete built-in pairs and overlay live priorities by ID.
-          pool=match ? [...new Map([...words.flatMap(seeds),...data.lines].map(p=>[p.id,p])).values()] : data.lines;
+          const live=lines(data.lines);
+          if (words.every(w=>live.some(p=>p.word===w)))
+            pool=match ? [...new Map([...words.flatMap(seeds),...live].map(p=>[p.id,p])).values()] : live;
           if (focus && !started) script=draw(words,pool,recent,focus);
         }
       } catch { /* The on-device bank remains playable. */ }

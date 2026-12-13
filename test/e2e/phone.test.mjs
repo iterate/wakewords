@@ -82,23 +82,23 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
         errors.push("Unexpected post " + target);
         return route.abort();
       });
-      await page.goto(origin + "/?test=1");
+      await page.goto(origin + "/?test=1&words=computer,ok_computer,iterate,ok_iterate,jeeves,ok_jeeves");
       await visible("#mic-btn:enabled");
       await capture("start");
       await tap("#share");
-      assert.equal(await page.evaluate(() => window.shared), origin + "/?test=1");
+      assert.equal(await page.evaluate(() => window.shared), origin + "/?test=1&words=computer,ok_computer,iterate,ok_iterate,jeeves,ok_jeeves");
       assert.equal(await page.isChecked("#compare"), false);
       await tap("#more-open");
       await tap("#compare");
       await tap("#more > .row form button");
       await tap("#share");
-      assert.equal(await page.evaluate(() => window.shared), origin + "/?test=1&compare=1");
+      assert.equal(await page.evaluate(() => window.shared), origin + "/?test=1&words=computer,ok_computer,iterate,ok_iterate,jeeves,ok_jeeves&compare=1");
       await tap("#more-open");
       await tap("#show-code");
       await visible("#invite[open]");
       await page.locator("#invite-code").evaluate((image) => image.decode());
       assert.equal(await page.getAttribute("#invite-code", "src"), "/invite/1-compare.png");
-      assert.equal(await page.getAttribute("#invite-link", "href"), "https://wakewords.iterate.com/?test=1&compare=1");
+      assert.equal(await page.getAttribute("#invite-link", "href"), "https://wakewords.iterate.com/?test=1&words=computer,ok_computer,iterate,ok_iterate,jeeves,ok_jeeves&compare=1");
       await capture("invite");
       await tap("#invite button");
       assert.equal(await page.isVisible("#invite"), false);
@@ -108,7 +108,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await visible("#notice");
       assert.match(await page.innerText("#notice"), /Allow microphone/);
       await tap("#copy-test");
-      assert.equal(await page.evaluate(() => window.copied), origin + "/?test=1&compare=1");
+      assert.equal(await page.evaluate(() => window.copied), origin + "/?test=1&words=computer,ok_computer,iterate,ok_iterate,jeeves,ok_jeeves&compare=1");
       await page.evaluate(() => { window.denied = false; });
       await tap("#mic-btn");
       await visible("#live.on");
@@ -235,11 +235,11 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
         assert.equal(await page.isVisible("#contribute"),false);
         assert.equal(uploads.length,2);
       }
-      await page.goto(origin + "/?test=quiet");
+      await page.goto(origin + "/?test=quiet&words=computer,ok_computer,iterate,ok_iterate,jeeves,ok_jeeves");
       await visible("#mic-btn:enabled");
       assert.equal(await page.isChecked("#compare"), false);
       await tap("#share");
-      assert.equal(await page.evaluate(() => window.shared), origin + "/?test=quiet");
+      assert.equal(await page.evaluate(() => window.shared), origin + "/?test=quiet&words=computer,ok_computer,iterate,ok_iterate,jeeves,ok_jeeves");
       await tap("#mic-btn");
       await visible("#live.on");
       assert.match(await page.innerText("#cue"), /My computer froze/);
@@ -313,10 +313,10 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.equal(latest[1].revision, 0);
 
       // Test both a command and an extra wake of the same word.
-      await page.goto(origin + "/?test=commands");
+      await page.goto(origin + "/?test=commands&words=computer,ok_computer,iterate,ok_iterate,jeeves,ok_jeeves");
       await visible("#mic-btn:enabled");
       await tap("#share");
-      assert.equal(await page.evaluate(() => window.shared), origin + "/?test=commands");
+      assert.equal(await page.evaluate(() => window.shared), origin + "/?test=commands&words=computer,ok_computer,iterate,ok_iterate,jeeves,ok_jeeves");
       await tap("#mic-btn");
       await visible("#live.on");
       assert.equal(await page.isVisible("#progress"),false);
@@ -369,7 +369,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       // Open the actual share link. Walk all six fixtures through one
       // continuous microphone stream with the historical comparison on.
       const beforeSix = decisions().length;
-      await page.goto(origin + "/?test=1&compare=1");
+      await page.goto(origin + "/?test=1&words=computer,ok_computer,iterate,ok_iterate,jeeves,ok_jeeves&compare=1");
       await visible("#mic-btn:enabled");
       assert.equal(await page.isChecked("#compare"), true);
       await tap("#mic-btn");
@@ -409,7 +409,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.equal(await page.evaluate(() => window.testTrack.readyState), "ended");
       // A second trigger while reading a command, on a different phrase.
       // Mark the trigger once and attribute it to the head that fired.
-      await page.goto(origin + "/?test=commands");
+      await page.goto(origin + "/?test=commands&words=computer,ok_computer,iterate,ok_iterate,jeeves,ok_jeeves");
       await visible("#mic-btn:enabled");
       await tap("#mic-btn");
       await visible("#live.on");

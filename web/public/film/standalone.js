@@ -1,9 +1,17 @@
 // A standalone watch page and a cross-origin player card. Native controls
 // and a direct MP4 work without scripts. No application state or telemetry.
-import {animation,apple} from "./player.js?v=9";
+import {animation,apple} from "./player.js?v=10";
 
 const film=document.querySelector("video");
 const cover=document.getElementById("film-toggle");
+function done() {
+  const link=document.querySelector("a.play");
+  if (!link) return;
+  try { sessionStorage.setItem("wake.intro.8","yes"); } catch {}
+  link.href="/#mic";
+  link.textContent="Mic check";
+}
+film.addEventListener("ended",done);
 if (apple) illustrate();
 else {
   film.addEventListener("error",illustrate,{once:true});
@@ -70,7 +78,7 @@ function illustrate() {
     if (!reel) {
       badge("Loading…");
       timer=setTimeout(failed,10000);
-      reel=animation(canvas,refresh,failed);
+      reel=animation(canvas,refresh,failed,done);
     } else if (canvas.hidden) { failed(); return; }
     if (reel.paused) reel.play().catch(failed);
     else reel.pause();

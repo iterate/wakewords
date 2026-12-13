@@ -3,7 +3,7 @@ export const apple=/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.pl
 // Play the source artwork with the final mix. The audio graph is opened
 // directly on the gesture. No video codec, redirects or ranges are needed.
 let retries=0;
-export function animation(canvas,refresh,failed) {
+export function animation(canvas,refresh,failed,ended=()=>{}) {
   let at=0, length=28.8, start=0, frame=0, draw, running=false, closed=false;
   let ctx, mix, fetching, source, ready, image, intent=0;
   const clock=()=>performance.now()/1000;
@@ -28,7 +28,7 @@ export function animation(canvas,refresh,failed) {
     const now=time();
     try { draw(now); }
     catch { pause(); failed("Couldn’t draw this scene."); return; }
-    if (now>=length && running) return pause();
+    if (now>=length && running) { pause(); ended(); return; }
     refresh();
     if (running) frame=requestAnimationFrame(paint);
   }
@@ -57,7 +57,7 @@ export function animation(canvas,refresh,failed) {
       }
       ctx.resume().catch(()=>{});
       if (!mix) {
-        fetching??=fetch("/film/score.mp3?v=7",{signal:cancel.signal})
+        fetching??=fetch("/film/score.mp3?v=8",{signal:cancel.signal})
           .then(r=>r.ok ? r.arrayBuffer() : Promise.reject())
           .then(raw=>ctx.decodeAudioData(raw))
           .finally(()=>{fetching=null;});
@@ -70,12 +70,12 @@ export function animation(canvas,refresh,failed) {
   async function load() {
     document.fonts.load("400 36px Bangers").catch(()=>{});
     image=new Image();
-    image.src="/film/screen.webp?v=7";
+    image.src="/film/screen.webp?v=8";
     // A failed import can stay cached until reload. A deliberate retry
     // must re-request the module even in an in-app browser.
-    const file="./draw.js?v=7"+(retries ? "&retry="+retries : "");
+    const file="/film/draw.js?v=8"+(retries ? "&retry="+retries : "");
     const desk=new Image();
-    desk.src="/film/desk.webp?v=7";
+    desk.src="/film/desk.webp?v=8";
     const [art]=await Promise.all([import(file),image.decode(),desk.decode()]);
     if (closed) return;
     length=art.duration;

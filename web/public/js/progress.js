@@ -89,8 +89,6 @@ function details(model,initial) {
   $("model-title").textContent = name;
   $("try-one").replaceChildren(spoken("Try "+name));
   $("try-one").href = quickPath([word]);
-  const bare=word.replace(/^ok_/,"");
-  $("try-pair").href=quickPath([bare,"ok_"+bare],"mix");
   $("difficult").href="/open?word="+word+"#practice";
   $("word-release").href="/open?word="+word;
   $("word-costs").href="/open?word="+word+"#costs";
@@ -176,30 +174,24 @@ function community() {
     <p>The test set stays separate. A candidate never replaces the detector automatically.</p></details>`;
 }
 
-export function home(words,release) {
-  let built=false;
+export function home(words,release,initial) {
+  // Draw the release benchmark immediately, even with no connection to
+  // the live ratings service. Never mix reports from another release.
+  snapshot=initial;
+  if (snapshot.runs.at(-1)?.sha256!==release) throw Error("Stale history");
+  const grid=$("scores");
+  const history=words.map(w=>series(snapshot,w));
+  const scores=history.flat().map(p=>p.score).filter(Number.isFinite);
+  const low=Math.max(0,Math.floor(Math.min(99,...scores))-1);
+  const high=Math.min(100,Math.ceil(Math.max(1,...scores))+1);
+  grid.replaceChildren(...words.map((word,i)=>card(word,history[i],low,high)));
+  $("bench").hidden=false;
   return liveQuery(["ratings","models"],async()=>{
-    const get = async path=>{
-      const r = await fetch(path,{credentials:"omit",referrerPolicy:"no-referrer",signal:AbortSignal.timeout?.(6000)});
-      if (!r.ok) throw Error("Scores unavailable");
-      return r.json();
-    };
-    try { snapshot=await get("/api/progress"); }
-    catch {
-      if (built) return;
-      try { snapshot=await get("/packs/history.json"); } catch { return; }
-    }
-    if (snapshot.runs.at(-1)?.sha256!==release) return;
-    if (!built) {
-      const grid=$("scores");
-      const history=words.map(w=>series(snapshot,w));
-      const scores=history.flat().map(p=>p.score).filter(Number.isFinite);
-      const low=Math.max(0,Math.floor(Math.min(99,...scores))-1);
-      const high=Math.min(100,Math.ceil(Math.max(1,...scores))+1);
-      grid.replaceChildren(...words.map((word,i)=>card(word,history[i],low,high)));
-      $("bench").hidden=false;
-      built=true;
-    }
+    const next=await fetch("/api/progress",{credentials:"omit",referrerPolicy:"no-referrer",signal:AbortSignal.timeout?.(6000)})
+      .then(r=>r.ok ? r.json() : null).catch(()=>null);
+    if (!next) return;
+    if (next.runs.at(-1)?.sha256!==release) return;
+    snapshot=next;
     community();
   });
 }

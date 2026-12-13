@@ -55,13 +55,14 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await page.waitForSelector("#mic-btn:enabled");
       await tap("#more-open");
       await tap("#pick-more");
+      assert.deepEqual(await page.locator("#pick-words button").allTextContents(),["All words","Computer","Iterate","Jeeves"]);
       await tap('#pick-words [data-word="iterate"]');
       await tap("#pick-copy");
       assert.equal(await page.evaluate(()=>window.copied),origin + "/?test=mix&words=iterate");
-      await tap('#pick-words [data-word="ok_iterate"]');
+      await tap('#pick-words [data-word="jeeves"]');
       await page.selectOption("#pick-mode","commands");
       await tap("#pick-share");
-      const invite = origin + "/?test=commands&words=iterate,ok_iterate";
+      const invite = origin + "/?test=commands&words=iterate,jeeves";
       assert.equal(await page.evaluate(()=>window.shared),invite);
       assert.equal(await page.locator("#pick-studio").count(),0);
       await snap("invite");
@@ -74,7 +75,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#more > .row form button");
       await tap("#share");
       assert.equal(await page.evaluate(()=>window.shared),invite);
-      assert.deepEqual(await page.locator("#intro strong").allTextContents(),["Iterate","OK, Iterate"]);
+      assert.deepEqual(await page.locator("#intro strong").allTextContents(),["Iterate","Jeeves"]);
       assert.match(await page.innerText("#intro"),/Read two practice commands\./);
       await snap("idle");
       await tap("#mic-btn");
@@ -82,7 +83,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.equal(await page.isVisible("#contribute"),false);
       assert.deepEqual(calls,["/packs/iterate-pack.ikww"],"multi-word tests download the shared networks once");
       assert.deepEqual(await page.locator(".word-card.active").evaluateAll(nodes=>nodes.map(n=>n.dataset.word)),
-        ["iterate","ok_iterate"],"only the requested heads run");
+        ["iterate","jeeves"],"only the requested heads run");
       // A real unselected word must not activate any head. It does count as
       // a read with a miss if we let the pause complete, so start this check
       // separately and keep the two commanded activations together.
@@ -93,7 +94,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await page.reload();
       await tap("#mic-btn:enabled");
       await ready();
-      for (const file of ["iterate","ok_iterate"]) {
+      for (const file of ["iterate","jeeves"]) {
         await play(file);
         await page.waitForSelector("#correct:visible");
         await tap("#correct");
@@ -104,11 +105,11 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.equal(await page.locator("#results-list .pass").count(),2);
       assert.equal(await page.isVisible("#hint"),false);
       assert.equal(await page.isVisible("#share"),false);
-      assert.equal(await page.getAttribute("#more-lines","href"),"/?test=mix&words=iterate,ok_iterate");
+      assert.equal(await page.getAttribute("#more-lines","href"),"/?test=mix&words=iterate,jeeves");
       await tap("#share-score");
       assert.equal(await page.evaluate(()=>window.shared),invite);
       assert.deepEqual(events.filter(x=>x.label==="tp").map(x=>[x.word,x.mode,x.variant]),[
-        ["iterate","commands","subset"],["ok_iterate","commands","subset"],
+        ["iterate","commands","subset"],["jeeves","commands","subset"],
       ]);
       assert.equal(await page.evaluate(()=>localStorage.getItem("iterate_ww_speaker_id")),null);
       assert.equal(new Set(events.filter(e=>e.label==="tp").map(e=>e.round)).size,1);

@@ -26,7 +26,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
     const r=route.request(),file=new URL(r.url()).pathname;
     if (file.endsWith(".mp4")) t.diagnostic([file,r.resourceType(),r.headers().range,r.headers().purpose,r.headers()["sec-fetch-dest"],requests.slice(-3)].join(" / "));
     requests.push(file);
-    if (file==="/wakeword.js") await app;
+    if (file==="/js/wake.js") await app;
     if (file==="/film/draw.js" && blockArt) return route.abort();
     if (file==="/film/score.mp3" && gate) await gate;
     if(file.endsWith(".mp4") || r.method()==="POST") {errors.push(file);return route.abort();}
@@ -72,22 +72,22 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   // The first tap on a slow phone must still work with no detector
   // runtime, no microphone and every native video request blocked.
   await page.goto(origin+"/",{waitUntil:"commit"});
-  await page.waitForFunction(()=>typeof document.getElementById("film-entry")?.onclick==="function");
-  assert.ok(await page.isDisabled("#mic-btn"));
+  await page.waitForFunction(()=>!!document.querySelector("#film-entry .asleep"));
+  assert.ok(await page.isEnabled("#mic-btn"));
   assert.ok(!requests.some(p=>p.endsWith(".mp3") || p.endsWith("screen.webp") || p.endsWith("desk.webp")));
-  await page.tap("#film-entry");
+  await page.tap("#mic-btn");
   await page.waitForSelector("#motion-film:visible");
   await page.waitForFunction(()=>window.mixSeconds>28 && window.mixSeconds<29);
-  await page.waitForFunction(async ()=>(await import("/js/film.js?v=9")).playback().currentTime>.3);
+  await page.waitForFunction(async ()=>(await import("/js/intro.js?v=10")).playback().currentTime>.3);
   const active=()=>page.evaluate(async()=>{
-    const film=(await import("/js/film.js?v=9")).playback();
+    const film=(await import("/js/intro.js?v=10")).playback();
     return [film.currentTime,film.paused,film.silent];
   });
   assert.deepEqual((await active()).slice(1),[false,false]);
-  assert.ok(requests.includes("/wakeword.js"));
-  assert.ok(await page.isDisabled("#mic-btn"));
+  assert.ok(requests.includes("/js/wake.js"));
+  assert.ok(await page.isEnabled("#mic-btn"));
   loadApp();
-  await page.waitForSelector("#mic-btn:enabled");
+  await page.waitForSelector("#scores svg");
   assert.deepEqual((await active()).slice(1),[false,false]);
   await shot("first");
   await page.tap("#pause-film");
@@ -119,7 +119,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
     await shot(String(t));
   }
   await page.tap("#pause-film");
-  await page.waitForFunction(async ()=>(await import("/js/film.js?v=9")).playback().currentTime>27.7);
+  await page.waitForFunction(async ()=>(await import("/js/intro.js?v=10")).playback().currentTime>27.7);
   await page.tap("#more-open");
   await page.tap("#film-feedback");
   await page.waitForSelector("#film-comment:visible");
@@ -143,14 +143,20 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   gate=new Promise(resolve=>{allow=resolve;});
   await page.tap("#film-retry");
   await page.waitForSelector("#film-unmute:visible");
-  await page.waitForFunction(async ()=>(await import("/js/film.js?v=9")).playback().currentTime>.25);
+  await page.waitForFunction(async ()=>(await import("/js/intro.js?v=10")).playback().currentTime>.25);
   assert.equal((await active())[2],true);
   allow();
   await page.waitForFunction(()=>document.getElementById("film-unmute").hidden);
   const offset=await page.evaluate(()=>window.offset);
   assert.ok(offset>=.24 && Math.abs((await active())[0]-offset)<1.2);
   assert.equal((await active())[2],false);
-  await page.evaluate(()=>window.previousAudio=window.testAudio);
+  await page.evaluate(async()=>{
+    window.previousAudio=window.testAudio;
+    const film=(await import("/js/intro.js?v=10")).playback();
+    film.currentTime=26.5;
+    await film.play();
+  });
+  await page.waitForSelector(".handoff #mic-btn");
   await page.tap("#mic-btn");
   await page.waitForFunction(()=>window.micRequest && window.previousAudio.state==="closed");
   assert.equal(await page.isVisible("#motion-film"),false);

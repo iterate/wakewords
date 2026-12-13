@@ -45,7 +45,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · Space toggles mut
   }
   assert.ok(tones[1][1]>tones[0][1]);
   await page.waitForSelector("#mic-btn:enabled");
-  assert.equal(await page.innerText("#mic-label"),"Try it");
+  assert.equal(await page.innerText("#mic-label"),"Wake up");
   const hint=async (selector,key)=>{
     const target=page.locator(selector);
     assert.equal(await target.getAttribute("aria-keyshortcuts"),key);

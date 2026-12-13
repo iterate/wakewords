@@ -196,7 +196,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended");
   // The instant the selected model fires is independent of the later
   // spoken vote. Use the same PCM clock as the recorded demo.
-  await page.goto(origin+"/?test=1");
+  await page.goto(origin+"/?test=1&words=computer,ok_computer,iterate,ok_iterate,jeeves,ok_jeeves");
   const classifier=page.waitForResponse(r=>r.url().endsWith("replies-v1.json"));
   await tap("#mic-btn:enabled");
   await page.waitForFunction(()=>!!window.feed);

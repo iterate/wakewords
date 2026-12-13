@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="quick">
+<html lang="en" prefix="og: https://ogp.me/ns# video: https://ogp.me/ns/video#" class="quick">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -12,19 +12,22 @@
   <meta name="theme-color" media="(prefers-color-scheme:dark)" content="#161715">
   <title>Computer, wake up! · Wake words</title>
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Help train open wake words. Can we tell Computer from OK, Computer? We’ll share the model weights with the community.">
+  <meta name="description" content="Help train Computer, Iterate and Jeeves. Read a line and rate what you hear. We’ll share the model weights with the community.">
   <link rel="canonical" href="https://wakewords.iterate.com/">
   <meta property="og:url" content="https://wakewords.iterate.com/">
+  <meta property="og:site_name" content="Wake words">
+  <meta property="og:locale" content="en_GB">
   <meta property="og:type" content="video.other">
   <meta property="og:title" content="Computer, wake up! · Wake words">
-  <meta property="og:description" content="Help train open wake words. Can we tell Computer from OK, Computer? We’ll share the model weights with the community.">
-  <meta property="og:image" content="https://wakewords.iterate.com/film-card.png?v=7">
+  <meta property="og:description" content="Help train Computer, Iterate and Jeeves. Read a line and rate what you hear. We’ll share the model weights with the community.">
+  <meta property="og:image" content="https://wakewords.iterate.com/film-card.png?v=8">
+  <meta property="og:image:secure_url" content="https://wakewords.iterate.com/film-card.png?v=8">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Scotty speaks into a wired mouse beside a beige CRT computer.">
-  <meta property="og:video" content="https://wakewords.iterate.com/inline.mp4?v=7">
-  <meta property="og:video:secure_url" content="https://wakewords.iterate.com/inline.mp4?v=7">
+  <meta property="og:video" content="https://wakewords.iterate.com/inline.mp4?v=8">
+  <meta property="og:video:secure_url" content="https://wakewords.iterate.com/inline.mp4?v=8">
   <meta property="og:video:type" content="video/mp4">
   <meta property="og:video:width" content="720">
   <meta property="og:video:height" content="900">
@@ -32,13 +35,13 @@
   <meta name="twitter:card" content="player">
   <meta name="twitter:site" content="@iterate">
   <meta name="twitter:title" content="Computer, wake up! · Wake words">
-  <meta name="twitter:description" content="Help train open wake words. Can we tell Computer from OK, Computer? We’ll share the model weights with the community.">
-  <meta name="twitter:image" content="https://wakewords.iterate.com/film.jpg?v=7">
+  <meta name="twitter:description" content="Help train Computer, Iterate and Jeeves. Read a line and rate what you hear. We’ll share the model weights with the community.">
+  <meta name="twitter:image" content="https://wakewords.iterate.com/film.jpg?v=8">
   <meta name="twitter:image:alt" content="Scotty speaks into a wired mouse beside a beige CRT computer.">
   <meta name="twitter:player" content="https://wakewords.iterate.com/player">
   <meta name="twitter:player:width" content="540">
   <meta name="twitter:player:height" content="675">
-  <meta name="twitter:player:stream" content="https://wakewords.iterate.com/inline.mp4?v=7">
+  <meta name="twitter:player:stream" content="https://wakewords.iterate.com/inline.mp4?v=8">
   <meta name="twitter:player:stream:content_type" content="video/mp4">
   <script>
     // Keep old studio invitations usable alongside the short phone tests.
@@ -48,36 +51,14 @@
       location.replace("/studio" + location.search + location.hash);
     }
   </script>
-  <script>
-    // Load the small catalog alongside the UI. No models or microphone
-    // permissions are needed to show the first screen.
-    window.wakeCatalog = fetch("/packs/index.json", {cache:"no-cache"})
-      .then(r => r.ok ? r.json() : null).catch(() => null);
-  </script>
-  <script type="module" src="/js/film.js?v=9"></script>
-  <link rel="modulepreload" href="/js/examples.js">
-  <link rel="modulepreload" href="/js/character.js">
-  <link rel="modulepreload" href="/js/activity.js">
-  <link rel="modulepreload" href="/js/capture.js">
-  <link rel="modulepreload" href="/js/links.js">
-  <link rel="modulepreload" href="/js/words.js">
-  <link rel="modulepreload" href="/js/detector.js">
-  <link rel="modulepreload" href="/js/feedback.js">
-  <link rel="modulepreload" href="/js/conditions.js">
-  <link rel="modulepreload" href="/js/bundle.js">
-  <link rel="modulepreload" href="/js/events.js?studio=2">
-  <link rel="modulepreload" href="/js/processors.js">
-  <link rel="modulepreload" href="/js/sessions.js">
-  <link rel="modulepreload" href="/js/recording.js">
-  <link rel="modulepreload" href="/js/take.js">
-  <link rel="modulepreload" href="/js/preview.js">
+  <script type="module" src="/js/intro.js?v=10"></script>
+  <link rel="modulepreload" href="/js/wake.js?v=10">
   <link rel="stylesheet" href="/character.css">
   <link rel="stylesheet" href="/quick.css">
   <link rel="stylesheet" href="/signals.css">
   <link rel="stylesheet" href="/progress.css">
-  <link rel="stylesheet" href="/cinema.css?v=9">
-  <script defer src="/wakeword.js?v=2"></script>
-  <script type="module" src="/js/demo.js?v=9"></script>
+  <link rel="stylesheet" href="/cinema.css?v=10">
+  <script type="module" src="/js/wake.js?v=10"></script>
   <link rel="stylesheet" href="/rates.css">
   <link rel="stylesheet" href="/words.css">
   <link rel="stylesheet" href="/shortcuts.css">
@@ -109,12 +90,11 @@
     <section class="stage" aria-label="Try wake words and help train them together">
       <div id="cinema">
         <button id="film-entry" type="button" aria-controls="home-film" aria-label="Watch the 29-second film" aria-keyshortcuts="F">
-          <img alt="Scotty speaks into a wired mouse beside a beige CRT computer." src="/film-hero.webp?v=7" width="900" height="600">
-          <span><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path fill="currentColor" d="M1 1Q1 0 2 .5L11 6Q12 7 11 8L2 13.5Q1 14 1 13Z"/></svg>0:29<kbd aria-hidden="true">F</kbd></span>
+          <img alt="Scotty speaks into a wired mouse beside a beige CRT computer." src="/film-hero.webp?v=8" width="900" height="600">
         </button>
         <noscript><a class="button" href="/watch">Watch the film</a></noscript>
         <video id="home-film" hidden controls playsinline webkit-playsinline disablepictureinpicture preload="none" aria-label="Wake words film" aria-keyshortcuts="Space" width="1080" height="1350">
-          <track label="English" kind="captions" srclang="en" src="/wakewords.vtt?v=7">
+          <track label="English" kind="captions" srclang="en" src="/wakewords.vtt?v=8">
         </video>
         <canvas id="motion-film" width="720" height="900" aria-label="Wake words film" hidden></canvas>
         <button id="pause-film" type="button" hidden aria-controls="home-film" aria-label="Pause film" title="Pause (Space) · Film notes (N)" aria-keyshortcuts="Space"></button>
@@ -124,10 +104,10 @@
         <div id="film-error" hidden>
           <span role="status"></span>
           <button id="film-retry" class="btn primary" type="button" aria-keyshortcuts="R">Retry</button>
-          <a class="link" href="/inline.mp4?v=7" aria-keyshortcuts="V">Open video ↗</a>
+          <a class="link" href="/inline.mp4?v=8" aria-keyshortcuts="V">Open video ↗</a>
         </div>
       </div>
-      <section id="film-notes" aria-label="Film notes" data-cut="7" hidden>
+      <section id="film-notes" aria-label="Film notes" data-cut="8" hidden>
         <div id="playhead">
           <button type="button" id="note-play" aria-keyshortcuts="Space" aria-label="Play film">▶</button>
           <input id="film-position" type="range" aria-label="Film position" min="0" max="28.8" step="any" value="0">
@@ -156,6 +136,10 @@
       <div id="welcome" class="intro">
         <h1><span id="saying"><span class="wake">Computer,</span> <span class="request short">wake up!</span></span></h1>
         <p id="intro" hidden></p>
+      </div>
+      <div id="preflight" hidden>
+        <h2>Mic check</h2>
+        <p>Tap the mic, then say hello.</p>
       </div>
       <div id="deck" hidden>
         <div aria-live="polite" aria-atomic="true">
@@ -197,12 +181,21 @@
         </div>
       </div>
       <div id="live" class="live">
-        <button id="mic-btn" type="button" class="btn primary" disabled>
-          <span data-icon="mic" class="ic-mic"></span><span class="ic-stop"></span>
-          <span id="mic-label">Try it</span>
+        <button id="mic-btn" type="button" class="btn primary" aria-keyshortcuts="Enter">
+          <span class="ic-mic"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4"/></svg></span><span class="ic-stop"></span>
+          <span id="mic-label">Wake up</span>
         </button>
         <div id="live-note" role="status"></div>
       </div>
+      <div id="startup-error" hidden role="alert">Couldn’t load the app. <a href="">Reload</a> or <a href="/watch">watch the film</a>.</div>
+      <script>
+        // A broken or stale JavaScript download should never leave a dead button.
+        for (const id of ["mic-btn","film-entry"]) {
+          document.getElementById(id).onclick = () => {
+            document.getElementById("startup-error").hidden = false;
+          };
+        }
+      </script>
       <div role="status" id="notice"></div>
       <div id="mic-help" hidden>
         <p id="mic-instructions">Open this link in Safari or Chrome.</p>
@@ -257,7 +250,6 @@
       <button id="next" type="button" aria-label="Next model">›</button>
     </div>
     <a id="try-one" class="btn primary"></a>
-    <a id="try-pair" class="link" aria-keyshortcuts="P">Test with and without OK</a>
     <div id="metrics"></div>
     <details id="protocol-info">
       <summary>How we count errors</summary><div id="method"></div>
@@ -323,7 +315,7 @@
     <button type="button" class="link" id="rehearse">Check microphone</button>
     <div id="compare-options" hidden>
       <label class="contribute"><input id="compare" type="checkbox" autocomplete="off" aria-describedby="compare-help"> Compare versions</label>
-      <p id="compare-help" class="create-help">Both listen locally. The old version had no <span class="wake">OK, Computer</span>.</p>
+      <p id="compare-help" class="create-help">Both listen locally. Review the results at the end.</p>
     </div>
     <details><summary>What gets shared?</summary>
       <p class="create-help">Detections and ratings update public scores. Each test gets a random code. Audio stays here unless you contribute. Verified clips from new contributions are public. You can listen, edit ratings or delete your local copy in My recordings.</p></details>

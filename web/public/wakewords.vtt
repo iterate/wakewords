@@ -14,8 +14,9 @@ Computer, lights on.
 Computer, set a timer.
 
 4
-00:00:06.620 --> 00:00:08.493
-Let’s train a wake word together.
+00:00:06.620 --> 00:00:09.270
+Let’s train wake words together.
+Read aloud.
 
 5
 00:00:09.300 --> 00:00:11.340 line:30%
@@ -23,12 +24,12 @@ Computer, what time is it?
 [Wake chime]
 
 6
-00:00:11.370 --> 00:00:12.629 line:30%
-Did it get that right?
+00:00:11.370 --> 00:00:12.953 line:30%
+Tap Correct or Wrong.
 
 7
-00:00:13.680 --> 00:00:16.131 line:31%
-If you like, share your clips
+00:00:13.680 --> 00:00:15.758 line:31%
+You can share your clips
 to help train it.
 
 8
@@ -40,11 +41,11 @@ Why stop at one?
 Let’s train Jeeves and Iterate too.
 
 10
-00:00:20.760 --> 00:00:24.571
-Let’s test it. Does OK, Computer
-work better than Computer?
-
-11
-00:00:24.990 --> 00:00:27.448 line:29%
+00:00:20.810 --> 00:00:23.268 line:29%
 We’ll share the model weights
 with the community.
+
+11
+00:00:24.400 --> 00:00:27.005 line:78%
+Your turn! Tap the mic,
+then say hello.

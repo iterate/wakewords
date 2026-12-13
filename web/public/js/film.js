@@ -1,19 +1,57 @@
-import {animation,apple} from "../film/player.js?v=9";
+import {examples} from "./examples.js";
+import {animation,apple} from "../film/player.js?v=10";
 // The player runs before the training app. A slow model or a blocked
 // microphone must never cost us the tap that authorizes playback.
 const $=id=>document.getElementById(id);
 export const movie=$("home-film");
 const cover=$("film-entry"), pause=$("pause-film"), sound=$("film-unmute");
 const wait=$("film-wait"), error=$("film-error"), notes=$("film-notes");
-const master="/wakewords.mp4?v=7", stream=$("film-error").querySelector("a").href;
+const master="/wakewords.mp4?v=8", stream=$("film-error").querySelector("a").href;
 const canvas=$("motion-film"), seek=$("motion-position");
 // Avoid speculative video loads. The cover is a button so the CDN’s
 // link prefetcher cannot request an MP4 on a tap.
 if (!apple) movie.src=stream;
 let reel;
 export const playback=()=>reel || movie;
+const mic=$("mic-btn"), screen=document.body.classList;
+const introKey="wake.intro.8";
+export let watched=false;
+try { watched=sessionStorage.getItem(introKey)==="yes"; } catch {}
+let connect;
+export function trainingReady(start) {
+  connect=start;
+  $("startup-error").hidden=true;
+  if (screen.contains("setup")) connect(false);
+}
+// The last painted microphone is a real hit target. Only an explicit tap
+// requests permission, even if the film finishes in a background tab.
+function cueMic() {
+  const available=notes.hidden && !movie.hidden && playback().currentTime>=25.65;
+  if (available!==screen.contains("handoff")) screen.toggle("handoff",available);
+}
+function complete() {
+  if (movie.hidden || !notes.hidden) return;
+  watched=true;
+  try { sessionStorage.setItem(introKey,"yes"); } catch {}
+  stopFilm();
+  screen.add("setup");
+  $("preflight").hidden=false;
+  $("mic-label").textContent="Turn on mic";
+  mic.setAttribute("aria-label","Turn on mic");
+  if (connect) connect(false);
+  else $("startup-error").hidden=false;
+  if (!document.hidden && !mic.hidden) mic.focus({preventScroll:true});
+}
+export function leaveSetup() {
+  screen.remove("setup");
+  $("preflight").hidden=true;
+}
+movie.addEventListener("ended",complete);
+movie.addEventListener("timeupdate",cueMic);
+
 function motionControls() {
   if (!reel || movie.hidden) return;
+  cueMic();
   if (!wait.hidden) clearStatus();
   if (canvas.hidden) canvas.hidden=false;
   if (pause.hidden || pause.classList.contains("resume")!==reel.paused) {
@@ -34,7 +72,7 @@ function drawFilm(edit) {
   pause.hidden=seek.hidden=sound.hidden=true;
   wait.hidden=false;
   timer=setTimeout(()=>problem("Still waiting for the animation."),10000);
-  reel??=animation(canvas,motionControls,problem);
+  reel??=animation(canvas,motionControls,problem,complete);
   reel.play(edit).catch(()=>problem("Couldn’t start the animation."));
 }
 function leaveMotion() {
@@ -79,6 +117,8 @@ function loading() {
 export function showFilm(edit=false) {
   if ($("film-menu").hidden) return false;
   $("more").close();
+  if (window.scrollY) window.scrollTo(0,0);
+  screen.add("screening");
   cover.hidden=true;
   movie.hidden=false;
   // Notes refer to the original edit. The illustrated player can draw
@@ -110,6 +150,7 @@ export function stopFilm() {
   movie.hidden=pause.hidden=sound.hidden=true;
   clearStatus();
   cover.hidden=false;
+  screen.remove("screening","handoff");
   if (mutedFallback) movie.muted=mutedFallback=false;
   if (apple) return;
   if (movie.src!==stream || movie.error || (!movie.readyState && movie.networkState===movie.NETWORK_LOADING)) {
@@ -132,7 +173,7 @@ async function recover() {
   clearStatus();
   loading();
   try {
-    const res=await fetch("/inline.mp4?complete=7",{cache:"no-store",signal:download.signal});
+    const res=await fetch("/inline.mp4?complete=8",{cache:"no-store",signal:download.signal});
     if (res.status!==200 || !res.headers.get("content-type")?.startsWith("video/mp4")) throw Error();
     const file=await res.blob();
     if (id!==attempt) return;
@@ -185,6 +226,17 @@ function start(id) {
   });
 }
 cover.onclick=$("film-menu").onclick=$("film-retry").onclick=play;
+$("startup-error").hidden=true;
+mic.onclick=event=>{
+  if (screen.contains("handoff")) complete();
+  if (!watched) return play(event);
+  if (connect) connect(true);
+  else $("startup-error").hidden=false;
+};
+const query=new URLSearchParams(location.search);
+if (!["test","words","word","models","phrase"].some(k=>query.has(k))) {
+  examples($("saying"),movie,$("pause-examples"));
+}
 pause.onclick=()=>reel?.paused ? reel.play() : playback().pause();
 sound.onclick=()=>{
   if (reel) return reel.audio();

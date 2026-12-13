@@ -25,17 +25,25 @@ export function examples(bubble,player,menu) {
   cover.insertAdjacentHTML("beforeend",heroFace);
   const face=cover.lastElementChild;
   const reduce=matchMedia("(prefers-reduced-motion: reduce)");
-  let index=0, timer, paused=false;
+  let index=0, timer, nap, hint, paused=false;
   const ready=()=>!paused && !reduce.matches && !document.hidden && player.hidden &&
-    bubble.isConnected && !bubble.closest("[hidden]");
+    bubble.isConnected && !bubble.closest("[hidden]") && !document.body.classList.contains("setup");
   function schedule() {
     clearTimeout(timer);
+    clearTimeout(nap);
+    clearTimeout(hint);
+    bubble.removeAttribute("data-hint");
+    cover.removeAttribute("data-snooze");
     menu.hidden=reduce.matches || !bubble.isConnected || !!bubble.closest("[hidden]");
     if (reduce.matches && index) {
       index=0;
       showRequest(line,requests[0]);
     }
-    if (ready()) timer=setTimeout(next,3600);
+    if (!ready()) return;
+    if (!index) cover.setAttribute("data-snooze","");
+    else nap=setTimeout(()=>cover.setAttribute("data-snooze",""),1470);
+    hint=setTimeout(()=>bubble.setAttribute("data-hint",""),2660);
+    timer=setTimeout(next,3600);
   }
   async function next() {
     if (ready() && !document.querySelector("dialog[open]") && bubble.getBoundingClientRect().bottom>0) {
@@ -70,5 +78,6 @@ export function examples(bubble,player,menu) {
   for (const node of [player,bubble.closest("#welcome")])
     observer.observe(node,{attributes:true,attributeFilter:["hidden"]});
   observer.observe(bubble.parentElement,{childList:true});
+  observer.observe(document.body,{attributes:true,attributeFilter:["class"]});
   schedule();
 }

@@ -2,6 +2,9 @@
 // never becomes a filename, a detector slug or an arbitrary test prompt.
 export const allModels = ["computer", "ok_computer", "iterate", "ok_iterate", "jeeves", "ok_jeeves"];
 
+// Released heads stay addressable by old invitations and model reports.
+export const plainWords=allModels.filter(name=>!name.startsWith("ok_"));
+
 // Keep typography out of spoken prompts, recordings and training data.
 export const spokenName = name => name.split("_").filter(Boolean)
   .map(s => s === "ok" ? "OK" : s[0].toUpperCase() + s.slice(1)).join(", ");
@@ -30,7 +33,7 @@ export function selection(params) {
 }
 
 export function quickPath(words, mode = "1", compare = false) {
-  const names = words.length === allModels.length ? "" : "&words=" + words.join(",");
+  const names = words.join(",") === plainWords.join(",") ? "" : "&words=" + words.join(",");
   const previous = compare && mode !== "free" && words.some(w => w !== "ok_computer");
   return "/?test=" + mode + names + (previous ? "&compare=1" : "");
 }

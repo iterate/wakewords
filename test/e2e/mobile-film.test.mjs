@@ -31,7 +31,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film star
       trace.push([url.pathname+url.search,req.resourceType(),offline,blockApp,failStream]);
     }
     if(req.method()==="POST") { problems.push(url.pathname); return route.abort(); }
-    if(blockApp && url.pathname==="/js/demo.js") return route.abort();
+    if(blockApp && url.pathname==="/js/wake.js") return route.abort();
     if(offline && blockApp && url.pathname==="/film/draw.js") return route.abort();
     if(url.pathname==="/inline.mp4") {
       if(offline || (failStream && !url.searchParams.has("complete"))) return route.fulfill({status:503,body:"Unavailable"});
@@ -57,7 +57,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film star
   await page.tap("#film-entry");
   await page.waitForSelector("#film-error:visible");
   await shot("recovery");
-  assert.equal(await page.getAttribute("#film-error a","href"),"/inline.mp4?v=7");
+  assert.equal(await page.getAttribute("#film-error a","href"),"/inline.mp4?v=8");
   offline=false;
   let release;
   gate=new Promise(r=>release=r);
@@ -88,7 +88,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film star
   failStream=false;
   await page.reload();
   await page.evaluate(()=>window.blockAudio=true);
-  const pill=await page.locator("#film-entry span").boundingBox();
+  const pill=await page.locator("#mic-btn").boundingBox();
   await page.touchscreen.tap(pill.x+pill.width/2,pill.y+pill.height/2);
   await playing();
   await page.waitForSelector("#film-unmute:visible");
@@ -129,11 +129,13 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film star
   // cancel it before asking for the microphone, even on a slow network.
   failStream=true;
   gate=new Promise(r=>release=r);
+  await page.evaluate(()=>sessionStorage.setItem("wake.intro.8","yes"));
   await page.goto(origin+"/?mock-mic");
   await page.waitForSelector("#mic-btn:enabled");
   const requested=page.waitForRequest(req=>req.url().includes("inline.mp4?complete"));
   await page.tap("#film-entry");
   await requested;
+  await page.keyboard.press("Escape");
   await page.tap("#mic-btn");
   await page.waitForFunction(()=>window.requested);
   release();

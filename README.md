@@ -12,19 +12,21 @@ Pause for about a second, then say a phrase on its own or start a request with i
 
 ## The headline and film
 
-The homepage opens with **Computer, wake up!** and one **Try it** button. The other requests live in [examples.js](web/public/js/examples.js). The bubble pauses while the film plays or the test runs. Choose **… → Pause headline** to hold a line. With reduced motion on, the first line stays in place.
+The homepage opens with **Computer, wake up!** and one **Wake up** button. The other requests live in [examples.js](web/public/js/examples.js). The bubble pauses while the film plays or the test runs. Choose **… → Pause headline** to hold a line. With reduced motion on, the first line stays in place.
 
 [words.js](web/public/js/words.js) sets wake words in Bangers without quotation marks. The animated illustration and the microphone, review and contribution screens share the [CRT’s expressions](web/public/js/crt.js). Use `spoken(text)` for mixed copy and the `wake` class for a single name. Prompts, events, transcripts and export files keep their original text.
 
-Tap the illustration of Scotty with the mouse on the homepage or press **F** to play the film in place. Tap again to pause and show playback controls. **Esc** restores the illustration. The 29-second film uses an animated introduction, synthetic voices and an actual browser run with a local test server. Watching never starts the microphone. Choose **… → Film notes** or press **N** during playback to step through frames with **J** and **K**. Save a comment at a moment, tap its timestamp to return there, or tap the text to edit. **Copy notes** puts the cut number, times and comments on your clipboard for pasting into a chat. Notes stay in this browser, separate from test feedback.
+Tap **Wake up**, tap the illustration or press **F** to play the film in place. The last frame becomes a real mic check. Only a tap on that mic or a keyboard activation requests permission. The page remembers a completed introduction for this tab. Tap again to pause and show playback controls. **Esc** restores the illustration. The 28.8-second film uses an animated introduction, synthetic voices and an actual browser run with a local test server. Watching never starts the microphone. Choose **… → Film notes** or press **N** during playback to step through frames with **J** and **K**. Save a comment at a moment, tap its timestamp to return there, or tap the text to edit. **Copy notes** puts the cut number, times and comments on your clipboard for pasting into a chat. Notes stay in this browser, separate from test feedback.
 
 On iPhone and iPad the homepage, watch page and embedded player play the original animated scenes in a canvas with the final soundtrack on a Web Audio clock. The drawing code and screen capture sheet are generated from the same edit. Rebuild them after rendering the master with `node tools/inline-motion.mjs /path/to/Studio`. The script checks the master digest and needs FFmpeg and cwebp. The other browsers and embedded player use a small 30 fps stream of the same cut. If a browser blocks sound, tap **Sound on** or press **U**. A failed start offers **Retry** or **Open video**. The editor and download use the 60 fps master. After updating `web/public/wakewords.mp4`, run `sh tools/inline-film.sh` and commit both files with the updated captions.
+
+Run `npm run build` after changing the browser code. It emits a small independent intro player and a separate training bundle with the release catalog and benchmark. A slow live query cannot block the charts or film.
 
 The homepage and watch page offer the same 720 × 900 H.264 stream to Open Graph and X. The full 1080 × 1350 master remains available as a download. The isolated player at `/player` loads no microphone code or analytics. It keeps a native player with captions when scripts are disabled. Share the bare homepage for the full experience. Word invitations keep their specific test and selection.
 
 ## Testing and contributing from a phone
 
-Open [the test](https://wakewords.iterate.com/), tap **Try it** and allow the microphone. The first time in a tab, say “hello” and tap **Continue** when the character turns green. The mic check measures sound level and saves nothing. **Check microphone** in the menu repeats it. If the in-app browser blocks the mic, tap **Copy test link** and open it in Safari or Chrome.
+Open [the test](https://wakewords.iterate.com/), watch the introduction, tap the mic and allow access. The first time in a tab, say “hello” and tap **Continue** when the character turns green. The mic check measures sound level and saves nothing. **Check microphone** in the menu repeats it. If the in-app browser blocks the mic, tap **Copy test link** and open it in Safari or Chrome.
 
 Read the line aloud. The waveform follows your voice and the line below it shows the model score and threshold. Tap the waveform to see every model. A green flash and a rising chime signal a wake immediately. Tap **Correct** if it should have woken up, or **Wrong** for a false alarm. For hands-free feedback, finish your sentence, pause briefly, then say “yay” or “nay”. If several detectors wake, answer in order or rate each one separately. Repeat wakes count separately.
 
@@ -86,7 +88,7 @@ Use the six IDs above. `word`, `words` and the original `models` parameter accep
 
 ## Follow each word
 
-The homepage pairs each name with its **OK** variant. The score is balanced accuracy. We average the percentage of commands that triggered correctly and the percentage of negative examples that stayed quiet. Each gets half the weight even when the trial counts differ. Higher scores are better.
+The homepage trains **Computer**, **Iterate** and **Jeeves**. Explicit older links still select prefixed models. The score is balanced accuracy. We average the percentage of commands that triggered correctly and the percentage of negative examples that stayed quiet. Each gets half the weight even when the trial counts differ. Higher scores are better.
 
 Hover over the line or use the arrow keys for a model’s score. Open a card to compare **False positives** and **False negatives** on the same scale. Lower rates are better. The detail view includes counts, the cause of each missed cue and shortcuts to the deployed model and the best result for each error rate.
 
