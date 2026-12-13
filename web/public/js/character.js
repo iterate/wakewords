@@ -4,7 +4,7 @@ import { svg, layer, smile } from "./crt.js";
 // The keyboard and case are the very same cel as the opening shot. The
 // viewBox excludes its printed rays. Only the live detector earns those.
 const chassis=`<svg class="crt-shell" x="-190.865" y="-40.286" width="701.923" height="622.594"
-  viewBox="641 116 584 518" overflow="hidden"><image width="1233" height="841"/></svg>`;
+  viewBox="641 116 584 518" overflow="hidden"><image width="1233" height="841" visibility="hidden" decoding="sync"/></svg>`;
 const art=svg("-415 -106 1150 716",
   '<g class="sprite">'+layer("case")+chassis+layer("glass")+
   '<g class="crt-face">'+smile+["closed","smileEyes","curious","smallSmile","shine"].map(layer).join("")+
@@ -32,7 +32,13 @@ for (const el of document.querySelectorAll("[data-icon]")) el.innerHTML = icon(e
 export function listener(node) {
   node.innerHTML = art;
   const image=node.querySelector(".crt-shell image"), movie=document.getElementById("home-film");
-  image.onload=()=>node.querySelector(".crt-case")?.remove();
+  // A quick Skip can land on the mic check while WebKit is still painting
+  // the illustrated case. Leave the vector underneath for the first paint.
+  // If the request fails, only the vector is visible.
+  image.onload=()=>{
+    image.removeAttribute("visibility");
+    requestAnimationFrame(()=>requestAnimationFrame(()=>node.querySelector(".crt-case")?.remove()));
+  };
   function load() {
     if (!image.hasAttribute("href")) image.setAttribute("href","/film/desk.webp?v=13");
   }

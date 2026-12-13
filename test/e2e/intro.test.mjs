@@ -159,6 +159,19 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     assert.equal(await slow.evaluate(()=>!!window.testTrack),false);
     assert.equal(await slow.isVisible("#startup-error"),false);
     await slow.close();
+    // Skip should work even if the high-resolution computer never arrives.
+    const offlineArt=await browser.newPage(options);
+    offlineArt.setDefaultTimeout(6400);
+    await fakeInput(offlineArt,{firstVisit:true});
+    await offlineArt.route("**/film/desk.webp*",route=>route.abort());
+    await offlineArt.goto(origin+"/");
+    await offlineArt.tap("#play-intro");
+    await offlineArt.tap("#skip-film");
+    await offlineArt.waitForSelector(".setup #mic-btn:enabled");
+    await offlineArt.waitForSelector("#face .crt-case");
+    assert.equal(await offlineArt.getAttribute("#face .crt-shell image","visibility"),"hidden");
+    assert.equal(await offlineArt.evaluate(()=>!!window.testTrack),false);
+    await offlineArt.close();
     // A dropped stylesheet or script should not leave a blank page or a
     // dead button. Hold back each original response for the entire page.
     const cold=await browser.newPage(options);

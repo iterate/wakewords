@@ -122,6 +122,17 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
       assert.ok(offsets.gap>=0 && Math.abs(offsets.dy)<2,`${button} at ${width}×${height} ${JSON.stringify(offsets)}`);
     }
   }
+  // While a finger is down, the full-size pause target must stay fixed
+  // relative to the slider. Only its play icon can give press feedback.
+  await page.mouse.move(201,350);
+  await page.mouse.down();
+  try {
+    await page.locator("#pause-film").evaluate(n=>n.getAnimations().forEach(a=>a.finish()));
+    assert.equal(await page.locator("#pause-film").evaluate(n=>getComputedStyle(n).transform),"none");
+  } finally {
+    await page.mouse.move(1,1);
+    await page.mouse.up();
+  }
   await checkTransport("#pause-film","#motion-position",[[320,390],[690,350],[402,812]]);
   // Play the opening without a single byte of the game, then seek into
   // it. Sound must resume in sync only once the real frames are present.
