@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <link rel="stylesheet" href="/home.css?v=11">
+  <link rel="stylesheet" href="/home.css?v=11" onerror="this.onerror=null; this.href+='&amp;retry'">
   <link rel="preload" as="image" href="/film-hero.webp?v=8" fetchpriority="high">
   <link rel="preload" as="font" type="font/woff2" href="/fonts/bangers-latin.woff2" crossorigin>
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
@@ -58,7 +58,8 @@
       location.replace("/studio" + location.search + location.hash);
     }
   </script>
-  <script type="module" src="/js/intro.js?v=11"></script>
+  <link rel="modulepreload" href="/js/intro.js?v=11">
+  <link rel="modulepreload" href="/js/wake.js?v=12">
   <script type="module">
     // Optional read-only WebMCP surface. No permission or application state.
     if (document.modelContext?.registerTool) {
@@ -77,8 +78,6 @@
       } catch { /* Browser support varies. The public search URL works independently. */ }
     }
   </script>
-  <link rel="modulepreload" href="/js/wake.js?v=11">
-  <script type="module" src="/js/wake.js?v=11"></script>
   <script type="module" src="/js/shortcuts.js"></script>
 </head>
 <body class="home">
@@ -107,7 +106,7 @@
     <section class="stage" aria-label="Try wake words and help train them together">
       <div id="cinema">
         <button id="film-entry" type="button" aria-controls="home-film" aria-label="Watch the 29-second film" aria-keyshortcuts="F">
-          <img alt="Scotty speaks into a wired mouse beside a beige CRT computer." src="/film-hero.webp?v=8" fetchpriority="high" width="900" height="600">
+          <img alt="Scotty speaks into a wired mouse beside a beige CRT computer." src="/film-hero.webp?v=8" onerror="this.onerror=null; this.src+='&amp;retry'" fetchpriority="high" width="900" height="600">
         </button>
         <noscript><a class="button" href="/watch">Watch the film</a></noscript>
         <video id="home-film" hidden controls playsinline webkit-playsinline disablepictureinpicture preload="none" aria-label="Wake words film" aria-keyshortcuts="Space" width="1080" height="1350">
@@ -205,14 +204,6 @@
         <div id="live-note" role="status"></div>
       </div>
       <div id="startup-error" hidden role="alert">Couldn’t load the app. <a href="">Reload</a> or <a href="/watch">watch the film</a>.</div>
-      <script>
-        // A broken or stale JavaScript download should never leave a dead button.
-        for (const id of ["mic-btn","film-entry"]) {
-          document.getElementById(id).onclick = () => {
-            document.getElementById("startup-error").hidden = false;
-          };
-        }
-      </script>
       <div role="status" id="notice"></div>
       <div id="mic-help" hidden>
         <p id="mic-instructions">Open this link in Safari or Chrome.</p>
@@ -392,5 +383,38 @@
     <button type="button" id="decline-rounds">Keep playing locally</button>
   </dialog>
   <noscript>Enable JavaScript to try the voice test.</noscript>
+  <script>
+    // Always have a real tap target while the player downloads. A tap
+    // here can only start the introduction, never the microphone.
+    {
+      const mic=document.getElementById("mic-btn"), cover=document.getElementById("film-entry");
+      const label=document.getElementById("mic-label"), error=document.getElementById("startup-error");
+      let pending;
+      function finish() {
+        clearTimeout(pending);
+        pending=null;
+        label.textContent="Wake up";
+      }
+      function failed() {
+        finish();
+        error.hidden=false;
+        mic.onclick=cover.onclick=()=>location.reload();
+      }
+      mic.onclick=cover.onclick=()=>{
+        label.textContent="Loading film…";
+        pending??=setTimeout(failed,8000);
+      };
+      // A failed import stays failed at that URL for this document.
+      // Retry each file once, without reloading a playing film.
+      const load=url=>import(url).catch(()=>import(url+"&retry"));
+      load("/js/intro.js?v=11").then(()=>{
+        if (!pending) return;
+        finish();
+        if (!document.hidden) cover.click();
+      },failed);
+      // The film has its own recovery UI if the mic app is unavailable.
+      load("/js/wake.js?v=12").catch(()=>{});
+    }
+  </script>
 </body>
 </html>

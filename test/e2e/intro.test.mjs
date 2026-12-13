@@ -16,8 +16,9 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
   const browser=await engine.launch({executablePath,headless:true,args:phone?[]:
     ["--renderer-process-limit=1","--num-raster-threads=1","--disable-gpu","--mute-audio"]});
   t.after(()=>browser.close());
-  const page=await browser.newPage({viewport:phone?{width:390,height:600}:{width:1024,height:718},hasTouch:true,
-    isMobile:phone,...(phone?{userAgent:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Twitter"}:{})});
+  const options={viewport:phone?{width:390,height:600}:{width:1024,height:718},hasTouch:true,
+    isMobile:phone,...(phone?{userAgent:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Twitter"}:{})};
+  const page=await browser.newPage(options);
   const issues=[],requests=[];
   page.on("pageerror",e=>issues.push(e.message));
   await fakeInput(page,{firstVisit:true});
@@ -78,6 +79,46 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
       ["computer","iterate","jeeves"]);
     await page.tap("#mic-btn");
     await page.waitForFunction(()=>window.testTrack.readyState==="ended");
+    // A dropped stylesheet or script should not leave a blank page or a
+    // dead button. Hold back each original response for the entire page.
+    const cold=await browser.newPage(options);
+    cold.setDefaultTimeout(6400);
+    cold.on("pageerror",e=>issues.push(e.message));
+    await fakeInput(cold,{firstVisit:true});
+    const lost=["/home.css","/film-hero.webp","/js/intro.js","/js/wake.js"];
+    const recovered=new Set();
+    let release;
+    const delay=new Promise(resolve=>release=resolve);
+    t.after(()=>release());
+    const interrupt=async route=>{
+      const url=new URL(route.request().url());
+      if (!lost.includes(url.pathname)) return route.fallback();
+      if (!url.searchParams.has("retry")) return route.fulfill({status:503,body:"Offline"});
+      if (url.pathname==="/js/intro.js") await delay;
+      recovered.add(url.pathname);
+      return route.fallback();
+    };
+    await cold.route("**/*",interrupt);
+    await cold.goto(origin+"/",{waitUntil:"domcontentloaded"});
+    await cold.waitForFunction(()=>getComputedStyle(document.body).margin==="0px" &&
+      document.querySelector("#film-entry img").naturalWidth>0);
+    assert.deepEqual(await cold.locator(".stage").boundingBox(),before);
+    await cold.tap("#mic-btn");
+    assert.equal(await cold.innerText("#mic-label"),"Loading film…");
+    assert.equal(await cold.isVisible("#startup-error"),false);
+    release();
+    await cold.waitForSelector("#scores svg",{state:"attached"});
+    assert.deepEqual(recovered,new Set(lost));
+    assert.equal(await cold.locator("#film-entry svg").count(),1);
+    await cold.waitForFunction(async()=> (await import("/js/intro.js?v=11&retry")).playback().currentTime>.15);
+    await cold.evaluate(async()=>{
+      const film=(await import("/js/intro.js?v=11&retry")).playback();
+      film.currentTime=28.6;
+      await film.play();
+    });
+    await cold.waitForSelector(".setup #preflight");
+    assert.equal(await cold.isVisible("#startup-error"),false);
+    await cold.close();
     // Fresh single and multi-word invitations use the same stage. In an
     // embedded browser missing getUserMedia the first action is still the film.
     await page.evaluate(()=>sessionStorage.clear());

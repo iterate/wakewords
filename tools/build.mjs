@@ -37,7 +37,7 @@ await build({
 const browser={bundle:true,format:"esm",target:["safari16","chrome110"],minify:true};
 await build({...browser,entryPoints:["web/public/js/film.js"],outfile:"web/public/js/intro.js"});
 await build({...browser,entryPoints:["web/public/js/demo.js"],outfile:"web/public/js/wake.js",
-  external:["./intro.js?v=11","./plot.js","./film-notes.js?v=11"],
+  external:["./intro.js?*","./plot.js","./film-notes.js?*"],
   banner:{js:loader.slice(0,loader.lastIndexOf(";if(typeof exports"))+";"},
 });
 

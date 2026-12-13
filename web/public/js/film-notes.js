@@ -1,4 +1,4 @@
-import {playback} from "./intro.js?v=11";
+let playback;
 // A note is tied to the paused picture and this cut. No film feedback is
 // posted to the wake-word dataset or sent to another person by this page.
 const $=id=>document.getElementById(id);
@@ -139,7 +139,8 @@ $("notes-back").onclick=()=>{
   panel.hidden=true;
   film.focus({preventScroll:true});
 };
-export function review() {
+export function review(player) {
+  playback=player;
   if (film.hidden) return;
   playback().pause();
   film.controls=false;

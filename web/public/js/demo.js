@@ -2,7 +2,6 @@ import { spoken } from "./words.js";
 import catalog from "../packs/index.json" with {type:"json"};
 import history from "../packs/history.json" with {type:"json"};
 import {home} from "./progress.js";
-import {playback, showFilm, stopFilm, illustrated, trainingReady, watched, leaveSetup} from "./intro.js?v=11";
 import { listener, soundSwitch } from "./character.js";
 import { compareSessions } from "./activity.js";
 import { promptLeadSamples } from "./capture.js";
@@ -18,6 +17,9 @@ import { prepareReplies, reply } from "./reaction.js";
 import { speechTurn } from "./turn.js";
 import { recorder, contribution } from "./take.js";
 
+// Both entry points share the same player, including after a failed preload.
+const film = await import("./intro.js?v=11").catch(() => import("./intro.js?v=11&retry"));
+const {playback, showFilm, stopFilm, illustrated, trainingReady, leaveSetup}=film;
 const $ = (id) => document.getElementById(id);
 const cards = new Map();
 const bus = new EventBus();
@@ -171,7 +173,7 @@ function guideLabel() {
     if (words.length === 2) intro.append(" and ", name(words[1]));
   };
   $("show-code").hidden = subset || !guide || mixed;
-  $("mic-label").textContent = document.body.classList.contains("setup") ? "Turn on mic" : guide || !watched ? startLabel : "Start listening";
+  $("mic-label").textContent = document.body.classList.contains("setup") ? "Turn on mic" : guide || !film.watched ? startLabel : "Start listening";
   intro.hidden=!!story;
   intro.replaceChildren();
   if (story) return;
@@ -211,7 +213,7 @@ $("more-open").onclick = () => showDialog("more");
 
 $("film-feedback").onclick=async()=>{
   if (!showFilm(true)) return;
-  try { (await import("./film-notes.js?v=11")).review(); }
+  try { (await import("./film-notes.js?v=12")).review(playback); }
   catch { note("Couldn’t load film notes. Please try again."); }
 };
 $("compare").onchange = guideLabel;
@@ -934,7 +936,7 @@ function micHelp(denied=false) {
 async function start(mode) {
   $("more").close();
   if (running || starting || !starter) return;
-  if (!watched) return $("film-entry").click();
+  if (!film.watched) return $("film-entry").click();
   if (ending || donate.busy()) return note("Finishing the previous test…",1500);
   if (shelf.unsaved.size >= 3) return note("Storage unavailable. Save your recordings before starting another test.");
   stopFilm();
@@ -1136,14 +1138,14 @@ async function boot(idx) {
     }
   }
   $("community").hidden = false;
-  if (watched && location.hash==="#mic") {
+  if (film.watched && location.hash==="#mic") {
     document.body.classList.add("setup");
     $("preflight").hidden=false;
     guideLabel();
     $("mic-btn").setAttribute("aria-label","Turn on mic");
   }
   trainingReady(activate);
-  if (watched && !canCapture()) {
+  if (film.watched && !canCapture()) {
     $("mic-btn").hidden=true;
     micHelp();
   }
