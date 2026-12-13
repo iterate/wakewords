@@ -23,6 +23,8 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · FAQ is reachable
   await page.tap('#more a[href="/faq"]');
   await page.waitForURL(origin+"/faq");
   await page.waitForSelector("details[open]");
+  for (const name of ["favicon.ico","favicon.svg","apple-touch-icon.png"])
+    assert.equal(await page.locator(`link[href="/${name}"]`).count(),1,name);
   await page.evaluate(()=>document.fonts.ready);
   assert.match(await page.innerText("main"),/Scotty/);
   assert.match(await page.innerText("main"),/Jonas Templestein/);
