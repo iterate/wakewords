@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <link rel="stylesheet" href="/home.css?v=21" onerror="this.onerror=null; this.href+='&amp;retry'">
-  <link rel="preload" as="image" imagesrcset="/film/hero-480.webp?v=12 1x, /film/hero-810.webp?v=12 2x, /film-hero.webp?v=12 3x" fetchpriority="high">
+  <link rel="stylesheet" href="/home.css?v=22" onerror="this.onerror=null; this.href+='&amp;retry'">
+  <link rel="preload" as="image" imagesrcset="/film/hero-480.webp?v=13 1x, /film/hero-810.webp?v=13 2x, /film-hero.webp?v=13 3x" fetchpriority="high">
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
@@ -26,14 +26,14 @@
   <meta property="og:type" content="video.other">
   <meta property="og:title" content="Computer, wake up! · Wake words">
   <meta property="og:description" content="What if your computer listened when you said its name? Play for 30 seconds to help train a wake word. We’ll share the model weights with the community.">
-  <meta property="og:image" content="https://wakewords.iterate.com/film-card.png?v=12">
-  <meta property="og:image:secure_url" content="https://wakewords.iterate.com/film-card.png?v=12">
+  <meta property="og:image" content="https://wakewords.iterate.com/film-card.png?v=13">
+  <meta property="og:image:secure_url" content="https://wakewords.iterate.com/film-card.png?v=13">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Scotty speaks into a wired mouse beside a beige CRT computer.">
-  <meta property="og:video" content="https://wakewords.iterate.com/inline.mp4?v=12">
-  <meta property="og:video:secure_url" content="https://wakewords.iterate.com/inline.mp4?v=12">
+  <meta property="og:video" content="https://wakewords.iterate.com/inline.mp4?v=13">
+  <meta property="og:video:secure_url" content="https://wakewords.iterate.com/inline.mp4?v=13">
   <meta property="og:video:type" content="video/mp4">
   <meta property="og:video:width" content="1080">
   <meta property="og:video:height" content="1350">
@@ -42,12 +42,12 @@
   <meta name="twitter:site" content="@iterate">
   <meta name="twitter:title" content="Computer, wake up! · Wake words">
   <meta name="twitter:description" content="What if your computer listened when you said its name? Play for 30 seconds to help train a wake word. We’ll share the model weights with the community.">
-  <meta name="twitter:image" content="https://wakewords.iterate.com/film.jpg?v=12">
+  <meta name="twitter:image" content="https://wakewords.iterate.com/film.jpg?v=13">
   <meta name="twitter:image:alt" content="Scotty speaks into a wired mouse beside a beige CRT computer.">
   <meta name="twitter:player" content="https://wakewords.iterate.com/player">
   <meta name="twitter:player:width" content="540">
   <meta name="twitter:player:height" content="675">
-  <meta name="twitter:player:stream" content="https://wakewords.iterate.com/inline.mp4?v=12">
+  <meta name="twitter:player:stream" content="https://wakewords.iterate.com/inline.mp4?v=13">
   <meta name="twitter:player:stream:content_type" content="video/mp4">
   <script>
     // Keep old studio invitations usable alongside the short phone tests.
@@ -57,8 +57,8 @@
       location.replace("/studio" + location.search + location.hash);
     }
   </script>
-  <link rel="modulepreload" href="/js/intro.js?v=21">
-  <link rel="modulepreload" href="/js/wake.js?v=21">
+  <link rel="modulepreload" href="/js/intro.js?v=22">
+  <link rel="modulepreload" href="/js/wake.js?v=22">
   <script type="module">
     // Optional read-only WebMCP surface. No permission or application state.
     if (document.modelContext?.registerTool) {
@@ -89,6 +89,7 @@
       <span id="points" role="status" hidden><span aria-hidden="true">★</span> <b></b></span>
     </div>
     <div id="progress" hidden role="progressbar" aria-label="Test progress" aria-valuemin="1"></div>
+    <button id="skip-film" type="button" aria-keyshortcuts="K" title="Skip to mic check (K)" hidden>Skip<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></button>
     <nav id="controls" aria-label="Test controls">
       <button type="button" id="sound" aria-keyshortcuts="S" title="Sound effects (S)" aria-label="Sound effects" aria-pressed="true"></button>
       <button type="button" id="share" aria-keyshortcuts="L" title="Share test (L)" aria-label="Share test"><span data-icon="share"></span></button>
@@ -104,15 +105,15 @@
   <main>
     <section class="stage" aria-label="Try wake words and help train them together">
       <div id="cinema">
-        <button id="film-entry" type="button" aria-controls="home-film" aria-label="Watch the 29-second film" aria-keyshortcuts="F">
-          <img alt="Scotty speaks into a wired mouse beside a beige CRT computer." src="/film-hero.webp?v=12"
-            srcset="/film/hero-480.webp?v=12 1x, /film/hero-810.webp?v=12 2x, /film-hero.webp?v=12 3x"
+        <label id="film-entry" for="play-intro">
+          <img alt="Scotty speaks into a wired mouse beside a beige CRT computer." src="/film-hero.webp?v=13"
+            srcset="/film/hero-480.webp?v=13 1x, /film/hero-810.webp?v=13 2x, /film-hero.webp?v=13 3x"
             onerror="this.onerror=null; this.src+='&amp;retry'; this.removeAttribute('srcset')"
             fetchpriority="high" width="1200" height="800">
-        </button>
+        </label>
         <noscript><a class="button" href="/watch">Watch the film</a></noscript>
         <video id="home-film" hidden controls playsinline webkit-playsinline disablepictureinpicture preload="none" aria-label="Wake words film" aria-keyshortcuts="Space" width="1080" height="1350">
-          <track label="English" kind="captions" srclang="en" src="/wakewords.vtt?v=12">
+          <track label="English" kind="captions" srclang="en" src="/wakewords.vtt?v=13">
         </video>
         <canvas id="motion-film" width="1080" height="1350" aria-label="Wake words film" hidden></canvas>
         <button id="pause-film" type="button" hidden aria-controls="home-film" aria-label="Pause film" title="Pause (Space) · Film notes (N)" aria-keyshortcuts="Space"></button>
@@ -122,10 +123,10 @@
         <div id="film-error" hidden>
           <span role="status"></span>
           <button id="film-retry" class="btn primary" type="button" aria-keyshortcuts="R">Retry</button>
-          <a class="link" href="/inline.mp4?v=12" aria-keyshortcuts="V">Open video ↗</a>
+          <a class="link" href="/inline.mp4?v=13" aria-keyshortcuts="V">Open video ↗</a>
         </div>
       </div>
-      <section id="film-notes" aria-label="Film notes" data-cut="12" hidden>
+      <section id="film-notes" aria-label="Film notes" data-cut="13" hidden>
         <div id="playhead">
           <button type="button" id="note-play" aria-keyshortcuts="Space" aria-label="Play film">▶</button>
           <input id="film-position" type="range" aria-label="Film position" min="0" max="28.8" step="any" value="0">
@@ -202,10 +203,12 @@
       </div>
       <h2 id="paused-title" tabindex="-1" role="status" hidden>Mic paused</h2>
       <div id="live" class="live">
-        <button id="mic-btn" type="button" class="btn primary" aria-keyshortcuts="Enter">
+        <button id="play-intro" type="button" class="btn primary" aria-label="Play introduction" title="Play introduction (Enter)" aria-controls="home-film" aria-keyshortcuts="Enter">
           <svg class="ic-play" aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path fill="currentColor" d="M8 5.7c0-2.22 2.34-3.43 4.25-2.26l16.17 10.3c1.69 1.05 1.69 3.47 0 4.52l-16.17 10.3C10.34 29.73 8 28.52 8 26.3Z"/></svg>
+        </button>
+        <button id="mic-btn" type="button" class="btn primary" aria-keyshortcuts="Enter">
           <span class="ic-mic"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4"/></svg></span><span class="ic-stop"></span>
-          <span id="mic-label">Play introduction</span>
+          <span id="mic-label">Turn on mic</span>
         </button>
         <div id="live-note" role="status"></div>
       </div>
@@ -382,35 +385,34 @@
     // Always have a real tap target while the player downloads. A tap
     // here can only start the introduction, never the microphone.
     {
-      const mic=document.getElementById("mic-btn"), cover=document.getElementById("film-entry");
-      const label=document.getElementById("mic-label"), error=document.getElementById("startup-error");
+      const play=document.getElementById("play-intro"), error=document.getElementById("startup-error");
       let pending;
       function finish() {
         clearTimeout(pending);
         pending=null;
-        mic.removeAttribute("aria-busy");
-        label.textContent="Play introduction";
+        play.removeAttribute("aria-busy");
+        play.setAttribute("aria-label","Play introduction");
       }
       function failed() {
         finish();
         error.hidden=false;
-        mic.onclick=cover.onclick=()=>location.reload();
+        play.onclick=()=>location.reload();
       }
-      mic.onclick=cover.onclick=()=>{
-        mic.setAttribute("aria-busy","true");
-        label.textContent="Loading film…";
+      play.onclick=()=>{
+        play.setAttribute("aria-busy","true");
+        play.setAttribute("aria-label","Loading film…");
         pending??=setTimeout(failed,8000);
       };
       // A failed import stays failed at that URL for this document.
       // Retry each file once, without reloading a playing film.
       const load=url=>import(url).catch(()=>import(url+"&retry"));
-      load("/js/intro.js?v=21").then(()=>{
+      load("/js/intro.js?v=22").then(()=>{
         if (!pending) return;
         finish();
-        if (!document.hidden) cover.click();
+        if (!document.hidden) play.click();
       },failed);
       // The film has its own recovery UI if the mic app is unavailable.
-      load("/js/wake.js?v=21").catch(()=>{});
+      load("/js/wake.js?v=22").catch(()=>{});
     }
   </script>
 </body>

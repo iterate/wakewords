@@ -37,29 +37,30 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
   const rect=()=>page.locator(".stage").boundingBox();
   try {
     await page.goto(origin+"/");
-    await page.waitForSelector("#scores svg");
+    await page.waitForSelector("#scores svg",{state:"attached"});
     assert.deepEqual(await page.locator("#scores .card-top").allTextContents(),["Computer","Iterate","Jeeves"]);
-    assert.equal(await page.innerText("#mic-label"),"Play introduction");
+    assert.equal(await page.getAttribute("#play-intro","aria-label"),"Play introduction");
     await page.waitForSelector("#film-entry .asleep");
-    assert.equal(await page.isVisible("#mic-btn .ic-play"),true);
+    assert.equal(await page.isVisible("#play-intro .ic-play"),true);
     assert.equal(await page.isVisible("#mic-btn .ic-mic"),false);
     const covers=requests.filter(p=>p.startsWith("/film/hero-") || p==="/film-hero.webp");
     assert.deepEqual(covers,["/film/hero-480.webp"]);
     const before=await rect();
     await shot("hero");
-    await page.tap("#mic-btn");
+    await page.tap("#play-intro");
     await page.waitForSelector(phone?"#motion-film:visible":"#home-film:visible");
     await waitForFilmTime(page,.2);
     assert.deepEqual(await rect(),before);
     assert.equal(await page.isVisible("#mic-btn"),false);
+    assert.ok(await page.isVisible("#skip-film"));
     await shot("play");
     await page.evaluate(async()=>{
-      const film=(await import("/js/intro.js?v=20")).playback();
+      const film=(await import(document.querySelector(`link[rel=modulepreload][href^="/js/intro.js"]`).href)).playback();
       film.currentTime=26.7;
       await film.play();
     });
     await page.waitForSelector(".handoff #mic-btn");
-    assert.equal(await page.isVisible("#mic-btn .ic-play"),false);
+    assert.equal(await page.isVisible("#play-intro .ic-play"),false);
     assert.equal(await page.isVisible("#mic-btn .ic-mic"),true);
     const target=await page.locator("#mic-btn").boundingBox();
     await shot("cue");
@@ -76,10 +77,10 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     await page.tap("#mic-btn");
     await page.waitForSelector("body.checking #cue");
     await page.waitForFunction(()=>!document.querySelector("#face .crt-case") &&
-      document.querySelector("#face .crt-shell image")?.getAttribute("href")==="/film/desk.webp?v=12");
+      document.querySelector("#face .crt-shell image")?.getAttribute("href")==="/film/desk.webp?v=13");
     await shot("hello");
     assert.equal(await page.isVisible("#home-film"),false);
-    assert.equal(await page.evaluate(()=>sessionStorage.getItem("wake.intro.seen")),"yes");
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem("wake.intro.seen")),null);
     await page.evaluate(()=>{window.speak(true);return window.finishedSpeaking;});
     await page.tap("#begin");
     await page.waitForSelector("#live.on");
@@ -88,12 +89,28 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
       ["computer","iterate","jeeves"]);
     await page.tap("#mic-btn");
     await page.waitForFunction(()=>window.testTrack.readyState==="ended");
-    // Returning visitors can go straight to the mic. A play triangle
-    // must never request access to the microphone.
+    // A completed game, the old flag and a reload must all lead to Play.
+    await page.waitForSelector("#play-intro:visible");
+    await page.evaluate(()=>sessionStorage.setItem("wake.intro.seen","yes"));
     await page.reload({waitUntil:"domcontentloaded"});
-    await page.waitForSelector("body.watched #mic-btn .ic-mic:visible");
-    assert.equal(await page.isVisible("#mic-btn .ic-play"),false);
-    assert.equal(await page.isVisible("#film-entry"),true);
+    await page.waitForSelector("#scores svg",{state:"attached"});
+    await page.waitForSelector("#play-intro .ic-play:visible");
+    assert.deepEqual(await page.locator("button:visible,a[href]:visible,summary:visible,input:visible").evaluateAll(ns=>ns.map(n=>n.id)),["play-intro"]);
+    await shot("return");
+    await page.tap("#film-entry");
+    await waitForFilmTime(page,.1);
+    await page.tap("#skip-film");
+    await page.waitForSelector("body.setup #mic-btn:visible");
+    assert.equal(await page.evaluate(()=>!!window.testTrack),false);
+    assert.equal(await page.isVisible("#skip-film"),false);
+    assert.equal(await page.isVisible("#home-film"),false);
+    assert.equal(await page.isVisible("#motion-film"),false);
+    assert.deepEqual(await rect(),before);
+    await shot("skipped");
+    await page.tap("#mic-btn");
+    await page.waitForSelector("body.checking #cue");
+    await page.tap("#mic-btn");
+    await page.waitForFunction(()=>window.testTrack.readyState==="ended");
     // A returning tab can have the player but still be waiting for the
     // mic bundle. A tap on the triangle may only play the film.
     const slow=await browser.newPage(options);
@@ -110,15 +127,16 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     try {
       await slow.goto(origin+"/",{waitUntil:"domcontentloaded"});
       await slow.waitForSelector("#film-entry .asleep");
-      assert.ok(await slow.isVisible("#mic-btn .ic-play"));
-      await slow.tap("#mic-btn");
+      assert.ok(await slow.isVisible("#play-intro .ic-play"));
+      await slow.tap("#play-intro");
       await waitForFilmTime(slow,.15);
+      await slow.tap("#skip-film");
+      await slow.waitForSelector(".setup #mic-btn:disabled");
       assert.ok(!await slow.isVisible("#startup-error"));
     } finally { unblock(); }
-    await slow.waitForSelector("body.watched #scores svg",{state:"attached"});
-    await slow.keyboard.press("Escape");
-    await slow.waitForSelector("#mic-btn .ic-mic:visible");
+    await slow.waitForSelector("body.setup #mic-btn:enabled");
     assert.equal(await slow.evaluate(()=>!!window.testTrack),false);
+    assert.equal(await slow.isVisible("#startup-error"),false);
     await slow.close();
     // A dropped stylesheet or script should not leave a blank page or a
     // dead button. Hold back each original response for the entire page.
@@ -145,8 +163,8 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     await cold.waitForFunction(()=>getComputedStyle(document.body).margin==="0px" &&
       document.querySelector("#film-entry img").naturalWidth>0);
     assert.deepEqual(await cold.locator(".stage").boundingBox(),before);
-    await cold.tap("#mic-btn");
-    assert.equal(await cold.innerText("#mic-label"),"Loading film…");
+    await cold.tap("#play-intro");
+    assert.equal(await cold.getAttribute("#play-intro","aria-label"),"Loading film…");
     assert.equal(await cold.isVisible("#startup-error"),false);
     release();
     await cold.waitForSelector("#scores svg",{state:"attached"});
@@ -154,7 +172,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     assert.equal(await cold.locator("#film-entry svg").count(),1);
     await waitForFilmTime(cold,.15,true);
     await cold.evaluate(async()=>{
-      const film=(await import("/js/intro.js?v=20&retry")).playback();
+      const film=(await import(document.querySelector(`link[rel=modulepreload][href^="/js/intro.js"]`).href+"&retry")).playback();
       film.currentTime=28.6;
       await film.play();
     });
@@ -165,19 +183,19 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     // embedded browser missing getUserMedia the first action is still the film.
     await page.evaluate(()=>sessionStorage.clear());
     await page.goto(origin+"/?word=jeeves");
-    await page.waitForSelector("#scores svg");
+    await page.waitForSelector("#scores svg",{state:"attached"});
     assert.equal(await page.innerText("#saying .wake"),"Jeeves,");
     assert.equal(await page.locator("#scores button").count(),1);
     await shot("jeeves");
     await page.goto(origin+"/?test=mix&words=iterate,jeeves&via=x");
-    await page.waitForSelector("#scores svg");
+    await page.waitForSelector("#scores svg",{state:"attached"});
     assert.equal(await page.innerText("#saying .wake"),"Iterate,");
     assert.deepEqual(await page.locator("#scores .card-top").allTextContents(),["Iterate","Jeeves"]);
     await page.evaluate(()=>{navigator.mediaDevices.getUserMedia=undefined;});
-    await page.tap("#mic-btn");
+    await page.tap("#play-intro");
     await waitForFilmTime(page,.15);
     await page.evaluate(async()=>{
-      const film=(await import("/js/intro.js?v=20")).playback();
+      const film=(await import(document.querySelector(`link[rel=modulepreload][href^="/js/intro.js"]`).href)).playback();
       film.currentTime=28.51;
       await film.play();
     });

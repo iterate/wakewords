@@ -1,27 +1,28 @@
 import {examples} from "./examples.js";
 import {displayName,plainWords,selection} from "./links.js";
-import {animation,apple} from "../film/player.js?v=20";
+import {animation,apple} from "../film/player.js?v=22";
 // The player runs before the training app. A slow model or a blocked
 // microphone must never cost us the tap that authorizes playback.
 const $=id=>document.getElementById(id);
 export const movie=$("home-film");
 const cover=$("film-entry"), pause=$("pause-film"), sound=$("film-unmute");
 const wait=$("film-wait"), error=$("film-error"), notes=$("film-notes");
-const master="/wakewords.mp4?v=12", stream=$("film-error").querySelector("a").href;
+const master="/wakewords.mp4?v=13", stream=$("film-error").querySelector("a").href;
 const canvas=$("motion-film"), seek=$("motion-position");
-// Avoid speculative video loads. The cover is a button so the CDN’s
-// link prefetcher cannot request an MP4 on a tap.
+// The artwork labels the same play button. No speculative MP4 requests.
+const entry=$("play-intro"), skip=$("skip-film");
 if (!apple) movie.src=stream;
 let reel;
 export const playback=()=>reel || movie;
 const mic=$("mic-btn"), screen=document.body.classList;
-const introKey="wake.intro.seen";
-export let watched=false;
-try { watched=[introKey,"wake.intro.10"].some(key=>sessionStorage.getItem(key)==="yes"); } catch {}
-let connect;
+// Only the explicit handoff from the standalone film starts at the mic.
+// A fresh visit, including a reload in the same tab, always starts on Play.
+export let watched=location.hash==="#mic";
+let connect, appTimer;
 export function trainingReady(start) {
   connect=start;
-  // A returning player sees a microphone only once a tap can start it.
+  clearTimeout(appTimer);
+  mic.disabled=false;
   if (watched) screen.add("watched");
   $("startup-error").hidden=true;
   if (screen.contains("setup")) connect(false);
@@ -38,7 +39,6 @@ function cueMic() {
 function complete() {
   if (movie.hidden || !notes.hidden) return;
   watched=true;
-  try { sessionStorage.setItem(introKey,"yes"); } catch {}
   stopFilm();
   screen.add("setup","watched");
   $("preflight").hidden=false;
@@ -46,7 +46,12 @@ function complete() {
   $("mic-label").textContent="Turn on mic";
   mic.setAttribute("aria-label","Turn on mic");
   if (connect) connect(false);
-  else $("startup-error").hidden=false;
+  else {
+    // A visitor can skip before the game bundle arrives. Don't show a
+    // failure or let a tap carry over into a later permission request.
+    mic.disabled=true;
+    appTimer=setTimeout(()=>{ $("startup-error").hidden=false; },8000);
+  }
   if (!document.hidden && !mic.hidden) mic.focus({preventScroll:true});
 }
 export function leaveSetup() {
@@ -126,6 +131,7 @@ export function showFilm(edit=false) {
   $("more").close();
   if (window.scrollY) window.scrollTo(0,0);
   screen.add("screening");
+  skip.hidden=false;
   cover.hidden=true;
   movie.hidden=false;
   // Notes refer to the original edit. The illustrated player can draw
@@ -158,6 +164,7 @@ export function stopFilm() {
   clearStatus();
   cover.hidden=false;
   screen.remove("screening","handoff");
+  skip.hidden=true;
   mic.title="";
   mic.setAttribute("aria-label",$("mic-label").textContent);
   if (mutedFallback) movie.muted=mutedFallback=false;
@@ -182,7 +189,7 @@ async function recover() {
   clearStatus();
   loading();
   try {
-    const res=await fetch("/inline.mp4?complete=12",{cache:"no-store",signal:download.signal});
+    const res=await fetch("/inline.mp4?complete=13",{cache:"no-store",signal:download.signal});
     if (res.status!==200 || !res.headers.get("content-type")?.startsWith("video/mp4")) throw Error();
     const file=await res.blob();
     if (id!==attempt) return;
@@ -234,15 +241,15 @@ function start(id) {
     } else if (err.name!=="AbortError" || movie.error) recover();
   });
 }
-cover.onclick=$("film-menu").onclick=$("film-retry").onclick=play;
+entry.onclick=$("film-menu").onclick=$("film-retry").onclick=play;
+skip.onclick=complete;
 $("startup-error").hidden=true;
-if (!watched) mic.title="Play the 29-second introduction";
-mic.onclick=event=>{
+mic.onclick=()=>{
   if (screen.contains("handoff")) {
     complete();
     if (mic.hidden) return;
   }
-  if (!screen.contains("watched")) return play(event);
+  if (!watched) return;
   if (connect) connect(true);
   else $("startup-error").hidden=false;
 };
@@ -286,14 +293,19 @@ document.addEventListener("visibilitychange",()=>{
 });
 document.addEventListener("fullscreenchange",controls);
 document.addEventListener("keydown",event=>{
-  if (movie.hidden || event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey ||
+  if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey ||
       event.metaKey || event.shiftKey || document.querySelector("dialog[open]") ||
       event.target.closest("input,textarea,select")) return;
+  if (movie.hidden) {
+    if (entry.getClientRects().length && (event.key.toLowerCase()==="f" ||
+        event.code==="Space" && event.target===document.body)) play(event);
+    return;
+  }
   if (event.key==="Escape" && !document.fullscreenElement) {
     if (!notes.hidden) $("notes-back").click();
     else {
       stopFilm();
-      (screen.contains("setup") ? mic : cover).focus({preventScroll:true});
+      (screen.contains("setup") ? mic : entry).focus({preventScroll:true});
     }
   } else if (event.key.toLowerCase()==="n" && notes.hidden) $("film-feedback").click();
 });

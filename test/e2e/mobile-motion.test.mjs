@@ -80,16 +80,16 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   // runtime, no microphone and every native video request blocked.
   await page.goto(origin+"/",{waitUntil:"commit"});
   await page.waitForFunction(()=>!!document.querySelector("#film-entry .asleep"));
-  assert.ok(await page.isEnabled("#mic-btn"));
+  assert.ok(await page.isEnabled("#play-intro"));
   assert.ok(!requests.some(p=>p.endsWith(".mp3") || p.endsWith("screen.webp") || p.endsWith("desk.webp")));
-  await page.tap("#mic-btn");
+  await page.tap("#play-intro");
   await page.waitForSelector("#motion-film:visible");
   assert.ok(await page.locator("#motion-film").evaluate(c=>c.width>=innerWidth*devicePixelRatio &&
     c.width<=1440 && c.height===5*c.width/4));
   await page.waitForFunction(()=>window.mixSeconds>28 && window.mixSeconds<29);
   await waitForFilmTime(page,.3);
   const active=()=>page.evaluate(async()=>{
-    const film=(await import("/js/intro.js?v=20")).playback();
+    const film=(await import(document.querySelector(`link[rel=modulepreload][href^="/js/intro.js"]`).href)).playback();
     return [film.currentTime,film.paused,film.silent];
   });
   assert.deepEqual((await active()).slice(1),[false,false]);
@@ -150,13 +150,15 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
     };
   });
   const names=new Map([[2.84,"Computer?"],[3.83,"HAL"],[4.34,"Pepper"],[4.78,"Jeeves"],[5.26,"Alex"],[5.76,"Pickles"],[6.21,"Bob"]]);
-  for (const t of [1.3,...names.keys(),6.83,7.41,7.99,8.26,9.38,11.75,13.3,14.6,15.8,16.78,18.8,19.4,22.93,25.82,27.4]) {
+  const trio=new Map([[21.17,["Jeeves"]],[21.98,["Jeeves","Iterate"]],[22.93,["Jeeves","Iterate","Computer"]]]);
+  for (const t of [1.3,...names.keys(),6.83,7.41,7.99,8.26,9.38,11.75,13.3,14.6,15.8,16.78,18.8,19.4,...trio.keys(),25.82,27.4]) {
     const text=await page.locator("#motion-position").evaluate((n,t)=>{
       window.painted=[];
       n.value=t;
       n.dispatchEvent(new Event("input"));
       return window.painted;
     },t);
+    if (trio.has(t)) assert.deepEqual(text.filter(s=>["Jeeves","Iterate","Computer"].includes(s)),trio.get(t));
     if (names.has(t)) assert.ok(text.includes(names.get(t)),t+"s, saw "+text.join(" "));
     assert.ok(text.every(s=>typeof s==="string" && !/NaN|undefined/.test(s)),t+"s");
     assert.equal(await page.isVisible("#film-error"),false,"scene "+t);
@@ -165,6 +167,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   }
   await page.tap("#pause-film");
   await waitForFilmTime(page,27.7);
+  await page.tap("#pause-film");
   await page.tap("#more-open");
   await page.tap("#film-feedback");
   await page.waitForSelector("#film-comment:visible");
@@ -173,12 +176,12 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   await page.tap("#notes-back");
   await page.keyboard.press("Escape");
   await page.waitForSelector("#film-entry:visible");
-  await page.waitForSelector("#scores .picture svg");
+  await page.waitForSelector("#scores .picture svg",{state:"attached"});
   // A failed dynamic import is cached by the browser. Retry it in the
   // same document, then let the picture start ahead of slow audio.
   blockArt=true;
   await page.reload();
-  await page.waitForSelector("#mic-btn:enabled");
+  await page.waitForSelector("#play-intro:enabled");
   await page.tap("#film-entry");
   await page.waitForSelector("#film-error:visible");
   await page.waitForFunction(()=>window.testAudio.state==="closed",null,{timeout:2400}).catch(async error=>{
@@ -198,7 +201,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   assert.equal((await active())[2],false);
   await page.evaluate(async()=>{
     window.previousAudio=window.testAudio;
-    const film=(await import("/js/intro.js?v=20")).playback();
+    const film=(await import(document.querySelector(`link[rel=modulepreload][href^="/js/intro.js"]`).href)).playback();
     film.currentTime=26.5;
     await film.play();
   });

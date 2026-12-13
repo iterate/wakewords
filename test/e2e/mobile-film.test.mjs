@@ -57,7 +57,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film star
   await page.tap("#film-entry");
   await page.waitForSelector("#film-error:visible");
   await shot("recovery");
-  assert.equal(await page.getAttribute("#film-error a","href"),"/inline.mp4?v=12");
+  assert.equal(await page.getAttribute("#film-error a","href"),"/inline.mp4?v=13");
   offline=false;
   let release;
   gate=new Promise(r=>release=r);
@@ -88,7 +88,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film star
   failStream=false;
   await page.reload();
   await page.evaluate(()=>window.blockAudio=true);
-  const pill=await page.locator("#mic-btn").boundingBox();
+  const pill=await page.locator("#play-intro").boundingBox();
   await page.touchscreen.tap(pill.x+pill.width/2,pill.y+pill.height/2);
   await playing();
   await page.waitForSelector("#film-unmute:visible");
@@ -131,11 +131,13 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film star
   gate=new Promise(r=>release=r);
   await page.evaluate(()=>sessionStorage.setItem("wake.intro.seen","yes"));
   await page.goto(origin+"/?mock-mic");
-  await page.waitForSelector("#mic-btn:enabled");
+  await page.waitForSelector("#play-intro:enabled");
   const requested=page.waitForRequest(req=>req.url().includes("inline.mp4?complete"));
   await page.tap("#film-entry");
   await requested;
-  await page.keyboard.press("Escape");
+  await page.keyboard.press("k");
+  await page.waitForSelector(".setup #preflight");
+  assert.ok(!await page.evaluate(()=>window.requested));
   await page.tap("#mic-btn");
   await page.waitForFunction(()=>window.requested);
   release();

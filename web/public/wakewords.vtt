@@ -50,26 +50,30 @@ Yes?
 Correct or Wrong?
 
 12
-00:00:18.141 --> 00:00:19.657 line:31%
+00:00:18.141 --> 00:00:19.635 line:31%
 Upload recordings if you like.
 
 13
-00:00:19.687 --> 00:00:21.280
-Together, we train it to hear…
+00:00:19.665 --> 00:00:20.795
+Together, we train…
 
 14
-00:00:21.310 --> 00:00:22.382
-Computer.
+00:00:20.825 --> 00:00:21.641
+Jeeves!
 
 15
-00:00:22.412 --> 00:00:23.314
-Computer!
+00:00:21.671 --> 00:00:22.421
+Iterate!
 
 16
+00:00:22.451 --> 00:00:23.314
+Computer!
+
+17
 00:00:23.344 --> 00:00:26.339
 We publish the model weights.
 Anyone can use them.
 
-17
+18
 00:00:26.660 --> 00:00:28.730 line:78%
 Tap the mic, then say “hello”.

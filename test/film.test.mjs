@@ -50,7 +50,7 @@ test("the intro, cover, social player and subtitles refer to the same edit",asyn
     "or HAL, Pepper, Jeeves, Alex, Pickles, Bob…", "or whatever you want to call it?", "Yes?",
     "That name is a wake word.", "A neural net learns it from lots of voices.",
     "Got 30 seconds? Read a line.", "Computer, what time is it?", "Correct or Wrong?",
-    "Upload recordings if you like.", "Together, we train it to hear…", "Computer!",
+    "Upload recordings if you like.", "Together, we train…", "Jeeves!", "Iterate!", "Computer!",
     "We publish the model weights. Anyone can use them.", "Tap the mic, then say “hello”."])
     assert.ok(transcript.includes(line),line);
   assert.doesNotMatch(captions,/small talk|Hey Siri|OK Google|OK, (Computer|Jeeves|Iterate)/i);

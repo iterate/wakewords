@@ -18,7 +18,7 @@ import { speechTurn } from "./turn.js";
 import { recorder, contribution } from "./take.js";
 
 // Both entry points share the same player, including after a failed preload.
-const film = await import("./intro.js?v=21").catch(() => import("./intro.js?v=21&retry"));
+const film = await import("./intro.js?v=22").catch(() => import("./intro.js?v=22&retry"));
 const {playback, showFilm, stopFilm, illustrated, trainingReady, leaveSetup}=film;
 const $ = (id) => document.getElementById(id);
 const cards = new Map();
@@ -171,7 +171,7 @@ function guideLabel() {
     if (words.length === 2) intro.append(" and ", name(words[1]));
   };
   $("mic-label").textContent = document.body.classList.contains("setup") ? "Turn on mic" :
-    interrupted ? "Resume" : !film.watched ? "Play introduction" : guide ? startLabel : "Start listening";
+    interrupted ? "Resume" : guide ? startLabel : "Start listening";
   intro.hidden=!!story;
   intro.replaceChildren();
   if (story) return;
@@ -207,7 +207,7 @@ $("more-open").onclick = () => showDialog("more");
 
 $("film-feedback").onclick=async()=>{
   if (!showFilm(true)) return;
-  try { (await import("./film-notes.js?v=12")).review(playback); }
+  try { (await import("./film-notes.js?v=13")).review(playback); }
   catch { note("Couldn’t load film notes. Please try again."); }
 };
 $("compare").onchange = guideLabel;
@@ -939,7 +939,7 @@ function micHelp(denied=false) {
 async function start(mode) {
   $("more").close();
   if (running || starting || !starter) return;
-  if (!film.watched) return $("film-entry").click();
+  if (!film.watched) return $("play-intro").click();
   if (ending || donate.busy()) return note("Finishing the previous test…",1500);
   if (shelf.unsaved.size >= 3) return note("Storage unavailable. Save your recordings before starting another test.");
   stopFilm();
@@ -1159,7 +1159,7 @@ async function boot(idx) {
     }
   }
   $("community").hidden = false;
-  if (film.watched && location.hash==="#mic") {
+  if (location.hash==="#mic") {
     document.body.classList.add("setup");
     $("preflight").hidden=false;
     guideLabel();

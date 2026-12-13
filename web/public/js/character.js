@@ -34,7 +34,7 @@ export function listener(node) {
   const image=node.querySelector(".crt-shell image"), movie=document.getElementById("home-film");
   image.onload=()=>node.querySelector(".crt-case")?.remove();
   function load() {
-    if (!image.hasAttribute("href")) image.setAttribute("href","/film/desk.webp?v=12");
+    if (!image.hasAttribute("href")) image.setAttribute("href","/film/desk.webp?v=13");
   }
   if (!movie?.hidden) load();
   else {

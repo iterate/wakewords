@@ -48,9 +48,9 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   assert.equal(await meta("og:video"),await meta("twitter:player:stream"));
   const player=new URL(await meta("twitter:player"));
   assert.equal(player.origin,"https://wakewords.iterate.com");
-  await page.waitForSelector("#mic-btn:enabled");
+  await page.waitForSelector("#play-intro:enabled");
   assert.equal(await meta("og:url"),"https://wakewords.iterate.com/");
-  assert.equal(await page.innerText("#mic-label"),"Play introduction");
+  assert.equal(await page.getAttribute("#play-intro","aria-label"),"Play introduction");
   assert.equal(await page.isVisible("#keyboard-help"),false);
   assert.equal(await page.isVisible("#film-entry kbd"),false);
   assert.equal(await page.locator("#privacy,#paths,#bench .stats-link").count(),0);
@@ -59,22 +59,20 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
     const film=await page.locator("#film-entry").boundingBox();
     const bubble=await page.locator("#saying").boundingBox();
     assert.equal(await page.isVisible("#intro"),false);
-    const action=await page.locator("#mic-btn").boundingBox();
+    const action=await page.locator("#play-intro").boundingBox();
     assert.ok(action.y+action.height<=height);
     {
       assert.ok(bubble.y+bubble.height<=film.y);
       assert.ok(film.y+film.height<=action.y+1);
     }
   }
-  await page.tap("#more-open");
-  assert.equal(await page.getAttribute("#history-link","href"),"/studio#sessions");
-  assert.ok(await page.isVisible('#more a[href="/about"]'));
-  await page.keyboard.press("Escape");
-  await page.tap("#share");
-  assert.equal(await page.evaluate(()=>window.shared),origin+"/");
+  assert.equal(await page.isVisible("#more-open"),false);
+  assert.equal(await page.isVisible("#share"),false);
+  assert.equal(await page.isVisible("#bench"),false);
+  assert.equal(await page.isVisible("#mic-btn"),false);
   assert.ok(!requests.some(p=>p.endsWith(".mp4")),"No video download before play");
   await page.locator("#home-film").evaluate(v=>v.muted=true);
-  const layout=()=>page.evaluate(()=>["cinema","saying","mic-btn"].map(id=>{
+  const layout=()=>page.evaluate(()=>["cinema","saying","play-intro"].map(id=>{
     const r=document.getElementById(id).getBoundingClientRect();
     return [r.x,r.y,r.width,r.height];
   }));
@@ -105,7 +103,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
       return v.currentTime>t+.1 && !v.controls && !v.paused;
     },pausedAt);
     if (engine===chromium) await page.keyboard.press("n");
-    else { await page.tap("#more-open"); await page.tap("#film-feedback"); }
+    else { await page.tap("#pause-film"); await page.tap("#more-open"); await page.tap("#film-feedback"); }
     await page.waitForSelector("#film-comment");
     const home=page.locator("#home-film");
     assert.ok(await home.evaluate(v=>v.paused));
@@ -121,16 +119,17 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
     await shot("notes-desktop");
     await page.tap("#copy-notes");
     const text=await page.evaluate(()=>window.copied);
-    assert.ok(text.startsWith("Wake words · Cut 12"));
+    assert.ok(text.startsWith("Wake words · Cut 13"));
     assert.match(text,/0:04[.]22[0-9]  A little faster <here>/);
     await page.reload();
-    await page.waitForSelector("#mic-btn:enabled");
+    await page.waitForSelector("#play-intro:enabled");
     await home.evaluate(v=>v.muted=true);
     await page.tap("#film-entry");
     await page.waitForFunction(()=>document.querySelector("#home-film").currentTime>.1);
     let ready;
     const master=new Promise(resolve=>ready=resolve);
     await page.route("**/wakewords.mp4*",async route=>{ await master; return route.continue(); });
+    await page.tap("#pause-film");
     await page.tap("#more-open");
     await page.tap("#film-feedback");
     await page.tap("#note-list button:first-child");
@@ -247,9 +246,19 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   assert.equal(page.url(),origin+"/#mic");
   await page.waitForSelector("#preflight");
   await page.setViewportSize({width:375,height:535});
+  await page.tap("#more-open");
+  assert.equal(await page.getAttribute("#history-link","href"),"/studio#sessions");
+  assert.ok(await page.isVisible('#more a[href="/about"]'));
+  await page.keyboard.press("Escape");
+  await page.tap("#share");
+  assert.equal(await page.evaluate(()=>window.shared),origin+"/");
   await page.goto(origin+"/?utm_source=x");
-  await page.waitForSelector("#copy-test");
+  await page.waitForSelector("#play-intro:enabled");
   assert.ok(await page.isVisible("#saying"));
+  assert.equal(await page.isVisible("#copy-test"),false);
+  await page.tap("#play-intro");
+  await page.tap("#skip-film");
+  await page.waitForSelector("#copy-test");
   assert.match(await page.innerText("#mic-instructions"),/Safari|Chrome/);
   for (const [width,height] of [[320,390],[375,535]]) {
     await page.setViewportSize({width,height});
@@ -258,7 +267,8 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   }
   await shot("blocked");
   await page.locator("#home-film").evaluate(v=>v.muted=true);
-  await page.tap("#film-entry");
+  await page.tap("#more-open");
+  await page.tap("#film-menu");
   await page.waitForSelector("#home-film:visible");
   assert.equal(await page.locator("dialog[open]").count(),0);
   if(capable) await page.waitForFunction(()=>document.querySelector("#home-film").currentTime>.1);

@@ -21,7 +21,7 @@ body.home:not(.listening,.finished) #face, #cinema:has(video:not([hidden])) ~ #f
 #cinema:has(+ #film-notes:not([hidden])) :is(#pause-film,#motion-position,#film-unmute) { display:none; }
 #pause-film { position:relative; width:100%; height:100%; border-radius:14px; }
 #pause-film:not(.resume):focus-visible::after { content:"Ⅱ"; display:inline-block; border-radius:50%; padding:10px 18px; background:var(--ink); color:var(--paper); }
-#film-entry { text-decoration:none; }
+#film-entry { display:block; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 #film-entry img { pointer-events:none; }
 #film-wait, #film-error, #film-unmute { position:relative; font-size:15px; font-weight:620; }
 #film-wait, #film-error { width:100%; height:100%; background:var(--paper); display:flex; justify-content:center; align-items:center; gap:12px; }
@@ -65,37 +65,46 @@ body:is(.home,.setup,.screening):not(.listening,.finished) #cinema:has(+ #film-n
 body.home:not(.listening,.finished) #live { grid-area:3/1; width:var(--hero); }
 .home #live #mic-btn { min-height:clamp(44px,calc(var(--frame)*.115),58px); margin-top:0; }
 .ic-mic { display:flex; }
-.ic-play { display:none; }
-/* The play triangle is the only action on the cover. The microphone
-   appears at the end of the film, in exactly the same stage. */
-body.home:not(.screening,.setup,.blocked,.listening,.finished) #live #mic-btn {
-  --play:clamp(44px,calc(var(--frame)*.144),80px);
+/* Play and the microphone are separate buttons. Only one can be visible.
+   The cover illustration labels Play, so it shares the same tap target. */
+#play-intro {
+  --play:clamp(46px,calc(var(--frame)*.144),80px);
   width:var(--play); height:var(--play); min-height:0; padding:0; position:relative;
   border-radius:50%; transition:transform .17s ease,box-shadow .17s ease;
 }
-body.home:not(.watched,.screening,.setup,.blocked,.listening,.finished) #mic-btn .ic-play {
-  display:block; width:47%; height:auto;
-}
-body.home:not(.watched,.screening,.setup,.blocked,.listening,.finished) #mic-btn .ic-mic { display:none; }
-body.home:not(.screening,.setup,.blocked,.listening,.finished) #mic-label {
-  position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden;
-}
-body.home:not(.screening,.setup,.blocked,.listening,.finished) #live #mic-btn::after {
-  position:absolute; left:calc(100% + 12px); top:50%; transform:translateY(-50%);
-  color:var(--muted); opacity:0; transition:opacity .16s;
-}
+#play-intro .ic-play { display:block; width:47%; height:auto; }
+body:is(.screening,.setup,.blocked,.interrupted,.listening,.finished) #play-intro,
+body.watched:not(.home) #play-intro,
+body:is(.home,:not(.watched)):not(.setup,.handoff,.blocked,.interrupted,.listening,.finished) #live #mic-btn,
+body:not(.watched,.screening) #controls, body:not(.watched) #bench { display:none; }
+body:not(.watched,.screening) .brand { visibility:hidden; }
 @media(hover:hover) {
-  body.home #live #mic-btn:is(:hover,:focus-visible)::after { opacity:1; }
-  #mic-btn:has(.ic-play):hover { box-shadow:0 0 0 6px var(--soft); }
+  #play-intro:hover { box-shadow:0 0 0 6px var(--soft); }
 }
-body.home #live #mic-btn[aria-busy=true] :is(.ic-play,.ic-mic) { display:none; }
-body.home #mic-btn[aria-busy=true]::before {
+#play-intro[aria-busy=true] .ic-play { display:none; }
+#play-intro[aria-busy=true]::before {
   content:""; width:36%; aspect-ratio:1; border:3px solid currentColor; border-right-color:transparent;
   border-radius:50%; animation:film-spin .72s linear infinite;
 }
+/* Keep Skip available on the first frame, during buffering and on error. */
+#skip-film {
+  min-height:44px; display:inline-flex; align-items:center; gap:5px; padding:0 13px;
+  color:var(--green); border-radius:24px; font-size:16px; font-weight:650;
+}
+#skip-film:hover { background:var(--soft); }
+.screening #controls > :not(#more-open), .screening:not(:has(#pause-film.resume, #home-film[controls]:not([hidden]))) #controls,
+.screening:has(#film-notes:not([hidden])) #skip-film { display:none; }
+/* Centre the sequence as one unit, including the final live mic target. */
+@media(min-height:620px) {
+  body:is(.home,.setup,.screening):not(.listening,.finished,.blocked,.interrupted) .stage:has(#film-notes[hidden]) {
+    margin-top:max(0px, calc((100svh - var(--frame))/2 - 54px));
+  }
+}
 #startup-error { font-size:14px; z-index:1; border-radius:14px; background:var(--surface); padding:8px; }
 #startup-error a { color:var(--green); font-weight:600; }
-body:is(.screening,.setup):not(.blocked) #bench,
+/* Keep benchmarks one scroll away from mic setup, outside the film frame. */
+body.setup:not(.screening,.blocked) main { min-height:calc(100svh - clamp(46px,6svh,54px)); display:flow-root; }
+body.screening #bench,
 body:is(.screening,.setup) #welcome,
 .screening:not(.handoff) #live, .screening #preflight,
 body.setup:not(.screening) #cinema { display:none; }
