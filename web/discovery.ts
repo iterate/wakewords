@@ -8,13 +8,13 @@ const site="https://wakewords.iterate.com";
 const markdown="text/markdown; charset=utf-8";
 const search=site+"/.well-known/search?q={query}";
 const title="Computer, wake up!";
-const summary="Train open wake words together. Play the 29-second introduction, tap the mic and say hello. Read a line aloud and rate each activation as Correct or Wrong.";
+const summary="Train open wake words together. Play the 29-second introduction, tap the mic and say “hello”. Read each line in quotes and rate each activation as Correct or Wrong.";
 const instructions="Search for public models, test links, training instructions and benchmark results.";
 const pages=[
   ["",title,summary],
   ["/about","How it works","How neural networks listen for a word, how to contribute recordings and how to propose a new word."],
   ["/faq","Wake words FAQ","Who made the game, why different voices help, what gets shared and how much it costs to train the models."],
-  ["/watch","Introduction","Watch the film with music and narration. English captions are available."],
+  ["/watch","Introduction","What would you name your computer? See how voices help train the models. English captions are available."],
   ["/open","Model weights and public data","Download published model releases and public training, validation and test clips. Review volunteer time and costs."],
   ["/dashboard","Listener feedback","Explore aggregate ratings, false positives and false negatives from practice sessions."],
 ];

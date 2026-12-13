@@ -1,13 +1,13 @@
 // A standalone watch page and a cross-origin player card. Native controls
 // and a direct MP4 work without scripts. No application state or telemetry.
-import {animation,apple} from "./player.js?v=14";
+import {animation,apple} from "./player.js?v=16";
 
 const film=document.querySelector("video");
 const cover=document.getElementById("film-toggle");
 function done() {
   const link=document.querySelector("a.play");
   if (!link) return;
-  try { sessionStorage.setItem("wake.intro.9","yes"); } catch {}
+  try { sessionStorage.setItem("wake.intro.10","yes"); } catch {}
   link.href="/#mic";
   link.textContent="Mic check";
 }

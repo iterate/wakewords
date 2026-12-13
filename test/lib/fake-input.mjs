@@ -4,7 +4,7 @@ import path from "node:path";
 const synthetic = Array.from(readWav(path.join(ROOT, "test/fixtures/computer.wav")).samples);
 
 export async function fakeInput(page,{checked=false,firstVisit=false}={}) {
-  if (!firstVisit) await page.addInitScript(()=>sessionStorage.setItem("wake.intro.9","yes"));
+  if (!firstVisit) await page.addInitScript(()=>sessionStorage.setItem("wake.intro.10","yes"));
   if (checked) await page.addInitScript(()=>sessionStorage.setItem("wake.checked","yes"));
   await page.addInitScript((pcm) => {
     const RealContext = window.AudioContext || window.webkitAudioContext;

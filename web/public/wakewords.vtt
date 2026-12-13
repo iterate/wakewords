@@ -1,66 +1,77 @@
 WEBVTT
 
 1
-00:00:00.092 --> 00:00:02.210
+00:00:00.057 --> 00:00:02.223
 [Music]
-Computer, take us home.
+What if you could give
+your computer a name?
 
 2
-00:00:02.240 --> 00:00:03.923
-Computer, lights on.
+00:00:02.277 --> 00:00:03.360
+Computer?
 
 3
-00:00:04.040 --> 00:00:05.510
-Can we skip the small talk?
+00:00:03.390 --> 00:00:04.014
+Yes?
 
 4
-00:00:05.540 --> 00:00:06.600
-Here’s how it works.
+00:00:04.044 --> 00:00:06.365
+A wake word neural net
+needs training data.
 
 5
-00:00:06.630 --> 00:00:09.830 line:80%
-One. Play a 30-second game
-to train our neural net.
+00:00:06.395 --> 00:00:07.777
+Lots of different voices.
 
 6
-00:00:09.860 --> 00:00:11.850 line:30%
-Computer, what time is it?
-[Wake chime]
+00:00:07.807 --> 00:00:09.735
+Play our game. Read a line.
 
 7
-00:00:11.880 --> 00:00:13.200 line:30%
-Tap Correct or Wrong.
+00:00:09.765 --> 00:00:11.653 line:30%
+Computer, what time is it?
 
 8
-00:00:13.230 --> 00:00:14.590 line:31%
-Share your clips if you like.
+00:00:11.683 --> 00:00:12.186 line:30%
+Yes?
 
 9
-00:00:14.620 --> 00:00:17.850 line:31%
-Two. We improve the wake word model
-and share its weights.
+00:00:12.216 --> 00:00:13.200 line:30%
+Correct or Wrong?
 
 10
-00:00:17.880 --> 00:00:19.050
-Three. You say...
+00:00:13.230 --> 00:00:14.714 line:31%
+Share your clips if you like.
 
 11
-00:00:19.080 --> 00:00:20.120
-Computer!
+00:00:14.744 --> 00:00:16.400
+Your clips teach it how you say…
 
 12
-00:00:20.150 --> 00:00:21.450
-And your computer listens.
+00:00:16.527 --> 00:00:17.615
+Computer.
 
 13
-00:00:21.480 --> 00:00:24.310 line:87%
-But why stop there? Together we can
-train any wake word!
+00:00:17.645 --> 00:00:18.661
+Computer!
 
 14
-00:00:24.340 --> 00:00:26.376 line:87%
-Jeeves. Iterate. HAL. Pickles?
+00:00:18.691 --> 00:00:21.506
+We publish the model online.
+Anyone can use it.
 
 15
+00:00:21.536 --> 00:00:22.945
+But why stop at Computer?
+
+16
+00:00:22.975 --> 00:00:24.925 line:87%
+Iterate? Jeeves? Bob?
+
+17
+00:00:24.955 --> 00:00:25.715 line:87%
+Yes?
+
+18
 00:00:26.660 --> 00:00:28.730 line:78%
-Tap the mic, then say hello.
+Tap the mic, then say “hello”.

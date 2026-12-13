@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <link rel="stylesheet" href="/home.css?v=15" onerror="this.onerror=null; this.href+='&amp;retry'">
-  <link rel="preload" as="image" imagesrcset="/film/hero-480.webp?v=9 1x, /film/hero-810.webp?v=9 2x, /film-hero.webp?v=9 3x" fetchpriority="high">
+  <link rel="stylesheet" href="/home.css?v=16" onerror="this.onerror=null; this.href+='&amp;retry'">
+  <link rel="preload" as="image" imagesrcset="/film/hero-480.webp?v=10 1x, /film/hero-810.webp?v=10 2x, /film-hero.webp?v=10 3x" fetchpriority="high">
   <link rel="preload" as="font" type="font/woff2" href="/fonts/bangers-latin.woff2" crossorigin>
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any">
@@ -14,7 +14,7 @@
   <meta name="theme-color" media="(prefers-color-scheme:dark)" content="#161715">
   <title>Computer, wake up! · Wake words</title>
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Help train Computer, Iterate and Jeeves. Read a line and rate what you hear. We’ll share the model weights with the community.">
+  <meta name="description" content="What if you could give your computer a name? Play a 30-second game to help train it. We’ll share the model weights with the community.">
   <meta name="agent:instructions" content="Search for public models, test links, training instructions and benchmark results.">
   <meta name="agent:endpoint" content="https://wakewords.iterate.com/.well-known/search?q={query}">
   <meta name="agent:method" content="GET">
@@ -26,15 +26,15 @@
   <meta property="og:locale" content="en_GB">
   <meta property="og:type" content="video.other">
   <meta property="og:title" content="Computer, wake up! · Wake words">
-  <meta property="og:description" content="Help train Computer, Iterate and Jeeves. Read a line and rate what you hear. We’ll share the model weights with the community.">
-  <meta property="og:image" content="https://wakewords.iterate.com/film-card.png?v=9">
-  <meta property="og:image:secure_url" content="https://wakewords.iterate.com/film-card.png?v=9">
+  <meta property="og:description" content="What if you could give your computer a name? Play a 30-second game to help train it. We’ll share the model weights with the community.">
+  <meta property="og:image" content="https://wakewords.iterate.com/film-card.png?v=10">
+  <meta property="og:image:secure_url" content="https://wakewords.iterate.com/film-card.png?v=10">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Scotty speaks into a wired mouse beside a beige CRT computer.">
-  <meta property="og:video" content="https://wakewords.iterate.com/inline.mp4?v=9">
-  <meta property="og:video:secure_url" content="https://wakewords.iterate.com/inline.mp4?v=9">
+  <meta property="og:video" content="https://wakewords.iterate.com/inline.mp4?v=10">
+  <meta property="og:video:secure_url" content="https://wakewords.iterate.com/inline.mp4?v=10">
   <meta property="og:video:type" content="video/mp4">
   <meta property="og:video:width" content="1080">
   <meta property="og:video:height" content="1350">
@@ -42,13 +42,13 @@
   <meta name="twitter:card" content="player">
   <meta name="twitter:site" content="@iterate">
   <meta name="twitter:title" content="Computer, wake up! · Wake words">
-  <meta name="twitter:description" content="Help train Computer, Iterate and Jeeves. Read a line and rate what you hear. We’ll share the model weights with the community.">
-  <meta name="twitter:image" content="https://wakewords.iterate.com/film.jpg?v=9">
+  <meta name="twitter:description" content="What if you could give your computer a name? Play a 30-second game to help train it. We’ll share the model weights with the community.">
+  <meta name="twitter:image" content="https://wakewords.iterate.com/film.jpg?v=10">
   <meta name="twitter:image:alt" content="Scotty speaks into a wired mouse beside a beige CRT computer.">
   <meta name="twitter:player" content="https://wakewords.iterate.com/player">
   <meta name="twitter:player:width" content="540">
   <meta name="twitter:player:height" content="675">
-  <meta name="twitter:player:stream" content="https://wakewords.iterate.com/inline.mp4?v=9">
+  <meta name="twitter:player:stream" content="https://wakewords.iterate.com/inline.mp4?v=10">
   <meta name="twitter:player:stream:content_type" content="video/mp4">
   <script>
     // Keep old studio invitations usable alongside the short phone tests.
@@ -58,8 +58,8 @@
       location.replace("/studio" + location.search + location.hash);
     }
   </script>
-  <link rel="modulepreload" href="/js/intro.js?v=14">
-  <link rel="modulepreload" href="/js/wake.js?v=15">
+  <link rel="modulepreload" href="/js/intro.js?v=16">
+  <link rel="modulepreload" href="/js/wake.js?v=16">
   <script type="module">
     // Optional read-only WebMCP surface. No permission or application state.
     if (document.modelContext?.registerTool) {
@@ -106,14 +106,14 @@
     <section class="stage" aria-label="Try wake words and help train them together">
       <div id="cinema">
         <button id="film-entry" type="button" aria-controls="home-film" aria-label="Watch the 29-second film" aria-keyshortcuts="F">
-          <img alt="Scotty speaks into a wired mouse beside a beige CRT computer." src="/film-hero.webp?v=9"
-            srcset="/film/hero-480.webp?v=9 1x, /film/hero-810.webp?v=9 2x, /film-hero.webp?v=9 3x"
+          <img alt="Scotty speaks into a wired mouse beside a beige CRT computer." src="/film-hero.webp?v=10"
+            srcset="/film/hero-480.webp?v=10 1x, /film/hero-810.webp?v=10 2x, /film-hero.webp?v=10 3x"
             onerror="this.onerror=null; this.src+='&amp;retry'; this.removeAttribute('srcset')"
             fetchpriority="high" width="1200" height="800">
         </button>
         <noscript><a class="button" href="/watch">Watch the film</a></noscript>
         <video id="home-film" hidden controls playsinline webkit-playsinline disablepictureinpicture preload="none" aria-label="Wake words film" aria-keyshortcuts="Space" width="1080" height="1350">
-          <track label="English" kind="captions" srclang="en" src="/wakewords.vtt?v=9">
+          <track label="English" kind="captions" srclang="en" src="/wakewords.vtt?v=10">
         </video>
         <canvas id="motion-film" width="1080" height="1350" aria-label="Wake words film" hidden></canvas>
         <button id="pause-film" type="button" hidden aria-controls="home-film" aria-label="Pause film" title="Pause (Space) · Film notes (N)" aria-keyshortcuts="Space"></button>
@@ -123,10 +123,10 @@
         <div id="film-error" hidden>
           <span role="status"></span>
           <button id="film-retry" class="btn primary" type="button" aria-keyshortcuts="R">Retry</button>
-          <a class="link" href="/inline.mp4?v=9" aria-keyshortcuts="V">Open video ↗</a>
+          <a class="link" href="/inline.mp4?v=10" aria-keyshortcuts="V">Open video ↗</a>
         </div>
       </div>
-      <section id="film-notes" aria-label="Film notes" data-cut="9" hidden>
+      <section id="film-notes" aria-label="Film notes" data-cut="10" hidden>
         <div id="playhead">
           <button type="button" id="note-play" aria-keyshortcuts="Space" aria-label="Play film">▶</button>
           <input id="film-position" type="range" aria-label="Film position" min="0" max="28.8" step="any" value="0">
@@ -416,13 +416,13 @@
       // A failed import stays failed at that URL for this document.
       // Retry each file once, without reloading a playing film.
       const load=url=>import(url).catch(()=>import(url+"&retry"));
-      load("/js/intro.js?v=14").then(()=>{
+      load("/js/intro.js?v=16").then(()=>{
         if (!pending) return;
         finish();
         if (!document.hidden) cover.click();
       },failed);
       // The film has its own recovery UI if the mic app is unavailable.
-      load("/js/wake.js?v=15").catch(()=>{});
+      load("/js/wake.js?v=16").catch(()=>{});
     }
   </script>
 </body>

@@ -1,13 +1,13 @@
 import {examples} from "./examples.js";
 import {displayName,plainWords,selection} from "./links.js";
-import {animation,apple} from "../film/player.js?v=14";
+import {animation,apple} from "../film/player.js?v=16";
 // The player runs before the training app. A slow model or a blocked
 // microphone must never cost us the tap that authorizes playback.
 const $=id=>document.getElementById(id);
 export const movie=$("home-film");
 const cover=$("film-entry"), pause=$("pause-film"), sound=$("film-unmute");
 const wait=$("film-wait"), error=$("film-error"), notes=$("film-notes");
-const master="/wakewords.mp4?v=9", stream=$("film-error").querySelector("a").href;
+const master="/wakewords.mp4?v=10", stream=$("film-error").querySelector("a").href;
 const canvas=$("motion-film"), seek=$("motion-position");
 // Avoid speculative video loads. The cover is a button so the CDN’s
 // link prefetcher cannot request an MP4 on a tap.
@@ -15,7 +15,7 @@ if (!apple) movie.src=stream;
 let reel;
 export const playback=()=>reel || movie;
 const mic=$("mic-btn"), screen=document.body.classList;
-const introKey="wake.intro.9";
+const introKey="wake.intro.10";
 export let watched=false;
 try { watched=sessionStorage.getItem(introKey)==="yes"; } catch {}
 // A completed visit in this tab takes a shortcut to the mic. Its

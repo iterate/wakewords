@@ -56,6 +56,9 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · headline, motion
         return [x,y,width,height];
       });
       const initial=fixed();
+      const illustration=document.querySelector("#film-entry").getBoundingClientRect();
+      if (bubble.getBoundingClientRect().bottom>illustration.top) bad.push("bubble overlaps illustration");
+      if (illustration.bottom>initial[9]+1) bad.push("illustration overlaps play button");
       if (initial[9]+initial[11]>innerHeight) bad.push("CTA below fold");
       if (document.documentElement.scrollWidth>innerWidth) bad.push("side scroll");
       if (new Set(requests).size<36) bad.push("too few examples");

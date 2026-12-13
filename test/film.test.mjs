@@ -45,11 +45,19 @@ test("the intro, cover, social player and subtitles refer to the same edit",asyn
   assert.ok(home.includes(' srcset="'+sources+'"'));
   assert.ok(sources.includes("/film-hero.webp?v="+cut+" 3x"));
   assert.deepEqual(sources.split(", ").map(s=>s.split(" ")[1]),["1x","2x","3x"]);
-  assert.deepEqual(captions.match(/^Computer, .+$/gm).slice(0,3),
-    ["Computer, take us home.","Computer, lights on.","Computer, what time is it?"]);
-  for(const line of ["Here’s how it works.","One. Play a 30-second game","Two. We improve the wake word model",
-    "Three. You say","Computer!","And your computer listens.","train any wake word!","HAL.","Tap the mic"])
-    assert.ok(captions.includes(line),line);
-  assert.doesNotMatch(captions,/Hey Siri|OK Google|OK, (Computer|Jeeves|Iterate)/i);
+  const transcript=captions.replace(/\s+/g," ");
+  for(const line of ["What if you could give your computer a name?", "Computer?", "Yes?",
+    "A wake word neural net needs training data.", "Lots of different voices.",
+    "Play our game. Read a line.", "Computer, what time is it?", "Correct or Wrong?",
+    "Share your clips if you like.", "Your clips teach it how you say…", "Computer!",
+    "We publish the model online. Anyone can use it.", "But why stop at Computer?",
+    "Iterate? Jeeves? Bob?", "Tap the mic, then say “hello”."])
+    assert.ok(transcript.includes(line),line);
+  assert.doesNotMatch(captions,/small talk|Hey Siri|OK Google|OK, (Computer|Jeeves|Iterate)/i);
+  const stamps=Array.from(captions.matchAll(/^00:00:([\d.]+) --> 00:00:([\d.]+)/gm),m=>m.slice(1).map(Number));
+  assert.ok(stamps.length>=12);
+  for (const [i,[start,end]] of stamps.entries()) {
+    assert.ok(start>=(stamps[i-1]?.[1]||0) && start<end && end<30);
+  }
   assert.ok(!home.includes("data-snooze"),"The cover stays asleep across requests.");
 });

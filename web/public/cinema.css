@@ -181,6 +181,9 @@ body.interrupted #live #mic-btn { margin-top:clamp(12px,3svh,24px); }
   @keyframes invite { 0%,70%,100% { box-shadow:0 0 0 0 transparent; } 82% { box-shadow:0 0 0 7px #39a67d29; } }
 }
 /* A fixed second row keeps the illustration and button still while words change. */
+/* Size the row before centring its container-sized text. On rotation
+   WebKit otherwise centres it using the previous viewport’s line height. */
+.home:not(.screening,.setup) #welcome:has(#saying) { display:grid; height:100%; align-items:center; }
 .home #welcome h1:has(#saying) { container-type:inline-size; margin:0; }
 #saying {
   --balloon:#e2f3e9;
