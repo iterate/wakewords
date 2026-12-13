@@ -1,3 +1,4 @@
+import {waitForFilmTime} from "../lib/film.mjs";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {existsSync} from "node:fs";
@@ -48,7 +49,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     await shot("hero");
     await page.tap("#mic-btn");
     await page.waitForSelector(phone?"#motion-film:visible":"#home-film:visible");
-    await page.waitForFunction(async()=> (await import("/js/intro.js?v=16")).playback().currentTime>.2);
+    await waitForFilmTime(page,.2);
     assert.deepEqual(await rect(),before);
     assert.equal(await page.isVisible("#mic-btn"),false);
     await shot("play");
@@ -125,7 +126,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     await cold.waitForSelector("#scores svg",{state:"attached"});
     assert.deepEqual(recovered,new Set(lost));
     assert.equal(await cold.locator("#film-entry svg").count(),1);
-    await cold.waitForFunction(async()=> (await import("/js/intro.js?v=16&retry")).playback().currentTime>.15);
+    await waitForFilmTime(cold,.15,true);
     await cold.evaluate(async()=>{
       const film=(await import("/js/intro.js?v=16&retry")).playback();
       film.currentTime=28.6;
@@ -148,7 +149,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     assert.deepEqual(await page.locator("#scores .card-top").allTextContents(),["Iterate","Jeeves"]);
     await page.evaluate(()=>{navigator.mediaDevices.getUserMedia=undefined;});
     await page.tap("#mic-btn");
-    await page.waitForFunction(async()=> (await import("/js/intro.js?v=16")).playback().currentTime>.15);
+    await waitForFilmTime(page,.15);
     await page.evaluate(async()=>{
       const film=(await import("/js/intro.js?v=16")).playback();
       film.currentTime=28.51;
