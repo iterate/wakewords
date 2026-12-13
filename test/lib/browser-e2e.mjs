@@ -10,7 +10,7 @@ export function findChromium() {
     "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome"].find((p) => p && existsSync(p));
 }
 
-export async function runBrowser(wavPath, { seconds, url = process.env.WAKEWORDS_URL } = {}) {
+export async function runBrowser(wavPath, { seconds, legacy=false, url = process.env.WAKEWORDS_URL } = {}) {
   const server = url ? null : await startStaticServer(path.join(ROOT, "web/public"), 0);
   let browser;
   try {
@@ -50,9 +50,10 @@ export async function runBrowser(wavPath, { seconds, url = process.env.WAKEWORDS
       };
     });
     const target=new URL(url || "http://127.0.0.1:" + server.address().port + "/");
-    // This regression fixture plays every released head, including legacy invitations.
-    target.searchParams.set("test","mix");
-    target.searchParams.set("words","computer,ok_computer,iterate,ok_iterate,jeeves,ok_jeeves");
+    if (legacy) {
+      target.searchParams.set("test","mix");
+      target.searchParams.set("words","computer,ok_computer,iterate,ok_iterate,jeeves,ok_jeeves");
+    }
     await page.goto(target.href);
     await page.waitForSelector("#mic-btn:enabled", { timeout: 15000 });
     await page.evaluate(() => {

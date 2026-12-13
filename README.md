@@ -12,7 +12,7 @@ Pause for about a second, then say a phrase on its own or start a request with i
 
 ## The headline and film
 
-The homepage opens with **Computer, wake up!** and one **Wake up** button. The other requests live in [examples.js](web/public/js/examples.js). The bubble pauses while the film plays or the test runs. Choose **… → Pause headline** to hold a line. With reduced motion on, the first line stays in place.
+The homepage opens with **Computer, wake up!** and one **Wake up** button. The other requests live in [examples.js](web/public/js/examples.js). The monitor snoozes between requests. The bubble pauses while the film plays or the test runs. Choose **… → Pause headline** to hold a line. With reduced motion on, the first line stays in place.
 
 [words.js](web/public/js/words.js) sets wake words in Bangers without quotation marks. The animated illustration and the microphone, review and contribution screens share the [CRT’s expressions](web/public/js/crt.js). Use `spoken(text)` for mixed copy and the `wake` class for a single name. Prompts, events, transcripts and export files keep their original text.
 
@@ -40,11 +40,11 @@ Tap **Mute** to give instructions and **Unmute** to resume the same line. Deskto
 
 ### Play on
 
-- **Mixed practice.** The [default test](https://wakewords.iterate.com/) keeps drawing requests and similar-sounding lines until you stop. Try [two words](https://wakewords.iterate.com/?test=mix&words=iterate,jeeves) or [all six names first](https://wakewords.iterate.com/?test=1). Each word’s lines reshuffle when you run out.
-- **Matched requests.** Open **… → Choose words** and select a name and its “OK” variant together, or open a model chart and choose **Test with and without “OK”**. You read two requests both ways, in opposite orders, plus two lines that should stay quiet. The round shows confirmed detections of the requested model out of two tries each. False alarms are recorded separately. A single round is too small to establish a winner.
+- **Mixed practice.** The [default test](https://wakewords.iterate.com/) keeps drawing requests and similar-sounding lines until you stop. Try [two words](https://wakewords.iterate.com/?test=mix&words=iterate,jeeves) or [all three names first](https://wakewords.iterate.com/?test=1). Each word’s lines reshuffle when you run out.
+- **Sharing a practice deck.** Use [one word](https://wakewords.iterate.com/?word=jeeves) or [several](https://wakewords.iterate.com/?words=computer,iterate). The bubble uses your selection, the scorecards show those names and the detector runs only the selected heads. Directed invitations to earlier prefixed releases still work.
 - **One invitation.** If you haven’t chosen yet, the microphone pauses after the first six lines. **Listen & see what’s shared** lets you review the audio and data. **Contribute recordings** sends that recording and subsequent completed recordings. Anyone can reuse verified clips and labels under CC0. Get everyone’s permission first. **Keep audio local** continues without uploading audio. Both choices resume practice immediately. Further saves happen in the background without pausing the microphone. Use the toolbar switch (**G**) to change sharing. Stopping or interrupting play ends this permission. Partial recordings stay local.
 - **Stars** count one point per verified public clip on this device. Rechecking the same receipt in [History](https://wakewords.iterate.com/studio#sessions) doesn’t count twice.
-- **Focused tests.** Try just [“Iterate”](https://wakewords.iterate.com/?test=1&words=iterate), [two commands](https://wakewords.iterate.com/?test=commands&words=iterate,ok_iterate), [false wakes](https://wakewords.iterate.com/?test=quiet) or one of the [tricky lines](https://wakewords.iterate.com/open?word=iterate#practice). **More lines →** takes you from a finished short test into mixed rounds for the selected words.
+- **Focused tests.** Try just [“Iterate”](https://wakewords.iterate.com/?test=1&words=iterate), [two commands](https://wakewords.iterate.com/?test=commands&words=iterate,jeeves), [false wakes](https://wakewords.iterate.com/?test=quiet) or one of the [tricky lines](https://wakewords.iterate.com/open?word=iterate#practice). **More lines →** takes you from a finished short test into mixed rounds for the selected words.
 - **Similar endings.** [Try eight short lines](https://wakewords.iterate.com/?test=endings) in your usual accent, or try just [“Iterate”](https://wakewords.iterate.com/?test=endings&words=iterate) or [“OK, Iterate”](https://wakewords.iterate.com/?test=endings&words=ok_iterate). “Iterates” and “iterated” should stay quiet. The exact name and the command should wake it. The same phrases work [one line at a time](https://wakewords.iterate.com/?test=mix&words=iterate&phrase=p7ca339b5) and in [Studio](https://wakewords.iterate.com/studio?script=endings).
 - **Focused results.** When a focused test ends the mic turns off. The score counts the detector’s correct and incorrect decisions. Tap **Contribute recording** to help train and test the models. Only **Share test & publish clips** confirms a new upload. **Keep it local** leaves the recording on your device.
 - **Review this test.** Listen back, check each phrase or **Edit ratings** before contributing. **Share score** includes the result and a link to the same test. **Copy results** copies each outcome and the short pack hash without audio. **See all scores** opens the community dashboard for those words. The top-right menu has **Test again** and the other modes.
@@ -78,11 +78,11 @@ A contribution includes the 16 kHz WAV, background audio, test settings, prompts
 | Test | Invitation |
 | --- | --- |
 | One name | [“Iterate”](https://wakewords.iterate.com/studio?words=iterate&script=words) |
-| Two commands | [“Iterate” and “OK, Iterate”](https://wakewords.iterate.com/studio?words=iterate,ok_iterate&script=commands) |
+| Two commands | [“Iterate” and “Jeeves”](https://wakewords.iterate.com/studio?words=iterate,jeeves&script=commands) |
 | Multiple words, free listening | [“Computer”, “Iterate” and “Jeeves”](https://wakewords.iterate.com/studio?words=computer,iterate,jeeves) |
 | Six commands and three near misses | [Full script](https://wakewords.iterate.com/studio?script=full-suite) |
 | Clear and tapped T | [“Iterate” pronunciation](https://wakewords.iterate.com/studio?script=british-t) |
-| Follow two words on the dashboard | [“Iterate” results](https://wakewords.iterate.com/dashboard?words=iterate,ok_iterate) |
+| Follow two words on the dashboard | [“Iterate” and “Jeeves”](https://wakewords.iterate.com/dashboard?words=iterate,jeeves) |
 
 Use the six IDs above. `word`, `words` and the original `models` parameter accept comma-separated or repeated values. A selection restricts the active detectors and the preset prompts. Unknown words are skipped with a warning. An entirely unknown list does not open a microphone test. The original links starting with `/?script=` or `/?models=` still work. [Share](https://wakewords.iterate.com/studio#share) supports custom prompts, optional tags and QR codes for standard scripts. A link can be copied and logged. Keep private material out of tags and prompt text.
 
@@ -92,7 +92,7 @@ Use the six IDs above. `word`, `words` and the original `models` parameter accep
 
 ## Follow each word
 
-The homepage trains **Computer**, **Iterate** and **Jeeves**. Explicit older links still select prefixed models. The score is balanced accuracy. We average the percentage of commands that triggered correctly and the percentage of negative examples that stayed quiet. Each gets half the weight even when the trial counts differ. Higher scores are better.
+The homepage focuses on **Computer**, **Iterate** and **Jeeves**. Explicit older links still select prefixed models. The score is balanced accuracy. We average the percentage of commands that triggered correctly and the percentage of negative examples that stayed quiet. Each gets half the weight even when the trial counts differ. Higher scores are better.
 
 Hover over the line or use the arrow keys for a model’s score. Open a card to compare **False positives** and **False negatives** on the same scale. Lower rates are better. The detail view includes counts, the cause of each missed cue and shortcuts to the deployed model and the best result for each error rate.
 
@@ -239,7 +239,7 @@ npm run test:e2e
 npm run harness:native -- test/fixtures/iterate.wav --json
 ```
 
-WASM builds require Emscripten. With the prebuilt WASM, `npm ci && npm test` suffices. `npm run build` generates the Worker loader and lazy TanStack Charts bundle. Wrangler runs it before serving or deploying. Node tests cover the shipped runtime, native C parity, bundle assembly, corruption, partial frames, resampling and a disposable local Worker/R2 bucket. Set `CHROMIUM_PATH` and `WEBKIT_PATH` if needed. The browser tests use synthetic microphone input and intercept feedback submissions. Check that all cases ran and none were skipped. Set `WAKEWORDS_URL=https://wakewords.iterate.com` to test the deployed site.
+WASM builds require Emscripten. With the prebuilt WASM, `npm ci && npm test` suffices. `npm run build` generates the Worker loader, homepage style sheet, two browser bundles and lazy TanStack Charts bundle. Wrangler runs it before serving or deploying. Node tests cover the shipped runtime, native C parity, bundle assembly, corruption, partial frames, resampling and a disposable local Worker/R2 bucket. Set `CHROMIUM_PATH` and `WEBKIT_PATH` if needed. The browser tests use synthetic microphone input and intercept feedback submissions. Check that all cases ran and none were skipped. Set `WAKEWORDS_URL=https://wakewords.iterate.com` to test the deployed site.
 
 Training, over-the-air tests, speaker separation, calibration and ESP32-S3 simulator checks live in Kit under `wakeword-lab/`. The [fixtures](test/fixtures/README.md) have their own provenance. This repository contains the runtime, release artifacts, site and regression tests.
 

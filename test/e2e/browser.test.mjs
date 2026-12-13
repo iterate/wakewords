@@ -13,8 +13,7 @@ import { ROOT, readWav, resampleSinc } from "../lib/shipped-path.mjs";
 import { findChromium, runBrowser } from "../lib/browser-e2e.mjs";
 
 const FIX = path.join(ROOT, "test/fixtures");
-const SEQUENCE = ["computer", "ok_computer", "iterate", "ok_iterate", "jeeves", "neg_mid_sentence", "ok_jeeves"];
-const EXPECTED = SEQUENCE.filter((n) => !n.startsWith("neg_"));
+const released = ["computer", "ok_computer", "iterate", "ok_iterate", "jeeves", "neg_mid_sentence", "ok_jeeves"];
 
 function writeWav48k(file, float32) {
   const buf = Buffer.alloc(44 + float32.length * 2);
@@ -26,11 +25,13 @@ function writeWav48k(file, float32) {
   writeFileSync(file, buf);
 }
 
-test("Chromium fake-mic session triggers each wake word once and nothing on the mid-sentence negative", { timeout: 120000 }, async (t) => {
+for (const legacy of [false,true]) test("Chromium · "+(legacy?"legacy pack":"homepage trio")+" each fires once and ignores mid-sentence speech", { timeout: 120000 }, async (t) => {
   if (!findChromium()) return t.skip("no Chromium binary found (set CHROMIUM_PATH)");
+  const sequence=legacy ? released : released.filter(w=>!w.startsWith("ok_"));
+  const expected=sequence.filter(w=>!w.startsWith("neg_"));
   const gap = new Int16Array(16000 * 1.5);
   const parts = [new Int16Array(16000 * 2)];
-  for (const name of SEQUENCE) parts.push(readWav(path.join(FIX, `${name}.wav`)).samples, gap);
+  for (const name of sequence) parts.push(readWav(path.join(FIX, `${name}.wav`)).samples, gap);
   const total = parts.reduce((a, p) => a + p.length, 0);
   const seq16 = new Int16Array(total);
   let o = 0;
@@ -39,16 +40,16 @@ test("Chromium fake-mic session triggers each wake word once and nothing on the 
   t.after(() => rmSync(path.dirname(wav), { recursive: true, force: true }));
   writeWav48k(wav, resampleSinc(seq16, 16000, 48000));
 
-  const r = await runBrowser(wav, { seconds: total / 16000 + 1.5 });
+  const r = await runBrowser(wav, { seconds: total / 16000 + 1.5,legacy });
   t.diagnostic(JSON.stringify(r));
   assert.deepEqual(r.errors, []);
-  assert.equal(r.posts.length, EXPECTED.length);
+  assert.equal(r.posts.length, expected.length);
   for (const p of r.posts) assert.match(p, /^\/api\/events\/[a-f0-9]{64}$/);
   assert.deepEqual(r.packs, ["/packs/iterate-pack.ikww"]);
-  assert.equal(r.activeCards, EXPECTED.length);
+  assert.equal(r.activeCards, expected.length);
   assert.equal(r.constraints.channelCount, 1);
   assert.equal(r.settings.echoCancellation, false);
   assert.equal(r.settings.noiseSuppression, false);
   assert.equal(r.stopped, true);
-  assert.deepEqual(r.activations.map((a) => a.model), EXPECTED);
+  assert.deepEqual(r.activations.map((a) => a.model), expected);
 });

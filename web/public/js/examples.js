@@ -19,7 +19,9 @@ export function showRequest(line,text) {
   line.classList.toggle("short",text.length<10);
 }
 
-export function examples(bubble,player,menu) {
+export function examples(bubble,player,menu,names) {
+  const name=bubble.querySelector(".wake");
+  name.textContent=names[0]+",";
   const line=bubble.querySelector(".request");
   const cover=document.getElementById("film-entry");
   cover.insertAdjacentHTML("beforeend",heroFace);
@@ -37,6 +39,7 @@ export function examples(bubble,player,menu) {
     menu.hidden=reduce.matches || !bubble.isConnected || !!bubble.closest("[hidden]");
     if (reduce.matches && index) {
       index=0;
+      name.textContent=names[0]+",";
       showRequest(line,requests[0]);
     }
     if (!ready()) return;
@@ -51,6 +54,7 @@ export function examples(bubble,player,menu) {
         {duration:125,easing:"cubic-bezier(.23,1,.32,1)"}).finished;
       if (ready() && !document.querySelector("dialog[open]")) {
         index=(index+1)%requests.length;
+        if (names.length>1) name.textContent=names[index%names.length]+",";
         showRequest(line,requests[index]);
         // Read the new line, look back to the speaker. Blinks are infrequent.
         const pupils=face.querySelector(".crt-pupils");

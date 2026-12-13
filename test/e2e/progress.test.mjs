@@ -99,7 +99,7 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
       await rate(1,"fp");
       await page.waitForFunction(()=>document.querySelector("#ratings-link").textContent.includes("0 of 1"));
       assert.deepEqual(messages,["ratings","ratings"]);
-      assert.equal(await page.locator("#try-one").getAttribute("href"),"/?test=1&words=iterate");
+      assert.equal(await page.locator("#try-one").getAttribute("href"),"/?test=mix&words=iterate");
       await page.click("#ratings-link");
       await page.waitForSelector("#report:not([hidden])");
       assert.deepEqual(await page.locator("#rate b").allTextContents(),["100.0%","—"]);

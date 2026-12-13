@@ -143,7 +143,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · mic check, hands-
   await page.locator(".receipt-status").filter({hasText:"2 verified clips"}).waitFor();
   await shot("receipt",".receipt-status");
   votes.length=0;
-  await page.goto(root+"/?test=1");
+  await page.goto(root+"/?test=1&words=computer,ok_computer,iterate,ok_iterate,jeeves,ok_jeeves");
   await page.tap("#mic-btn:enabled");
   await page.waitForSelector("#live.on");
   assert.equal(await page.locator(".word-tile").count(),6);

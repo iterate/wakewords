@@ -78,16 +78,17 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   await page.tap("#mic-btn");
   await page.waitForSelector("#motion-film:visible");
   await page.waitForFunction(()=>window.mixSeconds>28 && window.mixSeconds<29);
-  await page.waitForFunction(async ()=>(await import("/js/intro.js?v=10")).playback().currentTime>.3);
+  await page.waitForFunction(async ()=>(await import("/js/intro.js?v=11")).playback().currentTime>.3);
   const active=()=>page.evaluate(async()=>{
-    const film=(await import("/js/intro.js?v=10")).playback();
+    const film=(await import("/js/intro.js?v=11")).playback();
     return [film.currentTime,film.paused,film.silent];
   });
   assert.deepEqual((await active()).slice(1),[false,false]);
   assert.ok(requests.includes("/js/wake.js"));
   assert.ok(await page.isEnabled("#mic-btn"));
   loadApp();
-  await page.waitForSelector("#scores svg");
+  await page.waitForSelector("#scores .picture svg",{state:"attached"});
+  assert.equal(await page.isVisible("#bench"),false);
   assert.deepEqual((await active()).slice(1),[false,false]);
   await shot("first");
   await page.tap("#pause-film");
@@ -119,7 +120,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
     await shot(String(t));
   }
   await page.tap("#pause-film");
-  await page.waitForFunction(async ()=>(await import("/js/intro.js?v=10")).playback().currentTime>27.7);
+  await page.waitForFunction(async ()=>(await import("/js/intro.js?v=11")).playback().currentTime>27.7);
   await page.tap("#more-open");
   await page.tap("#film-feedback");
   await page.waitForSelector("#film-comment:visible");
@@ -128,6 +129,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   await page.tap("#notes-back");
   await page.keyboard.press("Escape");
   await page.waitForSelector("#film-entry:visible");
+  await page.waitForSelector("#scores .picture svg");
   // A failed dynamic import is cached by the browser. Retry it in the
   // same document, then let the picture start ahead of slow audio.
   blockArt=true;
@@ -143,7 +145,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   gate=new Promise(resolve=>{allow=resolve;});
   await page.tap("#film-retry");
   await page.waitForSelector("#film-unmute:visible");
-  await page.waitForFunction(async ()=>(await import("/js/intro.js?v=10")).playback().currentTime>.25);
+  await page.waitForFunction(async ()=>(await import("/js/intro.js?v=11")).playback().currentTime>.25);
   assert.equal((await active())[2],true);
   allow();
   await page.waitForFunction(()=>document.getElementById("film-unmute").hidden);
@@ -152,7 +154,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   assert.equal((await active())[2],false);
   await page.evaluate(async()=>{
     window.previousAudio=window.testAudio;
-    const film=(await import("/js/intro.js?v=10")).playback();
+    const film=(await import("/js/intro.js?v=11")).playback();
     film.currentTime=26.5;
     await film.play();
   });

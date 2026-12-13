@@ -62,7 +62,8 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   await key("?");
   await visible("#word-picker #key-hints");
   const shortcuts=await page.locator("#word-picker kbd").allTextContents();
-  assert.ok(shortcuts.length>=10);
+  const buttons=await page.locator("#word-picker :is(button,a[href],select):visible").count();
+  assert.equal(shortcuts.length,buttons,"Every visible picker action has a shortcut");
   assert.equal(new Set(shortcuts).size,shortcuts.length);
   await key("Escape");
   assert.equal(await page.isVisible("#word-picker"),true);
@@ -298,6 +299,11 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   await visible("#copy-test");
   assert.match(await text("#mic-instructions"),engine===webkit?/Safari/:/Chrome/);
   await shot("blocked","#copy-test");
+  const gap=await page.evaluate(()=>{
+    const box=id=>document.getElementById(id).getBoundingClientRect();
+    return [box("mic-instructions").top-box("film-entry").bottom,box("mic-btn").top-box("copy-test").bottom];
+  });
+  assert.ok(gap.every(d=>d>=-1),"Help, copy and retry must not overlap "+gap);
   await tap("#copy-test");
   assert.equal(await page.evaluate(()=>window.copied),entry);
   await page.addInitScript(()=>{if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia=undefined;});

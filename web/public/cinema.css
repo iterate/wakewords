@@ -59,7 +59,7 @@ body:is(.home,.setup,.screening):not(.listening,.finished) #cinema:has(+ #film-n
 }
 #cinema:has(+ #film-notes[hidden]) > * { grid-area:1/1/4/2; }
 #cinema:has(+ #film-notes[hidden]) > #film-entry { grid-row:2; width:var(--hero); }
-.home #welcome { grid-area:1/1; width:var(--hero); pointer-events:none; }
+.home #welcome { grid-area:1/1; width:var(--hero); }
 .home #welcome h1 { margin:0; font-size:clamp(24px,7vw,36px); }
 .home #intro { font-size:17px; letter-spacing:-.02em; margin-top:8px; }
 body.home:not(.listening,.finished) #live { grid-area:3/1; width:var(--hero); }
@@ -67,6 +67,7 @@ body.home:not(.listening,.finished) #live { grid-area:3/1; width:var(--hero); }
 .ic-mic { display:flex; }
 #startup-error { font-size:14px; z-index:1; border-radius:14px; background:var(--surface); padding:8px; }
 #startup-error a { color:var(--green); font-weight:600; }
+body:is(.screening,.setup):not(.blocked) #bench,
 body:is(.screening,.setup) #welcome,
 .screening:not(.handoff) #live, .screening #preflight,
 body.setup:not(.screening) #cinema { display:none; }
@@ -106,15 +107,33 @@ body.setup.blocked #preflight p, .blocked.setup #live { display:none; }
 body.setup:has(#mic-help:not([hidden])):not(.blocked) #mic-help { top:100%; bottom:auto; }
 body.setup:not(.blocked):has(#mic-help:not([hidden])) main { padding-bottom:136px; }
 body.setup:not(.blocked):has(#mic-help:not([hidden])) #notice { position:static; grid-area:3/1; align-self:end; }
-body.blocked:not(.setup,.screening) #mic-help { grid-area:3/1; }
+/* Returning visitors in an in-app browser can have a blocked mic before
+   the film starts. Give the browser handoff its own row, including retry. */
+body.home.blocked:not(.setup,.screening,.listening,.finished) .stage:has(#film-notes[hidden]) {
+  --hero:clamp(116px,calc(var(--frame)*.51),278px);
+  height:auto; grid-template:auto auto auto auto / 100%; row-gap:0;
+}
+body.home.blocked:not(.setup,.screening) #cinema:has(+ #film-notes[hidden]) {
+  grid-area:2/1; display:flex; justify-content:center; padding-top:calc(var(--frame)*.04);
+}
+body.home.blocked:not(.setup,.screening) #mic-help { grid-area:3/1; margin-top:0; }
+body.home.blocked:not(.setup,.screening) #live { grid-area:4/1; }
+body.home.blocked:not(.setup,.screening) #live #mic-btn { margin-top:0; min-height:44px; }
+body.home.blocked:not(.setup,.screening) #copy-url { grid-area:5/1; }
 .screening :is(#mic-help,#copy-url) { display:none; }
 body:is(.home,.setup,.screening):not(.listening,.finished) .stage:has(:is(#notice:not(:empty),#startup-error:not([hidden]))) {
   margin-bottom:56px;
 }
 body:is(.home,.setup,.screening):not(.listening,.finished) :is(#notice:not(:empty),#startup-error:not([hidden])) { position:absolute; top:100%; }
-@media(max-height:430px) {
-  body.setup.blocked #preflight h2 { display:none; }
-  body.setup.blocked #mic-help { bottom:6%; }
+@media(max-height:500px) {
+  body.setup.blocked:not(.screening) .stage #face { top:22%; }
+  body.setup.blocked #preflight h2 { top:45%; font-size:calc(var(--frame)*.09); }
+  body.setup.blocked #mic-help { bottom:4%; }
+}
+@media(max-height:350px) {
+  body.home.blocked:not(.setup,.screening) .stage:has(#film-notes[hidden]) { --hero:114px; }
+  body.blocked #mic-instructions { font-size:14px; }
+  body.blocked #copy-test { min-height:44px; margin-top:6px; }
 }
 @media(prefers-reduced-motion:no-preference) {
   .screening #cinema { animation:arrive .24s ease-out; }

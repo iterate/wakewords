@@ -88,7 +88,7 @@ function details(model,initial) {
   const dialog = $("model"), graph=$("trace");
   $("model-title").textContent = name;
   $("try-one").replaceChildren(spoken("Try "+name));
-  $("try-one").href = quickPath([word]);
+  $("try-one").href = quickPath([word],"mix");
   $("difficult").href="/open?word="+word+"#practice";
   $("word-release").href="/open?word="+word;
   $("word-costs").href="/open?word="+word+"#costs";

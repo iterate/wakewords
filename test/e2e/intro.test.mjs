@@ -43,12 +43,12 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     await shot("hero");
     await page.tap("#mic-btn");
     await page.waitForSelector(phone?"#motion-film:visible":"#home-film:visible");
-    await page.waitForFunction(async()=> (await import("/js/intro.js?v=10")).playback().currentTime>.2);
+    await page.waitForFunction(async()=> (await import("/js/intro.js?v=11")).playback().currentTime>.2);
     assert.deepEqual(await rect(),before);
     assert.equal(await page.isVisible("#mic-btn"),false);
     await shot("play");
     await page.evaluate(async()=>{
-      const film=(await import("/js/intro.js?v=10")).playback();
+      const film=(await import("/js/intro.js?v=11")).playback();
       film.currentTime=26.7;
       await film.play();
     });
@@ -78,6 +78,38 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
       ["computer","iterate","jeeves"]);
     await page.tap("#mic-btn");
     await page.waitForFunction(()=>window.testTrack.readyState==="ended");
+    // Fresh single and multi-word invitations use the same stage. In an
+    // embedded browser missing getUserMedia the first action is still the film.
+    await page.evaluate(()=>sessionStorage.clear());
+    await page.goto(origin+"/?word=jeeves");
+    await page.waitForSelector("#scores svg");
+    assert.equal(await page.innerText("#saying .wake"),"Jeeves,");
+    assert.equal(await page.locator("#scores button").count(),1);
+    await shot("jeeves");
+    await page.goto(origin+"/?test=mix&words=iterate,jeeves&via=x");
+    await page.waitForSelector("#scores svg");
+    assert.equal(await page.innerText("#saying .wake"),"Iterate,");
+    assert.deepEqual(await page.locator("#scores .card-top").allTextContents(),["Iterate","Jeeves"]);
+    await page.evaluate(()=>{navigator.mediaDevices.getUserMedia=undefined;});
+    await page.tap("#mic-btn");
+    await page.waitForFunction(async()=> (await import("/js/intro.js?v=11")).playback().currentTime>.15);
+    await page.evaluate(async()=>{
+      const film=(await import("/js/intro.js?v=11")).playback();
+      film.currentTime=28.51;
+      await film.play();
+    });
+    await page.waitForSelector(".blocked #copy-test");
+    assert.equal(await page.isVisible("#mic-btn"),false);
+    for(const [width,height] of [[320,390],[390,590]]) {
+      await page.setViewportSize({width,height});
+      await page.waitForFunction(w=>innerWidth===w,width);
+      assert.ok(await page.isVisible("#face"));
+      const box=await page.locator("#copy-test").boundingBox();
+      assert.ok(box.y+box.height<=height);
+      await shot("blocked-"+width);
+    }
+    await page.tap("#copy-test");
+    assert.equal(await page.evaluate(()=>window.copied),origin+"/?test=mix&words=iterate,jeeves");
     assert.deepEqual(issues,[]);
   } catch (err) {
     t.diagnostic(issues.join(", ")+" "+(await page.locator("body").innerText()).slice(0,270));

@@ -1,4 +1,5 @@
 import {examples} from "./examples.js";
+import {displayName,plainWords,selection} from "./links.js";
 import {animation,apple} from "../film/player.js?v=10";
 // The player runs before the training app. A slow model or a blocked
 // microphone must never cost us the tap that authorizes playback.
@@ -27,7 +28,10 @@ export function trainingReady(start) {
 // requests permission, even if the film finishes in a background tab.
 function cueMic() {
   const available=notes.hidden && !movie.hidden && playback().currentTime>=25.65;
-  if (available!==screen.contains("handoff")) screen.toggle("handoff",available);
+  if (available===screen.contains("handoff")) return;
+  screen.toggle("handoff",available);
+  mic.setAttribute("aria-label",available ? "Turn on mic" : $("mic-label").textContent);
+  mic.title=available ? "Turn on mic" : "";
 }
 function complete() {
   if (movie.hidden || !notes.hidden) return;
@@ -36,6 +40,7 @@ function complete() {
   stopFilm();
   screen.add("setup");
   $("preflight").hidden=false;
+  mic.title="";
   $("mic-label").textContent="Turn on mic";
   mic.setAttribute("aria-label","Turn on mic");
   if (connect) connect(false);
@@ -151,6 +156,8 @@ export function stopFilm() {
   clearStatus();
   cover.hidden=false;
   screen.remove("screening","handoff");
+  mic.title="";
+  mic.setAttribute("aria-label",$("mic-label").textContent);
   if (mutedFallback) movie.muted=mutedFallback=false;
   if (apple) return;
   if (movie.src!==stream || movie.error || (!movie.readyState && movie.networkState===movie.NETWORK_LOADING)) {
@@ -227,16 +234,22 @@ function start(id) {
 }
 cover.onclick=$("film-menu").onclick=$("film-retry").onclick=play;
 $("startup-error").hidden=true;
+if (!watched) mic.title="Play the 29-second introduction";
 mic.onclick=event=>{
-  if (screen.contains("handoff")) complete();
+  if (screen.contains("handoff")) {
+    complete();
+    if (mic.hidden) return;
+  }
   if (!watched) return play(event);
   if (connect) connect(true);
   else $("startup-error").hidden=false;
 };
 const query=new URLSearchParams(location.search);
-if (!["test","words","word","models","phrase"].some(k=>query.has(k))) {
-  examples($("saying"),movie,$("pause-examples"));
-}
+const requested=selection(query);
+const names=requested.models || ["computer"];
+export const illustrated=(!query.has("test") || query.get("test")==="mix") && !query.has("phrase") &&
+  !requested.unknown && names.every(word=>plainWords.includes(word));
+if (illustrated) examples($("saying"),movie,$("pause-examples"),names.map(displayName));
 pause.onclick=()=>reel?.paused ? reel.play() : playback().pause();
 sound.onclick=()=>{
   if (reel) return reel.audio();
@@ -276,6 +289,9 @@ document.addEventListener("keydown",event=>{
       event.target.closest("input,textarea,select")) return;
   if (event.key==="Escape" && !document.fullscreenElement) {
     if (!notes.hidden) $("notes-back").click();
-    else { stopFilm(); cover.focus({preventScroll:true}); }
+    else {
+      stopFilm();
+      (screen.contains("setup") ? mic : cover).focus({preventScroll:true});
+    }
   } else if (event.key.toLowerCase()==="n" && notes.hidden) $("film-feedback").click();
 });

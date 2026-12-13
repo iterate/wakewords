@@ -2,7 +2,7 @@ import { spoken } from "./words.js";
 import catalog from "../packs/index.json" with {type:"json"};
 import history from "../packs/history.json" with {type:"json"};
 import {home} from "./progress.js";
-import {playback, showFilm, stopFilm, trainingReady, watched, leaveSetup} from "./intro.js?v=10";
+import {playback, showFilm, stopFilm, illustrated, trainingReady, watched, leaveSetup} from "./intro.js?v=11";
 import { listener, soundSwitch } from "./character.js";
 import { compareSessions } from "./activity.js";
 import { promptLeadSamples } from "./capture.js";
@@ -34,7 +34,7 @@ const args = new URLSearchParams(location.search);
 const query = args.get("test");
 const requested = selection(args);
 const onHomepage=!query && !requested.models && !args.has("phrase");
-document.body.classList.toggle("home",onHomepage);
+document.body.classList.toggle("home",illustrated);
 const saying=$("saying");
 const paired=query==="endings";
 const words = paired ? endingWords.filter(w=>!requested.models || requested.models.includes(w)) : requested.models || plainWords;
@@ -140,7 +140,7 @@ function makeCard(model) {
   const title = model.title ? unquote(model.title.split(" (")[0]) : displayName(model.name);
   const card = el("a", "word-card");
   card.dataset.word = model.name;
-  card.href = included ? quickPath([model.name]) : "/c/" + encodeURIComponent(model.name);
+  card.href = included ? quickPath([model.name],"mix") : "/c/" + encodeURIComponent(model.name);
   const meta = el("div", "word-meta");
   const hits = el("span", "hits");
   const status = el("span", "acc", included ? "Ready" : "Optional");
@@ -158,7 +158,7 @@ function guideLabel() {
   const first = words[0];
   const n = promptCount();
   const title = document.querySelector(".intro h1");
-  const story=onHomepage && mixed && first;
+  const story=illustrated && mixed && first;
   if (story) {
     if (title.firstChild!==saying) title.replaceChildren(saying);
   } else title.textContent = !first ? "Choose a wake word" : quiet ? "Can you fool me?" : "Can you wake me up?";
@@ -211,7 +211,7 @@ $("more-open").onclick = () => showDialog("more");
 
 $("film-feedback").onclick=async()=>{
   if (!showFilm(true)) return;
-  try { (await import("./film-notes.js?v=10")).review(); }
+  try { (await import("./film-notes.js?v=11")).review(); }
   catch { note("Couldn’t load film notes. Please try again."); }
 };
 $("compare").onchange = guideLabel;
@@ -479,7 +479,7 @@ function render() {
   scores?.pause(running || starting || completed);
   $("welcome").hidden=running || completed;
   // The speaker switches detector chimes, never the film soundtrack.
-  if (onHomepage) {
+  if (illustrated) {
     const before=running ? $("share") : $("film-feedback");
     if ($("sound").nextElementSibling!==before) before.before($("sound"));
   }

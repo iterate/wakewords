@@ -189,7 +189,7 @@ dialog label.contribute { display:flex; align-items:start; gap:10px; font-weight
   #cue[data-long=true] { font-size:21px; }
   #hint { font-size:14px; }
   #notice:not(:empty),#status span:not(:empty) { padding:0; }
-  .stage:has(#choices:not([hidden])) #face, .stage:has(#mic-help:not([hidden])) #face { display:none; }
+  .stage:has(#choices:not([hidden])) #face, body:not(.setup) .stage:has(#mic-help:not([hidden])) #face { display:none; }
 }
 @media(max-height:379px) {
   #face { width:84px; }

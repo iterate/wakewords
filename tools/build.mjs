@@ -22,13 +22,22 @@ await build({
   define:{"process.env.NODE_ENV":'"production"'},
 });
 
+// Keep style sheets next to their features in the source. The opening
+// screen needs only one render-blocking style request on a cold visit.
+const styles=["character","quick","signals","progress","cinema","rates","words","shortcuts"];
+await build({
+  stdin:{contents:styles.map(name=>'@import "./'+name+'.css";').join("\n"),
+    resolveDir:new URL("../web/public/",import.meta.url).pathname,loader:"css"},
+  bundle:true,external:["/fonts/*"],minify:true,outfile:"web/public/home.css",
+});
+
 // A single request can start the film on a cold phone. Keep the detector,
 // catalog and score history in a separate, coherent release. Charts and
 // film notes still load only when opened.
 const browser={bundle:true,format:"esm",target:["safari16","chrome110"],minify:true};
 await build({...browser,entryPoints:["web/public/js/film.js"],outfile:"web/public/js/intro.js"});
 await build({...browser,entryPoints:["web/public/js/demo.js"],outfile:"web/public/js/wake.js",
-  external:["./intro.js?v=10","./plot.js","./film-notes.js?v=10"],
+  external:["./intro.js?v=11","./plot.js","./film-notes.js?v=11"],
   banner:{js:loader.slice(0,loader.lastIndexOf(";if(typeof exports"))+";"},
 });
 
