@@ -1,6 +1,6 @@
 import { spoken } from "./words.js";
 import {examples} from "./examples.js";
-import {playback, showFilm, stopFilm} from "./film.js?v=6";
+import {playback, showFilm, stopFilm} from "./film.js?v=8";
 import { listener, soundSwitch } from "./character.js";
 import { compareSessions } from "./activity.js";
 import { promptLeadSamples } from "./capture.js";
@@ -210,7 +210,7 @@ $("more-open").onclick = () => showDialog("more");
 
 $("film-feedback").onclick=async()=>{
   if (!showFilm(true)) return;
-  try { (await import("./film-notes.js?v=6")).review(); }
+  try { (await import("./film-notes.js?v=8")).review(); }
   catch { note("Couldn’t load film notes. Please try again."); }
 };
 $("compare").onchange = guideLabel;

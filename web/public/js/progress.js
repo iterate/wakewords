@@ -1,22 +1,11 @@
+import { errors, series, percent, describeRates, ceiling, markers, showRates } from "./rates.js";
 import { spoken } from "./words.js";
-import { displayName,quickPath,allModels } from "./links.js";
+import { displayName,quickPath } from "./links.js";
 import { liveQuery,reviewTime } from "./live.js";
 
 const $ = id => document.getElementById(id);
-const pct = (value,precision=1) => value.toFixed(precision)+"%";
-export const balanced = r => 50*(r.correct/r.signals + r.quiet/r.negatives);
-const describe = (r,i) => "Model "+(i+1)+" · "+pct(r.score,2);
+const describe = (r,i) => "Model "+(i+1)+" · "+describeRates(r);
 let graphic;
-const colors = ["#147d65","#4780cb","#8c60c2","#d26338","#c05481","#208a9c"];
-
-export function series({tests,runs}, word) {
-  const n = tests[word];
-  return runs.map((run,index)=>{
-    const c = run.counts[word];
-    const r = {correct:c[0]+c[3],signals:n[0]+n[3],quiet:c[1]+c[2]+c[4]+c[5],negatives:n[1]+n[2]+n[4]+n[5]};
-    return {...r,index,score:balanced(r),sha:run.sha256};
-  });
-}
 
 // One pointer/keyboard model for both the card and its larger view. Touch
 // can scrub horizontally while the page stays scrollable vertically.
@@ -43,57 +32,56 @@ function focus(node,rows,i) {
   tip.hidden = i==null;
   node.dataset.index = i ?? rows.length-1;
   if (i==null) return;
-  tip.textContent = describe(rows[i],i);
-  node.style.setProperty("--at",i/(rows.length-1));
-  const {low,high} = node.dataset;
-  node.style.setProperty("--y",(high-rows[i].score)/(high-low));
+  const p=rows[i];
+  if (node.id==="trace") {
+    showRates(tip,p);
+  } else {
+    tip.textContent="Model "+(i+1)+"\n"+percent(p.fpr,2)+" false wakes\n"+percent(p.fnr,2)+" misses";
+  }
+  node.style.setProperty("--at",i/Math.max(1,rows.length-1));
+  markers(node,p,Number(node.dataset.high));
 }
 
-function draw(node,points,color,large=false) {
+function draw(node,points,high,large=false) {
   const target = node.querySelector(".picture");
-  const low = Math.floor(Math.min(...points.map(p=>p.score))-.15);
-  const high = Math.ceil(Math.max(...points.map(p=>p.score))+.15);
-  node.dataset.low=low;
   node.dataset.high=high;
-  node.style.setProperty("--line",color);
   graphic ??= import("./plot.js").catch(()=>null);
   void graphic.then(charts=>{
     if (!charts || !target.isConnected) return;
     target.host?.destroy();
-    target.host = charts.plot(target,points,{large,low,high,color,selected:points.length-1});
+    target.host = charts.plot(target,points,{large,high});
   }).catch(()=>{ target.hidden=true; });
-  return [low,high];
 }
 
-function card(word,data) {
+function card(word,points,high) {
   const name = displayName(word);
-  const color = colors[allModels.indexOf(word)];
-  const points = series(data,word);
   const current = points.at(-1);
-  const best = points.reduce((a,b)=>b.score>=a.score?b:a);
   const node = document.createElement("button");
   node.type = "button";
   node.className = "point-card";
   node.dataset.model = word;
   node.setAttribute("aria-haspopup","dialog");
+  node.setAttribute("aria-label",name+" · "+describeRates(current));
   node.innerHTML = `<span class="card-top wake">${name}</span>
-    <span class="card-score"><strong>${pct(current.score)}</strong></span>
-    <span class="picture" aria-hidden="true" inert></span><span class="bubble" hidden></span>`;
+    <span class="picture" aria-hidden="true" inert></span>
+    <span class="rate-cursor"></span><span class="bubble" hidden></span>
+    <span class="card-score"><strong class="fpr rate-key">${percent(current.fpr,2)}</strong>
+      <strong class="fnr rate-key">${percent(current.fnr,2)}</strong></span>`;
   node.dataset.index = current.index;
   node.onclick = e => {
     const box = node.querySelector(".picture").getBoundingClientRect();
     const onChart = e.detail===0 || e.clientX>=box.left && e.clientX<=box.right && e.clientY>=box.top && e.clientY<=box.bottom;
-    details({ word,name,color,points,current,best },onChart ? Number(node.dataset.index) : current.index);
+    details({ word,name,points,current },onChart ? Number(node.dataset.index) : current.index);
   };
   explore(node,points,i=>focus(node,points,i),()=>focus(node,points,null));
-  draw(node,points,color);
+  draw(node,points,high);
   return node;
 }
 
 let snapshot, active;
 function details(model,initial) {
   active = model;
-  const {word,name,points,current,best,color} = model;
+  const {word,name,points,current} = model;
   const dialog = $("model"), graph=$("trace");
   $("model-title").textContent = name;
   $("try-one").replaceChildren(spoken("Try "+name));
@@ -107,10 +95,14 @@ function details(model,initial) {
   $("contribute-quiet").href = quickPath([word],"quiet");
   $("contribute-endings").hidden = !word.endsWith("iterate");
   $("contribute-endings").href = quickPath([word],"endings");
-  $("comparison").innerHTML = [ [current,"In use"],[best,"Best score"] ].map(([p,title])=>
-    `<button type="button" data-jump="${p.index}">${title} <strong>${pct(p.score,2)}</strong></button>`).join("");
-  const [low,high] = draw(graph,points,color,true);
-  graph.setAttribute("aria-label","Model score · "+low+" to "+high+"%");
+  const lowest=key=>points.filter(p=>p[key]!=null).reduce((a,b)=>!a || b[key]<=a[key] ? b : a,null);
+  const jumps=[[current,"In use"],[lowest("fpr"),"Fewest false wakes"],[lowest("fnr"),"Fewest misses"]];
+  $("comparison").innerHTML=jumps.filter(([p])=>p).map(([p,title])=>
+    `<button type="button" data-jump="${p.index}">${title}</button>`).join("");
+  const high=ceiling(points);
+  draw(graph,points,high,true);
+  graph.setAttribute("aria-label","False positive and false negative rates · 0 to "+high+"%");
+  graph.querySelector(".plot-scale").textContent=high+"%";
   const select = i => {
     const p = points[i];
     focus(graph,points,i);
@@ -118,13 +110,21 @@ function details(model,initial) {
     graph.setAttribute("aria-valuetext",describe(p,i));
     $("before").disabled = !i;
     $("next").disabled = i===current.index;
-    $("which").textContent = "Model "+(i+1)+" of "+points.length+(p===current?" · In use":"")+(p===best?" · Best":"");
-    $("metrics").innerHTML = `<p>Woke on time <strong>${p.correct} / ${p.signals}</strong></p>
-      <p>Stayed quiet <strong>${p.quiet} / ${p.negatives}</strong></p>`;
+    $("which").textContent = "Model "+(i+1)+" of "+points.length+(p===current?" · In use":"");
+    for(const button of $("comparison").children) button.setAttribute("aria-pressed",String(Number(button.dataset.jump)===i));
+    $("metrics").innerHTML = `<p>False wakes <strong>${p.fp} / ${p.negatives}</strong></p>
+      <p>Missed cues <strong>${p.fn} / ${p.signals}</strong></p>`;
     const wakes = snapshot.wakes[word] || 0;
-    $("method").textContent = "Each model faces the same "+(p.signals+p.negatives).toLocaleString("en")+
-      " synthetic tests in clean and simulated rooms. Half the score is for waking once within −140 to +150 ms of the word ending. Half is for ignoring similar sounds and mid-sentence mentions. The chart spans "+low+"–"+high+"%. Model "+(i+1)+" · "+p.sha.slice(0,10)+". "+
-      "Separately, the model in use had "+wakes+ " "+(wakes===1?"activation":"activations")+" in "+snapshot.hours.toFixed(1)+" hours of continuous speech.";
+    const breakdown=p.failures ? Object.entries(p.failures).filter(([,n])=>n).map(([reason,n])=>
+      n+" "+({miss:"silent",early:"early",late:"late",multiple:"repeated",wrong:"wrong word"})[reason]).join(", ") : "";
+    $("method").replaceChildren(...[
+      "Lower is better. All models heard the same "+(p.signals+p.negatives).toLocaleString("en")+" synthetic examples in clean and simulated rooms.",
+      "A false positive means any of the six words triggered on a similar sound or a mid-sentence mention. We divide by the number of lines meant to stay quiet.",
+      "A false negative means a command didn’t get exactly one correct wake from 140 ms before to 150 ms after the word ended. We divide by all commands."+
+        (breakdown ? " This model’s misses were "+breakdown+"." : ""),
+      "In a separate "+snapshot.hours.toFixed(1)+"-hour speech test, the current model had "+wakes+" "+(wakes===1?"activation":"activations")+".",
+      "Model "+(i+1)+" · "+p.sha.slice(0,10)
+    ].map(text=>{ const line=document.createElement("p"); line.textContent=text; return line; }));
   };
   graph.setAttribute("aria-valuemax",String(points.length));
   explore(graph,points,select);
@@ -166,10 +166,9 @@ function community() {
       "Scores unlock after 10 wake and 10 quiet examples from at least 3 validation browsers.");
     return;
   }
-  const best = lab.scores.reduce((a,b)=>balanced(b)>=balanced(a)?b:a);
-  host.innerHTML = `Best candidate ${best.version} · ${pct(balanced(best))} versus ${pct(balanced(lab.baseline))} in use.
-    <details><summary>Compare on the same validation clips</summary>
-    ${lab.scores.map(s=>`<p>Candidate ${s.version} · ${pct(balanced(s),2)}</p>`).join("")}
+  host.innerHTML = `<details><summary>Compare on the same validation clips</summary>
+    <p>In use · ${describeRates(errors(lab.baseline))}</p>
+    ${lab.scores.map(s=>`<p>Candidate ${s.version} · ${describeRates(errors(s))}</p>`).join("")}
     <p>The test set stays separate. A candidate never replaces the detector automatically.</p></details>`;
 }
 
@@ -189,8 +188,9 @@ export function home(words,release) {
     if (snapshot.runs.at(-1)?.sha256!==release) return;
     if (!built) {
       const grid=$("scores");
-      $("protocol").textContent = "Synthetic speech";
-      grid.replaceChildren(...words.map(word=>card(word,snapshot)));
+      const history=words.map(w=>series(snapshot,w));
+      const high=ceiling(history.flat());
+      grid.replaceChildren(...words.map((word,i)=>card(word,history[i],high)));
       $("bench").hidden=false;
       built=true;
     }

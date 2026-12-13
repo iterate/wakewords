@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="/lab.css">
   <link rel="stylesheet" href="/costs.css">
   <script type="module" src="/js/open.js"></script>
+  <link rel="stylesheet" href="/rates.css">
   <link rel="stylesheet" href="/words.css">
   <link rel="stylesheet" href="/shortcuts.css">
   <script type="module" src="/js/shortcuts.js"></script>
@@ -63,7 +64,7 @@
       <p id="coverage"></p>
       <section class="box" id="performance">
         <div class="row">
-          <h2>Balanced accuracy</h2>
+          <h2>Error rates</h2>
           <select id="axis" aria-label="Compare performance by">
             <option value="fit">Fit minutes</option>
             <option value="at">Date</option>
@@ -73,10 +74,11 @@
         </div>
         <div class="controls" id="cohorts"></div>
         <p id="scored-on"></p>
+        <output id="error-rates" class="error-rates"></output>
         <div id="curve" role="slider" tabindex="0" aria-label="Explore model results" aria-valuemin="1">
           <div id="curve-area"></div>
           <small id="scale-hi"></small><small id="scale-lo"></small>
-          <div id="cursor" aria-hidden="true"><b></b></div>
+          <div id="cursor" class="rate-cursor" aria-hidden="true"></div>
         </div>
         <div class="row" id="range"></div>
         <div id="result"></div>

@@ -57,7 +57,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film star
   await page.tap("#film-entry");
   await page.waitForSelector("#film-error:visible");
   await shot("recovery");
-  assert.equal(await page.getAttribute("#film-error a","href"),"/inline.mp4?v=4");
+  assert.equal(await page.getAttribute("#film-error a","href"),"/inline.mp4?v=6");
   offline=false;
   let release;
   gate=new Promise(r=>release=r);

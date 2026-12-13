@@ -58,6 +58,10 @@ test("Personal training works with both audio permissions off, resets on pause a
       await sound();
     }
     await page.waitForSelector("#stage-play:visible",{timeout:65000});
+    assert.equal(await page.innerText("#mFnr"),"—");
+    assert.match(await page.innerText("#mFpr"),/%$/);
+    assert.match(await page.textContent("#trainFnr"),/^Training misses .*%$/);
+    assert.match(await page.textContent("#trainFpr"),/^Calibration false wakes .*%$/);
     assert.equal(await page.isChecked("#alignVoice"),false);
     assert.equal(await page.isChecked("#shareCorrection"),false);
     await sound();

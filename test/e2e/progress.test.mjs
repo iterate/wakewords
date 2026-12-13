@@ -30,7 +30,9 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
       const card=page.locator('.point-card[data-model="iterate"]');
       assert.deepEqual(await page.locator("#scores .card-top").evaluateAll(nodes=>nodes.map(n=>n.firstChild.textContent)),
         ["“Computer”","“OK, Computer”","“Iterate”","“OK, Iterate”","“Jeeves”","“OK, Jeeves”"]);
-      assert.match(await card.innerText(),/95.6%/);
+      assert.deepEqual(await card.locator(".card-score strong").allTextContents(),["0.94%","7.92%"]);
+      assert.match(await card.getAttribute("aria-label"),/False positives 0.94% · False negatives 7.92%/);
+      assert.ok(await card.locator("path").count()>=2);
       assert.ok(await card.locator("path").first().getAttribute("d").then(d=>d.includes("C")));
       await card.focus();
       await page.keyboard.press("ArrowLeft");
@@ -63,11 +65,17 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
         assert.ok(box.y>=0 && box.y+box.height<=size.height-10,"Both actions fit "+size.height+"px");
       }
       assert.match(await page.innerText("#which"),/Model 11.*In use/);
-      assert.match(await page.innerText("#metrics"),/1523.*1654/);
+      assert.deepEqual(await page.locator("#trace .error-rates b").allTextContents(),["0.94%","7.92%"]);
+      assert.match(await page.innerText("#metrics"),/12 \/ 1270[\s\S]*131 \/ 1654/);
+      assert.match(await page.textContent("#method"),/silent/);
       await page.click("#before");
       assert.match(await page.innerText("#which"),/Model 10/);
       await page.click("#comparison button:last-child");
-      assert.match(await page.innerText("#which"),/Model 1 .*Best/);
+      assert.match(await page.innerText("#which"),/Model 1 of 11/);
+      assert.equal(await page.locator("#comparison button:last-child").getAttribute("aria-pressed"),"true");
+      await page.click("#comparison button:nth-child(2)");
+      assert.equal(await page.innerText("#trace .fpr b"),"0.94%");
+      assert.equal(await page.getAttribute("#trace","aria-valuenow"),"11");
       await page.locator("#trace").focus();
       await page.keyboard.press("End");
       assert.equal(await page.getAttribute("#trace","aria-valuenow"),"11");
@@ -93,9 +101,10 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
       assert.equal(await page.locator("#try-one").getAttribute("href"),"/?test=1&words=iterate");
       await page.click("#ratings-link");
       await page.waitForSelector("#report:not([hidden])");
-      assert.equal(await page.innerText("#rate"),"0%");
+      assert.deepEqual(await page.locator("#rate b").allTextContents(),["100.0%","—"]);
       await rate(2,"tp");
-      await page.waitForFunction(()=>document.querySelector("#rate").textContent==="100%");
+      await page.waitForFunction(()=>document.querySelector("#rate .fnr b").textContent==="0.0%");
+      assert.deepEqual(await page.locator("#rate b").allTextContents(),["—","0.0%"]);
       assert.equal(await page.innerText("#roundCount"),"1 rated session");
       await page.goto(root+"/?test=1&words=iterate,ok_iterate");
       await page.waitForSelector("#scores svg");

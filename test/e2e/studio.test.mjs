@@ -361,8 +361,9 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
 
       await page.goto(origin + "/dashboard");
       await visible("#report:not([hidden])");
-      assert.equal(await page.innerText("#rate"), "25%");
-      assert.equal(await page.innerText("#ratio"), "1 of 4 ratings");
+      assert.deepEqual(await page.locator("#rate b").allTextContents(),["66.7%","100.0%"]);
+      assert.match(await page.innerText("#detail"),/False positives 66.7% · False negatives 100.0%/);
+      assert.equal(await page.innerText("#ratio"), "1 of 4 rated correct");
       assert.equal(await page.innerText("#pending"), "1 unrated wake excluded");
       assert.equal(await page.locator("#byWord .word").count(), 6);
       assert.equal(await page.innerText("#roundCount"),"2 rated sessions");
@@ -383,9 +384,9 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       assert.equal(await page.evaluate(() => window.copied), origin + "/?test=commands&words=iterate,ok_iterate");
       await page.selectOption("#script","full-suite");
       assert.equal(await page.locator("#byWord .word").count(), 2);
-      assert.equal(await page.innerText("#ratio"), "1 of 1 ratings");
+      assert.equal(await page.innerText("#ratio"), "1 of 1 rated correct");
       assert.equal(await page.innerText("#roundCount"),"1 rated session");
-      assert.equal(await page.innerText("#rate"), "100%");
+      assert.deepEqual(await page.locator("#rate b").allTextContents(),["0.0%","—"]);
       await tap("#copy");
       const link = origin + "/studio?words=iterate,ok_iterate&script=full-suite";
       assert.equal(await page.evaluate(() => window.copied), link);

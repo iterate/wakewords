@@ -26,6 +26,7 @@
   <link href="/dashboard.css" rel="stylesheet">
   <link rel="modulepreload" href="/js/links.js">
   <script src="/js/dashboard.js" type="module"></script>
+  <link rel="stylesheet" href="/rates.css">
   <link rel="stylesheet" href="/words.css">
   <link rel="stylesheet" href="/shortcuts.css">
   <script type="module" src="/js/shortcuts.js"></script>
@@ -95,8 +96,7 @@
     <div id="report" hidden>
       <section id="summary" class="summary" aria-label="Feedback overview">
         <div class="total">
-          <h2>Successful ratings</h2>
-          <strong id="rate">—</strong>
+          <output id="rate" class="error-rates"></output>
           <p id="ratio"></p>
         </div>
         <div>
@@ -106,7 +106,7 @@
         </div>
       </section>
       <div id="pulse" hidden><strong id="roundCount"></strong><span id="popular"></span><a id="challenge"></a></div>
-      <p class="context" id="meaning">Correct wakes and correct silence count as successes.</p>
+      <p class="context" id="meaning">False wakes are a share of lines meant to stay quiet. Misses are a share of intended wakes. A dash means there are no examples.</p>
       <div class="empty" id="empty" hidden>
         <h2>No ratings here yet</h2>
         <p>Try a word and rate what you hear. Your audio can stay private.</p>
@@ -115,7 +115,7 @@
       <section class="panel" id="word-table">
         <div class="row"><h2>By wake word</h2><span class="context">Tap a name to test it</span></div>
         <div class="column-labels" aria-hidden="true">
-          <span>Wake word</span><span>Correct</span><span>Quiet</span><span>Missed</span><span>False wake</span><span>Unrated</span><span>Success</span>
+          <span>Wake word</span><span>Correct</span><span>Quiet</span><span>Missed</span><span>False wake</span><span>Unrated</span><span class="fpr">False +</span><span class="fnr">False −</span>
         </div>
         <div id="byWord"></div>
         <p class="context" id="confusion" hidden></p>
@@ -127,7 +127,7 @@
         <p class="context">Each score counts the selected words in one test. The same tester can play again.</p>
       </section>
       <section id="trend" class="panel" hidden>
-        <div class="row"><h2>Daily ratings</h2><span class="key"><span class="good">Succeeded</span><span class="bad">Failed</span></span></div>
+        <div class="row"><h2>Daily errors</h2><span class="key"><span class="rate-key fpr">False wakes</span><span class="rate-key fnr">Misses</span></span></div>
         <div id="chart"></div>
         <div id="dates"></div>
         <p id="detail" aria-live="polite"></p>
@@ -135,7 +135,7 @@
       <details>
         <summary>How these counts work</summary>
         <p>Detector <span id="pack"></span></p>
-        <p>Every test sends ratings and detections automatically. Changing a rating replaces it. Unrated wakes never count as successes. Misses and correct silence need a tap.</p>
+        <p>Every test sends ratings and detections automatically. Changing a rating replaces it. Unrated wakes are excluded. Guided tests can label untriggered lines from the prompt. Ratings are voluntary and can be corrected.</p>
         <p>If a different card fires, its rating counts against that card. The CSV includes the intended prompt word where known. The dashboard uses UTC days and refreshes every 30 seconds while visible.</p>
         <p>Default six uses the complete pack with its original thresholds. Subset uses selected words. Tuned includes changes to thresholds. The report can mix test conditions and doesn’t measure lab accuracy.</p>
         <p>A new random code groups ratings for each test. Public session summaries show the day, test mode, settings and per-word counts. Automatic reports have no voice, transcript, participant name or persistent tester ID. Recordings can be contributed separately. <a href="/studio#sessions">Review recordings on this device</a>.</p>

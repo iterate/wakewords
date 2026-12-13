@@ -18,13 +18,13 @@
   <meta property="og:type" content="video.other">
   <meta property="og:title" content="“Computer, wake up!” · Wake words">
   <meta property="og:description" content="Help train “Computer”, “Jeeves” and “Iterate”. Does “OK, Computer” work better than “Computer”? We’ll share the model weights with the community.">
-  <meta property="og:image" content="https://wakewords.iterate.com/film-card.png?v=4">
+  <meta property="og:image" content="https://wakewords.iterate.com/film-card.png?v=6">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="A baker rolls dough while a smart speaker listens for “Computer”.">
-  <meta property="og:video" content="https://wakewords.iterate.com/inline.mp4?v=4">
-  <meta property="og:video:secure_url" content="https://wakewords.iterate.com/inline.mp4?v=4">
+  <meta property="og:image:alt" content="Scotty speaks into a wired mouse beside a beige CRT computer.">
+  <meta property="og:video" content="https://wakewords.iterate.com/inline.mp4?v=6">
+  <meta property="og:video:secure_url" content="https://wakewords.iterate.com/inline.mp4?v=6">
   <meta property="og:video:type" content="video/mp4">
   <meta property="og:video:width" content="720">
   <meta property="og:video:height" content="900">
@@ -33,12 +33,12 @@
   <meta name="twitter:site" content="@iterate">
   <meta name="twitter:title" content="“Computer, wake up!” · Wake words">
   <meta name="twitter:description" content="Help train “Computer”, “Jeeves” and “Iterate”. Does “OK, Computer” work better than “Computer”? We’ll share the model weights with the community.">
-  <meta name="twitter:image" content="https://wakewords.iterate.com/film.jpg?v=4">
-  <meta name="twitter:image:alt" content="A baker rolls dough while a smart speaker listens for “Computer”.">
+  <meta name="twitter:image" content="https://wakewords.iterate.com/film.jpg?v=6">
+  <meta name="twitter:image:alt" content="Scotty speaks into a wired mouse beside a beige CRT computer.">
   <meta name="twitter:player" content="https://wakewords.iterate.com/player">
   <meta name="twitter:player:width" content="540">
   <meta name="twitter:player:height" content="675">
-  <meta name="twitter:player:stream" content="https://wakewords.iterate.com/inline.mp4?v=4">
+  <meta name="twitter:player:stream" content="https://wakewords.iterate.com/inline.mp4?v=6">
   <meta name="twitter:player:stream:content_type" content="video/mp4">
   <script>
     // Keep old studio invitations usable alongside the short phone tests.
@@ -54,7 +54,7 @@
     window.wakeCatalog = fetch("/packs/index.json", {cache:"no-cache"})
       .then(r => r.ok ? r.json() : null).catch(() => null);
   </script>
-  <script type="module" src="/js/film.js?v=6"></script>
+  <script type="module" src="/js/film.js?v=8"></script>
   <link rel="modulepreload" href="/js/examples.js">
   <link rel="modulepreload" href="/js/character.js">
   <link rel="modulepreload" href="/js/activity.js">
@@ -75,9 +75,10 @@
   <link rel="stylesheet" href="/quick.css">
   <link rel="stylesheet" href="/signals.css">
   <link rel="stylesheet" href="/progress.css">
-  <link rel="stylesheet" href="/cinema.css?v=7">
+  <link rel="stylesheet" href="/cinema.css?v=8">
   <script defer src="/wakeword.js?v=2"></script>
-  <script type="module" src="/js/demo.js?v=7"></script>
+  <script type="module" src="/js/demo.js?v=8"></script>
+  <link rel="stylesheet" href="/rates.css">
   <link rel="stylesheet" href="/words.css">
   <link rel="stylesheet" href="/shortcuts.css">
   <script type="module" src="/js/shortcuts.js"></script>
@@ -108,12 +109,12 @@
     <section class="stage" aria-label="Wake word test">
       <div id="cinema">
         <button id="film-entry" type="button" aria-controls="home-film" aria-label="Watch the 29-second film" aria-keyshortcuts="F">
-          <img alt="" src="/film-hero.webp?v=4" width="636" height="430">
+          <img alt="Scotty speaks into a wired mouse beside a beige CRT computer." src="/film-hero.webp?v=6" width="636" height="430">
           <span><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path fill="currentColor" d="M1 1Q1 0 2 .5L11 6Q12 7 11 8L2 13.5Q1 14 1 13Z"/></svg>0:29<kbd aria-hidden="true">F</kbd></span>
         </button>
         <noscript><a class="button" href="/watch">Watch the film</a></noscript>
         <video id="home-film" hidden controls playsinline webkit-playsinline disablepictureinpicture preload="none" aria-label="Wake words film" aria-keyshortcuts="Space" width="1080" height="1350">
-          <track label="English" kind="captions" srclang="en" src="/wakewords.vtt?v=4">
+          <track label="English" kind="captions" srclang="en" src="/wakewords.vtt?v=6">
         </video>
         <canvas id="motion-film" width="720" height="900" aria-label="Wake words film" hidden></canvas>
         <button id="pause-film" type="button" hidden aria-controls="home-film" aria-label="Pause film" title="Pause (Space) · Film notes (N)" aria-keyshortcuts="Space"></button>
@@ -123,10 +124,10 @@
         <div id="film-error" hidden>
           <span role="status"></span>
           <button id="film-retry" class="btn primary" type="button" aria-keyshortcuts="R">Retry</button>
-          <a class="link" href="/inline.mp4?v=4" aria-keyshortcuts="V">Open video ↗</a>
+          <a class="link" href="/inline.mp4?v=6" aria-keyshortcuts="V">Open video ↗</a>
         </div>
       </div>
-      <section id="film-notes" aria-label="Film notes" data-cut="4" hidden>
+      <section id="film-notes" aria-label="Film notes" data-cut="6" hidden>
         <div id="playhead">
           <button type="button" id="note-play" aria-keyshortcuts="Space" aria-label="Play film">▶</button>
           <input id="film-position" type="range" aria-label="Film position" min="0" max="28.8" step="any" value="0">
@@ -231,9 +232,10 @@
       </details>
     </div>
   </main>
-  <section id="bench" aria-label="Model scores" hidden>
+  <section id="bench" aria-label="Model errors on synthetic speech" hidden>
     <div class="bench-title">
-      <h2>Model scores</h2><p id="protocol"></p>
+      <h2>Synthetic tests</h2>
+      <p id="protocol"><span class="rate-key fpr" title="False positive rate">False wakes</span><span class="rate-key fnr" title="False negative rate">Misses</span></p>
     </div>
     <div id="scores"></div>
     <a class="link" id="open-lab" href="/open">Models &amp; training data ↗</a>
@@ -246,8 +248,8 @@
     <div id="comparison"></div>
     <div id="trace" role="slider" tabindex="0" aria-label="Model run" aria-valuemin="1">
       <div class="picture" inert aria-hidden="true"></div>
-      <span class="cross"></span>
-      <output class="bubble"></output>
+      <span class="rate-cursor"></span><small class="plot-scale" aria-hidden="true"></small>
+      <output class="bubble error-rates"></output>
     </div>
     <div class="seek-model">
       <button id="before" type="button" aria-label="Previous model">‹</button>
@@ -258,7 +260,7 @@
     <a id="try-pair" class="link" aria-keyshortcuts="P">Test with and without “OK”</a>
     <div id="metrics"></div>
     <details id="protocol-info">
-      <summary>How we score</summary><div id="method"></div>
+      <summary>How we count errors</summary><div id="method"></div>
     </details>
     <section id="volunteers">
       <div class="row"><h3>Feedback</h3><a id="ratings-link"></a></div>

@@ -247,12 +247,13 @@
         <thead>
           <tr>
             <th>Version</th>
-            <th>Accuracy</th>
+            <th>False wakes<br>Misses</th>
             <th></th>
           </tr>
         </thead>
         <tbody id="ver-tbody"></tbody>
       </table>
+      <p class="note">A dash means that rate wasn’t measured on test examples.</p>
     </section>
   </div>
 
@@ -263,6 +264,7 @@
 
   <script type="module">
     import { allModels, displayName, quickPath } from "/js/links.js";
+    import { checkpointRates, percent } from "/js/rates.js";
     import { includeWord, spoken } from "/js/words.js";
     import { connectMic, micConstraints } from "/js/capture.js";
     import { loadDetector } from "/js/detector.js";
@@ -464,7 +466,7 @@
       $("train-btn").href="/open?word="+encodeURIComponent(word);
       const rows = [
         ...(ckRes.checkpoints || []).slice().reverse(),
-        ...(meta ? [{ version: "static", metrics: { timely_recall: meta.metrics?.recall_clean } }] : []),
+        ...(meta ? [{ version: "static", metrics: meta.metrics }] : []),
       ];
 
       if (!rows.length) {
@@ -474,8 +476,7 @@
 
       for (const r of rows) {
         const isLive = promoted === r.version;
-        const rec = r.metrics?.timely_recall ?? r.metrics?.train_pos_recall;
-        const pct = rec != null ? `${Math.round(Number(rec) * 100)}%` : "—";
+        const {fpr,fnr}=checkpointRates(r.metrics || {});
         const label = r.version === "static" ? "Base" : r.version;
         const v = esc(r.version);
         const dlUrl = r.version === "static"
@@ -484,7 +485,7 @@
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td class="ver">${esc(label)}${isLive ? '<span class="live-tag">Live</span>' : ""}</td>
-          <td class="acc">${pct}</td>
+          <td class="acc">${esc(percent(fpr))}<br>${esc(percent(fnr))}</td>
           <td class="act">
             <button class="btn sm" type="button" data-test="${v}">Test</button>
             <a class="btn sm" href="${dlUrl}" download="${word}_${v}.ikww" aria-label="Download ${esc(label)} as .ikww"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.75 7.5 8 10.75l3.25-3.25M3 13.5h10"/></svg>.ikww</a>

@@ -1,6 +1,6 @@
+import { errors, series, balanced, timed, percent, describeRates, markers, ceiling, showRates } from "./rates.js";
 import { $,el,get,link } from "./lab-ui.js";
 import { reviewTime } from "./live.js";
-import { balanced,series } from "./progress.js";
 
 const number=(n,digits=1)=>Number.isFinite(n) ?
   Number(n.toFixed(digits)).toLocaleString("en-US",{maximumFractionDigits:digits}) : "Unknown";
@@ -9,7 +9,6 @@ const money=n=>n==null ? "Unknown" : n===0 ? "$0" : n<100 ? "<$0.0000001" :
 const minutes=ms=>ms<6000 ? number(ms/1000)+" s" : number(ms/60000,2)+" min";
 const when=at=>new Date(at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"UTC"})+" UTC";
 const plural=(n,label)=>number(n)+" "+label+(n===1?"":"s");
-const percent=n=>n.toFixed(2)+"%";
 const methods=id=>"/api/open/methods/"+id+".md";
 const stages={context:"Run overhead",planner:"Agent requests",network:"Neural training",calibration:"Calibration",replay:"Recording replay",
   feedback:"Ratings",evaluation:"Evaluation",synthesis:"Speech generation",alignment:"Word alignment",
@@ -155,12 +154,12 @@ export function cohorts(data,benchmark,trial) {
         const fit={id,title:"Run "+r.run,at:r.created,fit:base.fit+r.fitMs,
           usd:base.usd+r.measuredNanoUSD,time:r.volunteers.ms};
         if (kind===pack) {
-          const [score]=series({tests:benchmark.tests,runs:[{counts:{[data.word]:test.counts}}]},data.word);
-          result.set(pack,[live,{...score,...fit}]);
+          const stats=timed(benchmark.tests[data.word],test.counts);
+          result.set(pack,[live,{...stats,score:balanced(stats),...fit}]);
         } else {
           result.set(clips,test.clips.map(([correct,quiet],i)=>{
             const stats={signals:base.signals,negatives:base.negatives,correct,quiet};
-            return {...(i ? fit : live),...stats,fit:null,score:balanced(stats)};
+            return {...(i ? fit : live),...stats,...errors(stats),fit:null,score:balanced(stats)};
           }));
         }
       }
@@ -168,15 +167,15 @@ export function cohorts(data,benchmark,trial) {
   }
   for (const r of data.models.slice().reverse()) {
     const m=r.metrics;
-    let score, label;
-    if (r.replay) { score=balanced(r.replay); label="Calibration"; }
+    let stats, label;
+    if (r.replay) { stats=r.replay; label="Calibration"; }
     else if (m?.protocol==="one-wake-v1" && m.signals>=10 && m.negatives>=10 &&
       m.quiet>=0 && m.quiet<=m.negatives && m.correct>=0 && m.correct<=m.signals && r.validationBrowsers>=3 && r.cohort) {
-      score=balanced(m);
+      stats=m;
       label="Network · "+r.cohort;
     } else continue;
     if (!result.has(label)) result.set(label,[]);
-    result.get(label).push({score,id:r.id,title:title(r),at:r.created,fit:r.fitMs,
+    result.get(label).push({...stats,...errors(stats),score:balanced(stats),id:r.id,title:title(r),at:r.created,fit:r.fitMs,
       usd:(a?.estimatedNanoUSD||0)+r.measuredNanoUSD,time:r.volunteers.ms,method:r.method});
   }
   return result;
@@ -191,14 +190,11 @@ function trace(points) {
   const rows=points.map(p=>({...p,index:p[axis]}));
   const xs=rows.map(p=>p.index),min=Math.min(...xs),max=Math.max(...xs),single=max===min;
   const domain=single ? [min-1,min+1] : [min,max];
-  const ys=rows.map(r=>r.score);
-  const low=Math.max(0,Math.floor(Math.min(...ys)-.5)),high=Math.min(100,Math.ceil(Math.max(...ys)+.5));
+  const high=ceiling(rows);
   const project=p=>single ? .5 : (p.index-min)/(max-min);
-  const color=axis==="usd" ? "#9264c8" : axis==="time" ? "#307dca" : "#139367";
-  graph.style.setProperty("--tone",color);
   graph.setAttribute("aria-valuemax",rows.length);
   $("scale-hi").textContent=high+"%";
-  $("scale-lo").textContent=low+"%";
+  $("scale-lo").textContent="0%";
   $("range").replaceChildren(...(single ? ["",format(min),""] : [format(min),format(max)]).map(t=>el("small",t)));
   $("comparison-note").textContent=group===historyGroup ?
     axis==="usd" ? "All builds reused the same generated speech. We have no separate machine bill for each fit." :
@@ -208,19 +204,17 @@ function trace(points) {
     const p=rows[i];
     selected=p.id;
     graph.setAttribute("aria-valuenow",i+1);
-    graph.setAttribute("aria-valuetext",p.title+", "+percent(p.score)+", "+format(p.index));
-    graph.style.setProperty("--x",project(p));
-    graph.style.setProperty("--y",(high-p.score)/(high-low));
-    $("cursor").firstElementChild.textContent=percent(p.score);
-    $("cursor").classList.toggle("below",p.score>high-(high-low)*.32);
+    graph.setAttribute("aria-valuetext",p.title+", "+describeRates(p)+", "+format(p.index));
+    graph.style.setProperty("--at",project(p));
+    markers(graph,p,high);
+    showRates($("error-rates"),p);
     const result=link(p.title,build(p.id));
     const detail=el("span",format(p.index));
-    $("result").replaceChildren(result,el("strong",percent(p.score)),detail);
+    const counts=number(p.fp)+"/"+number(p.negatives)+" false wakes · "+number(p.fn)+"/"+number(p.signals)+" misses";
+    $("result").replaceChildren(result,detail,el("small",counts));
     if (comparison(group)) {
-      const rate=group===pack ? " on time" : " detected";
-      $("comparison-note").replaceChildren(number(p.correct)+" of "+number(p.signals)+rate+
-        " · "+number(p.negatives-p.quiet)+" false wakes in "+number(p.negatives)+" other lines. ",
-        link("Full results",paper));
+      $("comparison-note").replaceChildren(group===pack ?
+        "A wake must be correct, on time and happen once. " : "Clip tests ignore timing. ",link("Full results",paper));
     }
   };
   const current=rows.findIndex(r=>r.id===selected);
@@ -228,8 +222,8 @@ function trace(points) {
   const inspect=e=>{
     const box=target.getBoundingClientRect();
     const x=(e.clientX-box.left-5)/(box.width-10);
-    const y=(e.clientY-box.top-5)/(box.height-6);
-    const distance=p=>Math.abs(project(p)-x)+.07*Math.abs((high-p.score)/(high-low)-y);
+    const y=(e.clientY-box.top-5)/(box.height-10);
+    const distance=p=>Math.abs(project(p)-x)+.07*Math.min(...[p.fpr,p.fnr].filter(Number.isFinite).map(n=>Math.abs(1-n/high-y)));
     const i=rows.reduce((best,p,i)=>distance(p)<distance(rows[best]) ? i : best,0);
     if (selected!==rows[i].id) highlight(i);
   };
@@ -244,14 +238,16 @@ function trace(points) {
   const render=target.render=Symbol();
   import("./plot.js").then(({plot})=>{
     if (target.render!==render) return;
-    target.host=plot(target,rows,{large:true,color,low,high,domain,pointsOnly:single,
-      selected:-1,label:"Balanced accuracy by "+select.selectedOptions[0].text});
+    target.host=plot(target,rows,{large:true,high,domain,pointsOnly:single,
+      label:"False positives and false negatives by "+select.selectedOptions[0].text});
   }).catch(()=>{ graph.hidden=true; $("results-table").open=true; });
   $("score-list").replaceChildren(...rows.map((p,i)=>{
     const row=el("div",null,"line");
     const b=el("button",p.title,"link");
     b.onclick=()=>{ highlight(i); graph.focus(); };
-    row.append(b,el("span",format(p.index)),el("strong",percent(p.score)));
+    row.setAttribute("aria-label",describeRates(p));
+    row.append(b,el("span",format(p.index)),el("strong",percent(p.fpr,2),"rate-key fpr"),
+      el("strong",percent(p.fnr,2),"rate-key fnr"));
     return row;
   }));
 }
@@ -286,12 +282,12 @@ export async function costs(current,requested) {
   if (!set.has(group)) group=set.keys().next().value;
   axis??=comparison(group) ? "usd" : "fit";
   const available=Boolean(group);
-  for(const id of ["curve","range","result","results-table","axis"]) $(id).hidden=!available;
+  for(const id of ["curve","range","result","results-table","axis","error-rates"]) $(id).hidden=!available;
   const controls=$("cohorts");
   controls.hidden=set.size<2;
   const change=()=>{
     $("scored-on").textContent=!available ? "No comparable scores yet." :
-      group===historyGroup ? set.get(group).length+" builds · Fixed synthetic benchmark" :
+      group===historyGroup ? set.get(group).length+" builds · Synthetic speech · Lower is better" :
       group===pack ? "Live vs "+set.get(group)[1].title+" · All six on synthetic speech" :
       group===clips ? "Live vs "+set.get(group)[1].title+" · Synthetic clips without timing" :
       group.slice(0,20)+" · Same volunteer validation set";

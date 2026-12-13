@@ -1,4 +1,4 @@
-import {playback} from "./film.js?v=6";
+import {playback} from "./film.js?v=8";
 // A note is tied to the paused picture and this cut. No film feedback is
 // posted to the wake-word dataset or sent to another person by this page.
 const $=id=>document.getElementById(id);

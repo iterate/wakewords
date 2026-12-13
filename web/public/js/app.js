@@ -1,3 +1,4 @@
+import { percent, timed } from "./rates.js";
 import { spoken, spokenHTML } from "./words.js";
 /**
  * Wake words app shell.
@@ -76,7 +77,6 @@ const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
-const pct = (x) => `${(x * 100).toFixed(1)}%`;
 function fmtTh(v) {
   const s = Number(v).toFixed(3);
   return s.endsWith("0") ? s.slice(0, -1) : s;
@@ -978,16 +978,18 @@ bus.on("session.ended", (evt) => log(`session.ended ${evt.sessionId} duration=${
 
 const ICON_DOWNLOAD = `<svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8m0 0l-3-3m3 3l3-3M3 13.5h10" /></svg>`;
 
-function renderLibrary() {
+function renderLibrary(history) {
   const byName = Object.fromEntries((CATALOG.models || []).map((m) => [m.name, m]));
   $("packList").innerHTML = (CATALOG.packs || []).map((p) => {
     const title = p.filename === DEFAULT_PACK ? "Starter pack" : quote(p.title);
     const single = p.models.length === 1 ? byName[p.models[0]] : null;
     const metrics = [];
     if (single) {
-      const mt = single.metrics || {};
-      if (mt.synthetic_clean) metrics.push(["Synthetic · clean", pct(mt.synthetic_clean.timely / mt.synthetic_clean.n)]);
-      if (mt.synthetic_room) metrics.push(["Synthetic · room", pct(mt.synthetic_room.timely / mt.synthetic_room.n)]);
+      if (history?.runs.at(-1).sha256===release.sha256 && history.tests[single.name]) {
+        const rates=timed(history.tests[single.name],history.runs.at(-1).counts[single.name]);
+        metrics.push(["Six-word test · false wakes",percent(rates.fpr,2)]);
+        metrics.push(["Six-word test · misses",percent(rates.fnr,2)]);
+      }
       metrics.push(["Threshold", fmtTh(single.threshold)]);
       metrics.push(["Flash size", kb(p.bytes)]);
       metrics.push(["Routes to", single.route_context, "mono"]);
@@ -1375,6 +1377,8 @@ async function boot() {
   if (dl.unknown) toast("Some words aren’t available. Only supported words were loaded.");
   renderBuilder(dl.models);
   renderLibrary();
+  // The optional summary must never hold up microphone startup.
+  fetch("/packs/history.json").then(r=>r.json()).then(renderLibrary).catch(()=>{});
 
   try {
     if (dl.models?.length && dl.models.join() !== release.models.join()) {

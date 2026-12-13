@@ -1,3 +1,4 @@
+import { ratings, showRates, describeRates, percent } from "./rates.js";
 import { spoken } from "./words.js";
 import { liveQuery } from "./live.js";
 import { allModels, displayName, selection, testLink } from "./links.js";
@@ -54,7 +55,7 @@ function summarize(groups) {
   }
   const pass = counts.tp + counts.tn, fail = counts.fn + counts.fp;
   const rated = pass + fail;
-  return { ...counts, pass, fail, rated, rate: rated ? Number((100 * pass / rated).toFixed(1)) + "%" : "—" };
+  return { ...counts, ...ratings(counts), pass, fail, rated };
 }
 
 function choose(word) {
@@ -131,8 +132,8 @@ function render(changed = false) {
   $("report").hidden = false;
   $("limit").hidden = !report.truncated;
   $("csv").disabled = !rows.length;
-  $("rate").textContent = score.rate;
-  $("ratio").textContent = fmt(score.pass) + " of " + fmt(score.rated) + " ratings";
+  showRates($("rate"),score,1);
+  $("ratio").textContent = fmt(score.pass) + " of " + fmt(score.rated) + " rated correct";
   $("empty").hidden = !!score.rated || !words.length;
   $("summary").hidden = $("meaning").hidden = $("word-table").hidden = !rows.length;
   $("pending").hidden = !score.wake;
@@ -165,9 +166,11 @@ function render(changed = false) {
       cell.prepend(el("small", label + " "));
       row.append(cell);
     }
-    const rate = el("strong", result.rate);
-    rate.setAttribute("aria-label", result.rate + " success out of " + result.rated + " ratings");
-    row.append(rate);
+    for(const [key,label] of [["fpr","False positives"],["fnr","False negatives"]]) {
+      const cell=el("strong",percent(result[key]),"rate-key "+key);
+      cell.setAttribute("aria-label",label+" "+(result[key]==null ? "unavailable" : percent(result[key])));
+      row.append(cell);
+    }
     return row;
   }));
   const confusions = new Map();
@@ -228,18 +231,19 @@ function trend(start, end) {
   const daily = Array.from({ length: end - start + 1 }, (_, i) => ({
     day: start + i, ...summarize(rows.filter(r => r.day === start + i)),
   }));
-  const max = Math.max(...daily.map(d => d.rated), 1);
+  // Every day uses the same 0–100% baseline. Missing samples have no bar.
+  if (!daily.some(d=>d.day===selectedDay)) selectedDay=null;
   const focused = document.activeElement?.dataset.day;
   $("dates").replaceChildren(el("span", dayLabel(start)), el("span", dayLabel(end) + " UTC"));
   $("chart").replaceChildren(...daily.map(d => {
-    const text = dayLabel(d.day) + " · " + fmt(d.pass) + " succeeded · " + fmt(d.fail) + " failed";
+    const text=dayLabel(d.day)+" · "+describeRates(d,1)+" · "+fmt(d.rated)+" rated";
     const bar = el("button");
     bar.dataset.day = String(d.day);
     bar.setAttribute("aria-label", text);
     bar.title = text;
-    for (const [field, cls] of [["pass","good"], ["fail","bad"]]) {
-      const part = el("i", null, cls);
-      part.style.height = 100 * d[field] / max + "%";
+    for (const field of ["fpr","fnr"]) {
+      const part = el("i", null, field);
+      if (d[field]!=null) part.style.height="max(2px, "+d[field]+"%)";
       bar.append(part);
     }
     bar.onfocus = bar.onclick = bar.onpointerenter = () => {

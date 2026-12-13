@@ -214,8 +214,8 @@
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
       <span class="hud-pill" id="trainRound">Round 0 / 8</span>
       <span class="hud-pill" id="trainLoss">Loss: —</span>
-      <span class="hud-pill" id="trainRec" style="color:var(--ok)">Hit rate: —</span>
-      <span class="hud-pill" id="trainFpr" style="color:var(--warn)">Held-out cal FPR: —</span>
+      <span class="hud-pill" id="trainFnr" style="color:var(--accent-2)">Training misses —</span>
+      <span class="hud-pill" id="trainFpr" style="color:var(--warn)">Calibration false wakes —</span>
     </div>
   </section>
 
@@ -243,15 +243,15 @@
 
     <div class="readiness">
       <div class="r-box">
-        <div class="r-lbl">Word-Aligned Recall</div>
-        <div class="r-val" id="mRecall" style="color:var(--ok)">—</div>
+        <div class="r-lbl">Rated misses</div>
+        <div class="r-val" id="mFnr" style="color:var(--accent-2)">—</div>
       </div>
       <div class="r-box">
-        <div class="r-lbl">Held-Out Cal FPR</div>
-        <div class="r-val" id="mFpr" style="color:var(--accent-2)">0.0%</div>
+        <div class="r-lbl">Calibration false wakes</div>
+        <div class="r-val" id="mFpr" style="color:var(--warn)">—</div>
       </div>
       <div class="r-box">
-        <div class="r-lbl">Word Timing Acc</div>
+        <div class="r-lbl">On time</div>
         <div class="r-val" id="mTiming" style="color:#c4b5fd">—</div>
       </div>
     </div>
@@ -286,6 +286,7 @@
 
 <script src="/wakeword.js?v=2"></script>
 <script type="module">
+import { percent } from "/js/rates.js";
 import { publicClipConsent } from "/js/conditions.js";
 import { quote } from "/js/links.js";
 import { includeWord, spoken } from "/js/words.js";
@@ -575,9 +576,9 @@ function loadForgedIntoWasm(u8, th) {
 }
 
 function updateReadinessUI(calFpr) {
-  if (posTotal > 0) $("mRecall").textContent = `${Math.round((100 * posCorrect) / posTotal)}%`;
-  if (calFpr != null) $("mFpr").textContent = `${(calFpr * 100).toFixed(1)}%`;
-  if (timingTotal > 0) $("mTiming").textContent = `${Math.round((100 * timingCorrect) / timingTotal)}%`;
+  $("mFnr").textContent = percent(posTotal ? 100 * (posTotal-posCorrect) / posTotal : null);
+  if (calFpr != null) $("mFpr").textContent = percent(calFpr * 100);
+  $("mTiming").textContent = timingTotal ? timingCorrect+" / "+timingTotal : "—";
 }
 
 async function nextPrompt() {
@@ -847,8 +848,8 @@ worker.onmessage = (e) => {
     $("trainProg").style.width = `${Math.round((m.round / m.rounds) * 100)}%`;
     $("trainRound").textContent = `Round ${m.round} / ${m.rounds}`;
     $("trainLoss").textContent = `Loss: ${m.loss.toFixed(3)}`;
-    $("trainRec").textContent = `Hit rate: ${Math.round(m.posRec * 100)}%`;
-    $("trainFpr").textContent = `Cal FPR: ${(m.calFpr * 100).toFixed(1)}%`;
+    $("trainFnr").textContent = "Training misses "+percent(100*(1-m.posRec));
+    $("trainFpr").textContent = "Calibration false wakes "+percent(m.calFpr*100);
   } else if (m.type === "forged") {
     loadForgedIntoWasm(new Uint8Array(m.ikww), m.threshold);
     playBeep(523, 1046);
@@ -862,7 +863,7 @@ worker.onmessage = (e) => {
     showStage("stage-play");
     nextPrompt();
   } else if (m.type === "boost_progress") {
-    $("bossStatus").textContent = `🤖 Self-Play round ${m.round}/${m.rounds} · loss=${m.loss.toFixed(3)} · calFPR=${(m.calFpr * 100).toFixed(1)}%`;
+    $("bossStatus").textContent = `Round ${m.round}/${m.rounds} · training misses ${percent(100*(1-m.posRec))} · calibration false wakes ${percent(100*m.calFpr)}`;
   } else if (m.type === "boost_done") {
     loadForgedIntoWasm(new Uint8Array(m.ikww), m.threshold);
     level += 2;

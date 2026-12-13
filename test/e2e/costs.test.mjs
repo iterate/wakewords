@@ -61,6 +61,10 @@ for (const [engine,width,height] of [[webkit,375,670],[chromium,1200,820]]) {
       assert.equal(await page.getAttribute("#cost-tab","aria-current"),"page");
       assert.match(await page.innerText("#totals"),/\$0\.086/);
       assert.equal(await page.locator("#score-list .line").count(),11);
+      assert.equal(await page.locator("#score-list .line strong").count(),22);
+      assert.match(await graph.getAttribute("aria-valuetext"),/False positives .*% · False negatives .*%/);
+      assert.deepEqual(await page.locator("#error-rates b").allTextContents(),
+        await page.locator("#score-list .line:last-child strong").allTextContents());
       assert.equal(await graph.getAttribute("aria-valuenow"),"11");
       await shot("first");
       await page.click("#six summary");
@@ -121,6 +125,8 @@ for (const [engine,width,height] of [[webkit,375,670],[chromium,1200,820]]) {
         await graph.focus();
         await page.keyboard.press("End");
         assert.match(await page.innerText("#result"),/Calibration 2/);
+        assert.deepEqual(await page.locator("#error-rates b").allTextContents(),["0.00%","0.00%"]);
+        assert.equal(await graph.evaluate(el=>el.classList.contains("tied")),true);
         await shot("heldout");
       }
       for (const word of ["ok_computer","iterate","ok_iterate","jeeves","ok_jeeves"]) {

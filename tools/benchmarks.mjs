@@ -16,7 +16,7 @@ const runs = names.map(name => {
   const {sha256,results,limit} = read(join(path,"eval-test.json"));
   assert.equal(limit,null);
   assert.equal(createHash("sha256").update(readFileSync(join(path,"candidate.ikww"))).digest("hex"),sha256);
-  const counts = {};
+  const counts = {}, failures = {};
   for (const word of allModels) {
     const rows = ["clean","room"].flatMap(room =>
       ["positive","near","mid"].map(kind => results[[room,kind,word].join("/")]));
@@ -25,9 +25,14 @@ const runs = names.map(name => {
     tests[word] ??= sizes;
     assert.deepEqual(tests[word], sizes);
     counts[word] = rows.map(r=>r.success);
+    const positive=[rows[0],rows[3]];
+    failures[word]=Object.fromEntries(["miss","wrong","early","late","multiple"].map(reason=>
+      [reason,positive.reduce((sum,r)=>sum+(r.counts[reason]||0),0)]));
+    assert.equal(Object.values(failures[word]).reduce((a,b)=>a+b),
+      positive.reduce((sum,r)=>sum+r.n-r.success,0));
   }
   if (sha256 === bench.sha256) assert.deepEqual(results,bench.synthetic);
-  return { name,sha256,counts };
+  return { name,sha256,counts,failures };
 });
 assert.equal(new Set(runs.map(r=>r.sha256)).size,runs.length);
 assert.equal(runs.at(-1).sha256,bench.sha256);
