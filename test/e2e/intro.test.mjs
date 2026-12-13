@@ -46,12 +46,12 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     await shot("hero");
     await page.tap("#mic-btn");
     await page.waitForSelector(phone?"#motion-film:visible":"#home-film:visible");
-    await page.waitForFunction(async()=> (await import("/js/intro.js?v=13")).playback().currentTime>.2);
+    await page.waitForFunction(async()=> (await import("/js/intro.js?v=14")).playback().currentTime>.2);
     assert.deepEqual(await rect(),before);
     assert.equal(await page.isVisible("#mic-btn"),false);
     await shot("play");
     await page.evaluate(async()=>{
-      const film=(await import("/js/intro.js?v=13")).playback();
+      const film=(await import("/js/intro.js?v=14")).playback();
       film.currentTime=26.7;
       await film.play();
     });
@@ -85,6 +85,12 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
       ["computer","iterate","jeeves"]);
     await page.tap("#mic-btn");
     await page.waitForFunction(()=>window.testTrack.readyState==="ended");
+    // Returning visitors can go straight to the mic. A play triangle
+    // must never request access to the microphone.
+    await page.reload({waitUntil:"domcontentloaded"});
+    await page.waitForSelector("body.watched #mic-btn .ic-mic:visible");
+    assert.equal(await page.isVisible("#mic-btn .ic-play"),false);
+    assert.equal(await page.isVisible("#film-entry"),true);
     // A dropped stylesheet or script should not leave a blank page or a
     // dead button. Hold back each original response for the entire page.
     const cold=await browser.newPage(options);
@@ -116,9 +122,9 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     await cold.waitForSelector("#scores svg",{state:"attached"});
     assert.deepEqual(recovered,new Set(lost));
     assert.equal(await cold.locator("#film-entry svg").count(),1);
-    await cold.waitForFunction(async()=> (await import("/js/intro.js?v=13&retry")).playback().currentTime>.15);
+    await cold.waitForFunction(async()=> (await import("/js/intro.js?v=14&retry")).playback().currentTime>.15);
     await cold.evaluate(async()=>{
-      const film=(await import("/js/intro.js?v=13&retry")).playback();
+      const film=(await import("/js/intro.js?v=14&retry")).playback();
       film.currentTime=28.6;
       await film.play();
     });
@@ -139,9 +145,9 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     assert.deepEqual(await page.locator("#scores .card-top").allTextContents(),["Iterate","Jeeves"]);
     await page.evaluate(()=>{navigator.mediaDevices.getUserMedia=undefined;});
     await page.tap("#mic-btn");
-    await page.waitForFunction(async()=> (await import("/js/intro.js?v=13")).playback().currentTime>.15);
+    await page.waitForFunction(async()=> (await import("/js/intro.js?v=14")).playback().currentTime>.15);
     await page.evaluate(async()=>{
-      const film=(await import("/js/intro.js?v=13")).playback();
+      const film=(await import("/js/intro.js?v=14")).playback();
       film.currentTime=28.51;
       await film.play();
     });

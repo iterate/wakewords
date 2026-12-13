@@ -1,6 +1,6 @@
 // A standalone watch page and a cross-origin player card. Native controls
 // and a direct MP4 work without scripts. No application state or telemetry.
-import {animation,apple} from "./player.js?v=13";
+import {animation,apple} from "./player.js?v=14";
 
 const film=document.querySelector("video");
 const cover=document.getElementById("film-toggle");

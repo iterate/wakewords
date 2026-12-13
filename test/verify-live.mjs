@@ -84,7 +84,7 @@ for (const [url, file] of assets) {
     assert.ok(!response.headers.has("x-frame-options"));
     assert.ok(!/frame-ancestors/i.test(response.headers.get("content-security-policy") || ""));
     assert.ok(bytes.includes('controls playsinline'));
-    assert.deepEqual(bytes.toString().match(/<script[^>]*>/g),['<script type="module" src="/film/standalone.js?v=13">']);
+    assert.deepEqual(bytes.toString().match(/<script[^>]*>/g),['<script type="module" src="/film/standalone.js?v=14">']);
     assert.ok(bytes.includes('src="/inline.mp4?v=9"'));
   } else if (file.endsWith(".html")) {
     for (const icon of ["favicon.svg","favicon.ico","apple-touch-icon.png"])

@@ -73,10 +73,10 @@ body.home:not(.screening,.setup,.blocked,.listening,.finished) #live #mic-btn {
   width:var(--play); height:var(--play); min-height:0; padding:0; position:relative;
   border-radius:50%; transition:transform .17s ease,box-shadow .17s ease;
 }
-body.home:not(.screening,.setup,.blocked,.listening,.finished) #mic-btn .ic-play {
+body.home:not(.watched,.screening,.setup,.blocked,.listening,.finished) #mic-btn .ic-play {
   display:block; width:47%; height:auto;
 }
-body.home:not(.screening,.setup,.blocked,.listening,.finished) #mic-btn .ic-mic { display:none; }
+body.home:not(.watched,.screening,.setup,.blocked,.listening,.finished) #mic-btn .ic-mic { display:none; }
 body.home:not(.screening,.setup,.blocked,.listening,.finished) #mic-label {
   position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden;
 }
@@ -88,7 +88,7 @@ body.home:not(.screening,.setup,.blocked,.listening,.finished) #live #mic-btn::a
   body.home #live #mic-btn:is(:hover,:focus-visible)::after { opacity:1; }
   #mic-btn:has(.ic-play):hover { box-shadow:0 0 0 6px var(--soft); }
 }
-body.home #live #mic-btn[aria-busy=true] .ic-play { display:none; }
+body.home #live #mic-btn[aria-busy=true] :is(.ic-play,.ic-mic) { display:none; }
 body.home #mic-btn[aria-busy=true]::before {
   content:""; width:36%; aspect-ratio:1; border:3px solid currentColor; border-right-color:transparent;
   border-radius:50%; animation:film-spin .72s linear infinite;

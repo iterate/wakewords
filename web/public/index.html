@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <link rel="stylesheet" href="/home.css?v=13" onerror="this.onerror=null; this.href+='&amp;retry'">
+  <link rel="stylesheet" href="/home.css?v=14" onerror="this.onerror=null; this.href+='&amp;retry'">
   <link rel="preload" as="image" href="/film-hero.webp?v=9" fetchpriority="high">
   <link rel="preload" as="font" type="font/woff2" href="/fonts/bangers-latin.woff2" crossorigin>
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
@@ -58,8 +58,8 @@
       location.replace("/studio" + location.search + location.hash);
     }
   </script>
-  <link rel="modulepreload" href="/js/intro.js?v=13">
-  <link rel="modulepreload" href="/js/wake.js?v=13">
+  <link rel="modulepreload" href="/js/intro.js?v=14">
+  <link rel="modulepreload" href="/js/wake.js?v=14">
   <script type="module">
     // Optional read-only WebMCP surface. No permission or application state.
     if (document.modelContext?.registerTool) {
@@ -410,13 +410,13 @@
       // A failed import stays failed at that URL for this document.
       // Retry each file once, without reloading a playing film.
       const load=url=>import(url).catch(()=>import(url+"&retry"));
-      load("/js/intro.js?v=13").then(()=>{
+      load("/js/intro.js?v=14").then(()=>{
         if (!pending) return;
         finish();
         if (!document.hidden) cover.click();
       },failed);
       // The film has its own recovery UI if the mic app is unavailable.
-      load("/js/wake.js?v=13").catch(()=>{});
+      load("/js/wake.js?v=14").catch(()=>{});
     }
   </script>
 </body>

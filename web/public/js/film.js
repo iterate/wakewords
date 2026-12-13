@@ -1,6 +1,6 @@
 import {examples} from "./examples.js";
 import {displayName,plainWords,selection} from "./links.js";
-import {animation,apple} from "../film/player.js?v=13";
+import {animation,apple} from "../film/player.js?v=14";
 // The player runs before the training app. A slow model or a blocked
 // microphone must never cost us the tap that authorizes playback.
 const $=id=>document.getElementById(id);
@@ -18,6 +18,9 @@ const mic=$("mic-btn"), screen=document.body.classList;
 const introKey="wake.intro.9";
 export let watched=false;
 try { watched=sessionStorage.getItem(introKey)==="yes"; } catch {}
+// A completed visit in this tab takes a shortcut to the mic. Its
+// button must never look like it is only playing a movie.
+if (watched) screen.add("watched");
 let connect;
 export function trainingReady(start) {
   connect=start;
@@ -38,7 +41,7 @@ function complete() {
   watched=true;
   try { sessionStorage.setItem(introKey,"yes"); } catch {}
   stopFilm();
-  screen.add("setup");
+  screen.add("setup","watched");
   $("preflight").hidden=false;
   mic.title="";
   $("mic-label").textContent="Turn on mic";
