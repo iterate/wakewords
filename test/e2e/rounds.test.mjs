@@ -86,7 +86,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   await key("Escape");
   assert.equal(await page.isVisible("#word-picker"),true);
   await key("Escape");
-  await page.locator("h1").click();
+  await page.locator("#preflight h2").click();
   await key("Enter");
   await page.waitForFunction(()=>!!window.feed);
   await fill(260);

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <link rel="stylesheet" href="/home.css?v=22" onerror="this.onerror=null; this.href+='&amp;retry'">
+  <link rel="stylesheet" href="/home.css?v=23" onerror="this.onerror=null; this.href+='&amp;retry'">
   <link rel="preload" as="image" imagesrcset="/film/hero-480.webp?v=13 1x, /film/hero-810.webp?v=13 2x, /film-hero.webp?v=13 3x" fetchpriority="high">
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any">
@@ -57,8 +57,8 @@
       location.replace("/studio" + location.search + location.hash);
     }
   </script>
-  <link rel="modulepreload" href="/js/intro.js?v=22">
-  <link rel="modulepreload" href="/js/wake.js?v=22">
+  <link rel="modulepreload" href="/js/intro.js?v=23">
+  <link rel="modulepreload" href="/js/wake.js?v=23">
   <script type="module">
     // Optional read-only WebMCP surface. No permission or application state.
     if (document.modelContext?.registerTool) {
@@ -111,7 +111,6 @@
             onerror="this.onerror=null; this.src+='&amp;retry'; this.removeAttribute('srcset')"
             fetchpriority="high" width="1200" height="800">
         </label>
-        <noscript><a class="button" href="/watch">Watch the film</a></noscript>
         <video id="home-film" hidden controls playsinline webkit-playsinline disablepictureinpicture preload="none" aria-label="Wake words film" aria-keyshortcuts="Space" width="1080" height="1350">
           <track label="English" kind="captions" srclang="en" src="/wakewords.vtt?v=13">
         </video>
@@ -202,8 +201,8 @@
         <p id="miss-status" role="status" aria-atomic="true"></p>
       </div>
       <h2 id="paused-title" tabindex="-1" role="status" hidden>Mic paused</h2>
-      <div id="live" class="live">
-        <button id="play-intro" type="button" class="btn primary" aria-label="Play introduction" title="Play introduction (Enter)" aria-controls="home-film" aria-keyshortcuts="Enter">
+      <form id="live" class="live" action="/watch">
+        <button id="play-intro" type="submit" class="btn primary" aria-label="Play introduction" title="Play introduction (Enter)" aria-controls="home-film" aria-keyshortcuts="Enter">
           <svg class="ic-play" aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path fill="currentColor" d="M8 5.7c0-2.22 2.34-3.43 4.25-2.26l16.17 10.3c1.69 1.05 1.69 3.47 0 4.52l-16.17 10.3C10.34 29.73 8 28.52 8 26.3Z"/></svg>
         </button>
         <button id="mic-btn" type="button" class="btn primary" aria-keyshortcuts="Enter">
@@ -211,7 +210,7 @@
           <span id="mic-label">Turn on mic</span>
         </button>
         <div id="live-note" role="status"></div>
-      </div>
+      </form>
       <button class="link" id="end-pause" type="button" aria-keyshortcuts="T" hidden>End game</button>
       <div id="startup-error" hidden role="alert">Couldn’t load the app. <a href="">Reload</a> or <a href="/watch">watch the film</a>.</div>
       <div role="status" id="notice"></div>
@@ -380,7 +379,7 @@
     <button type="button" class="btn primary" id="allow-rounds">Upload recordings</button>
     <button type="button" id="decline-rounds">Keep playing locally</button>
   </dialog>
-  <noscript>Enable JavaScript to try the voice test.</noscript>
+  <noscript><p class="create-help">Enable JavaScript to play the game after the film.</p></noscript>
   <script>
     // Always have a real tap target while the player downloads. A tap
     // here can only start the introduction, never the microphone.
@@ -396,9 +395,10 @@
       function failed() {
         finish();
         error.hidden=false;
-        play.onclick=()=>location.reload();
+        play.onclick=null; // Leave the native watch page available if both imports failed.
       }
-      play.onclick=()=>{
+      play.onclick=event=>{
+        event.preventDefault();
         play.setAttribute("aria-busy","true");
         play.setAttribute("aria-label","Loading film…");
         pending??=setTimeout(failed,8000);
@@ -406,13 +406,13 @@
       // A failed import stays failed at that URL for this document.
       // Retry each file once, without reloading a playing film.
       const load=url=>import(url).catch(()=>import(url+"&retry"));
-      load("/js/intro.js?v=22").then(()=>{
+      load("/js/intro.js?v=23").then(()=>{
         if (!pending) return;
         finish();
         if (!document.hidden) play.click();
       },failed);
       // The film has its own recovery UI if the mic app is unavailable.
-      load("/js/wake.js?v=22").catch(()=>{});
+      load("/js/wake.js?v=23").catch(()=>{});
     }
   </script>
 </body>

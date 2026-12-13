@@ -86,7 +86,7 @@ for (const engine of [webkit,chromium]) {
       assert.equal(await page.getAttribute("#sound","aria-pressed"),"true");
       await tap("#sound");
       assert.equal(await page.getAttribute("#sound","aria-pressed"),"false");
-      await aboveFold("#welcome","#mic-btn");
+      await aboveFold("#preflight","#mic-btn");
       await snap("start");
       await resize(320,390);
       await aboveFold("#sound","#share","#more-open","#mic-btn");
@@ -190,9 +190,9 @@ for (const engine of [webkit,chromium]) {
       await page.goto(origin+"/?test=commands&words=ok_computer,ok_jeeves&compare=1&via=x");
       await visible("#mic-btn:enabled");
       assert.deepEqual(await page.locator("#intro strong").allTextContents(),["Computer","Jeeves"]);
-      await aboveFold("#welcome","#mic-btn");
+      await aboveFold("#preflight","#mic-btn");
       await resize(568,320);
-      await aboveFold("#welcome","#mic-btn");
+      await aboveFold("#preflight","#mic-btn");
       await resize(320,390);
       await page.goto(origin+"/?test=1&words=iterate&compare=1&via=x");
       await visible("#mic-btn:enabled");
@@ -206,6 +206,7 @@ for (const engine of [webkit,chromium]) {
       await aboveFold("#copy-test","#mic-btn");
       await tap("#copy-test");
       assert.equal(await page.inputValue("#copy-url"),origin+"/?test=1&words=iterate&compare=1");
+      await aboveFold("#copy-test","#copy-url","#mic-btn");
       await snap("blocked");
 
       await page.goto(origin+"/studio?script=british-t&name=personal&via=x");

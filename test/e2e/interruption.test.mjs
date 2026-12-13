@@ -104,12 +104,16 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · switching apps p
     const bucket=await server.getR2Bucket("SESSIONS_R2");
     const rec=decodeStored(new Uint8Array(await (await bucket.get("private-recordings/v2/"+receipt+".iwr")).arrayBuffer()));
     assert.equal(rec.events.find(e=>e.type==="prompt.shown").index,0);
+    await page.tap("#play-intro");
+    await page.tap("#skip-film");
     await page.tap("#mic-btn:enabled");
     await visible("#live.on");
     uploads.length=0;
     await pause(false);
     await page.tap("#end-pause");
     await visible("#film-entry");
+    assert.equal(await page.isVisible("#mic-btn"),false);
+    assert.equal(await page.evaluate(()=>document.activeElement.id),"play-intro");
     assert.equal(await page.isVisible("#paused-title"),false);
     assert.deepEqual(issues,[]);
   } catch (error) {

@@ -138,10 +138,23 @@ body.setup:not(.listening,.finished,.screening) .stage #face {
   body.checking #begin { margin-top:clamp(6px,2svh,16px); min-height:46px; }
 }
 #preflight p { top:69.63%; font-weight:680; font-size:calc(var(--frame)*.048); color:var(--green); letter-spacing:-.03em; }
-body.setup.blocked #preflight p, .blocked.setup #live { display:none; }
-.setup #mic-help { position:absolute; grid-area:1/1/4/2; bottom:1%; }
-.setup.blocked #mic-help { font-size:clamp(13px,3.6vw,16px); }
-body.setup:has(#mic-help:not([hidden])):not(.blocked) #mic-help { top:100%; bottom:auto; }
+/* Permission help can grow when the clipboard is blocked too. Keep
+   the instructions, copy field and retry button together in normal flow. */
+body.setup.blocked #preflight { display:none; }
+body.setup.blocked:not(.screening) .stage:has(#film-notes[hidden]) {
+  display:flex; height:auto; padding-top:clamp(0px,6svh - 24px,52px);
+}
+body.setup.blocked:not(.screening,.listening,.finished) .stage #face {
+  position:static; transform:none; width:clamp(78px,min(48vw,100svh - 277px),255px);
+}
+body.setup.blocked:not(.screening) #live { position:static; transform:none; width:100%; }
+body.setup.blocked:not(.screening) #live #mic-btn {
+  width:auto; height:44px; font-size:15px; text-decoration:underline;
+  background:transparent; color:var(--muted); margin:0; padding:0 10px;
+}
+body.setup.blocked #live #mic-label { position:static; width:auto; height:auto; clip-path:none; }
+body.setup.blocked .ic-mic { display:none; }
+body.setup:not(.blocked) #mic-help { position:absolute; grid-area:1/1/4/2; top:100%; }
 body.setup:not(.blocked):has(#mic-help:not([hidden])) main { padding-bottom:136px; }
 body.setup:not(.blocked):has(#mic-help:not([hidden])) #notice { position:static; grid-area:3/1; align-self:end; }
 /* Returning visitors in an in-app browser can have a blocked mic before
@@ -157,7 +170,8 @@ body.home.blocked:not(.setup,.screening) #mic-help { grid-area:3/1; margin-top:0
 body.home.blocked:not(.setup,.screening) #live { grid-area:4/1; }
 body.home.blocked:not(.setup,.screening) #live #mic-btn { margin-top:0; min-height:44px; }
 body.home.blocked:not(.setup,.screening) #copy-url { grid-area:5/1; }
-.screening :is(#mic-help,#copy-url) { display:none; }
+.screening :is(#mic-help,#copy-url,#notice),
+body:is(.screening,.setup) :is(#local-take,#status,.after) { display:none; }
 /* Notices, interrupted recordings and their controls follow the stage
    in normal flow, even if a local save resolves after the message. */
 body.home:not(.blocked,.listening,.finished,.screening,.setup) .stage:has(#film-notes[hidden]):has(#notice:not(:empty),#local-take:not([hidden]),#startup-error:not([hidden]),#mic-help:not([hidden]),#copy-url:not([hidden]),#status span:not(:empty)) {
@@ -173,11 +187,6 @@ body.interrupted #face { max-width:min(72%,35svh); }
 #paused-title { font-size:clamp(29px,8vw,44px); letter-spacing:-.045em; margin-top:12px; outline:none; }
 body.interrupted #live #mic-btn { margin-top:clamp(12px,3svh,24px); }
 #end-pause { color:var(--muted); margin:4px auto 12px; padding:0 16px; }
-@media(max-height:500px) {
-  body.setup.blocked:not(.screening) .stage #face { top:22%; }
-  body.setup.blocked #preflight h2 { top:45%; font-size:calc(var(--frame)*.09); }
-  body.setup.blocked #mic-help { bottom:4%; }
-}
 @media(max-height:350px) {
   body.home.blocked:not(.setup,.screening) .stage:has(#film-notes[hidden]) { --hero:114px; }
   body.blocked #mic-instructions { font-size:14px; }

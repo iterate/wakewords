@@ -18,7 +18,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · FAQ is reachable
   page.setDefaultTimeout(4800);
   const errors=[];
   page.on("pageerror",e=>errors.push(e.message));
-  await page.goto(origin+"/");
+  await page.goto(origin+"/#mic");
   await page.tap("#more-open");
   await page.tap('#more a[href="/faq"]');
   await page.waitForURL(origin+"/faq");

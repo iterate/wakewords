@@ -243,7 +243,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   await page.waitForFunction(()=>document.querySelector("video").ended);
   await page.tap("a.play");
   await page.waitForSelector("#mic-btn:enabled");
-  assert.equal(page.url(),origin+"/#mic");
+  await page.waitForURL(origin+"/");
   await page.waitForSelector("#preflight");
   await page.setViewportSize({width:375,height:535});
   await page.tap("#more-open");
@@ -252,6 +252,10 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   await page.keyboard.press("Escape");
   await page.tap("#share");
   assert.equal(await page.evaluate(()=>window.shared),origin+"/");
+  // The standalone player only hands off once. A reload starts on Play.
+  await page.reload();
+  await page.waitForSelector("#play-intro:enabled");
+  assert.ok(!await page.isVisible("#mic-btn"));
   await page.goto(origin+"/?utm_source=x");
   await page.waitForSelector("#play-intro:enabled");
   assert.ok(await page.isVisible("#saying"));

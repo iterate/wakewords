@@ -1,3 +1,4 @@
+import { afterFilm } from "../lib/film.mjs";
 // Use a real browser, disposable Worker and hibernatable WebSocket. Never
 // write test events to production, even when other tests use WAKEWORDS_URL.
 import { test } from "node:test";
@@ -25,6 +26,7 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
       page.setDefaultTimeout(6000);
       page.on("pageerror",err=>failures.push(err.message));
       page.on("websocket",ws=>ws.on("framereceived",e=>messages.push(e.payload)));
+      await afterFilm(page);
       await page.goto(root);
       await page.waitForFunction(()=>document.querySelectorAll("#scores .picture svg").length===3);
       const card=page.locator('.point-card[data-model="iterate"]');

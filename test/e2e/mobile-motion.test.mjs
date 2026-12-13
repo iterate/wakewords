@@ -98,7 +98,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   assert.ok(!requests.some(p=>p.startsWith("/film/hero-")));
   assert.ok(await page.isEnabled("#mic-btn"));
   loadApp();
-  await page.waitForSelector("#scores .picture svg",{state:"attached"});
+  await page.waitForSelector("#word-grid .word-name",{state:"attached"});
   assert.equal(await page.isVisible("#bench"),false);
   assert.deepEqual((await active()).slice(1),[false,false]);
   await page.tap("#pause-film");
@@ -176,7 +176,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   await page.tap("#notes-back");
   await page.keyboard.press("Escape");
   await page.waitForSelector("#film-entry:visible");
-  await page.waitForSelector("#scores .picture svg",{state:"attached"});
+  await page.waitForSelector("#word-grid .word-name",{state:"attached"});
   // A failed dynamic import is cached by the browser. Retry it in the
   // same document, then let the picture start ahead of slow audio.
   blockArt=true;

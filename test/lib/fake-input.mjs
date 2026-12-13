@@ -1,10 +1,11 @@
+import { afterFilm } from "./film.mjs";
 import { readWav, ROOT } from "./shipped-path.mjs";
 import path from "node:path";
 
 const synthetic = Array.from(readWav(path.join(ROOT, "test/fixtures/computer.wav")).samples);
 
 export async function fakeInput(page,{checked=false,firstVisit=false}={}) {
-  if (!firstVisit) await page.addInitScript(()=>sessionStorage.setItem("wake.intro.seen","yes"));
+  if (!firstVisit) await afterFilm(page);
   if (checked) await page.addInitScript(()=>sessionStorage.setItem("wake.checked","yes"));
   await page.addInitScript((pcm) => {
     const RealContext = window.AudioContext || window.webkitAudioContext;

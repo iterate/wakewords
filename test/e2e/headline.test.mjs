@@ -28,14 +28,14 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · headline, motion
     return route.abort();
   });
   await page.goto(origin+"/?utm_source=share");
-  await page.waitForSelector("#scores svg");
+  await page.waitForSelector("#word-grid .word-name",{state:"attached"});
   await page.evaluate(()=>document.fonts.ready);
-  const heading=page.locator("#saying"), cta=page.locator("#mic-btn");
+  const heading=page.locator("#saying"), cta=page.locator("#play-intro");
   assert.equal(await heading.textContent(),"Computer, wake up!");
   assert.equal(await page.isVisible("#pause-examples"),false);
   assert.equal(await page.isVisible("#controls #sound"),false);
   const checkFont=async selector=>{
-    await page.waitForSelector(selector);
+    await page.waitForSelector(selector,{state:"attached"});
     const typography=await page.locator(selector).evaluateAll(nodes=>nodes.map(n=>{
       const style=getComputedStyle(n);
       return [style.fontStyle,style.fontFamily===getComputedStyle(n.parentElement).fontFamily];
@@ -43,7 +43,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · headline, motion
     assert.ok(typography.every(([style,same])=>style==="italic" && same),selector+": "+JSON.stringify(typography));
   };
   await checkFont("#saying .wake");
-  await checkFont(".card-top");
+  await checkFont("#word-grid .word-name");
   assert.equal(await page.locator('link[rel=preload][as=font]').count(),0);
   // All copy must fit on one line without resizing the surrounding grid,
   // including in a short social browser and at the two-column breakpoint.
@@ -54,7 +54,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · headline, motion
     const issues=await page.evaluate(async()=>{
       const {requests,showRequest}=await import("/js/examples.js");
       const bad=[], bubble=document.querySelector("#saying"), line=bubble.querySelector(".request");
-      const fixed=()=>["#saying","#cinema","#mic-btn"].flatMap(selector=>{
+      const fixed=()=>["#saying","#cinema","#play-intro"].flatMap(selector=>{
         const {x,y,width,height}=document.querySelector(selector).getBoundingClientRect();
         return [x,y,width,height];
       });
@@ -89,17 +89,13 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · headline, motion
   assert.deepEqual(await cta.boundingBox(),initial);
   assert.equal(await page.locator("#film-entry .awake,#film-entry .crt-eyes").count(),0);
   assert.equal(await page.isVisible("#film-entry .asleep"),true);
-  await page.click("#more-open");
-  assert.equal(await page.isVisible("#more #sound"),true);
-  await page.click("#pause-examples");
-  assert.equal(await page.innerText("#pause-examples"),"Resume headline");
-  await page.keyboard.press("Escape");
+  assert.equal(await page.isVisible("#more-open"),false);
+  await page.keyboard.press("a");
+  assert.equal(await page.textContent("#pause-examples"),"Resume headline");
   const frozen=await heading.textContent();
   await page.waitForTimeout(4150);
   assert.equal(await heading.textContent(),frozen);
-  await page.click("#more-open");
-  await page.click("#pause-examples");
-  await page.keyboard.press("Escape");
+  await page.keyboard.press("a");
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.waitForFunction(()=>document.querySelector("#saying .request").textContent==="wake up!");
   assert.deepEqual(await cta.boundingBox(),initial);
@@ -118,7 +114,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · headline, motion
   });
   assert.deepEqual(sample,[true,true,["OK, Computer","Jeeves","computer","Hey Nova","Iterate"]]);
   await page.goto(origin+"/?test=commands&words=ok_computer,jeeves");
-  await page.waitForSelector("#mic-btn:enabled");
+  await page.waitForSelector("#play-intro:enabled");
   await checkFont("#intro strong .wake");
   assert.equal(await heading.count(),0);
   await page.goto(origin+"/about");

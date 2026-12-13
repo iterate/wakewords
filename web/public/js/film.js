@@ -18,14 +18,14 @@ const mic=$("mic-btn"), screen=document.body.classList;
 // Only the explicit handoff from the standalone film starts at the mic.
 // A fresh visit, including a reload in the same tab, always starts on Play.
 export let watched=location.hash==="#mic";
-let connect, appTimer;
+let connect, appTimer, greeting=false;
 export function trainingReady(start) {
   connect=start;
   clearTimeout(appTimer);
   mic.disabled=false;
   if (watched) screen.add("watched");
   $("startup-error").hidden=true;
-  if (screen.contains("setup")) connect(false);
+  if (screen.contains("setup")) connect(false,greeting);
 }
 // The last painted microphone is a real hit target. Only an explicit tap
 // requests permission, even if the film finishes in a background tab.
@@ -39,13 +39,14 @@ function cueMic() {
 function complete() {
   if (movie.hidden || !notes.hidden) return;
   watched=true;
+  greeting=screen.contains("handoff");
   stopFilm();
   screen.add("setup","watched");
   $("preflight").hidden=false;
   mic.title="";
   $("mic-label").textContent="Turn on mic";
   mic.setAttribute("aria-label","Turn on mic");
-  if (connect) connect(false);
+  if (connect) connect(false,greeting);
   else {
     // A visitor can skip before the game bundle arrives. Don't show a
     // failure or let a tap carry over into a later permission request.
@@ -299,6 +300,8 @@ document.addEventListener("keydown",event=>{
   if (movie.hidden) {
     if (entry.getClientRects().length && (event.key.toLowerCase()==="f" ||
         event.code==="Space" && event.target===document.body)) play(event);
+    if (entry.getClientRects().length && event.key.toLowerCase()==="a" && !$("pause-examples").hidden)
+      $("pause-examples").click();
     return;
   }
   if (event.key==="Escape" && !document.fullscreenElement) {

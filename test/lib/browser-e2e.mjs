@@ -29,13 +29,15 @@ export async function runBrowser(wavPath, { seconds, legacy=false, url = process
     // Never inject synthetic ratings into the public dashboard.
     await page.route("**/api/events/**", route => route.fulfill({ json: { ok: true } }));
     page.on("request", (r) => {
-      if (r.method() === "POST") posts.push(new URL(r.url()).pathname);
+      if (r.method() === "POST") {
+        const {label,word}=r.postDataJSON();
+        posts.push({path:new URL(r.url()).pathname,label,word});
+      }
       if (r.url().endsWith(".ikww")) packs.push(new URL(r.url()).pathname);
     });
     // Observe real Chromium media APIs and the rendered cards. No hooks or
     // special test mode in the shipping page, no audio upload or transcription.
     await page.addInitScript(() => {
-      sessionStorage.setItem("wake.intro.seen","yes");
       sessionStorage.setItem("wake.checked","yes");
       const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
       navigator.mediaDevices.getUserMedia = async (options) => {
@@ -54,6 +56,7 @@ export async function runBrowser(wavPath, { seconds, legacy=false, url = process
       target.searchParams.set("test","mix");
       target.searchParams.set("words","computer,ok_computer,iterate,ok_iterate,jeeves,ok_jeeves");
     }
+    target.hash="mic";
     await page.goto(target.href);
     await page.waitForSelector("#mic-btn:enabled", { timeout: 15000 });
     await page.evaluate(() => {

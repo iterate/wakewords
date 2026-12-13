@@ -43,8 +43,12 @@ for (const legacy of [false,true]) test("Chromium · "+(legacy?"older six-name i
   const r = await runBrowser(wav, { seconds: total / 16000 + 1.5,legacy });
   t.diagnostic(JSON.stringify(r));
   assert.deepEqual(r.errors, []);
-  assert.equal(r.posts.length, expected.length);
-  for (const p of r.posts) assert.match(p, /^\/api\/events\/[a-f0-9]{64}$/);
+  for (const p of r.posts) assert.match(p.path, /^\/api\/events\/[a-f0-9]{64}$/);
+  // The reversed recording starts with an unrelated full sentence while
+  // the game asks for Computer. Its automatic miss is distinct from a wake.
+  const reports=expected.map(word=>["wake",word]);
+  if (legacy) reports.unshift(["fn","computer"]);
+  assert.deepEqual(r.posts.map(p=>[p.label,p.word]),reports);
   assert.deepEqual(r.packs, ["/packs/iterate-pack.ikww"]);
   assert.equal(r.activeCards, expected.length);
   assert.equal(r.constraints.channelCount, 1);

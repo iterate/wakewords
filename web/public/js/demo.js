@@ -18,7 +18,7 @@ import { speechTurn } from "./turn.js";
 import { recorder, contribution } from "./take.js";
 
 // Both entry points share the same player, including after a failed preload.
-const film = await import("./intro.js?v=22").catch(() => import("./intro.js?v=22&retry"));
+const film = await import("./intro.js?v=23").catch(() => import("./intro.js?v=23&retry"));
 const {playback, showFilm, stopFilm, illustrated, trainingReady, leaveSetup}=film;
 const $ = (id) => document.getElementById(id);
 const cards = new Map();
@@ -1040,11 +1040,19 @@ async function start(mode) {
   }
 }
 
-function activate(tap) {
+function activate(tap,greeting=false) {
   if (running) return stop();
   if (!tap) {
-    checkedMic=false;
+    // Match the spoken mic check in the last frames. An early Skip can
+    // reuse this tab’s successful check, but still needs a tap to listen.
+    if (greeting) checkedMic=false;
+    $("preflight").querySelector("h2").textContent=checkedMic ? "Your turn" : "Mic check";
+    $("preflight").querySelector("p").textContent=checkedMic ? "Tap the mic to play" : "Tap the mic, then say “hello”";
     face.pose("listen");
+    // The scorecards are below the mic check. Keep their chart library
+    // and live subscription out of the cover and the opening frames.
+    try { scores ??= home(words,starter.sha256,history); }
+    catch { /* A missing chart must never disable the mic. */ }
     if (!canCapture()) {
       $("mic-btn").hidden=true;
       micHelp();
@@ -1071,7 +1079,7 @@ $("end-pause").onclick=()=>{
   interrupted=false;
   note("");
   render();
-  $("mic-btn").focus({preventScroll:true});
+  $(illustrated ? "play-intro" : "mic-btn").focus({preventScroll:true});
 };
 window.addEventListener("pagehide", interrupt);
 document.addEventListener("visibilitychange", () => {
@@ -1160,20 +1168,15 @@ async function boot(idx) {
   }
   $("community").hidden = false;
   if (location.hash==="#mic") {
+    // Consume the standalone player's handoff once. Refreshing or sharing
+    // this page should still begin on the same Play screen as a new visit.
+    window.history.replaceState(window.history.state,"",location.pathname+location.search);
     document.body.classList.add("setup");
     $("preflight").hidden=false;
     guideLabel();
     $("mic-btn").setAttribute("aria-label","Turn on mic");
   }
   trainingReady(activate);
-  if (film.watched && !canCapture()) {
-    $("mic-btn").hidden=true;
-    micHelp();
-  }
-  try {
-    scores = home(words,starter.sha256,history);
-    scores.pause(running || starting || document.body.classList.contains("finished"));
-  } catch { /* A chart failure must never disable the mic. */ }
 }
 boot(catalog).catch(() => {
   starter = null;

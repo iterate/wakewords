@@ -45,7 +45,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · Space toggles mut
   }
   assert.ok(tones[1][1]>tones[0][1]);
   await page.waitForSelector("#mic-btn:enabled");
-  assert.equal(await page.innerText("#mic-label"),"Wake up");
+  assert.equal(await page.innerText("#mic-label"),"Turn on mic");
   const hint=async (selector,key)=>{
     const target=page.locator(selector);
     assert.equal(await target.getAttribute("aria-keyshortcuts"),key);
@@ -56,7 +56,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · Space toggles mut
   };
   assert.ok(await page.isVisible("#keyboard-help"));
   assert.equal(await page.innerText("#keyboard-help"),"Shortcuts");
-  await hint("#mic-btn","Enter");
+  assert.equal(await page.getAttribute("#mic-btn","aria-keyshortcuts"),"Enter");
   await page.keyboard.press("Enter");
   await page.waitForSelector("#live.on");
   const snap=async tag=>{
