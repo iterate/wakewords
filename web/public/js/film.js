@@ -1,4 +1,4 @@
-import {animation} from "../film/player.js";
+import {animation,apple} from "../film/player.js?v=7";
 // The player runs before the training app. A slow model or a blocked
 // microphone must never cost us the tap that authorizes playback.
 const $=id=>document.getElementById(id);
@@ -7,7 +7,6 @@ const cover=$("film-entry"), pause=$("pause-film"), sound=$("film-unmute");
 const wait=$("film-wait"), error=$("film-error"), notes=$("film-notes");
 const master="/wakewords.mp4?v=4", stream=$("film-error").querySelector("a").href;
 const canvas=$("motion-film"), seek=$("motion-position");
-const apple=/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
 // Avoid speculative video loads. The cover is a button so the CDN’s
 // link prefetcher cannot request an MP4 on a tap.
 if (!apple) movie.src=stream;

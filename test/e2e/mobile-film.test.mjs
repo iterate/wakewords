@@ -22,11 +22,14 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film star
   const shot=async name=>{
     if (process.env.WAKEWORDS_SCREENSHOTS) await page.screenshot({path:path.join(process.env.WAKEWORDS_SCREENSHOTS,engine.name()+"-tap-"+name+".png")});
   };
-  const problems=[];
+  const problems=[],trace=[];
   page.on("pageerror",e=>problems.push(e.message));
   let blockApp=true, offline=true, failStream=false, gate;
   await page.route("**/*",async route=>{
     const req=route.request(), url=new URL(req.url());
+    if (url.pathname.startsWith("/film/") || url.pathname.endsWith(".mp4")) {
+      trace.push([url.pathname+url.search,req.resourceType(),offline,blockApp,failStream]);
+    }
     if(req.method()==="POST") { problems.push(url.pathname); return route.abort(); }
     if(blockApp && url.pathname==="/js/demo.js") return route.abort();
     if(offline && blockApp && url.pathname==="/film/draw.js") return route.abort();
@@ -110,7 +113,15 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film star
   offline=true;
   await page.reload();
   await page.tap("#film-entry");
-  await page.waitForSelector("#motion-film:visible");
+  await page.waitForSelector("#motion-film:visible").catch(async err=>{
+    await shot("failed-fallback");
+    t.diagnostic(JSON.stringify({trace,problems,video:await movie.evaluate(v=>({
+      error:v.error?.code,state:v.readyState,paused:v.paused,at:v.currentTime,hidden:v.hidden,
+      status:document.getElementById("film-error").innerText,
+      waiting:!document.getElementById("film-wait").hidden,
+    }))}));
+    throw err;
+  });
   assert.ok(!await page.isVisible("#film-error"));
   await page.keyboard.press("Escape");
   offline=false;

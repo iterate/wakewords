@@ -46,7 +46,7 @@ for (const name of [
   "voice.svg", "favicon.ico", "favicon.svg", "apple-touch-icon.png", "wake-card.png", "character.css", "js/character.js", "quick.css", "guided.css", "signals.css","js/signals.js",
   "training.md","js/costs.js","costs.css","js/open.js","js/phrases.js","js/lab-ui.js","js/manage.js","js/cohort.js","lab.css","packs/models.json",
   "progress.css","js/live.js","js/plot.js","js/progress.js","packs/history.json",
-  "about.css","js/about.js","film-card.png","film-hero.webp","cinema.css","js/film-notes.js","js/film.js","inline.mp4","film/player.js","film/draw.js","film/screen.webp","film/score.mp3","film.jpg","wakewords.vtt","wakewords.mp4",
+  "about.css","js/about.js","film-card.png","film-hero.webp","cinema.css","js/film-notes.js","js/film.js","inline.mp4","film/standalone.js","film/controls.css","film/player.js","film/draw.js","film/screen.webp","film/score.mp3","film.jpg","wakewords.vtt","wakewords.mp4",
   "shortcuts.css","js/shortcuts.js","js/turn.js","js/rounds.js","js/reaction.js","replies-v1.json","examples/iterate.wav","examples/neg_mid_sentence.wav",
   "dashboard.css", "js/dashboard.js", "js/links.js", "js/activity.js", "js/take.js", "js/preview.js",
   "styles.css", "studio.css", "js/events.js", "js/recording.js", "js/sessions.js", "js/review.js",
@@ -83,7 +83,8 @@ for (const [url, file] of assets) {
     assert.ok(!response.headers.has("x-frame-options"));
     assert.ok(!/frame-ancestors/i.test(response.headers.get("content-security-policy") || ""));
     assert.ok(bytes.includes('controls playsinline'));
-    assert.ok(!bytes.includes("<script"));
+    assert.deepEqual(bytes.toString().match(/<script[^>]*>/g),['<script type="module" src="/film/standalone.js">']);
+    assert.ok(bytes.includes('src="/inline.mp4?v=4"'));
   } else if (file.endsWith(".html")) {
     for (const icon of ["favicon.svg","favicon.ico","apple-touch-icon.png"])
       assert.ok(bytes.includes('href="/'+icon+'"'),file+" missing "+icon);
@@ -111,8 +112,10 @@ for (const [url, file] of assets) {
     const html=bytes.toString();
     for (const [key,value] of Object.entries({
       "twitter:card":"player","twitter:player":"https://wakewords.iterate.com/player",
-      "twitter:player:stream":"https://wakewords.iterate.com/wakewords.mp4?v=4",
-      "og:video":"https://wakewords.iterate.com/wakewords.mp4?v=4",
+      "twitter:player:stream":"https://wakewords.iterate.com/inline.mp4?v=4",
+      "og:video":"https://wakewords.iterate.com/inline.mp4?v=4",
+      "og:video:secure_url":"https://wakewords.iterate.com/inline.mp4?v=4",
+      "og:video:width":"720","og:video:height":"900",
       "og:image":"https://wakewords.iterate.com/film-card.png?v=4"
     })) assert.ok(html.includes('"'+key+'" content="'+value+'"'),key);
   }

@@ -166,6 +166,40 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
     await card.waitForFunction(()=>document.querySelector("video").currentTime>.12);
     await shot("card");
   }
+  // Simulate an iPhone link viewer in the same third-party sandbox. With
+  // all MP4 and application requests blocked it still plays inline.
+  const ios=await browser.newPage({viewport:{width:390,height:560},isMobile:true,hasTouch:true,
+    userAgent:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Twitter for iPhone"});
+  ios.setDefaultTimeout(9000);
+  ios.on("pageerror",e=>errors.push(e.message));
+  await ios.route("**/*",route=>{
+    const req=route.request(),url=new URL(req.url());
+    if(!server && req.url()===preview) return route.fulfill({contentType:"text/html",body});
+    if(req.method()!=="GET" || url.pathname.endsWith(".mp4") || url.pathname.startsWith("/api/")) {
+      errors.push(url.pathname);return route.abort();
+    }
+    return route.continue();
+  });
+  await ios.goto(preview);
+  const embedded=ios.frame({name:"card"});
+  await embedded.tap("#film-toggle");
+  await embedded.waitForSelector("#film-canvas:visible");
+  await embedded.waitForTimeout(450);
+  await embedded.tap("#film-toggle");
+  await embedded.waitForSelector("#film-scrub:visible");
+  assert.ok(Number(await embedded.inputValue("#film-scrub"))>.2);
+  await ios.close();
+  // If the viewer blocks scripts, there must still be a normal video
+  // with playback controls and a caption track, with no overlay in front.
+  const plain=await browser.newPage({viewport:{width:380,height:520}});
+  await plain.route("**/*",r=>r.request().resourceType()==="script" ? r.abort() : r.continue());
+  for (const path of ["/player","/watch"]) {
+    await plain.goto(origin+path);
+    assert.equal(await plain.locator("video[controls][playsinline]:visible").count(),1);
+    assert.equal(await plain.locator("video track[kind=captions]").count(),1);
+    assert.equal(await plain.locator("button:visible").count(),0);
+  }
+  await plain.close();
   requests.length=0;
   await page.goto(origin+"/watch");
   const video=page.locator("video");

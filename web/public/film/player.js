@@ -1,3 +1,5 @@
+export const apple=/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+
 // Play the source artwork with the final mix. The audio graph is opened
 // directly on the gesture. No video codec, redirects or ranges are needed.
 let retries=0;

@@ -36,7 +36,21 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
     }}});
     const AC=window.AudioContext || window.webkitAudioContext;
     window.AudioContext=class extends AC {
-      constructor(...args) { super(...args); window.testAudio=this; }
+      constructor(...args) {
+        super(...args);
+        window.testAudio=this;
+        window.audioLog=[["create",this.state]];
+        this.addEventListener("statechange",()=>window.audioLog.push(["change",this.state]));
+      }
+      resume() {
+        window.audioLog.push(["resume",this.state]);
+        return super.resume().then(()=>window.audioLog.push(["resumed",this.state]));
+      }
+      close() {
+        window.audioLog.push(["close",this.state]);
+        return super.close().then(()=>window.audioLog.push(["closed",this.state]),
+          err=>window.audioLog.push(["error",this.state,err.name]));
+      }
       createBufferSource(){
         const s=super.createBufferSource(),begin=s.start.bind(s);
         s.start=(...args)=>{
@@ -91,7 +105,10 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   await page.waitForSelector("#mic-btn:enabled");
   await page.tap("#film-entry");
   await page.waitForSelector("#film-error:visible");
-  await page.waitForFunction(()=>window.testAudio.state==="closed");
+  await page.waitForFunction(()=>window.testAudio.state==="closed",null,{timeout:2400}).catch(async error=>{
+    t.diagnostic(JSON.stringify(await page.evaluate(()=>[window.audioLog,window.testAudio.state])));
+    throw error;
+  });
   blockArt=false;
   gate=new Promise(resolve=>{allow=resolve;});
   await page.tap("#film-retry");
@@ -107,6 +124,21 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   await page.tap("#mic-btn");
   await page.waitForFunction(()=>window.micRequest && window.previousAudio.state==="closed");
   assert.equal(await page.isVisible("#motion-film"),false);
+  await page.goto(origin+"/watch");
+  await page.waitForSelector("#film-toggle:visible");
+  await shot("watch-poster");
+  await page.tap("#film-toggle");
+  await page.waitForSelector("#film-canvas:visible");
+  await page.waitForFunction(()=>window.mixSeconds>28);
+  await page.waitForFunction(()=>window.testAudio.currentTime>.4);
+  assert.ok(!await page.isVisible("#film-toggle span"));
+  await shot("watch-play");
+  await page.tap("#film-toggle");
+  await page.waitForSelector("#film-scrub:visible");
+  await page.locator("#film-scrub").evaluate(s=>{s.value=17.3;s.dispatchEvent(new Event("input"));});
+  await shot("watch-pause");
+  await page.tap("#film-toggle");
+  await page.waitForFunction(()=>window.offset>=17.29);
   assert.deepEqual(requests.filter(p=>p.endsWith(".mp4")),[]);
   assert.deepEqual(errors,[]);
 });
