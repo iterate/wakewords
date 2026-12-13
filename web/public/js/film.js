@@ -5,7 +5,14 @@ export const movie=$("home-film");
 const cover=$("film-entry"), pause=$("pause-film"), sound=$("film-unmute");
 const wait=$("film-wait"), error=$("film-error"), notes=$("film-notes");
 const master="/wakewords.mp4?v=4";
-let attempt=0, timer, mutedFallback=false;
+let attempt=0, timer, mutedFallback=false, download, local;
+function release() {
+  ++attempt;
+  download?.abort();
+  download=null;
+  if (local) URL.revokeObjectURL(local);
+  local=null;
+}
 
 function clearStatus() {
   clearTimeout(timer);
@@ -23,7 +30,7 @@ function loading() {
   pause.hidden=sound.hidden=true;
   movie.controls=false;
   wait.hidden=false;
-  timer=setTimeout(()=>problem("Still waiting for the film."),8000);
+  timer=setTimeout(()=>download || local ? problem("Still waiting for the film.") : recover(),8000);
 }
 
 export function showFilm(edit=false) {
@@ -34,7 +41,7 @@ export function showFilm(edit=false) {
   // Notes refer to exact 60 fps frames in the master. Normal phone
   // playback uses the same cut at 30 fps with a smaller first segment.
   if (edit) {
-    ++attempt;
+    release();
     clearStatus();
     movie.pause();
     if (movie.getAttribute("src")!==master) {
@@ -49,7 +56,7 @@ export function showFilm(edit=false) {
 }
 export function stopFilm() {
   if (movie.hidden) return;
-  ++attempt;
+  release();
   movie.pause();
   if (!notes.hidden) $("notes-back").click();
   movie.hidden=pause.hidden=sound.hidden=true;
@@ -63,17 +70,48 @@ export function stopFilm() {
   } else movie.currentTime=0;
 }
 
+// A native media request can fail on an iPhone even when ordinary HTTP
+// works. Retry once without byte ranges or the cached partial response.
+// Play the downloaded file in this same element, including its captions.
+async function recover() {
+  if (movie.hidden || download) return;
+  if (local || !notes.hidden || movie.getAttribute("src")===master) return problem("Couldn’t load the film.");
+  const id=++attempt, at=movie.currentTime;
+  download=new AbortController();
+  movie.pause();
+  clearStatus();
+  loading();
+  try {
+    const res=await fetch("/inline.mp4?complete=4",{cache:"no-store",signal:download.signal});
+    if (res.status!==200 || !res.headers.get("content-type")?.startsWith("video/mp4")) throw Error();
+    const file=await res.blob();
+    if (id!==attempt) return;
+    if (document.hidden || $("film-menu").hidden || document.querySelector("dialog[open]")) return stopFilm();
+    local=URL.createObjectURL(file);
+    movie.src=local;
+    movie.load();
+    if (at>0) movie.currentTime=at;
+    start(id);
+  } catch {
+    if (id===attempt) problem("Couldn’t load the film.");
+  } finally {
+    if (id===attempt) download=null;
+  }
+}
 function play(event) {
   event.preventDefault();
   if (!showFilm()) return;
-  const id=++attempt;
   const retry=!error.hidden || movie.error;
   clearStatus();
   if (retry) {
+    release();
     movie.preload="none";
     movie.src=cover.href;
     movie.load();
   }
+  start(++attempt);
+}
+function start(id) {
   loading();
   // Keep play() in the tap itself. Waiting for metadata or an import
   // first loses the user gesture in some in-app browsers.
@@ -83,7 +121,12 @@ function play(event) {
       movie.muted=mutedFallback=true;
       try { await movie.play(); return; } catch {}
     }
-    if (id===attempt && !movie.hidden) problem("Couldn’t play here.");
+    if (id!==attempt || movie.hidden) return;
+    if (err.name==="NotAllowedError") {
+      // Some WebViews need a new tap even to start a muted local file.
+      clearStatus();
+      movie.controls=true;
+    } else if (err.name!=="AbortError" || movie.error) recover();
   });
 }
 cover.onclick=$("film-menu").onclick=$("film-retry").onclick=play;
@@ -108,11 +151,14 @@ movie.onplay=()=>{
 movie.onwaiting=()=>{ if (!movie.paused) loading(); };
 movie.onplaying=()=>{ clearStatus(); controls(); };
 movie.onpause=()=>{
-  if (!movie.paused || movie.error) return;
+  if (!movie.paused || movie.error || download) return;
   if (!wait.hidden) clearStatus();
   controls();
 };
-movie.onerror=()=>problem("Couldn’t load the film.");
+movie.onerror=()=>{ if (movie.error) recover(); };
+document.addEventListener("visibilitychange",()=>{
+  if (document.hidden && (download || !wait.hidden)) stopFilm();
+});
 document.addEventListener("fullscreenchange",controls);
 document.addEventListener("keydown",event=>{
   if (movie.hidden || event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey ||

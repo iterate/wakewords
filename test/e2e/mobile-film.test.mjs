@@ -24,19 +24,23 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film star
   };
   const problems=[];
   page.on("pageerror",e=>problems.push(e.message));
-  let blockApp=true, offline=true, gate;
+  let blockApp=true, offline=true, failStream=false, gate;
   await page.route("**/*",async route=>{
     const req=route.request(), url=new URL(req.url());
     if(req.method()==="POST") { problems.push(url.pathname); return route.abort(); }
     if(blockApp && url.pathname==="/js/demo.js") return route.abort();
     if(url.pathname==="/inline.mp4") {
-      if(offline) return route.fulfill({status:503,body:"Unavailable"});
+      if(offline || (failStream && !url.searchParams.has("complete"))) return route.fulfill({status:503,body:"Unavailable"});
       await gate;
     }
     return route.continue();
   });
   await page.addInitScript(()=>{
-    Object.defineProperty(navigator,"mediaDevices",{value:{}});
+    const capture=location.search==="?mock-mic" ? {getUserMedia:()=>{
+      window.requested=true;
+      return new Promise(()=>{});
+    }} : {};
+    Object.defineProperty(navigator,"mediaDevices",{value:capture});
     const play=HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play=function() {
       if (window.blockAudio && !this.muted) return Promise.reject(new DOMException("Needs a gesture","NotAllowedError"));
@@ -70,6 +74,14 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film star
   await page.keyboard.press("Escape");
   await page.waitForSelector("#film-entry:visible");
   blockApp=false;
+  failStream=true;
+  await page.reload();
+  await page.tap("#film-entry");
+  await playing();
+  assert.deepEqual(await movie.evaluate(v=>[v.currentSrc.split(":")[0],v.muted]),["blob",false]);
+  await page.keyboard.press("Escape");
+  assert.ok(await movie.evaluate(v=>!v.src.startsWith("blob:") && v.paused));
+  failStream=false;
   await page.reload();
   await page.evaluate(()=>window.blockAudio=true);
   const pill=await page.locator("#film-entry span").boundingBox();
@@ -92,5 +104,19 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film star
   await page.waitForSelector("#film-entry:visible");
   await page.waitForLoadState("networkidle");
   assert.ok(await movie.evaluate(v=>v.paused && v.hidden && !v.currentTime));
+  // Starting training while the range-free fallback is in flight must
+  // cancel it before asking for the microphone, even on a slow network.
+  failStream=true;
+  gate=new Promise(r=>release=r);
+  await page.goto(origin+"/?mock-mic");
+  await page.waitForSelector("#mic-btn:enabled");
+  const requested=page.waitForRequest(req=>req.url().includes("inline.mp4?complete"));
+  await page.tap("#film-entry");
+  await requested;
+  await page.tap("#mic-btn");
+  await page.waitForFunction(()=>window.requested);
+  release();
+  await page.waitForLoadState("networkidle");
+  assert.ok(await movie.evaluate(v=>v.paused && v.hidden && !v.src.startsWith("blob:")));
   assert.deepEqual(problems,[]);
 });
