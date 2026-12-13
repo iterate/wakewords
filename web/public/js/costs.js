@@ -30,8 +30,13 @@ function charge(s) {
   if (s.failed) counts.push(s.failed+" failed");
   if (s.pending) counts.push(s.pending+" unfinished");
   if (s.unpriced) counts.push(s.unpriced+" with missing charges");
-  if (u.modelInput!=null) counts.push(number(u.modelInput)+" tokens in", number(u.modelOutput)+" out");
-  if (u.modelInput!=null && (u.astraCached || u.longCached)) counts.push(number((u.astraCached||0)+(u.longCached||0))+" cached");
+  if (u.modelInput!=null) counts.push(number(u.modelInput)+" tokens in");
+  if (u.modelOutput!=null) counts.push(number(u.modelOutput)+" out");
+  const cached=(u.astraCached||0)+(u.longCached||0)+(u.unpricedCached||0);
+  if (cached) counts.push(number(cached)+" cached");
+  if (u.acceptedClips!=null) counts.push(plural(u.acceptedClips,"accepted clip"));
+  if (u.rejectedClips) counts.push(plural(u.rejectedClips,"rejected clip"));
+  if (u.droppedExamples) counts.push(plural(u.droppedExamples,"example")+" over capacity");
   if (u.fitMs) counts.push(minutes(u.fitMs)+" fitting");
   if (u.containerMs) counts.push(minutes(u.containerMs)+" container request time");
   if (u.classA || u.classB) counts.push(number((u.classA||0)+(u.classB||0),2)+" R2 operations");
@@ -136,9 +141,9 @@ export function cohorts(data,benchmark) {
     const m=r.metrics;
     let score, label;
     if (r.replay) { score=balanced(r.replay); label="Calibration"; }
-    else if (m?.pos_total>=10 && m.neg_total>=10 && Number.isFinite(m.neg_rej) && Number.isFinite(m.pos_timely) &&
-      m.neg_rej>=0 && m.neg_rej<=1 && m.pos_timely>=0 && m.pos_timely<=m.pos_total && r.validationBrowsers>=3 && r.cohort) {
-      score=50*(m.pos_timely/m.pos_total+m.neg_rej);
+    else if (m?.protocol==="one-wake-v1" && m.signals>=10 && m.negatives>=10 &&
+      m.quiet>=0 && m.quiet<=m.negatives && m.correct>=0 && m.correct<=m.signals && r.validationBrowsers>=3 && r.cohort) {
+      score=balanced(m);
       label="Network · "+r.cohort;
     } else continue;
     if (!result.has(label)) result.set(label,[]);
@@ -261,5 +266,5 @@ export async function costs(current,requested) {
   }));
   $("axis").onchange=e=>{axis=e.target.value;change();};
   change();
-  if (!data.models.some(m=>m.replay)) $("split").append(" Calibration scores need 10 wake examples, 10 quiet examples and 3 browsers in validation.");
+  if (!data.models.some(m=>m.replay)) $("split").append(" Scores need 10 wake examples, 10 quiet examples and 3 browsers in validation.");
 }

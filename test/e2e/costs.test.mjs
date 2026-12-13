@@ -32,6 +32,16 @@ for (const [engine,width,height] of [[webkit,375,670],[chromium,1200,820]]) {
       const graph=page.locator("#curve");
       await page.waitForSelector("#curve-area svg");
       await page.waitForFunction(()=>!!document.querySelector("#curve-area svg path"));
+      const curves=await page.evaluate(async()=>{
+        const {cohorts}=await import("/js/costs.js");
+        const metrics={protocol:"one-wake-v1",signals:10,correct:7,negatives:10,quiet:9};
+        const model={id:"good",kind:"ikww1",metrics,cohort:"fixed",validationBrowsers:3,volunteers:{ms:123}};
+        const groups=cohorts({models:[model,{...model,validationBrowsers:2},
+          {...model,metrics:{...metrics,signals:9}},{...model,metrics:{...metrics,protocol:"other"}},
+          {...model,cohort:"other",metrics:{...metrics,correct:9}}]});
+        return [...groups].map(([k,v])=>[k,v.map(p=>p.score)]);
+      });
+      assert.deepEqual(curves,[["Network · other",[90]],["Network · fixed",[80]]]);
       assert.equal(await page.innerText("#cost-tab"),"Costs");
       assert.equal(await page.getAttribute("#cost-tab","aria-current"),"page");
       assert.match(await page.innerText("#totals"),/\$0\.086/);

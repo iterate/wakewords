@@ -38,16 +38,23 @@ const valid=(n:number)=>Number.isSafeInteger(n) && n>=0 && n<1e9;
 // of input. Retain counts for unknown rates without guessing their price.
 export function modelUsage(reply:any):Units {
   const u=reply?.usage, input=u?.input_tokens, output=u?.output_tokens;
-  if (!valid(input) || !valid(output)) return {unpriced:1};
-  const d=u.input_tokens_details, cached=d?.cached_tokens, w=d?.cache_write_tokens_details;
+  const d=u?.input_tokens_details, cached=d?.cached_tokens, w=d?.cache_write_tokens_details;
   const short=w?.ttl_30m_tokens ?? 0, long=w?.ttl_12h_tokens ?? 0;
   const writes=d?.cache_write_tokens ?? short+long;
-  const stats:Units={modelInput:input,modelOutput:output};
-  if (valid(u.output_tokens_details?.reasoning_tokens)) stats.reasoning=u.output_tokens_details.reasoning_tokens;
-  if (!/^gpt-6\.3-astra(?:-\d{4}-\d\d-\d\d)?$/.test(reply.model || "gpt-6.3-astra") ||
+  const stats:Units={};
+  if (valid(input)) stats.modelInput=input;
+  if (valid(output)) stats.modelOutput=output;
+  if (valid(u?.output_tokens_details?.reasoning_tokens)) stats.reasoning=u.output_tokens_details.reasoning_tokens;
+  if (!valid(input) || !valid(output) || !/^gpt-6\.3-astra(?:-\d{4}-\d\d-\d\d)?$/.test(reply.model || "gpt-6.3-astra") ||
       !["default","standard"].includes(reply.service_tier ?? "default") ||
-      ![cached,writes,short,long].every(valid) || short+long!==writes || cached+writes>input)
+      ![cached,writes,short,long].every(valid) || short+long!==writes || cached+writes>input) {
+    // Preserve only the counters actually returned. An unfamiliar price
+    // or incomplete breakdown must not erase evidence or imply a charge.
+    for (const [k,n] of Object.entries({unpricedCached:cached,unpricedWrites:d?.cache_write_tokens,
+      unpricedWrite30m:w?.ttl_30m_tokens,unpricedWrite12h:w?.ttl_12h_tokens}))
+      if (valid(n)) stats[k]=n;
     return {...stats,unpriced:1};
+  }
   const prefix=input>272000 ? "long" : "astra";
   return {...stats,[prefix+"Input"]:input-cached-writes,[prefix+"Cached"]:cached,
     [prefix+"Write30m"]:short,[prefix+"Write12h"]:long,[prefix+"Output"]:output};

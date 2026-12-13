@@ -94,7 +94,9 @@ function release(r) {
   const network=r.kind==="ikww1";
   const title=network ? "Neural detector · "+r.id.slice(0,8) : "Calibration "+r.version;
   const box=item(title,new Date(r.created).toLocaleDateString(),r.id);
-  box.append(el("p",r.train+" training clips · "+(network ? "Standalone IKWW1" : "Uses the live network")));
+  const accepted=r.sampleCounts?.acceptedClips;
+  const clips=accepted==null ? r.train+" training inputs" : accepted+" of "+r.train+" clips accepted";
+  box.append(el("p",clips+" · "+(network ? "Standalone IKWW1" : "Uses the live network")));
   box.append(link("Download weights",r.url),link("Release link",drill(r.id)),el("code","SHA-256 "+r.id));
   if (r.method) box.append(link("Training instructions","/api/open/methods/"+r.method+".md"),
     link("Training costs",drill(r.id)+"#costs"));

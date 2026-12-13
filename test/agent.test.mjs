@@ -121,7 +121,7 @@ test("The scheduled agent receives aggregate evidence and private answers stay i
     if (process.env.TRAINER_TEST)
       return new Response(execFileSync("python",[process.env.TRAINER_TEST],{input:raw}));
     const bytes=readFileSync("web/public/legacy/computer.ikww");
-    return Response.json({train_ms:517,ikww_b64:bytes.toString("base64"),sha256:await sha256(bytes)});
+    return Response.json({train_ms:517,rejected_sanity:0,dropped_cap:0,train_pos:2,train_neg:2,ikww_b64:bytes.toString("base64"),sha256:await sha256(bytes)});
   };
   const mf=await testWorker({...access,trainer,bindings:{...access.bindings,OPENAI_API_KEY:"mock-key"},outboundService:async request=>{
     if (new URL(request.url).hostname!=="api.openai.com") return access.outboundService(request);
@@ -181,6 +181,10 @@ test("The scheduled agent receives aggregate evidence and private answers stay i
   const net=bill.stages.find(s=>s.stage==="network");
   assert.equal(net.units.containerCalls,1);
   assert.equal(net.units.trainingClips,2);
+  assert.equal(net.units.acceptedClips,network.sampleCounts.acceptedClips);
+  assert.equal(net.units.rejectedClips,network.sampleCounts.rejectedClips);
+  assert.equal(net.units.acceptedClips+net.units.rejectedClips,2);
+  assert.ok(net.units.positiveExamples+net.units.negativeExamples>=2);
   assert.equal(net.units.classA,1);
   assert.equal(net.units.classB,2);
   assert.ok(net.units.readRows>=2 && net.units.writtenRows>=1);

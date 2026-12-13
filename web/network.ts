@@ -1,11 +1,28 @@
-import { limits,neuralRecipe } from "./readout.ts";
+import { limits,measure,neuralRecipe } from "./readout.ts";
 import { count,sandbox } from "./meter.ts";
+import type { Units } from "./pricing.ts";
 import type { Dataset,Row } from "./dataset";
 import { sha256 } from "./public/js/recording.js";
 import { assemble } from "./public/js/bundle.js";
 import { clipKey,selectAudio,examplesOf } from "./dataset.ts";
 
 const positive=(row:Row)=>row.label==="tp" || row.label==="fn";
+
+// Volunteers label a whole clip. Its end can include a long command
+// or silence. Without a word boundary, a timing score would be spurious.
+// Count one wake on a positive, none on a negative, and omit skipped
+// examples from both the denominator and the cohort fingerprint.
+export function scoredClips(validation:Row[],results:unknown) {
+  if (!Array.isArray(results)) return [];
+  const triggers=new Map<string,number>();
+  for (const r of results) {
+    if (!Number.isSafeInteger(r?.triggers) || r.triggers<0 || triggers.has(r.id)) return [];
+    triggers.set(r.id,r.triggers);
+  }
+  const rows=validation.filter(r=>r.split==="validation" && triggers.has(r.digest));
+  if (rows.length!==triggers.size) return [];
+  return rows.map(r=>({...r,fired:positive(r) ? triggers.get(r.digest)===1 : triggers.get(r.digest)!==0}));
+}
 
 // This trainer is the single-head C99 network. It has a different file
 // format from the serving detector. Do not feed it a multi-head pack.
@@ -42,16 +59,25 @@ export async function trainNetwork(data:Dataset,bucket:R2Bucket,word:string,ligh
   if (!response.ok) throw Error("Trainer HTTP "+response.status);
   const result=await response.json<any>();
   if (Number.isSafeInteger(result.train_ms) && result.train_ms>=0) count({fitMs:result.train_ms});
+  // The trainer checks the originals before creating extra examples.
+  // A capacity drop can be an original or an augmentation, so in that
+  // case we cannot infer how many original recordings reached the fit.
+  const sampleCounts:Units={};
+  for (const [name,n] of Object.entries({rejectedClips:result.rejected_sanity,droppedExamples:result.dropped_cap,
+    positiveExamples:result.train_pos,negativeExamples:result.train_neg,bankClips:result.neg_bank_clips}))
+    if (typeof n==="number" && Number.isSafeInteger(n) && n>=0) sampleCounts[name]=n;
+  if (sampleCounts.droppedExamples===0 && sampleCounts.rejectedClips<=train.length)
+    sampleCounts.acceptedClips=train.length-sampleCounts.rejectedClips;
+  count(sampleCounts);
   const bytes=Uint8Array.from(atob(result.ikww_b64),c=>c.charCodeAt(0));
   if (bytes.length!==30484 || bytes[8]!==1 || await sha256(bytes)!==result.sha256) throw Error("Invalid detector");
   assemble([{name:word,bytes}]); // validates model name, version, length and CRC
   if (!stillCurrent()) throw Error("Dataset changed");
-  const {pos_total,pos_timely,neg_total,neg_rej}=result.metrics || {};
-  const metrics=[pos_total,pos_timely,neg_total,neg_rej].every(x=>x===null || Number.isFinite(x))
-    ? {pos_total,pos_timely,neg_total,neg_rej} : null;
-  const heldOut=examplesOf(validation);
+  const checked=scoredClips(validation,result.metrics?.clip_results);
+  const metrics=checked.length ? {protocol:"one-wake-v1",...measure(checked)} : null;
+  const heldOut=examplesOf(checked);
   const cohort=await sha256(new TextEncoder().encode(JSON.stringify(heldOut)));
-  return data.publish(bucket,word,"ikww1",bytes,{recipe,source,inputs,heldOut,cohort,
-    validationBrowsers:new Set(validation.map(r=>r.group)).size,
-    train:train.length,validation:validation.length,metrics});
+  return data.publish(bucket,word,"ikww1",bytes,{recipe,source,inputs,heldOut,cohort,sampleCounts,
+    validationBrowsers:new Set(checked.map(r=>r.group)).size,validationOffered:validation.length,
+    train:train.length,validation:checked.length,metrics});
 }

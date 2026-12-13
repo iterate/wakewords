@@ -2,10 +2,20 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { trainNetwork } from "../web/network.ts";
+import { trainNetwork,scoredClips } from "../web/network.ts";
 import { clipKey } from "../web/dataset.ts";
 import { sha256,clipWav } from "../web/public/js/recording.js";
 import { readWav } from "./lib/shipped-path.mjs";
+
+test("Clip validation ignores assumed word ends, counts repeated wakes as errors and excludes rejected audio",()=>{
+  const clips=["tp","fn","tn","fp","tn"].map((label,i)=>({label,digest:String(i),split:"validation"}));
+  const results=[1,2,0,1].map((triggers,i)=>({triggers,id:String(i),passed:false}));
+  assert.deepEqual(scoredClips(clips,results.reverse()).map(c=>c.fired),[true,false,false,true]);
+  for (const broken of [[...results,results[0]],[{id:"other",triggers:0}],[{id:"0",triggers:-1}],null])
+    assert.deepEqual(scoredClips(clips,broken),[]);
+  clips[0].split="test";
+  assert.deepEqual(scoredClips(clips,results),[]);
+});
 
 test("The training container gets only open training rows with validation separate, and releases checked binary weights",async()=>{
   const objects=new Map();
@@ -19,6 +29,11 @@ test("The training container gets only open training rows with validation separa
       pool.push({word:"computer",label:word==="computer"?"tp":"tn",open:idx!==3,split,digest,group:"private-browser",key:"private-path"});
     }
   }
+  // A real rejection exercises the distinction between offered clips
+  // and examples, including when running with the C99 trainer fixture.
+  const silent=new Int16Array(12000), digest=await sha256(silent);
+  objects.set(clipKey(digest),clipWav(silent));
+  pool.push({...pool[0],digest});
   const bucket={get:async key=>new Response(objects.get(key))};
   const published=[];
   const data={
@@ -27,8 +42,17 @@ test("The training container gets only open training rows with validation separa
     publish:async (bucket,word,kind,bytes,metadata)=>{
       assert.equal(kind,"ikww1");
       assert.equal(word,"computer");
-      assert.equal(metadata.train,2);
+      assert.equal(metadata.train,3);
+      assert.equal(metadata.sampleCounts.acceptedClips,2);
+      assert.equal(metadata.sampleCounts.rejectedClips,1);
+      assert.equal(metadata.sampleCounts.droppedExamples,0);
+      assert.ok(metadata.sampleCounts.positiveExamples>=2);
+      assert.ok(metadata.sampleCounts.negativeExamples>=2);
       assert.equal(metadata.validation,2);
+      assert.equal(metadata.validationOffered,2);
+      assert.equal(metadata.metrics.protocol,"one-wake-v1");
+      assert.equal(metadata.metrics.signals,1);
+      assert.equal(metadata.metrics.negatives,1);
       assert.doesNotMatch(JSON.stringify(metadata),/private|browser|pcm|speaker|path/);
       const hash=await sha256(bytes);
       published.push(hash);
@@ -38,7 +62,7 @@ test("The training container gets only open training rows with validation separa
   const invoke=async request=>{
     const raw=await request.text(),body=JSON.parse(raw);
     assert.equal(request.url,"http://container/train");
-    assert.equal(body.samples.length,2);
+    assert.equal(body.samples.length,3);
     assert.equal(body.eval_samples.length,2);
     assert.doesNotMatch(raw,/private-browser|private-path/);
     for(const p of pool.filter(s=>!s.open || s.split==="test")) assert.ok(!raw.includes(p.digest));
@@ -46,13 +70,22 @@ test("The training container gets only open training rows with validation separa
       return new Response(execFileSync("python",[process.env.TRAINER_TEST],{input:raw}));
     }
     const bytes=readFileSync("web/public/legacy/computer.ikww");
-    return Response.json({ikww_b64:bytes.toString("base64"),sha256:await sha256(bytes)});
+    return Response.json({ikww_b64:bytes.toString("base64"),sha256:await sha256(bytes),
+      rejected_sanity:1,dropped_cap:0,train_pos:2,train_neg:2,
+      metrics:{clip_results:body.eval_samples.map(s=>({id:s.id,triggers:Number(s.is_pos)}))}});
   };
   const run=()=>trainNetwork(data,bucket,"computer",true,invoke);
   assert.equal(await run(),published[0]);
   assert.equal(await run(),published[0]);
   assert.equal(published.length,2);
   assert.equal(published[0],published[1]);
+  for (const dropped_cap of [1,undefined]) {
+    const incomplete=async request=>Response.json({...await (await invoke(request)).json(),dropped_cap});
+    const check={...data,publish:(_bucket,_word,_kind,_bytes,metadata)=>metadata.sampleCounts};
+    const counts=await trainNetwork(check,bucket,"computer",true,incomplete);
+    assert.equal(counts.acceptedClips,undefined);
+    assert.equal(counts.rejectedClips,1);
+  }
   const bad=async request=>{
     const output=await (await invoke(request)).json();
     const bytes=Buffer.from(output.ikww_b64,"base64");

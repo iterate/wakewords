@@ -29,6 +29,18 @@ test("Training.md drives both recipes and rejects unbounded work",()=>{
 });
 const get=async(mf,w="computer")=>(await mf.dispatchFetch(site+"open/costs/"+w)).json();
 
+test("A partial meter or unknown tier keeps its usage without applying a guessed tariff",()=>{
+  const usage={input_tokens:500,input_tokens_details:{cached_tokens:250,cache_write_tokens:60,
+    cache_write_tokens_details:{ttl_30m_tokens:20,ttl_12h_tokens:40,unrecognized:"not a count"}}};
+  const partial=modelUsage({usage});
+  assert.deepEqual(partial,{modelInput:500,unpricedCached:250,unpricedWrites:60,
+    unpricedWrite30m:20,unpricedWrite12h:40,unpriced:1});
+  const tier=modelUsage({service_tier:"unknown",usage:{...usage,output_tokens:112}});
+  assert.deepEqual(tier,{...partial,modelOutput:112});
+  assert.deepEqual(modelUsage({usage:{input_tokens:-5,output_tokens:79}}),{modelOutput:79,unpriced:1});
+  assert.equal(quote(tier),0);
+});
+
 test("Price disjoint cache reads, writes and output once, and flag unknown rates",()=>{
   const usage={input_tokens:12000,output_tokens:1400,output_tokens_details:{reasoning_tokens:800},
     input_tokens_details:{cached_tokens:4000,cache_write_tokens:7000,cache_write_tokens_details:{ttl_30m_tokens:5000,ttl_12h_tokens:2000}}};

@@ -24,7 +24,18 @@ export async function checkRelease(model,get) {
     assemble([{name:word,bytes}]);
     const {inputs,heldOut}=model;
     assert.equal(inputs.length,model.train);
+    const counts=model.sampleCounts;
+    if (counts?.acceptedClips!=null) {
+      assert.equal(counts.droppedExamples,0);
+      assert.equal(counts.acceptedClips+counts.rejectedClips,inputs.length);
+    }
     assert.equal(heldOut.length,model.validation);
+    if (model.metrics?.protocol==="one-wake-v1") {
+      const {signals,negatives,correct,quiet}=model.metrics;
+      assert.equal(signals+negatives,heldOut.length);
+      assert.ok(heldOut.length<=model.validationOffered);
+      assert.ok(correct>=0 && correct<=signals && quiet>=0 && quiet<=negatives);
+    }
     assert.equal(new Set([...inputs,...heldOut].map(e=>e.id)).size,inputs.length+heldOut.length);
     assert.equal(hash(JSON.stringify(heldOut)),model.cohort);
     assert.equal(hash(JSON.stringify({recipe:model.recipe,inputs})),model.source);
