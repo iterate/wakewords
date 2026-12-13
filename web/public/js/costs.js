@@ -2,7 +2,8 @@ import { $,el,get,link } from "./lab-ui.js";
 import { reviewTime } from "./live.js";
 import { balanced,series } from "./progress.js";
 
-const number=(n,digits=1)=>Number(n.toFixed(digits)).toLocaleString("en-US",{maximumFractionDigits:digits});
+const number=(n,digits=1)=>Number.isFinite(n) ?
+  Number(n.toFixed(digits)).toLocaleString("en-US",{maximumFractionDigits:digits}) : "Unknown";
 const money=n=>n==null ? "Unknown" : n===0 ? "$0" : n<100 ? "<$0.0000001" :
   "$"+(n/1e9).toFixed(n<1e6 ? 7 : n<1e7 ? 5 : n<1e9 ? 3 : 2);
 const minutes=ms=>ms<6000 ? number(ms/1000)+" s" : number(ms/60000,2)+" min";
@@ -97,9 +98,12 @@ function summary(data) {
     const speech=bill("Original speech",a.estimatedNanoUSD,
       "OpenAI generated "+u.openaiCalls+" recordings ("+minutes(u.openaiSamples/16)+"). Gemini generated "+
       u.geminiCalls+" ("+minutes(u.geminiSamples/16)+"). We count each cached response once, before trimming.");
+    // The original speech banks are sparse. Prefixed words have no
+    // per-word extraction count, but still use the shared examples.
+    const extracted=u.extractedClips ? " and "+number(u.extractedClips)+" extracted examples" : "";
     const local=bill("Local training & data",null,minutes(a.history.at(-1).allocatedMs)+" allocated to this word across "+
-      a.fits.length+" logged fits. "+number(u.piperClips+u.kokoroClips+u.edgeCalls)+" other speech clips and "+
-      number(u.extractedClips)+" extracted examples. "+number(a.shared.extractedClips)+" additional clips shared by all six words.");
+      a.fits.length+" logged fits. "+number(u.piperClips+u.kokoroClips+u.edgeCalls)+" other speech clips"+extracted+
+      ". "+number(a.shared.extractedClips)+" additional clips shared by all six words.");
     breakdown.unshift(speech,local);
   }
   replaceItems($("breakdown"),breakdown);

@@ -123,10 +123,18 @@ for (const [engine,width,height] of [[webkit,375,670],[chromium,1200,820]]) {
         assert.match(await page.innerText("#result"),/Calibration 2/);
         await shot("heldout");
       }
-      await page.selectOption("#word","jeeves");
-      await page.waitForURL("**/open?word=jeeves#costs");
-      await page.waitForSelector("#curve-area svg");
-      assert.equal(await page.getAttribute("#cost-data","href"),"/api/open/costs/jeeves");
+      for (const word of ["ok_computer","iterate","ok_iterate","jeeves","ok_jeeves"]) {
+        await page.selectOption("#word",word);
+        await page.waitForURL("**/open?word="+word+"#costs");
+        await page.waitForSelector("#curve-area svg, #status:not(:empty)");
+        assert.equal(await page.textContent("#status"),"",word);
+        assert.equal(await page.getAttribute("#cost-data","href"),"/api/open/costs/"+word);
+        assert.equal(await graph.getAttribute("aria-valuemax"),"11");
+        const detail=await page.textContent("#breakdown");
+        assert.doesNotMatch(detail,/undefined|NaN|Unknown extracted/);
+        assert.match(detail,/additional clips shared/);
+        assert.equal(detail.includes("extracted examples"),!word.startsWith("ok_"));
+      }
       assert.deepEqual(errors,[]);
     } finally {
       if (errors.length) t.diagnostic(JSON.stringify(errors));
