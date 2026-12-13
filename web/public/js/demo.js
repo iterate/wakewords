@@ -18,7 +18,7 @@ import { speechTurn } from "./turn.js";
 import { recorder, contribution } from "./take.js";
 
 // Both entry points share the same player, including after a failed preload.
-const film = await import("./intro.js?v=19").catch(() => import("./intro.js?v=19&retry"));
+const film = await import("./intro.js?v=20").catch(() => import("./intro.js?v=20&retry"));
 const {playback, showFilm, stopFilm, illustrated, trainingReady, leaveSetup}=film;
 const $ = (id) => document.getElementById(id);
 const cards = new Map();

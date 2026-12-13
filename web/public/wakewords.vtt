@@ -1,77 +1,75 @@
 WEBVTT
 
 1
-00:00:00.057 --> 00:00:02.223
+00:00:00.040 --> 00:00:02.416
 [Music]
-What if you could give
-your computer a name?
+What if your computer listened
+to you when you said…
 
 2
-00:00:02.277 --> 00:00:03.360
+00:00:02.446 --> 00:00:03.462
 Computer?
 
 3
-00:00:03.390 --> 00:00:04.014
-Yes?
+00:00:03.492 --> 00:00:06.442
+or HAL, Pepper, Jeeves,
+Alex, Pickles, Bob…
 
 4
-00:00:04.044 --> 00:00:06.365
-A wake word neural net
-needs training data.
+00:00:06.472 --> 00:00:07.843
+or whatever you want to call it?
 
 5
-00:00:06.395 --> 00:00:07.777
-Lots of different voices.
+00:00:07.873 --> 00:00:08.460
+Yes?
 
 6
-00:00:07.807 --> 00:00:09.735
-Play our game. Read a line.
+00:00:08.490 --> 00:00:09.834
+That name is a wake word.
 
 7
-00:00:09.765 --> 00:00:11.653 line:30%
-Computer, what time is it?
+00:00:09.864 --> 00:00:12.525
+A neural net learns it
+from lots of voices.
 
 8
-00:00:11.683 --> 00:00:12.186 line:30%
-Yes?
+00:00:12.555 --> 00:00:14.635
+Got 30 seconds?
+Read a line.
 
 9
-00:00:12.216 --> 00:00:13.200 line:30%
-Correct or Wrong?
+00:00:14.665 --> 00:00:16.560 line:30%
+Computer, what time is it?
 
 10
-00:00:13.230 --> 00:00:14.426 line:31%
-Upload if you like.
-
-11
-00:00:14.744 --> 00:00:16.400
-Your clips teach it how you say…
-
-12
-00:00:16.527 --> 00:00:17.615
-Computer.
-
-13
-00:00:17.645 --> 00:00:18.661
-Computer!
-
-14
-00:00:18.691 --> 00:00:21.506
-We publish the model online.
-Anyone can use it.
-
-15
-00:00:21.536 --> 00:00:22.945
-But why stop at Computer?
-
-16
-00:00:22.975 --> 00:00:24.925 line:87%
-Iterate? Jeeves? Bob?
-
-17
-00:00:24.955 --> 00:00:25.715 line:87%
+00:00:16.590 --> 00:00:17.115 line:30%
 Yes?
 
-18
+11
+00:00:17.145 --> 00:00:18.111 line:30%
+Correct or Wrong?
+
+12
+00:00:18.141 --> 00:00:19.657 line:31%
+Upload recordings if you like.
+
+13
+00:00:19.687 --> 00:00:21.280
+Together, we train it to hear…
+
+14
+00:00:21.310 --> 00:00:22.382
+Computer.
+
+15
+00:00:22.412 --> 00:00:23.314
+Computer!
+
+16
+00:00:23.344 --> 00:00:26.339
+We publish the model weights.
+Anyone can use them.
+
+17
 00:00:26.660 --> 00:00:28.730 line:78%
 Tap the mic, then say “hello”.

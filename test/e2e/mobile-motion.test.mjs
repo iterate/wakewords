@@ -89,7 +89,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   await page.waitForFunction(()=>window.mixSeconds>28 && window.mixSeconds<29);
   await waitForFilmTime(page,.3);
   const active=()=>page.evaluate(async()=>{
-    const film=(await import("/js/intro.js?v=19")).playback();
+    const film=(await import("/js/intro.js?v=20")).playback();
     return [film.currentTime,film.paused,film.silent];
   });
   assert.deepEqual((await active()).slice(1),[false,false]);
@@ -126,21 +126,39 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   // Play the opening without a single byte of the game, then seek into
   // it. Sound must resume in sync only once the real frames are present.
   assert.ok(requests.includes("/film/screen.webp"));
-  await page.locator("#motion-position").evaluate(n=>{ n.value=11.8; n.dispatchEvent(new Event("input")); });
+  await page.locator("#motion-position").evaluate(n=>{ n.value=16.6; n.dispatchEvent(new Event("input")); });
   await page.tap("#pause-film");
   const clock=await page.evaluate(()=>window.testAudio.currentTime);
   await page.waitForFunction(clock=>window.testAudio.currentTime>clock+.2,clock);
-  assert.deepEqual(await active(),[11.8,false,false]);
+  assert.deepEqual(await active(),[16.6,false,false]);
   assert.equal(await page.getAttribute("#pause-film","aria-label"),"Pause film");
   deliver();
-  await page.waitForFunction(()=>window.offset>=11.8);
-  await waitForFilmTime(page,12);
+  await page.waitForFunction(()=>window.offset>=16.6);
+  await waitForFilmTime(page,16.8);
   assert.equal(requests.filter(f=>f==="/film/screen.webp").length,2);
   assert.ok(await page.isVisible("#motion-film"));
   await page.tap("#pause-film");
   await page.waitForSelector("#motion-position:visible");
-  for (const t of [1.3,3.2,5.28,7.9,9.9,11.8,13.3,14.6,15.8,16.78,18.8,23.3,27.4]) {
-    await page.locator("#motion-position").evaluate((n,t)=>{ n.value=t; n.dispatchEvent(new Event("input")); },t);
+  // The phone renderer must show the name that is being said. Catch bad
+  // indices even in the fast roll between the names and the explanation.
+  await page.evaluate(()=>{
+    const draw=CanvasRenderingContext2D.prototype.fillText;
+    window.painted=[];
+    CanvasRenderingContext2D.prototype.fillText=function(text,...args) {
+      window.painted.push(text);
+      return draw.call(this,text,...args);
+    };
+  });
+  const names=new Map([[2.84,"Computer?"],[3.83,"HAL"],[4.34,"Pepper"],[4.78,"Jeeves"],[5.26,"Alex"],[5.76,"Pickles"],[6.21,"Bob"]]);
+  for (const t of [1.3,...names.keys(),6.83,7.41,7.99,8.26,9.38,11.75,13.3,14.6,15.8,16.78,18.8,19.4,22.93,25.82,27.4]) {
+    const text=await page.locator("#motion-position").evaluate((n,t)=>{
+      window.painted=[];
+      n.value=t;
+      n.dispatchEvent(new Event("input"));
+      return window.painted;
+    },t);
+    if (names.has(t)) assert.ok(text.includes(names.get(t)),t+"s, saw "+text.join(" "));
+    assert.ok(text.every(s=>typeof s==="string" && !/NaN|undefined/.test(s)),t+"s");
     assert.equal(await page.isVisible("#film-error"),false,"scene "+t);
     assert.ok(Math.abs((await active())[0]-t)<.002);
     await shot(String(t));
@@ -180,7 +198,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   assert.equal((await active())[2],false);
   await page.evaluate(async()=>{
     window.previousAudio=window.testAudio;
-    const film=(await import("/js/intro.js?v=19")).playback();
+    const film=(await import("/js/intro.js?v=20")).playback();
     film.currentTime=26.5;
     await film.play();
   });

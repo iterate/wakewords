@@ -54,7 +54,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     assert.equal(await page.isVisible("#mic-btn"),false);
     await shot("play");
     await page.evaluate(async()=>{
-      const film=(await import("/js/intro.js?v=19")).playback();
+      const film=(await import("/js/intro.js?v=20")).playback();
       film.currentTime=26.7;
       await film.play();
     });
@@ -76,7 +76,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     await page.tap("#mic-btn");
     await page.waitForSelector("body.checking #cue");
     await page.waitForFunction(()=>!document.querySelector("#face .crt-case") &&
-      document.querySelector("#face .crt-shell image")?.getAttribute("href")==="/film/desk.webp?v=11");
+      document.querySelector("#face .crt-shell image")?.getAttribute("href")==="/film/desk.webp?v=12");
     await shot("hello");
     assert.equal(await page.isVisible("#home-film"),false);
     assert.equal(await page.evaluate(()=>sessionStorage.getItem("wake.intro.seen")),"yes");
@@ -154,7 +154,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     assert.equal(await cold.locator("#film-entry svg").count(),1);
     await waitForFilmTime(cold,.15,true);
     await cold.evaluate(async()=>{
-      const film=(await import("/js/intro.js?v=19&retry")).playback();
+      const film=(await import("/js/intro.js?v=20&retry")).playback();
       film.currentTime=28.6;
       await film.play();
     });
@@ -177,7 +177,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     await page.tap("#mic-btn");
     await waitForFilmTime(page,.15);
     await page.evaluate(async()=>{
-      const film=(await import("/js/intro.js?v=19")).playback();
+      const film=(await import("/js/intro.js?v=20")).playback();
       film.currentTime=28.51;
       await film.play();
     });

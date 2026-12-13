@@ -14,7 +14,7 @@ const pages=[
   ["",title,summary],
   ["/about","How it works","How neural networks listen for a word, how to contribute recordings and how to propose a new word."],
   ["/faq","Wake words FAQ","Who made the game, why different voices help, what gets shared and how much it costs to train the models."],
-  ["/watch","Introduction","What would you name your computer? See how voices help train the models. English captions are available."],
+  ["/watch","Introduction","What if your computer listened when you said its name? See how voices help train the models. English captions are available."],
   ["/open","Model weights and public data","Download published model releases and public training, validation and test clips. Review volunteer time and costs."],
   ["/dashboard","Listener feedback","Explore aggregate ratings, false positives and false negatives from practice sessions."],
 ];

@@ -46,12 +46,12 @@ test("the intro, cover, social player and subtitles refer to the same edit",asyn
   assert.ok(sources.includes("/film-hero.webp?v="+cut+" 3x"));
   assert.deepEqual(sources.split(", ").map(s=>s.split(" ")[1]),["1x","2x","3x"]);
   const transcript=captions.replace(/\s+/g," ");
-  for(const line of ["What if you could give your computer a name?", "Computer?", "Yes?",
-    "A wake word neural net needs training data.", "Lots of different voices.",
-    "Play our game. Read a line.", "Computer, what time is it?", "Correct or Wrong?",
-    "Upload if you like.", "Your clips teach it how you say…", "Computer!",
-    "We publish the model online. Anyone can use it.", "But why stop at Computer?",
-    "Iterate? Jeeves? Bob?", "Tap the mic, then say “hello”."])
+  for(const line of ["What if your computer listened to you when you said…", "Computer?",
+    "or HAL, Pepper, Jeeves, Alex, Pickles, Bob…", "or whatever you want to call it?", "Yes?",
+    "That name is a wake word.", "A neural net learns it from lots of voices.",
+    "Got 30 seconds? Read a line.", "Computer, what time is it?", "Correct or Wrong?",
+    "Upload recordings if you like.", "Together, we train it to hear…", "Computer!",
+    "We publish the model weights. Anyone can use them.", "Tap the mic, then say “hello”."])
     assert.ok(transcript.includes(line),line);
   assert.doesNotMatch(captions,/small talk|Hey Siri|OK Google|OK, (Computer|Jeeves|Iterate)/i);
   const stamps=Array.from(captions.matchAll(/^00:00:([\d.]+) --> 00:00:([\d.]+)/gm),m=>m.slice(1).map(Number));
