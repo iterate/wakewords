@@ -93,6 +93,8 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   });
   assert.deepEqual((await active()).slice(1),[false,false]);
   assert.ok(requests.includes("/js/wake.js"));
+  assert.ok(requests.includes("/film-hero.webp"));
+  assert.ok(!requests.some(p=>p.startsWith("/film/hero-")));
   assert.ok(await page.isEnabled("#mic-btn"));
   loadApp();
   await page.waitForSelector("#scores .picture svg",{state:"attached"});

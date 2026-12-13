@@ -42,6 +42,8 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     await page.waitForSelector("#film-entry .asleep");
     assert.equal(await page.isVisible("#mic-btn .ic-play"),true);
     assert.equal(await page.isVisible("#mic-btn .ic-mic"),false);
+    const covers=requests.filter(p=>p.startsWith("/film/hero-") || p==="/film-hero.webp");
+    assert.deepEqual(covers,["/film/hero-480.webp"]);
     const before=await rect();
     await shot("hero");
     await page.tap("#mic-btn");
@@ -104,6 +106,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     t.after(()=>release());
     const interrupt=async route=>{
       const url=new URL(route.request().url());
+      if (url.pathname===covers[0]) url.pathname="/film-hero.webp";
       if (!lost.includes(url.pathname)) return route.fallback();
       if (!url.searchParams.has("retry")) return route.fulfill({status:503,body:"Offline"});
       if (url.pathname==="/js/intro.js") await delay;

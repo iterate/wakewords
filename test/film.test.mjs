@@ -41,7 +41,10 @@ test("the intro, cover, social player and subtitles refer to the same edit",asyn
     assert.ok(html.includes("/film-card.png?v="+cut));
     assert.ok(html.includes("Scotty speaks into a wired mouse beside a beige CRT computer."));
   }
-  assert.ok(home.includes("/film-hero.webp?v="+cut));
+  const sources=home.match(/imagesrcset="([^"]+)"/)[1];
+  assert.ok(home.includes(' srcset="'+sources+'"'));
+  assert.ok(sources.includes("/film-hero.webp?v="+cut+" 3x"));
+  assert.deepEqual(sources.split(", ").map(s=>s.split(" ")[1]),["1x","2x","3x"]);
   assert.deepEqual(captions.match(/^Computer, .+$/gm).slice(0,3),
     ["Computer, take us home.","Computer, lights on.","Computer, what time is it?"]);
   for(const line of ["Here’s how it works.","One. Play a 30-second game","Two. We improve the wake word model",

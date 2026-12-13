@@ -57,6 +57,10 @@ for(const [i,tile] of tiles.entries())for(let r=0;r<edge;r++){
 const tmp=mkdtempSync(join(tmpdir(),"wakewords-motion-"));
 try {
   writeFileSync(folder+"desk.webp",readFileSync(join(studio,"desk.webp")));
+  // The cover tops out at 395 CSS pixels. Keep the full 1200px drawing
+  // on Retina phones and only send smaller screens the pixels they use.
+  for(const width of [480,810]) execFileSync("cwebp",["-quiet","-resize",String(width),"0",
+    "-q","95","-sharp_yuv","-m","6","web/public/film-hero.webp","-o",folder+"hero-"+width+".webp"]);
   writeFileSync(join(tmp,"sheet.rgb"),sheet);
   encode("-f","rawvideo","-pix_fmt","rgb24","-s",side+"x"+side,"-i",join(tmp,"sheet.rgb"),
     "-frames:v","1","-threads:v","1",join(tmp,"sheet.png"));
