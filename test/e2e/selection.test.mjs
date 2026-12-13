@@ -151,7 +151,12 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await page.goto(origin+"/?test=1&word=OK%20Computer&compare=1");
       await page.waitForSelector("#mic-btn:enabled");
       await tap("#more-open");
-      assert.equal(await page.isVisible("#compare-options"),false);
+      assert.deepEqual(await page.locator("#word-grid .word-name").allTextContents(),["Computer"]);
+      assert.equal(await page.isVisible("#compare-options"),true);
+      assert.equal(await page.isChecked("#compare"),true);
+      await tap("#more > .row form button");
+      await tap("#share");
+      assert.equal(await page.evaluate(()=>window.shared),origin+"/?test=1&words=computer&compare=1");
       await page.goto(origin+"/?test=1&words=nonsense");
       await page.waitForSelector("#notice:not(:empty)");
       assert.equal(await page.isDisabled("#mic-btn"),true);

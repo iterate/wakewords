@@ -1,7 +1,7 @@
 import { ratings, showRates, describeRates, percent } from "./rates.js";
 import { spoken } from "./words.js";
 import { liveQuery } from "./live.js";
-import { allModels, displayName, selection, testLink } from "./links.js";
+import { allModels, plainWords, displayName, selection, testLink } from "./links.js";
 
 const $ = id => document.getElementById(id);
 function el(tag, text, cls) {
@@ -16,7 +16,7 @@ const dayLabel = n => new Date(n * 86400000).toLocaleDateString("en-GB", { timeZ
 
 const params = new URLSearchParams(location.search);
 const initial = selection(params);
-let words = initial.models || [...allModels];
+let words = initial.models || [...plainWords];
 let report, rows = [], release, selectedDay, show = 4;
 $("invalid").hidden = !initial.unknown;
 for (const key of ["period", "source", "variant", "script"]) {
@@ -39,7 +39,7 @@ for (const [button, panel] of [["choose-open","choose"],["filter-open","filters"
 }
 
 function updateScope() {
-  const labels = [words.length === allModels.length ? "All words" : words.length < 3 ?
+  const labels = [words.length === plainWords.length ? "All words" : words.length < 3 ?
     words.map(displayName).join(" + ") : words.length + " words"];
   for (const key of ["period","source","variant"]) {
     if ($(key).value) labels.push($(key).selectedOptions[0].textContent);
@@ -60,13 +60,13 @@ function summarize(groups) {
 
 function choose(word) {
   $("invalid").hidden = true;
-  if (!word) words = [...allModels];
-  else if (words.length === allModels.length) words = [word];
-  else if (words.length === 1 && words.includes(word)) words = [...allModels];
-  else words = allModels.filter(w => words.includes(w) !== (w === word));
+  if (!word) words = [...plainWords];
+  else if (words.length === plainWords.length) words = [word];
+  else if (words.length === 1 && words.includes(word)) words = [...plainWords];
+  else words = plainWords.filter(w => words.includes(w) !== (w === word));
   render(true);
 }
-for (const name of ["", ...allModels]) {
+for (const name of ["", ...plainWords]) {
   const chip = el("button", name ? displayName(name) : "All words");
   chip.dataset.word = name;
   chip.onclick = () => choose(name);
@@ -92,12 +92,12 @@ $("share").onclick = async () => {
 };
 
 function invite(changed) {
-  const all = words.length === allModels.length;
+  const all = words.length === plainWords.length;
   for (const chip of $("chips").children) {
     const name = chip.dataset.word;
     chip.setAttribute("aria-pressed", String(name ? !all && words.includes(name) : all));
   }
-  $("selection").replaceChildren(spoken(all ? "all six" : words.length === 1 ? displayName(words[0]) : words.length + " words"));
+  $("selection").replaceChildren(spoken(all ? "all three" : words.length === 1 ? displayName(words[0]) : words.length + " words"));
   $("copy").disabled = $("share").disabled = !words.length;
   updateScope();
   if (words.length) {
@@ -175,7 +175,7 @@ function render(changed = false) {
   }));
   const confusions = new Map();
   for (const row of rows) {
-    if (!row.target || row.target === row.word || !row.fp) continue;
+    if (!plainWords.includes(row.target) || row.target === row.word || !row.fp) continue;
     const key = displayName(row.word) + " fired on the " + displayName(row.target) + " prompt";
     confusions.set(key, (confusions.get(key) || 0) + row.fp);
   }
@@ -191,7 +191,7 @@ function render(changed = false) {
 }
 
 const modeName = { mix:"Mixed practice", free:"Free listening", guided:"Guided", quiet:"Near misses", custom:"Custom", words:"Wake words", commands:"Commands" };
-const settingName = { default:"Default six", adjusted:"Tuned", subset:"Subset" };
+const settingName = { default:"Full pack", adjusted:"Tuned", subset:"Selected words" };
 function renderSessions(sessions) {
   $("recent").hidden = $("pulse").hidden = !sessions.length;
   if (!sessions.length) return;
@@ -207,9 +207,9 @@ function renderSessions(sessions) {
     const result = summarize(s.words);
     const article = el("article");
     const content = el("div");
-    const names = allModels.filter(word => s.words.some(w => w.word === word));
+    const names = plainWords.filter(word => s.words.some(w => w.word === word));
     content.append(el("small", [dayLabel(s.day), s.source === "hold" ? "Hold to talk" : s.source === "quick" ? "Short test" : "Custom test", modeName[s.mode], settingName[s.variant]].join(" · ")));
-    content.append(el("div", names.length === 6 ? "All six words" : names.map(displayName).join(" · ")));
+    content.append(el("div", names.length === plainWords.length ? "All three words" : names.map(displayName).join(" · ")));
     const score = el("div", null, "session-score");
     score.append(el("strong", result.pass + " / " + result.rated), el("small","successful"));
     const line = el("div", null, "session-labels");

@@ -1,7 +1,7 @@
 import { includeWord, spoken } from "./words.js";
 import { listener } from "./character.js";
 import { wordTile, microphone } from "./signals.js";
-import { loadDetector } from "./detector.js";
+import { loadSelection } from "./detector.js";
 import { $ } from "./lab-ui.js";
 import { unquote } from "./links.js";
 
@@ -17,7 +17,7 @@ const index=catalog().then(data=>{
 async function setup() {
   const data=await index || await catalog();
   const pack=data.packs.find(p=>p.id==="iterate-pack");
-  const engine=await loadDetector("/packs/iterate-pack.ikww",pack.models,pack.sha256);
+  const engine=await loadSelection([data.models.find(m=>m.name==="iterate")],pack);
   const i=engine.names.indexOf("iterate");
   tile=wordTile(engine.models[i]);
   $("response").replaceChildren(tile.node);

@@ -1,6 +1,6 @@
 // Each line has a stable safe ID. Activity events contain that ID and a
 // judgement, never user-written prompt text. The seed deck works offline.
-import { allModels, spokenName } from "./links.js";
+import { plainWords, playableWords, playableLine, spokenName } from "./links.js";
 
 const contrasts = {
   computer: ["the computer","a commuter","the new computer","a calculator","the composter","a cucumber","a scooter","the compiler","a tutor","a computer desk"],
@@ -35,7 +35,7 @@ const seedText=word=>{
   return {positive,quiet};
 };
 const lexicon=new Set(words([
-  ...allModels.slice(0,5).flatMap(w=>Object.values(seedText(w)).flat()),
+  ...plainWords.flatMap(w=>Object.values(seedText(w)).flat()),
   "we you yes no me us my mine i ours they he she it its his her theirs hello hi hey okay ok please thanks today tomorrow now then soon yesterday again",
   "where when why what who which how can could will would do did does is are was were has have had any some of for to at in on above with from near by into out off just a an the and or if as so",
   "big small slow fast old new quiet loud early bright blue red yellow green white light quiet warm hot cold clear high low long short nice great slow soft little quick there here",
@@ -59,6 +59,9 @@ export const endings=[
   lineId("iterate","negative","Iterates."),
   lineId("iterate","negative","Iterated."),
   lineId("iterate","positive","Iterate, stop."),
+];
+// Old prompt IDs are still needed for replaying ratings against the release.
+const archivedEndings=[
   lineId("ok_iterate","positive","Okay, Iterate."),
   lineId("ok_iterate","negative","Okay, iterated."),
   lineId("ok_iterate","negative","Okay, iterates."),
@@ -80,7 +83,7 @@ export function seeds(word) {
   const {positive,quiet}=seedText(word);
   return [...(parts(word)==="iterate" ? [] : [lineId(word,"positive",spokenName(word)+".")]),
     ...positive.map(s=>phrase(word,"positive",s)),...quiet.map(s=>phrase(word,"negative",s)),
-    ...endings.filter(p=>p.word===word)].filter(Boolean);
+    ...(word==="ok_iterate" ? archivedEndings : endings).filter(p=>p.word===word)].filter(Boolean);
 }
 
 // Each word has its own deck. Preserve the visible order of all the
@@ -124,8 +127,7 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random) {
     mark(recent,bank,result.id);
     chosen.push(result);
   };
-  // Continue where the previous round left off, including selections of
-  // four or five names. Keep the first ever line a positive example.
+  // Continue where the previous round left off. Start with a positive line.
   const byId=new Map(pool.map(p=>[p.id,p.word]));
   const last=[...recent].reverse().find(id=>words.includes(byId.get(id)));
   const start=last ? (words.indexOf(byId.get(last))+1)%words.length : 0;
@@ -136,39 +138,17 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random) {
   return chosen;
 }
 
-export const versionsOfOneWord=names=>names.length===2 && names[1]==="ok_"+names[0];
-
-// The same two commands with and without “OK”. Reverse the speaking
-// order for the second command. Keep the two false-wake checks distinct.
-function matchedRound(names,bank,recent) {
-  const [short,long]=names;
-  const items=(word,kind)=>bank.filter(p=>p.word===word && p.kind===kind);
-  const byText=new Map(items(short,"positive").map(p=>[p.text,p]));
-  const pairs=items(long,"positive").map(b=>[byText.get(b.text.replace(/^Ok(?:ay)?, /i,"")),b]).filter(([a])=>a);
-  const seen=new Map(recent.map((id,i)=>[id,i]));
-  // New pairs first, then the least recently used. A miss on either
-  // wording increases its chance among equally fresh candidates.
-  const rank=groups=>groups.map(group=>({
-    group, age:Math.max(...group.map(p=>seen.get(p.id)??-1)),
-    ticket:-Math.log(1-Math.random())/Math.max(...group.map(p=>p.priority || 1)),
-  })).sort((a,b)=>a.age-b.age || a.ticket-b.ticket).map(x=>x.group);
-  const [[a,b],[c,d]]=rank(pairs);
-  const quiet=(word,avoid)=>rank(items(word,"negative").filter(p=>p.text!==avoid).map(p=>[p]))[0][0];
-  const x=quiet(short),y=quiet(long,x.text);
-  return Math.random()<.5 ? [a,b,x,d,c,y] : [b,a,y,c,d,x];
-}
-
 // Keep one script fixed while the mic is hot. Only displayed lines
 // influence the next draw. A slow network never blocks microphone access.
-export function practice(words,focus,paired=false,match=false) {
-  const plain=words.every(w=>!w.startsWith("ok_"));
-  const lines=bank=>plain ? bank.filter(p=>words.includes(p.word) && !/^ok(?:ay)?\b/i.test(p.text)) : bank;
+export function practice(names,focus,paired=false) {
+  const words=playableWords(names);
+  const lines=bank=>bank.filter(p=>words.includes(p.word) && playableLine(p));
   let pool=lines(words.flatMap(seeds)), recent=[];
   try { recent=JSON.parse(sessionStorage.getItem("recent-lines") || "[]"); } catch {}
   if (!Array.isArray(recent)) recent=[];
   else recent=recent.filter(id=>typeof id==="string").slice(-3000);
   const next=()=>paired ? endings.filter(p=>words.includes(p.word)) :
-    match ? matchedRound(words,pool,recent) : draw(words,pool,recent,focus);
+    draw(words,pool,recent,focus);
   let script=next(), started=false;
   return {
     async refresh(release) {
@@ -178,11 +158,8 @@ export function practice(words,focus,paired=false,match=false) {
           credentials:"omit",signal:AbortSignal.timeout(4500),referrerPolicy:"no-referrer"});
         const data=await res.json();
         if (res.ok && data.release===release && data.lines?.length) {
-          // A remote bank may omit one of the two forms. Retain the
-          // complete built-in pairs and overlay live priorities by ID.
           const live=lines(data.lines);
-          if (words.every(w=>live.some(p=>p.word===w)))
-            pool=match ? [...new Map([...words.flatMap(seeds),...live].map(p=>[p.id,p])).values()] : live;
+          if (words.every(w=>live.some(p=>p.word===w))) pool=live;
           if (focus && !started) script=draw(words,pool,recent,focus);
         }
       } catch { /* The on-device bank remains playable. */ }
@@ -194,8 +171,7 @@ export function practice(words,focus,paired=false,match=false) {
     shown(step) {
       const {id,word}=script[step];
       const used=new Set(recent);
-      if (match) { used.delete(id); used.add(id); }
-      else mark(used,pool.filter(p=>p.word===word),id);
+      mark(used,pool.filter(p=>p.word===word),id);
       recent=[...used].slice(-3000);
       try { sessionStorage.setItem("recent-lines",JSON.stringify(recent)); } catch {}
     },

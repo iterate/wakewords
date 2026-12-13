@@ -13,7 +13,7 @@ import { ROOT, readWav, resampleSinc } from "../lib/shipped-path.mjs";
 import { findChromium, runBrowser } from "../lib/browser-e2e.mjs";
 
 const FIX = path.join(ROOT, "test/fixtures");
-const released = ["computer", "ok_computer", "iterate", "ok_iterate", "jeeves", "neg_mid_sentence", "ok_jeeves"];
+const released = ["computer", "iterate", "jeeves", "neg_mid_sentence"];
 
 function writeWav48k(file, float32) {
   const buf = Buffer.alloc(44 + float32.length * 2);
@@ -25,9 +25,9 @@ function writeWav48k(file, float32) {
   writeFileSync(file, buf);
 }
 
-for (const legacy of [false,true]) test("Chromium · "+(legacy?"legacy pack":"homepage trio")+" each fires once and ignores mid-sentence speech", { timeout: 120000 }, async (t) => {
+for (const legacy of [false,true]) test("Chromium · "+(legacy?"older six-name invite":"homepage trio")+" each fires once and ignores mid-sentence speech", { timeout: 120000 }, async (t) => {
   if (!findChromium()) return t.skip("no Chromium binary found (set CHROMIUM_PATH)");
-  const sequence=legacy ? released : released.filter(w=>!w.startsWith("ok_"));
+  const sequence=legacy ? [...released].reverse() : released;
   const expected=sequence.filter(w=>!w.startsWith("neg_"));
   const gap = new Int16Array(16000 * 1.5);
   const parts = [new Int16Array(16000 * 2)];

@@ -5,12 +5,12 @@ import {home} from "./progress.js";
 import { listener, soundSwitch } from "./character.js";
 import { compareSessions } from "./activity.js";
 import { promptLeadSamples } from "./capture.js";
-import { allModels, plainWords, displayName, unquote, selection, quickPath, spokenName } from "./links.js";
-import { loadDetector, loadPreviousDetector, loadSelection } from "./detector.js";
+import { plainWords, displayName, unquote, selection, quickPath, spokenName } from "./links.js";
+import { loadPreviousDetector, loadSelection } from "./detector.js";
 import { EventBus } from "./events.js?studio=2";
 import { AudioCaptureProcessor, FeedbackStateMachine } from "./processors.js";
 import { SessionShelf } from "./sessions.js";
-import { practice, endingWords, versionsOfOneWord } from "./phrases.js";
+import { practice, endingWords } from "./phrases.js";
 import { signals, wakeRow, quietCheck, missCheck } from "./signals.js";
 import { rounds } from "./rounds.js";
 import { prepareReplies, reply } from "./reaction.js";
@@ -18,7 +18,7 @@ import { speechTurn } from "./turn.js";
 import { recorder, contribution } from "./take.js";
 
 // Both entry points share the same player, including after a failed preload.
-const film = await import("./intro.js?v=20").catch(() => import("./intro.js?v=20&retry"));
+const film = await import("./intro.js?v=21").catch(() => import("./intro.js?v=21&retry"));
 const {playback, showFilm, stopFilm, illustrated, trainingReady, leaveSetup}=film;
 const $ = (id) => document.getElementById(id);
 const cards = new Map();
@@ -41,43 +41,36 @@ document.body.classList.toggle("home",illustrated);
 const saying=$("saying");
 const paired=query==="endings";
 const words = paired ? endingWords.filter(w=>!requested.models || requested.models.includes(w)) : requested.models || plainWords;
-const subset = words.length !== allModels.length;
-const variant = subset ? "subset" : "default";
-const canCompare = words.some(w => w !== "ok_computer");
+// The release hash still describes the original pack. Ratings for the
+// three active heads are kept separate from historical full-pack runs.
+const variant = "subset";
 // A quiet result is attached to its reference word. A false alarm is
 // attached to the word that fired, with the reference kept as the prompt.
 const quietPrompts = [
   ["computer", "My computer froze.", "neg_mid"],
-  ["ok_computer", "Okay, commuter.", "neg_conf"],
   ["iterate", "We can iterate.", "neg_mid"],
-  ["ok_iterate", "Okay, generate it.", "neg_conf"],
   ["jeeves", "She leaves at six.", "neg_conf"],
-  ["ok_jeeves", "Okay, cheese.", "neg_conf"],
 ].filter(([word]) => words.includes(word));
 const requests = {
   computer: "Computer, set a timer for five minutes.",
-  ok_computer: "OK, Computer, play music.",
   iterate: "Iterate, switch it off.",
-  ok_iterate: "OK, Iterate, what time is it?",
   jeeves: "Jeeves, turn on the lights.",
-  ok_jeeves: "OK, Jeeves, wake me in ten minutes.",
 };
 let quiet = query === "quiet", commands = query === "commands", mixed = !query || query === "mix" || paired;
-const match=versionsOfOneWord(words) && !paired && !args.has("phrase");
-const deck=practice(words,paired ? null : args.get("phrase"),paired,match);
+const deck=practice(words,paired ? null : args.get("phrase"),paired);
 const currentMode=()=>mixed ? "mix" : quiet ? "quiet" : commands ? "commands" : guide ? "words" : "free";
 const negative=()=>quiet || mixed && deck.line(step)?.kind==="negative";
 const line=target=>mixed ? deck.line(step).text : quiet ? quietPrompts[step][1] : commands ? requests[target] : spokenName(target);
 let guide = query !== "free";
-$("compare").checked = guide && canCompare && args.get("compare") === "1";
+$("compare").checked = guide && args.get("compare") === "1";
 let previous, previousEngine;
 let currentWakes = [], previousWakes = [];
 const targetWord = () => !guide ? undefined : mixed ? deck.line(step)?.word : quiet ? quietPrompts[step]?.[0] : words[step];
 const promptCount = () => mixed ? deck.size() : quiet ? quietPrompts.length : words.length;
 function looping() {
-  return guide && promptCount()===6 && !$("include-extras").checked;
+  return guide && mixed && promptCount()===6;
 }
-let starter, mainEngine, optionalEngines;
+let starter, mainEngine;
 let session = 0, running = false, starting = false, ending = false;
 let checking=false,checkedMic=false,signalFrames=0,probeFrames=0;
 let between=false, stayMuted=false, interrupted=false;
@@ -90,7 +83,7 @@ const series=rounds(shelf,{
   release() { if (running && mic.muted) mute(); },
 });
 try { checkedMic=sessionStorage.getItem("wake.checked")==="yes"; } catch {}
-let lastTake, engines = [], clippedUntil = 0;
+let lastTake, clippedUntil = 0;
 const player = $("listen-back");
 function closePlayer() {
   player.pause();
@@ -144,24 +137,23 @@ function el(tag, className, text = "") {
 }
 
 function makeCard(model) {
-  const included = starter.models.includes(model.name);
   const title = model.title ? unquote(model.title.split(" (")[0]) : displayName(model.name);
   const card = el("a", "word-card");
   card.dataset.word = model.name;
-  card.href = included ? quickPath([model.name],"mix") : "/c/" + encodeURIComponent(model.name);
+  card.href = quickPath([model.name],"mix");
   const meta = el("div", "word-meta");
   const hits = el("span", "hits");
-  const status = el("span", "acc", included ? "Ready" : "Optional");
+  const status = el("span", "acc", "Ready");
   meta.append(el("span", "dot"), status, el("span", "heard", "Heard"), hits);
   card.append(el("div", "word-name wake", title), meta);
-  $(included ? "word-grid" : "extra-grid").append(card);
-  cards.set(model.name, { card, hits, title, status, included, count: 0, model, timer: 0 });
+  $("word-grid").append(card);
+  cards.set(model.name, { card, hits, title, status, count: 0, model, timer: 0 });
 }
 
 function guideLabel() {
-  $("compare-options").hidden = Boolean(resultsText) || running || !guide || !canCompare;
+  $("compare-options").hidden = Boolean(resultsText) || running || !guide || !words.length;
   $("guide-toggle").setAttribute("aria-pressed", String(guide));
-  $("guide-toggle").textContent = guide ? "Switch to free listening" : subset ? "Test in order" : "Test all six in order";
+  $("guide-toggle").textContent = guide ? "Switch to free listening" : "Test in order";
   if (running) return;
   const first = words[0];
   const n = promptCount();
@@ -178,7 +170,6 @@ function guideLabel() {
     intro.append(name(words[0]));
     if (words.length === 2) intro.append(" and ", name(words[1]));
   };
-  $("show-code").hidden = subset || !guide || mixed;
   $("mic-label").textContent = document.body.classList.contains("setup") ? "Turn on mic" :
     interrupted ? "Resume" : !film.watched ? "Play introduction" : guide ? startLabel : "Start listening";
   intro.hidden=!!story;
@@ -186,10 +177,6 @@ function guideLabel() {
   if (story) return;
   if (!first) {
     intro.textContent = "This link doesn’t match an available word.";
-  } else if (mixed && match) {
-    title.textContent="Which works better?";
-    names();
-    intro.append(document.createElement("br"),"Two requests each. Two false alarm checks.");
   } else if (mixed && paired) {
     intro.append(spoken("Iterate or Iterates? Read "+n+" short lines."));
   } else if (mixed) {
@@ -281,14 +268,13 @@ function advance(label, word, ratings=[]) {
   else if (label === "fp") ++falseWakes;
   const comparison = previous ? [
     "Current · " + describeWakes(currentWakes),
-    "Previous · " + describeWakes(previousWakes) + (target === "ok_computer" && !negative() ? " (no model for this phrase)" : ""),
+    "Previous · " + describeWakes(previousWakes),
   ] : [];
   if (label === "fp" && !previous && ratings.length===1) comparison.push("Heard " + cards.get(word).title);
   if (ratings.length>1) for (const [name,verdict] of ratings) {
     comparison.push(cards.get(name).title+" · "+({tp:"Correct wake",fp:"False wake",tn:"Stayed quiet",fn:"Missed"})[verdict]);
   }
-  responses.push({ prompt, outcome, pass, comparison, label,
-    call:negative() ? null : target, heard:ratings.some(([w,l])=>w===target && l==="tp") });
+  responses.push({ prompt, outcome, pass, comparison, label });
   currentWakes = [];
   previousWakes = [];
   bus.emit("prompt.completed", { promptId, index:step-firstStep });
@@ -366,7 +352,7 @@ function mute() {
     }
     if (promptId && !feedback.pending.size) turn.prompt(line(targetWord()));
     else turn.reset(feedback.pending.size>0);
-    for (const engine of engines) engine.reset();
+    mainEngine.reset();
     previous?.reset();
     panel.clear();
   }
@@ -532,10 +518,6 @@ function render() {
   let cue, hint="";
   if (between) {
     cue="Help train these words?";
-    if (mixed && match) hint=words.map(w=>{
-      const calls=responses.filter(r=>r.call===w);
-      return displayName(w)+" "+calls.filter(r=>r.heard).length+"/"+calls.length;
-    }).join(" · ");
   } else if (completed) {
     const rated=right+misses+falseWakes;
     cue=looping() ? "Thanks for helping!" : rated>1 ? "I got "+right+" of "+rated+" right" :
@@ -707,18 +689,9 @@ function invitation() {
   if (onHomepage && mode==="mix" && !compare) return {path:"/",title:document.title};
   return {
     path: quickPath(words, mode, compare)+(mixed && !paired && deck.focused() && args.get("phrase") ? "&phrase="+args.get("phrase") : ""),
-    code: "/invite/" + mode + (compare ? "-compare" : "") + ".png",
-    title: (subset ? "Try " + words.map(displayName).join(" · ") : quiet ? "Check for false wakes" : commands ? "Try six commands" : "Try six wake words") +
-      (compare ? " · Compare versions" : ""),
+    title: "Try " + words.map(displayName).join(" · ") + (compare ? " · Compare versions" : ""),
   };
 }
-$("show-code").onclick = () => {
-  const { path, code, title } = invitation();
-  $("invite-link").href = "https://wakewords.iterate.com" + path;
-  $("invite-mode").replaceChildren(spoken(title));
-  $("invite-code").src = code;
-  $("invite").showModal();
-};
 function manualCopy(text) {
   ($("results").open ? $("notice") : $("mic-help")).after($("copy-url"));
   $("copy-url").hidden = false;
@@ -801,23 +774,21 @@ bus.on("audio.chunk", ({samples16k:frame,rms:level,tMs})=>{
       previous.names.forEach((word,i)=>{ if (previous.triggered(i)) previousWakes.push(word); });
     }
   }
-  for (const engine of engines) {
-    engine.feed(frame);
-    engine.names.forEach((word,i)=>{
-      const score=engine.smooth(i);
-      bus.emit("detector.frame",{model:word,smooth:score});
-      if (!engine.triggered(i)) return;
-      if (compareNow && engine===mainEngine && currentWakes.length<5) currentWakes.push(word);
-      const model=engine.models[i];
-      const chime=sounds.wake(mic.ctx);
-      if (chime==="yes") replyUntil=tMs+700;
-      bus.emit("detector.activated",{
-        ...(chime ? {chime} : {}),
-        modelIdx:active.indexOf(word), model:word, threshold:Number(model.threshold.toFixed(3)),
-        route:model.route, score:Number(score.toFixed(4)), promptId, countdownMs:8000,
-      });
+  mainEngine.feed(frame);
+  mainEngine.names.forEach((word,i)=>{
+    const score=mainEngine.smooth(i);
+    bus.emit("detector.frame",{model:word,smooth:score});
+    if (!mainEngine.triggered(i)) return;
+    if (compareNow && currentWakes.length<5) currentWakes.push(word);
+    const model=mainEngine.models[i];
+    const chime=sounds.wake(mic.ctx);
+    if (chime==="yes") replyUntil=tMs+700;
+    bus.emit("detector.activated",{
+      ...(chime ? {chime} : {}),
+      modelIdx:i, model:word, threshold:Number(model.threshold.toFixed(3)),
+      route:model.route, score:Number(score.toFixed(4)), promptId, countdownMs:8000,
     });
-  }
+  });
   // Decide only after all selected detectors have seen this exact frame.
   // Never let the computer's own “Yes?” count as a voice vote or as
   // the first word of the next prompt. Detector scores still run live.
@@ -839,7 +810,7 @@ function beginRecording() {
   const mode = currentMode();
   takes.begin({
     capture:"live",
-    models:engines.flatMap(e => e.models), transcription:false, participant:"",
+    models:mainEngine.models, transcription:false, participant:"",
     scriptId:"quick-"+mode, pack_sha256:mainEngine.sha256, release_sha256:starter.sha256,
   },round);
 }
@@ -885,7 +856,7 @@ function nextRound() {
   lastPause=lastSignal=clippedUntil=replyUntil=0;
   mic.resetRecording();
   feedback.reset();
-  for (const engine of engines) engine.reset();
+  mainEngine.reset();
   previous?.reset();
   if (!mixed) {
     quiet=commands=false;
@@ -925,7 +896,6 @@ function stop(reason = "stopped") {
   checking=false;
   mainEngine?.reset();
   previous?.reset();
-  for (const engine of optionalEngines || []) engine.reset();
   previous = null;
   $("compare").disabled = false;
   clearFeedback();
@@ -936,10 +906,9 @@ function stop(reason = "stopped") {
   $("live-note").textContent = "";
   $("mic-label").textContent = startLabel;
   $("mic-btn").disabled = !starter;
-  $("include-extras").disabled = false;
   cards.forEach((c) => {
     c.card.classList.remove("hit", "active");
-    c.status.textContent = c.included ? "Ready" : "Optional";
+    c.status.textContent = "Ready";
   });
   render();
 }
@@ -1000,7 +969,7 @@ async function start(mode) {
   $("copy-test").textContent = "Copy test link";
   render();
   $("mic-label").textContent = "Getting ready…";
-  $("mic-btn").disabled = $("include-extras").disabled = true;
+  $("mic-btn").disabled = true;
   $("compare").disabled = true;
   $("guide-toggle").disabled = true;
   note("");
@@ -1013,21 +982,17 @@ async function start(mode) {
   },6500);
   try {
     if (!canCapture()) throw new Error("Microphone access unavailable.");
-    const loadMain = mainEngine || (subset ? loadSelection(words.map(word => cards.get(word).model), starter) :
-      loadDetector("/packs/iterate-pack.ikww", starter.models, starter.sha256));
-    const useExtra = !subset && $("include-extras").checked;
-    const loadOther = useExtra && !optionalEngines ? Promise.all([...cards.values()].filter((c) => !c.included)
-      .map(({ model }) => loadDetector("/packs/" + encodeURIComponent(model.name) + ".ikww", [model.name]))) : optionalEngines;
+    const loadMain = mainEngine || loadSelection(words.map(word => cards.get(word).model), starter);
     const compare = guide && $("compare").checked;
     const reference = compare ? previousEngine || loadPreviousDetector(words).catch(() => null) : null;
-    const ready = Promise.all([loadMain,loadOther,reference]);
+    const ready = Promise.all([loadMain,reference]);
     await mic.start(reason => {
       if (id !== session) return;
       if (reason==="interrupted") return interrupt();
       stop(reason);
       note("Five-minute test saved.");
     },ready);
-    const [engine,other,old] = await ready;
+    const [engine,old] = await ready;
     if (id !== session) return;
     $("mic-help").hidden=$("copy-url").hidden=true;
     mainEngine = engine;
@@ -1038,13 +1003,11 @@ async function start(mode) {
     } else if (compare) {
       note("The previous version couldn’t load. Testing the current pack only.");
     }
-    optionalEngines = other;
-    engines = useExtra ? [engine, ...other] : [engine];
-    active = engines.flatMap((e) => e.names);
-    for (const e of engines) e.reset();
+    active = engine.names;
+    engine.reset();
     for (const word of active) {
       const c = cards.get(word);
-      c.sha256 = engines.find((e) => e.names.includes(word)).sha256;
+      c.sha256 = engine.sha256;
       c.count = 0;
       c.hits.textContent = "";
       c.card.classList.add("active");
@@ -1058,7 +1021,7 @@ async function start(mode) {
     leaveSetup();
     document.body.classList.add("listening");
     leadRemaining=promptLeadSamples;
-    panel.load(engines.flatMap(e=>e.models));
+    panel.load(engine.models);
     checking=!checkedMic;
     if (checking) mic.monitor=checkLevel;
     $("stop-slot").append($("mic-btn"));
@@ -1149,12 +1112,12 @@ async function community() {
     $("ratings-body").replaceChildren(...rows);
     $("ratings").hidden = false;
     $("ratings-status").textContent = "Pack " + starter.sha256.slice(0, 10) +
-      (subset ? " · Last 30 days, selected-word tests." : " · Last 30 days, all six enabled at default thresholds.") +
+      " · Last 30 days, selected-word tests." +
       (totals.truncated ? " Recent reports only." : "");
   } catch {
     controller.abort();
     $("ratings").hidden = true;
-    $("ratings-status").textContent = subset ? "Couldn’t load ratings. Try again." : "Couldn’t load all six phrases. Try refreshing the feedback.";
+    $("ratings-status").textContent = "Couldn’t load ratings. Try again.";
   } finally {
     clearTimeout(timeout);
     refresh.disabled = false;
@@ -1180,16 +1143,13 @@ async function boot(idx) {
   if (!starter?.models.length) throw new Error("Missing starter pack");
   if (requested.unknown) note("Some requested words aren’t in this release. Use Choose words to select another test.");
   if (!words.length) { starter = null; $("mic-btn").disabled=true; return; }
-  for (const model of idx.models) if (!subset || words.includes(model.name)) makeCard(model);
+  for (const model of idx.models) if (words.includes(model.name)) makeCard(model);
   if (words.some(word => !cards.has(word) || !starter.models.includes(word))) throw new Error("Incomplete catalog");
   $("word-count").textContent = words.length;
-  if (subset) {
-    $("pack-title").textContent = "Selected words";
-    $("say-example").replaceChildren(spoken(say(requests[words[0]])+" Pause before the wake word."));
-    $("show-code").hidden = $("extras").hidden = true;
-    for (const a of document.querySelectorAll(".stats-link")) a.href = "/dashboard?words=" + words.join(",");
-    for (const a of document.querySelectorAll(".more-tests a")) a.href = quickPath(words, new URL(a.href).searchParams.get("test"));
-  }
+  $("pack-title").textContent = "Selected words";
+  $("say-example").replaceChildren(spoken(say(requests[words[0]])+" Pause before the wake word."));
+  for (const a of document.querySelectorAll(".stats-link")) a.href = "/dashboard?words=" + words.join(",");
+  for (const a of document.querySelectorAll(".more-tests a")) a.href = quickPath(words, new URL(a.href).searchParams.get("test"));
   if (mixed && !paired) {
     const ready=deck.refresh(starter.sha256);
     if (args.has("phrase")) {

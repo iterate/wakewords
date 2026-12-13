@@ -254,25 +254,33 @@ test("Guided links accept only available words and bounded scripts", () => {
   assert.deepEqual(p.loadFromUrlParams("?models=bad,iterate,iterate&script=computer").models,
     ["iterate"]);
   const subset = p.loadFromUrlParams("?word=Iterate&words=Okay%20Iterate,iterate&script=full-suite");
-  assert.deepEqual(subset.models, ["iterate", "ok_iterate"]);
-  assert.deepEqual(subset.prompts.map(p => p.expectedModel), ["iterate", "ok_iterate", "iterate"]);
+  assert.deepEqual(subset.models, ["iterate"]);
+  assert.deepEqual(subset.prompts.map(p => p.expectedModel), ["iterate", "iterate", "iterate"]);
   assert.deepEqual(p.loadFromUrlParams("?word=OK,-computer&script=words").models, []);
-  assert.equal(p.loadFromUrlParams("?word=OK,%20Computer&script=words").prompts[0].text, "Okay, Computer.");
-  assert.equal(p.loadFromUrlParams("?words=Jeeves,computer&script=commands").prompts.length, 2);
+  assert.equal(p.loadFromUrlParams("?word=OK,%20Computer&script=words").prompts[0].text, "Computer.");
+  assert.equal(p.loadFromUrlParams("?words=Jeeves,computer&script=commands").prompts.length, 4);
   assert.equal(p.loadFromUrlParams("?word=nonsense").unknown, true);
   const custom = p.loadFromUrlParams("?prompts=" + encodeURIComponent(("Say: Read my emails|" + "a".repeat(300) + "|").repeat(30)));
   assert.equal(custom.prompts[0].kind, "positive");
   assert.equal(custom.prompts[1].text.length, 200);
   assert.equal(custom.prompts.length, 40);
-  assert.equal(p.loadFromUrlParams("?script=endings").prompts.length,8);
+  assert.equal(p.loadFromUrlParams("?script=endings").prompts.length,4);
   for (const name of ["iterate","ok_iterate"]) {
     const { prompts } = p.loadFromUrlParams("?script=endings&words="+name);
     assert.deepEqual(prompts.map(q=>q.kind),["positive","negative","negative","positive"]);
-    assert.ok(prompts.every(q=>q.expectedModel===name));
+    assert.ok(prompts.every(q=>q.expectedModel==="iterate"));
     assert.ok(prompts.filter(q=>q.kind==="negative").every(q=>/iterat(es|ed)\./i.test(q.text)));
   }
   const all = p.loadFromUrlParams("?script=full-suite");
-  assert.equal(all.models.length, 6);
+  assert.deepEqual(all.models, ["computer","iterate","jeeves"]);
+  for(const script of ["words","commands","british-t","computer","jeeves","endings","full-suite"]) {
+    const preset=p.loadFromUrlParams("?script="+script);
+    assert.ok(preset.prompts.length);
+    for(const q of preset.prompts){
+      assert.ok(all.models.includes(q.expectedModel));
+      assert.doesNotMatch(q.text,/\b(?:okay|ok|hey)\b/i);
+    }
+  }
   assert.ok(all.prompts.every(q => all.models.includes(q.expectedModel)));
 });
 

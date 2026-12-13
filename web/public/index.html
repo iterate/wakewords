@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <link rel="stylesheet" href="/home.css?v=20" onerror="this.onerror=null; this.href+='&amp;retry'">
+  <link rel="stylesheet" href="/home.css?v=21" onerror="this.onerror=null; this.href+='&amp;retry'">
   <link rel="preload" as="image" imagesrcset="/film/hero-480.webp?v=12 1x, /film/hero-810.webp?v=12 2x, /film-hero.webp?v=12 3x" fetchpriority="high">
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any">
@@ -57,8 +57,8 @@
       location.replace("/studio" + location.search + location.hash);
     }
   </script>
-  <link rel="modulepreload" href="/js/intro.js?v=20">
-  <link rel="modulepreload" href="/js/wake.js?v=20">
+  <link rel="modulepreload" href="/js/intro.js?v=21">
+  <link rel="modulepreload" href="/js/wake.js?v=21">
   <script type="module">
     // Optional read-only WebMCP surface. No permission or application state.
     if (document.modelContext?.registerTool) {
@@ -343,15 +343,7 @@
     <div class="more-tests">
       <a class="link" href="/?test=commands">Try commands</a>
       <a class="link" href="/?test=quiet">Check for false wakes</a>
-      <button class="link" type="button" id="show-code" aria-haspopup="dialog">Show QR code</button>
     </div>
-    <dialog id="invite" aria-labelledby="invite-title">
-      <h2 id="invite-title">Scan to try the test</h2>
-      <p class="create-help" id="invite-mode"></p>
-      <a id="invite-link"><img id="invite-code" alt="Open this test at wakewords.iterate.com" /></a>
-      <p class="create-help">Opens wakewords.iterate.com. Each recording starts out local.</p>
-      <form method="dialog"><button class="link" type="submit" autofocus>Close</button></form>
-    </dialog>
     <details id="community" hidden>
       <summary>Test results</summary>
       <p class="create-help">Ratings on this pack. A correct wake means it heard the right phrase. Quiet means it ignored a test sentence.</p>
@@ -361,11 +353,6 @@
       </table>
       <div class="create-help" role="status" id="ratings-status"></div>
       <button class="link" type="button" id="ratings-refresh">Refresh feedback</button>
-    </details>
-    <details class="create" id="extras">
-      <summary style="cursor:pointer">More wake words</summary>
-      <p><label><input type="checkbox" id="include-extras" /> Listen for these too</label></p>
-      <div class="grid" id="extra-grid"></div>
     </details>
     <section class="create">
       <div class="label"><span>New wake word</span></div>
@@ -417,13 +404,13 @@
       // A failed import stays failed at that URL for this document.
       // Retry each file once, without reloading a playing film.
       const load=url=>import(url).catch(()=>import(url+"&retry"));
-      load("/js/intro.js?v=20").then(()=>{
+      load("/js/intro.js?v=21").then(()=>{
         if (!pending) return;
         finish();
         if (!document.hidden) cover.click();
       },failed);
       // The film has its own recovery UI if the mic app is unavailable.
-      load("/js/wake.js?v=20").catch(()=>{});
+      load("/js/wake.js?v=21").catch(()=>{});
     }
   </script>
 </body>

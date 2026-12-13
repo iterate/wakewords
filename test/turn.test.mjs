@@ -5,8 +5,8 @@ import {ROOT,readWav} from "./lib/shipped-path.mjs";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {speechTurn} from "../web/public/js/turn.js";
-import {draw,seeds,practice,versionsOfOneWord} from "../web/public/js/phrases.js";
-import {allModels} from "../web/public/js/links.js";
+import {draw,seeds,practice} from "../web/public/js/phrases.js";
+import {allModels,plainWords,playableLine,quickPath,selection} from "../web/public/js/links.js";
 
 test("Six lines for any selection and no phrase reused before its word runs out",()=>{
   for (let n=1;n<=6;n++) {
@@ -185,9 +185,9 @@ test("An early tap never spends a second prompt on the tail of the first command
 });
 
 test("Practice reshuffles exhausted decks and balances subsets across round boundaries",()=>{
-  for(const n of [1,2,3,4,5,6]) {
+  for(const n of [1,2,3]) {
     globalThis.sessionStorage?.removeItem("recent-lines");
-    const words=allModels.slice(0,n), deck=practice(words);
+    const words=plainWords.slice(0,n), deck=practice(words);
     const counts=new Map(words.map(w=>[w,0]));
     const pending=new Map(words.map(w=>[w,new Set()]));
     for(let round=0;round<120;round++){
@@ -196,7 +196,7 @@ test("Practice reshuffles exhausted decks and balances subsets across round boun
         const {word,id}=deck.line(j);
         const ids=pending.get(word);
         if (!ids.size) for(const p of seeds(word)) {
-          if (!words.some(w=>w.startsWith("ok_")) && /^ok(?:ay)?\b/i.test(p.text)) continue;
+          if (!playableLine(p)) continue;
           ids.add(p.id);
         }
         assert.ok(ids.delete(id),word+" repeated before the deck ran out");
@@ -208,36 +208,36 @@ test("Practice reshuffles exhausted decks and balances subsets across round boun
   }
 });
 
-test("Matched rounds compare the same requests in both orders and cycle through the shared bank",()=>{
-  assert.ok(!versionsOfOneWord(["computer","ok_iterate"]));
-  for (const word of ["computer","iterate","jeeves"]) {
-    const names=[word,"ok_"+word];
-    assert.ok(versionsOfOneWord(names));
-    const deck=practice(names,null,false,true);
-    const strip=text=>text.replace(/^Ok(?:ay)?, /i,"");
-    const commands=new Set(seeds(word).filter(p=>p.kind==="positive").map(p=>p.text));
-    const common=seeds(names[1]).filter(p=>p.kind==="positive" && commands.has(strip(p.text)));
-    assert.ok(common.length>40);
-    const recent=[];
-    for(let round=0;round<95;round++) {
-      deck.start();
-      const lines=Array.from({length:deck.size()},(_,i)=>deck.line(i));
-      const [a,b,c,d,e,f]=lines;
-      assert.equal(new Set(lines.map(p=>p.id)).size,6);
-      assert.deepEqual(lines.map(p=>p.kind),["positive","positive","negative","positive","positive","negative"]);
-      assert.deepEqual(lines.map(p=>p.word),[a.word,b.word,a.word,b.word,a.word,b.word]);
-      assert.notEqual(a.word,b.word);
-      assert.equal(strip(a.text),strip(b.text));
-      assert.equal(strip(d.text),strip(e.text));
-      assert.notEqual(c.text,f.text);
-      for(const p of [a,d]){
-        assert.ok(!recent.includes(strip(p.text)));
-        recent.push(strip(p.text));
-        if (recent.length>=common.length-1) recent.shift();
-      }
-      for(let i=0;i<lines.length;i++) deck.shown(i);
+test("Old links select the bare names once and share only those names",()=>{
+  for (let mask=1;mask<64;mask++) {
+    const names=allModels.filter((_,i)=>mask & (1<<i));
+    const want=plainWords.filter(w=>names.includes(w) || names.includes("ok_"+w));
+    for(const key of ["word","words","models"]){
+      const parsed=selection(new URLSearchParams({[key]:names.join(",")}));
+      assert.deepEqual(parsed,{models:want,unknown:false});
+    }
+    const invite=new URL(quickPath(names,"mix",true),"https://wakewords.iterate.com");
+    assert.doesNotMatch(invite.search,/ok_/);
+    assert.deepEqual(selection(invite.searchParams).models ?? plainWords,want);
+    const deck=practice(names);
+    for(let i=0;i<6;i++) {
+      assert.ok(want.includes(deck.line(i).word));
+      assert.doesNotMatch(deck.line(i).text,/\b(?:okay|ok|hey)\b/i);
     }
   }
+});
+
+test("A previously saved phrase or a remote suggestion cannot add a prefix",async t=>{
+  const word="computer";
+  const old=seeds(word).find(p=>/^okay/i.test(p.text));
+  const [normal]=seeds(word);
+  const deck=practice([word],old.id);
+  assert.equal(deck.focused(),false);
+  const lines=[normal,old,{word,id:"test",kind:"negative",text:"I said OK, Computer."},...seeds("ok_computer")];
+  t.mock.method(globalThis,"fetch",async()=>Response.json({release:"current",lines}));
+  await deck.refresh("current");
+  deck.start();
+  for(let i=0;i<deck.size();i++) assert.equal(deck.line(i).id,normal.id);
 });
 
 test("New lines wait for fresh speech, support long pauses and never time out a rating",()=>{

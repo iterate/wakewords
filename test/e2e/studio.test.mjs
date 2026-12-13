@@ -121,7 +121,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await visible("#view-sessions");
       await tap('a.tab[data-view="listen"]');
       await visible("#listenBtn:enabled");
-      assert.equal(await page.locator(".ww-card").count(), 6);
+      assert.equal(await page.locator(".ww-card").count(), 3);
       assert.equal(await page.locator("#transcribeChk").isChecked(), false);
       await snap("idle");
       await tap("#listenBtn");
@@ -153,7 +153,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await snap("review");
       assert.equal(await page.evaluate(() => localStorage.getItem("iterate_ww_speaker_id")),null);
       assert.deepEqual(activity.map(v => v.label).sort(), ["fn", "fp", "tp", "wake", "wake"]);
-      assert.equal(activity.every(v => v.source === "studio" && v.variant === "default" && v.mode === "free"), true);
+      assert.equal(activity.every(v => v.source === "studio" && v.variant === "subset" && v.mode === "free"), true);
       assert.ok(activity.every(v => Object.keys(v).filter(k=>!["workMs","position"].includes(k)).sort().join(" ") === "day id label mode revision round source target variant word"));
       await tap("#moments li:first-child .replay");
       await page.waitForFunction(() => document.querySelector("#playback").currentTime > .01);
@@ -209,7 +209,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       assert.deepEqual(summary.sessions[0].words,[{word:"computer",fp:2}]);
       assert.equal(summary.rows[0].fp, 2, "a change replaces a rating, independent of an upload retry");
       assert.deepEqual(header.details, { distance: "far", first_t: "clear" });
-      assert.equal(header.summary.pack_sha256, header.summary.release_sha256);
+      assert.notEqual(header.summary.pack_sha256, header.summary.release_sha256);
       assert.equal(header.summary.transcribed, false);
       await snap("received");
       await tap("#reviewClose");
@@ -248,7 +248,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       assert.equal(await page.textContent("#teleText"),"“Computer, turn on the lights.”");
       assert.equal(await page.locator(".ww-card:visible").count(),1);
       await tap("#otherWords");
-      assert.equal(await page.locator(".ww-card:visible").count(),6);
+      assert.equal(await page.locator(".ww-card:visible").count(),3);
       assert.match(await page.locator('[data-model="jeeves"] .ww-note').textContent(), /Missed Jeeves/);
       await tap("#otherWords");
       await snap("guided");
@@ -284,7 +284,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await tap("#exitGuidedBtn");
       await tap('.tab[href="#share"]');
       await visible("#shareModels .chip:first-child");
-      assert.equal(await page.innerText('#shareModels [data-name="ok_computer"]'),"OK, Computer");
+      assert.deepEqual(await page.locator("#shareModels [data-name]").allInnerTexts(),["Computer","Iterate","Jeeves"]);
       await tap("#studioQr summary");
       await page.waitForFunction(() => document.querySelector("#studioQrImage").naturalWidth > 0);
       assert.equal(await page.locator("#studioQrLink").textContent(), "https://wakewords.iterate.com/studio?script=full-suite");
@@ -334,13 +334,13 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       // Denial, then backgrounding while a permission request is still open.
       await page.goto(origin + "/studio?models=iterate,ok_iterate");
       await visible("#listenBtn:enabled");
-      assert.equal(await page.locator(".ww-card").count(), 2);
+      assert.deepEqual(await page.locator(".ww-card").evaluateAll(cards => cards.map(card => card.dataset.model)), ["iterate"]);
       await page.evaluate(() => { window.denied = true; });
       await tap("#listenBtn");
       await visible("#micError");
       assert.match(await page.innerText("#micError"), /blocked/);
       await tap("#copyTest");
-      assert.equal(await page.evaluate(()=>window.copied), origin+"/studio?words=iterate,ok_iterate");
+      assert.equal(await page.evaluate(()=>window.copied), origin+"/studio?words=iterate");
       await page.evaluate(() => {
         window.denied = false;
         const open = navigator.mediaDevices.getUserMedia;
@@ -365,7 +365,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       assert.match(await page.innerText("#detail"),/False positives 66.7% · False negatives 100.0%/);
       assert.equal(await page.innerText("#ratio"), "1 of 4 rated correct");
       assert.equal(await page.innerText("#pending"), "1 unrated wake excluded");
-      assert.equal(await page.locator("#byWord .word").count(), 6);
+      assert.equal(await page.locator("#byWord .word").count(), 3);
       assert.equal(await page.innerText("#roundCount"),"2 rated sessions");
       assert.equal(await page.locator("#sessionList article").count(),2);
       assert.doesNotMatch(await page.innerText("#sessionList"),/kitchen-1|speaker|receipt/i);
@@ -378,17 +378,18 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await tap("#filters form button");
       await tap("#choose-open");
       await tap('#chips [data-word="iterate"]');
-      await tap('#chips [data-word="ok_iterate"]');
+      assert.equal(await page.locator('#chips [data-word^="ok_"]').count(),0);
+      await tap('#chips [data-word="jeeves"]');
       await page.selectOption("#script","quick-commands");
       await tap("#copy");
-      assert.equal(await page.evaluate(() => window.copied), origin + "/?test=commands&words=iterate,ok_iterate");
+      assert.equal(await page.evaluate(() => window.copied), origin + "/?test=commands&words=iterate,jeeves");
       await page.selectOption("#script","full-suite");
       assert.equal(await page.locator("#byWord .word").count(), 2);
-      assert.equal(await page.innerText("#ratio"), "1 of 1 rated correct");
+      assert.equal(await page.innerText("#ratio"), "1 of 2 rated correct");
       assert.equal(await page.innerText("#roundCount"),"1 rated session");
-      assert.deepEqual(await page.locator("#rate b").allTextContents(),["0.0%","—"]);
+      assert.deepEqual(await page.locator("#rate b").allTextContents(),["0.0%","100.0%"]);
       await tap("#copy");
-      const link = origin + "/studio?words=iterate,ok_iterate&script=full-suite";
+      const link = origin + "/studio?words=iterate,jeeves&script=full-suite";
       assert.equal(await page.evaluate(() => window.copied), link);
       await tap("#share");
       assert.equal(await page.evaluate(() => window.shared), link);
@@ -399,7 +400,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       const csv = await csvPromise;
       assert.match(csv.suggestedFilename(), /^wake-words-\w+\.csv$/);
       const contents = await (await import("node:fs/promises")).readFile(await csv.path(), "utf8");
-      assert.match(contents, /studio,guided,default,iterate,iterate,0,1,0,0,0/);
+      assert.match(contents, /studio,guided,subset,iterate,iterate,0,1,0,0,0/);
       assert.doesNotMatch(contents, /kitchen-1|speaker|session|uuid|audio/i);
       await page.reload();
       await visible("#report:not([hidden])");
@@ -410,8 +411,8 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await tap("#exitGuidedBtn");
       await tap('.tab[href="#share"]');
       await tap("#copyDeepLinkBtn");
-      assert.equal(await page.evaluate(() => window.copied), origin + "/studio?models=iterate,ok_iterate&script=full-suite");
-      await tap('#shareModels [data-name="ok_iterate"]');
+      assert.equal(await page.evaluate(() => window.copied), origin + "/studio?models=iterate,jeeves&script=full-suite");
+      await tap('#shareModels [data-name="jeeves"]');
       await tap("#copyDeepLinkBtn");
       assert.equal(await page.evaluate(() => window.copied), origin + "/studio?models=iterate&script=full-suite");
 

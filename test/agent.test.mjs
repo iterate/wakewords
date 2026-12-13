@@ -69,7 +69,7 @@ test("Six diverse banks, distinct IDs, bounded lines, no immediate repeats or ar
 
 test("The frozen endings exercise is addressable one line at a time, including offline",()=>{
   const pair=practice(endingWords,null,true);
-  assert.equal(pair.size(),8);
+  assert.equal(pair.size(),4);
   for (const [index,line] of endings.entries()) {
     assert.deepEqual(pair.line(index),line);
     const single=practice([line.word],line.id);

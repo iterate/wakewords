@@ -25,7 +25,7 @@
   <title>Wake word feedback</title>
   <link href="/dashboard.css" rel="stylesheet">
   <link rel="modulepreload" href="/js/links.js">
-  <script src="/js/dashboard.js" type="module"></script>
+  <script src="/js/dashboard.js?v=3" type="module"></script>
   <link rel="stylesheet" href="/rates.css">
   <link rel="stylesheet" href="/words.css">
   <link rel="stylesheet" href="/shortcuts.css">
@@ -57,7 +57,7 @@
       <p>Choose words for the results and test link.</p>
       <div id="chips" role="group" aria-label="Choose wake words"></div>
       <div class="invite">
-        <label><span>Send a test for <strong id="selection">all six</strong></span>
+        <label><span>Send a test for <strong id="selection">all three</strong></span>
           <select id="script">
             <option value="quick-1" selected>Names</option>
             <option value="quick-mix">Mixed practice</option>
@@ -87,7 +87,7 @@
           <option value="">All tests</option><option value="quick">Short tests</option><option value="hold">Past hold-to-talk tests</option><option value="studio">Custom tests</option>
         </select></label>
         <label>Detector settings<select id="variant" aria-label="Detector settings">
-          <option value="">All settings</option><option value="default">Default six</option><option value="subset">Subset</option><option value="adjusted">Tuned</option>
+          <option value="">All settings</option><option value="default">Full pack</option><option value="subset">Selected words</option><option value="adjusted">Tuned</option>
         </select></label>
       </div>
       <button class="plain" type="button" id="csv" disabled>Export CSV <span aria-hidden="true">↓</span></button>
@@ -137,7 +137,7 @@
         <p>Detector <span id="pack"></span></p>
         <p>Every test sends ratings and detections automatically. Changing a rating replaces it. Unrated wakes are excluded. Guided tests can label untriggered lines from the prompt. Ratings are voluntary and can be corrected.</p>
         <p>If a different card fires, its rating counts against that card. The CSV includes the intended prompt word where known. The dashboard uses UTC days and refreshes every 30 seconds while visible.</p>
-        <p>Default six uses the complete pack with its original thresholds. Subset uses selected words. Tuned includes changes to thresholds. The report can mix test conditions and doesn’t measure lab accuracy.</p>
+        <p>Full pack includes historical tests with every detector active. Selected words covers tests with individual detectors. Tuned includes changes to thresholds. The report can mix test conditions and doesn’t measure lab accuracy.</p>
         <p>A new random code groups ratings for each test. Public session summaries show the day, test mode, settings and per-word counts. Automatic reports have no voice, transcript, participant name or persistent tester ID. Recordings can be contributed separately. <a href="/studio#sessions">Review recordings on this device</a>.</p>
       </details>
     </div>

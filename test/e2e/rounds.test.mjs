@@ -243,43 +243,42 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   await visible("#judge");
   assert.equal(await text("#rating-pace"),"Rate when you’re ready");
   await voice("yay");
-  assert.equal(await text("#cue"),"Say “OK, Computer”");
+  assert.equal(await text("#cue"),"Say “Iterate”");
   await voice("computer");
   await visible("#judge");
   await voice("nay");
-  assert.equal(await text("#cue"),"Say “Iterate”");
+  assert.equal(await text("#cue"),"Say “Jeeves”");
   await voice("computer");
   await voice("jeeves");
   await visible("#responses");
   await key("J");
   assert.equal(await page.locator("#responses [aria-pressed=true]").count(),1);
   await key("K");
-  assert.equal(await text("#cue"),"Say “OK, Iterate”");
-  await key("T");
+  // The last turn also had a false wake, so only the first turn passed.
+  assert.equal(await text("#cue"),"I got 1 of 3 right");
   await visible("#local-take");
   const labels=votes.slice(begin).filter(v=>v.label!=="wake");
   assert.deepEqual(labels.map(v=>v.label),["tp","fp","tp","fp"]);
   assert.ok(labels.every(v=>!("method" in v)));
   assert.equal(uploads.length,2);
-  // Two good detections, one wrong word, one miss and two quiet checks.
+  // Older comparison links become one ordinary single-name round.
   await page.goto(origin+"/?test=mix&words=computer,ok_computer");
   await tap("#mic-btn:enabled");
   await page.waitForFunction(()=>!!window.feed);
   await fill(650);
+  assert.deepEqual(await page.locator(".word-tile strong").allTextContents(),["Computer"]);
+  const seen=new Set();
   for(let i=0;i<6;i++){
     assert.equal(await page.isVisible("#progress"),false);
-    const prefixed=(await text("#cue")).includes("OK, Computer");
-    if (i===2 || i>=4) await page.evaluate(()=>window.readLine());
-    else {
-      await fill(550);
-      await voice((i===3 ? !prefixed : prefixed) ? "ok_computer" : "computer");
-      await visible("#judge");
-      await tap(i===3?"#incorrect":"#correct");
-    }
+    const cue=await text("#cue");
+    assert.doesNotMatch(cue,/\b(?:ok|okay|hey)\b/i);
+    seen.add(cue);
+    await page.evaluate(()=>window.readLine());
   }
+  assert.equal(seen.size,6);
   await visible("#round-end");
-  assert.equal(await text("#hint"),"Computer 1/2 · OK, Computer 1/2");
-  await shot("match","#hint","#opt-in","#play-local-only");
+  assert.equal(await text("#hint"),"");
+  await shot("single","#opt-in","#play-local-only");
   assert.equal(uploads.length,2);
   // Older Studio invitations use the same turns, including a pause
   // between the wake and a spoken response. Replay the actual upload.
@@ -298,10 +297,11 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   await key("Space");
   await fill(560);
   await voice("yay");
-  assert.equal(await text("#teleStep"),"Phrase 2 of 3");
-  await page.evaluate(()=>window.readLine());
-  assert.equal(await text("#teleStep"),"Phrase 3 of 3");
-  await page.evaluate(()=>window.readLine());
+  for(let step=2;step<=6;step++) {
+    assert.equal(await text("#teleStep"),"Phrase "+step+" of 6");
+    assert.doesNotMatch(await text("#teleText"),/\b(?:ok|okay|hey)\b/i);
+    await page.evaluate(()=>window.readLine());
+  }
   await visible("#review[open]");
   assert.equal(uploads.length,2);
   await tap("#jumpToShare");
@@ -312,7 +312,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   assert.equal(submission.status(),200);
   const studioId=(await submission.json()).receipt;
   const studio=decodeStored(new Uint8Array(await (await bucket.get("private-recordings/v2/"+studioId+".iwr")).arrayBuffer()));
-  assert.deepEqual(studio.events.filter(e=>e.method).map(e=>e.method),["voice","automatic","automatic"]);
+  assert.deepEqual(studio.events.filter(e=>e.method).map(e=>e.method),["voice",...Array(5).fill("automatic")]);
   assert.equal(studio.events.filter(e=>e.type==="capture.paused").length,1);
   assert.equal(await replay(studio),"matched");
   assert.equal(uploads.length,3);

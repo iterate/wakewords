@@ -15,7 +15,7 @@ import { spoken, spokenHTML } from "./words.js";
 import { speechTurn } from "./turn.js";
 import { prepareReplies,reply } from "./reaction.js";
 import { listener } from "./character.js";
-import { displayName as phrase, displayPrompt, unquote, splitPrompt } from "./links.js";
+import { plainWords, displayName as phrase, displayPrompt, unquote, splitPrompt } from "./links.js";
 import { selectedPack } from "./detector.js";
 import { promptLeadSamples } from "./capture.js";
 import { recorder, contribution } from "./take.js";
@@ -30,7 +30,7 @@ import {
   FeedbackStateMachine,
   PromptTeleprompterProcessor,
   PRESET_SCRIPTS,
-} from "/js/processors.js?studio=2";
+} from "/js/processors.js?studio=3";
 
 /* ───────────────────────── Processors (same wiring order as before) ───────────────────────── */
 
@@ -285,7 +285,7 @@ function renderCards() {
   const models = wwProc.models;
   wrap.innerHTML = "";
   cardRefs.clear();
-  wrap.dataset.cols = String(models.length === 6 ? 3 : models.length);
+  wrap.dataset.cols = String(models.length);
   for (const m of models) {
     const card = document.createElement("div");
     card.className = "ww-card";
@@ -478,8 +478,8 @@ function renderTele() {
     $("teleInstr").textContent = guided ? "" : "Script";
     if (guided) {
       const first = promptProc.prompts[0].expectedModel;
-      const names = new Set(promptProc.prompts.map(p => p.expectedModel?.replace(/^ok_/,"")));
-      text = first && names.size === 1 ? `Test ${phrase(first.replace(/^ok_/,""))}` : "Can you wake me up?";
+      const names = new Set(promptProc.prompts.map(p => p.expectedModel));
+      text = first && names.size === 1 ? `Test ${phrase(first)}` : "Can you wake me up?";
       $("teleCue").textContent = `Read aloud. Was I right to wake up?`;
     } else {
       text = scriptTitle();
@@ -705,7 +705,7 @@ $("copyTest").onclick = async () => {
   // Reopen the same words and script in a standalone browser. Leave private
   // tags, unrelated query parameters, and recording identifiers behind.
   const url = new URL("/studio",location.origin);
-  if (wwProc.models.length !== release.models.length)
+  if (wwProc.models.length !== plainWords.length)
     url.searchParams.set("words", wwProc.models.map(m => m.name).join(","));
   if (promptProc.scriptId === "custom")
     url.searchParams.set("prompts",promptProc.prompts.map(p => p.text).join("|"));
@@ -1066,7 +1066,7 @@ const sharePromptLines = () => share.prompts.split("\n").map((s) => s.replaceAll
 function buildShareUrl() {
   const sp = new URLSearchParams();
   const models = (CATALOG.models || []).map((m) => m.name).filter((n) => share.models.has(n));
-  const implied = PRESET_SCRIPTS[share.script]?.models || release?.models || [];
+  const implied = PRESET_SCRIPTS[share.script]?.models || plainWords;
   const usePreset = models.length === implied.length && models.every(m => implied.includes(m));
   if (models.length && !usePreset) sp.set("models", models.join(","));
   if (share.script === "custom") {
@@ -1088,7 +1088,7 @@ function renderShare() {
   const opts = Object.entries(PRESET_SCRIPTS).map(([id, s]) => ({
     id,
     title: s.title,
-    sub: s.models.length === release.models.length ? "Fits your selected words" : s.models.map(phrase).join(" · "),
+    sub: s.models.length === plainWords.length ? "Fits your selected words" : s.models.map(phrase).join(" · "),
   }));
   opts.push({ id: "custom", title: "Custom prompts", sub: "Write your own, one per line" });
   opts.push({ id: "", title: "No script", sub: "Free listening. The tester sees the full app, not the guided view." });
@@ -1150,7 +1150,7 @@ async function loadSessions() {
   if (serial !== historyLoad) return;
   const panel = $("sessionList");
   const title = row => row.script?.startsWith("quick-") ?
-    (row.models.length <= 2 ? row.models.map(m => phrase(m.name)).join(" · ") : "All six words") :
+    (row.models.length <= 3 ? row.models.map(m => phrase(m.name)).join(" · ") : row.models.length + " words") :
     PRESET_SCRIPTS[row.script]?.title || (row.script === "custom" ? "Custom prompts" : "Free listening");
   const warning = available ? "" : "<p>Storage unavailable. Only takes kept in this tab are shown.</p>";
   panel.innerHTML = warning + (rows.length ? rows.map(row => {
@@ -1304,7 +1304,7 @@ $("shareModels").addEventListener("click", (e) => {
 $("shareScripts").addEventListener("change", (e) => {
   share.script = e.target.value;
   const preset = PRESET_SCRIPTS[share.script];
-  if (preset && (preset.models.length !== release.models.length || !share.models.size)) {
+  if (preset && (preset.models.length !== plainWords.length || !share.models.size)) {
     share.models = new Set(preset.models);
     document.querySelectorAll("#shareModels .chip").forEach((chip) => {
       chip.setAttribute("aria-pressed", String(share.models.has(chip.dataset.name)));
@@ -1359,8 +1359,8 @@ async function boot() {
     ]);
     release = catalog.packs.find(p => p.filename === DEFAULT_PACK && p.format === "IKWW2");
     CATALOG = {
-      models: release.models.map(name => catalog.models.find(m => m.name === name && m.format === "IKWW2")),
-      packs: catalog.packs.filter(p => p.format === "IKWW2" && p.models.every(name => release.models.includes(name))),
+      models: plainWords.map(name => catalog.models.find(m => m.name === name && m.format === "IKWW2")),
+      packs: catalog.packs.filter(p => p.format === "IKWW2" && p.models.every(name => plainWords.includes(name))),
     };
     wwProc = new WakeWordWasmProcessor(bus, mod, () => promptProc.activePromptId);
     bus.on("audio.chunk",finishTurn);
@@ -1380,13 +1380,10 @@ async function boot() {
   fetch("/packs/history.json").then(r=>r.json()).then(renderLibrary).catch(()=>{});
 
   try {
-    if (dl.models?.length && dl.models.join() !== release.models.join()) {
-      const routes = Object.fromEntries(CATALOG.models.map(m => [m.name, m.route_context]));
-      const { bytes } = await buildPackBytes(dl.models, routes);
-      await installBundle(bytes, dl.models, "Loaded the invitation’s wake words.");
-    } else {
-      await loadPackFile(DEFAULT_PACK);
-    }
+    const names = dl.models || plainWords;
+    const routes = Object.fromEntries(CATALOG.models.map(m => [m.name, m.route_context]));
+    const { bytes } = await buildPackBytes(names, routes);
+    await installBundle(bytes, names, "Loaded the selected wake words.");
   } catch (e) {
     $("cards").innerHTML = `<div class="cards-error">Could not verify the pack. Reload and try again.<br>${esc(e.message)}</div>`;
     return;
@@ -1394,7 +1391,7 @@ async function boot() {
   loading = false;
   renderDock();
 
-  // Re-sharing a single word or a custom test must never expand to all six.
+  // Preserve the active selection when sharing a script.
   share.script = promptProc.scriptId || (dl.models ? "" : "full-suite");
   share.models = new Set(wwProc.models.map(m => m.name));
   share.prompts = customPrompts.map(p => p.text).join("\n");

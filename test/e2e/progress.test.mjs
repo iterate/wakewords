@@ -107,7 +107,7 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
       await page.waitForFunction(()=>document.querySelector("#rate .fnr b").textContent==="0.0%");
       assert.deepEqual(await page.locator("#rate b").allTextContents(),["—","0.0%"]);
       assert.equal(await page.innerText("#roundCount"),"1 rated session");
-      await page.goto(root+"/?test=1&words=iterate,ok_iterate");
+      await page.goto(root+"/?test=1&words=iterate,ok_iterate,ok_jeeves");
       await page.waitForSelector("#scores svg");
       assert.equal(await page.locator(".point-card").count(),2);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);

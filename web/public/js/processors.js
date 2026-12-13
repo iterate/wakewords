@@ -1,5 +1,5 @@
 import { endingWords, endings } from "./phrases.js";
-import { allModels, spokenName, selection } from "./links.js";
+import { plainWords, spokenName, selection } from "./links.js";
 import { connectMic, prepareMic, micConstraints, promptLeadSamples } from "./capture.js";
 
 import { feedbackTypes, maxDurationMs } from "./recording.js";
@@ -441,29 +441,29 @@ const nearMiss = (model, text) => ({ kind: "negative", expectedModel: model, tex
 export const PRESET_SCRIPTS = {
   "full-suite": {
     title: "Commands and near misses",
-    models: allModels,
+    models: plainWords,
     prompts: [
       command("computer", "Computer, turn on the lights."),
-      command("ok_computer", "Okay, Computer, what time is it?"),
       command("iterate", "Iterate, set a timer for five minutes."),
-      command("ok_iterate", "Okay, Iterate, play some music."),
       command("jeeves", "Jeeves, dim the lights."),
-      command("ok_jeeves", "Okay, Jeeves, what’s on my calendar?"),
+      command("computer", "Computer, what time is it?"),
+      command("iterate", "Iterate, play some music."),
+      command("jeeves", "Jeeves, what’s on my calendar?"),
       nearMiss("iterate", "We should iterate on this design by Friday."),
-      nearMiss("ok_jeeves", "Okay, cheese."),
-      nearMiss("ok_computer", "Okay, commuter."),
+      nearMiss("jeeves", "Pass the cheese."),
+      nearMiss("computer", "A commuter missed the bus."),
     ],
   },
   "british-t": {
     title: "“Iterate” · clear T and a quick tap",
-    models: ["iterate", "ok_iterate"],
+    models: ["iterate"],
     prompts: [
       command("iterate", 'In your normal accent: "Iterate."'),
       command("iterate", 'Without pausing: "Iterate, turn on the lights."'),
-      command("ok_iterate", 'Say briskly: "Okay, Iterate, set a timer for five minutes."'),
+      command("iterate", 'Say briskly: "Iterate, set a timer for five minutes."'),
       nearMiss("iterate", "We need to iterate on this design before Friday."),
       nearMiss("iterate", "The team iterates quickly."),
-      command("ok_iterate", 'From a little further away: "Okay, Iterate."'),
+      command("iterate", 'From a little further away: "Iterate."'),
       command("iterate", 'Say quietly: "Iterate, stop."'),
     ],
   },
@@ -475,38 +475,38 @@ export const PRESET_SCRIPTS = {
   },
   "computer": {
     title: "“Computer” · near and far",
-    models: ["computer", "ok_computer"],
+    models: ["computer"],
     prompts: [
       command("computer", "Computer."),
-      command("ok_computer", "Okay, Computer, play my playlist."),
+      command("computer", "Computer, play my playlist."),
       nearMiss("computer", "I left the computer downstairs."),
-      nearMiss("ok_computer", "Okay, commuter."),
+      nearMiss("computer", "A commuter missed the bus."),
       command("computer", 'From a little further away: "Computer, turn off the lights."'),
-      command("ok_computer", 'Say softly: "Okay, Computer."'),
+      command("computer", 'Say softly: "Computer."'),
     ],
   },
   "jeeves": {
     title: "“Jeeves” · names and soundalikes",
-    models: ["jeeves", "ok_jeeves"],
+    models: ["jeeves"],
     prompts: [
       command("jeeves", "Jeeves."),
-      command("ok_jeeves", "Okay, Jeeves, what time is it?"),
+      command("jeeves", "Jeeves, what time is it?"),
       nearMiss("jeeves", "We should ask Jeeves about that."),
-      nearMiss("ok_jeeves", "Okay, cheese."),
+      nearMiss("jeeves", "Pass the cheese."),
       command("jeeves", 'Say briskly: "Jeeves, start a timer for five minutes."'),
-      command("ok_jeeves", 'From a little further away: "Okay, Jeeves."'),
+      command("jeeves", 'From a little further away: "Jeeves."'),
     ],
   },
 };
 
 PRESET_SCRIPTS.words = {
   title: "Wake words only",
-  models: allModels,
-  prompts: allModels.map(m => command(m, spokenName(m).replace("OK,", "Okay,") + ".")),
+  models: plainWords,
+  prompts: plainWords.map(m => command(m, spokenName(m) + ".")),
 };
 PRESET_SCRIPTS.commands = {
   title: "Commands only",
-  models: allModels,
+  models: plainWords,
   prompts: PRESET_SCRIPTS["full-suite"].prompts.filter(p => p.kind === "positive"),
 };
 

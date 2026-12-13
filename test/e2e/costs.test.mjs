@@ -129,8 +129,11 @@ for (const [engine,width,height] of [[webkit,375,670],[chromium,1200,820]]) {
         assert.equal(await graph.evaluate(el=>el.classList.contains("tied")),true);
         await shot("heldout");
       }
-      for (const word of ["ok_computer","iterate","ok_iterate","jeeves","ok_jeeves"]) {
-        await page.selectOption("#word",word);
+      assert.deepEqual(await page.locator("#word option").allTextContents(),["Computer","Iterate","Jeeves"]);
+      for (const word of ["iterate","jeeves","ok_computer","ok_iterate","ok_jeeves"]) {
+        // Older cost reports keep their own data and a direct URL.
+        if (word.startsWith("ok_")) await page.goto(new URL("/open?word="+word+"#costs",page.url()).href);
+        else await page.selectOption("#word",word);
         await page.waitForURL("**/open?word="+word+"#costs");
         await page.waitForSelector("#curve-area svg, #status:not(:empty)");
         assert.equal(await page.textContent("#status"),"",word);

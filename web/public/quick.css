@@ -149,8 +149,6 @@ dialog label.contribute { display:flex; align-items:start; gap:10px; font-weight
 .word-meta .dot,.word-meta .heard,.word-card.hit .acc { display:none; }
 .word-card.hit .heard { display:inline; }
 .hits { margin-left:8px; }
-#invite { text-align:center; padding-top:20px; }
-#invite img { display:block; width:min(220px,100%); height:auto; margin:10px auto; }
 .more-tests,footer,.create-row { display:flex; align-items:center; justify-content:space-between; gap:6px; }
 #more details { margin:8px 0; border-top:1px solid var(--rule); }
 #more summary { padding:12px 0; font-weight:560; }

@@ -1,11 +1,11 @@
 import { spoken } from "./words.js";
-import { allModels,displayName } from "./links.js";
+import { allModels,plainWords,playableLine,quickPath,displayName } from "./links.js";
 import { $,audio,choose,durations,el,get,labels,link,troubleRow } from "./lab-ui.js";
 import { liveQuery,reviewTime } from "./live.js";
 
 const query=new URLSearchParams(location.search);
 const index=await get("/packs/index.json").catch(()=>({models:[]}));
-const listed=new Set([...allModels,...index.models.map(m=>m.name)]);
+const listed=new Set(plainWords);
 const custom=query.get("word");
 if (/^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(custom || "") && custom.length>=2 && custom.length<=24) listed.add(custom);
 const word=choose([...listed]),name=displayName(word);
@@ -17,7 +17,7 @@ const route=kind=>"/api/open/"+kind+"/"+word;
 const drill=build=>"/open?word="+word+"&build="+build;
 const asset=(filename,info)=>"/api/open/networks/"+info.sha256+"."+filename.split(".").at(-1);
 const size=n=>n>=1e6 ? (n/1e6).toFixed(1)+" MB" : Math.round(n/1024)+" KB";
-const test=shared ? "/?test=mix&words="+word : "/c/"+word+"/join";
+const test=shared ? quickPath([word],"mix") : "/c/"+word+"/join";
 $("play").href=test;
 $("dataset").href=route("clips");
 document.title=name+" · Open lab";
@@ -152,13 +152,14 @@ async function examples(after="") {
   $("more-clips").onclick=()=>examples(page.after).catch(error);
 }
 async function practice() {
-  if (!shared) {
-    $("practice-note").textContent="This word uses the recording campaign. Live detection feedback is available for the six-word pack.";
-    $("trouble").replaceChildren(link("Open campaign","/c/"+word));
+  if (!plainWords.includes(word)) {
+    $("practice-note").textContent=shared ? "This version is archived." : "This word uses the recording campaign.";
+    $("trouble").replaceChildren(link(shared ? "Try the current word" : "Open campaign",test));
     $("lines").parentElement.hidden=true;
     return;
   }
   const data=await get("/api/phrases?words="+word);
+  data.lines=data.lines.filter(playableLine);
   const rated=data.lines.filter(p=>p.trials);
   const difficult=rated.filter(p=>p.failures ?? p.misses+p.falseWakes);
   const fresh=data.lines.filter(p=>!p.trials);
@@ -170,7 +171,7 @@ async function practice() {
   $("lines").replaceChildren(spoken(data.lines.length+" practice lines for "+name+(suggested?" · "+suggested+" agent suggestions":"")+"."+
     (run?.state==="complete" ? " Updated "+new Date(run.at).toLocaleDateString()+"." : "")));
   $("new-lines").replaceChildren(...fresh.slice(0,6).map(troubleRow),link("Try a mix",test,"button primary"));
-  if (word==="iterate" || word==="ok_iterate")
+  if (word==="iterate")
     $("new-lines").append(link("Compare endings","/?test=endings&words="+word,"button good"));
 }
 function error(e) { $("status").textContent=e.message; }

@@ -186,10 +186,10 @@ for (const engine of [webkit,chromium]) {
       await visible("#word-picker[open]");
       assert.equal(await page.getAttribute("#pick-play","href"),link);
       await page.emulateMedia({reducedMotion:"reduce"});
-      // Longest paired command invitation, with the extra comparison line.
+      // An old two-word invitation maps both names to the active detectors.
       await page.goto(origin+"/?test=commands&words=ok_computer,ok_jeeves&compare=1&via=x");
       await visible("#mic-btn:enabled");
-      assert.deepEqual(await page.locator("#intro strong").allTextContents(),["OK, Computer","OK, Jeeves"]);
+      assert.deepEqual(await page.locator("#intro strong").allTextContents(),["Computer","Jeeves"]);
       await aboveFold("#welcome","#mic-btn");
       await resize(568,320);
       await aboveFold("#welcome","#mic-btn");
@@ -216,7 +216,7 @@ for (const engine of [webkit,chromium]) {
       await visible("#copyTest");
       await aboveFold("#micError","#copyTest");
       await tap("#copyTest");
-      assert.equal(await page.evaluate(()=>window.copied),origin+"/studio?words=iterate,ok_iterate&script=british-t");
+      assert.equal(await page.evaluate(()=>window.copied),origin+"/studio?words=iterate&script=british-t");
       await page.evaluate(()=>{window.denied=false;});
       await tap("#listenBtn");
       await visible('#tele[data-state="positive"]');

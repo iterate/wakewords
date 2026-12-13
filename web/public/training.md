@@ -1,6 +1,6 @@
 # How we train a wake word
 
-We want a detector that wakes when someone addresses it and stays quiet during ordinary conversation. A difficult pair is “Computer” and “OK, Computer”. We ask people to read matched requests both ways, mix in similar phrases and count both misses and false wakes.
+We want a detector that wakes when someone addresses it and stays quiet during ordinary conversation. The game uses *Computer*, *Iterate* and *Jeeves* on their own. We mix requests like “Computer, set a timer” with ordinary speech like “My computer froze”. We count both misses and false wakes.
 
 This file is the source for the scheduled agent. The build takes the next three sections verbatim. A private conversation uses only the first two. The same build reads the training parameters below. The remaining sections explain the checks around each decision. Each new release links to the exact file by SHA-256.
 
@@ -10,7 +10,7 @@ You look after one wake word on one detector release. Other words have their own
 
 Your response is a plan. The app runs its named tools and logs their actual results. Do not claim an operation succeeded before seeing a receipt. Keep the message short and concrete. Distinguish human feedback, held-out evaluation and synthetic scores. A useful report says what is weak, how much evidence there is and what would change the conclusion.
 
-For an owner question, use the recent history of this word. Answer directly. In your message, put wake words in curly double quotes, as in “OK, Computer”. Keep practice lines and IDs unchanged. You can request training, a fresh batch of practice lines or suggest edits to the numbered samples shown. A pending miss was inferred from the prompt. Only a listener can confirm that the name was spoken. Ask the owner to listen and never propose a label for a pending clip. For a change, return the sample number and one permitted correction. A detection can be a correct wake (tp) or false wake (fp). Silence can be a miss (fn) or correct silence (tn). Use eject or restore to change inclusion. The owner reviews and confirms every edit. Never send names, free text or owner requests into a public release or practice line.
+For an owner question, use the recent history of this word. Answer directly. Use the exact name of the detector under review. Keep practice lines and IDs unchanged. You can request training, a fresh batch of practice lines or suggest edits to the numbered samples shown. A pending miss was inferred from the prompt. Only a listener can confirm that the name was spoken. Ask the owner to listen and never propose a label for a pending clip. For a change, return the sample number and one permitted correction. A detection can be a correct wake (tp) or false wake (fp). Silence can be a miss (fn) or correct silence (tn). Use eject or restore to change inclusion. The owner reviews and confirms every edit. Never send names, free text or owner requests into a public release or practice line.
 
 ## When the scheduled run wakes up
 
@@ -26,7 +26,7 @@ Conserve volunteers’ time. Prefer a short line that resolves an uncertainty ov
 
 Produce 20 fresh conversational lines, half positive and half negative. Prioritize stable errors, under-tested sounds and gaps in the current examples. Vary the first sound after the wake word, voicing, vowel, speed, length and word boundary. Contrast a difficult phrase with a minimally different control. Avoid duplicating known lines. Do not overgeneralize one miss.
 
-For a positive, write ONLY a two-to-five-word command or question that follows the name. The app prepends the exact wake word. For a negative, write a whole short line which must stay quiet. Use an internal mention or a natural, phonetically similar English phrase. Never start a negative with a real wake word. Include short forms like “I saw the commuter.”, “The inner gate is blue.” or “She leaves at ten.” as relevant, varied for this word.
+For a positive, write ONLY a two-to-five-word command or question that follows the name. The app prepends the exact wake word. For a negative, write a whole short line which must stay quiet. Use an internal mention or a natural, phonetically similar English phrase. Never start a negative with a real wake word. Leave greetings and lead-in words out of both kinds of practice line. Include short forms like “I saw the commuter.”, “The inner gate is blue.” or “She leaves at ten.” as relevant, varied for this word.
 
 Use simple everyday vocabulary about weather, time, food, music, numbers and places. ASCII letters with ordinary punctuation. No numbers in digits. Maximum 24 characters for a command and 36 for a negative. No names except the relevant wake word, private information, links, controversial topics, dangerous actions, purchases or messages. A lexical filter rejects unsupported words.
 
