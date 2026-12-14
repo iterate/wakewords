@@ -86,8 +86,8 @@ for (const [url, file] of assets) {
     assert.ok(!response.headers.has("x-frame-options"));
     assert.ok(!/frame-ancestors/i.test(response.headers.get("content-security-policy") || ""));
     assert.ok(bytes.includes('controls playsinline'));
-    assert.deepEqual(bytes.toString().match(/<script[^>]*>/g),['<script type="module" src="/film/standalone.js?v=22">']);
-    assert.ok(bytes.includes('src="/inline.mp4?v=13"'));
+    assert.deepEqual(bytes.toString().match(/<script[^>]*>/g),['<script type="module" src="/film/standalone.js?v=26">']);
+    assert.ok(bytes.includes('src="/inline.mp4?v=18"'));
   } else if (file.endsWith(".html")) {
     for (const icon of ["favicon.svg","favicon.ico","apple-touch-icon.png"])
       assert.ok(bytes.includes('href="/'+icon+'"'),file+" missing "+icon);
@@ -97,7 +97,7 @@ for (const [url, file] of assets) {
   if (file.endsWith(".mp4")) {
     assert.match(response.headers.get("content-type"), /^video\/mp4/);
     for (const [a,b] of [[0,1],[bytes.length-1373,bytes.length-25]]) {
-      const part=await fetch(origin+url+"?v=13",{headers:{Range:"bytes="+a+"-"+b}});
+      const part=await fetch(origin+url+"?v=18",{headers:{Range:"bytes="+a+"-"+b}});
       assert.equal(part.status,206,"Inline video seeking");
       assert.equal(part.headers.get("content-range"),"bytes "+a+"-"+b+"/"+bytes.length);
       assert.equal(Number(part.headers.get("content-length")),b-a+1);
@@ -115,11 +115,11 @@ for (const [url, file] of assets) {
     const html=bytes.toString();
     for (const [key,value] of Object.entries({
       "twitter:card":"player","twitter:player":"https://wakewords.iterate.com/player",
-      "twitter:player:stream":"https://wakewords.iterate.com/inline.mp4?v=13",
-      "og:video":"https://wakewords.iterate.com/inline.mp4?v=13",
-      "og:video:secure_url":"https://wakewords.iterate.com/inline.mp4?v=13",
+      "twitter:player:stream":"https://wakewords.iterate.com/inline.mp4?v=18",
+      "og:video":"https://wakewords.iterate.com/inline.mp4?v=18",
+      "og:video:secure_url":"https://wakewords.iterate.com/inline.mp4?v=18",
       "og:video:width":"1080","og:video:height":"1350",
-      "og:image":"https://wakewords.iterate.com/film-card.png?v=13"
+      "og:image":"https://wakewords.iterate.com/film-card.png?v=18"
     })) assert.ok(html.includes('"'+key+'" content="'+value+'"'),key);
   }
   if (["studio.html","dashboard.html"].includes(file)) {

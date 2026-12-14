@@ -119,7 +119,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
     await shot("notes-desktop");
     await page.tap("#copy-notes");
     const text=await page.evaluate(()=>window.copied);
-    assert.ok(text.startsWith("Wake words · Cut 13"));
+    assert.ok(text.startsWith("Wake words · Cut 18"));
     assert.match(text,/0:04[.]22[0-9]  A little faster <here>/);
     await page.reload();
     await page.waitForSelector("#play-intro:enabled");
@@ -223,7 +223,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   if(engine===webkit)await page.tap("figure button"); else await page.keyboard.press("Space");
   await page.waitForFunction(()=>document.querySelector("video").currentTime>.15);
   const info=await video.evaluate(v=>[v.duration,v.videoWidth,v.videoHeight,v.controls]);
-  assert.ok(info[0]>28 && info[0]<30);
+  assert.ok(Math.abs(info[0]-51.5)<.1);
   assert.deepEqual(info.slice(1),[1080,1350,true]);
   // The demonstration can move between cuts. Seek into the actual cue.
   await page.waitForFunction(()=>document.querySelector("video").textTracks[0].cues?.length>0);
@@ -238,7 +238,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   });
   await shot("captions");
   const lastCaption=await video.evaluate(v=>Array.from(v.textTracks[0].cues).at(-1).text);
-  assert.equal(lastCaption.replace(/\s+/g," "),"Tap the mic, then say “hello”.");
+  assert.equal(lastCaption.replace(/\s+/g," "),"Your turn. Tap the mic!");
   await video.evaluate(v=>{v.currentTime=v.duration-.46;return v.play();});
   await page.waitForFunction(()=>document.querySelector("video").ended);
   await page.tap("a.play");

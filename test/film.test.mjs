@@ -45,19 +45,50 @@ test("the intro, cover, social player and subtitles refer to the same edit",asyn
   assert.ok(home.includes(' srcset="'+sources+'"'));
   assert.ok(sources.includes("/film-hero.webp?v="+cut+" 3x"));
   assert.deepEqual(sources.split(", ").map(s=>s.split(" ")[1]),["1x","2x","3x"]);
-  const transcript=captions.replace(/\s+/g," ");
-  for(const line of ["What if your computer listened to you when you said…", "Computer?",
-    "or HAL, Pepper, Jeeves, Alex, Pickles, Bob…", "or whatever you want to call it?", "Yes?",
-    "That name is a wake word.", "A neural net learns it from lots of voices.",
-    "Got 30 seconds? Read a line.", "Computer, what time is it?", "Correct or Wrong?",
-    "Upload recordings if you like.", "Together, we train…", "Jeeves!", "Iterate!", "Computer!",
-    "We publish the model weights. Anyone can use them.", "Tap the mic, then say “hello”."])
-    assert.ok(transcript.includes(line),line);
-  assert.doesNotMatch(captions,/small talk|Hey Siri|OK Google|OK, (Computer|Jeeves|Iterate)/i);
+  const transcript=captions.replace(/<\/?i>/g,"").replace(/\s+/g," ");
+  const lines=[
+    "What if your computer listened when you said…",
+    "Computer?",
+    "Or… hear me out.",
+    "Pibler. Itty?",
+    "[Clears throat] Jeeves.",
+    "Garple?",
+    "[Laughs] Wait…",
+    "Bifbof!",
+    "Yes?",
+    "[Laughs] Oh, it loves that one!",
+    "Whatever you want to call it.",
+    "That name is a wake word.",
+    "Wake words need to be trained",
+    "on lots of examples of human speech.",
+    "No wonder we’re all stuck saying Siri or Alexa.",
+    "But what if we could train",
+    "loads of wake words together,",
+    "just by playing a game?",
+    "Here’s how it works.",
+    "You play right here on this site.",
+    "Read a line out loud.",
+    "Computer, what time is it?",
+    "Yes?",
+    "Tell us if we got it right.",
+    "Share your recordings,",
+    "and we’ll use them to improve the wake words.",
+    "Then anyone can download the models",
+    "and use them in their own projects!",
+    "Your turn. Tap the mic!"
+  ];
+  let offset=0;
+  for(const line of lines){
+    const index=transcript.indexOf(line,offset);
+    assert.ok(index>=offset,line);
+    offset=index+line.length;
+  }
+  assert.doesNotMatch(captions,/works for us|small talk|OK, (Computer|Jeeves|Iterate)/i);
   const stamps=Array.from(captions.matchAll(/^00:00:([\d.]+) --> 00:00:([\d.]+)/gm),m=>m.slice(1).map(Number));
-  assert.ok(stamps.length>=12);
+  assert.equal(stamps.length,lines.length);
+  assert.ok(stamps.at(-1)[1]>51);
   for (const [i,[start,end]] of stamps.entries()) {
-    assert.ok(start>=(stamps[i-1]?.[1]||0) && start<end && end<30);
+    assert.ok(start>=(stamps[i-1]?.[1]||0) && start<end && end<=51.5);
   }
   assert.ok(!home.includes("data-snooze"),"The cover stays asleep across requests.");
 });

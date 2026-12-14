@@ -86,7 +86,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   await page.waitForSelector("#motion-film:visible");
   assert.ok(await page.locator("#motion-film").evaluate(c=>c.width>=innerWidth*devicePixelRatio &&
     c.width<=1440 && c.height===5*c.width/4));
-  await page.waitForFunction(()=>window.mixSeconds>28 && window.mixSeconds<29);
+  await page.waitForFunction(()=>Math.abs(window.mixSeconds-51.5)<.12);
   await waitForFilmTime(page,.3);
   const active=()=>page.evaluate(async()=>{
     const film=(await import(document.querySelector(`link[rel=modulepreload][href^="/js/intro.js"]`).href)).playback();
@@ -137,15 +137,15 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   // Play the opening without a single byte of the game, then seek into
   // it. Sound must resume in sync only once the real frames are present.
   assert.ok(requests.includes("/film/screen.webp"));
-  await page.locator("#motion-position").evaluate(n=>{ n.value=16.6; n.dispatchEvent(new Event("input")); });
+  await page.locator("#motion-position").evaluate(n=>{ n.value=36.8; n.dispatchEvent(new Event("input")); });
   await page.tap("#pause-film");
   const clock=await page.evaluate(()=>window.testAudio.currentTime);
   await page.waitForFunction(clock=>window.testAudio.currentTime>clock+.2,clock);
-  assert.deepEqual(await active(),[16.6,false,false]);
+  assert.deepEqual(await active(),[36.8,false,false]);
   assert.equal(await page.getAttribute("#pause-film","aria-label"),"Pause film");
   deliver();
-  await page.waitForFunction(()=>window.offset>=16.6);
-  await waitForFilmTime(page,16.8);
+  await page.waitForFunction(()=>window.offset>=36.8);
+  await waitForFilmTime(page,37.0);
   assert.equal(requests.filter(f=>f==="/film/screen.webp").length,2);
   assert.ok(await page.isVisible("#motion-film"));
   await page.tap("#pause-film");
@@ -160,9 +160,12 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
       return draw.call(this,text,...args);
     };
   });
-  const names=new Map([[2.84,"Computer?"],[3.83,"HAL"],[4.34,"Pepper"],[4.78,"Jeeves"],[5.26,"Alex"],[5.76,"Pickles"],[6.21,"Bob"]]);
-  const trio=new Map([[21.17,["Jeeves"]],[21.98,["Jeeves","Iterate"]],[22.93,["Jeeves","Iterate","Computer"]]]);
-  for (const t of [1.3,...names.keys(),6.83,7.41,7.99,8.26,9.38,11.75,13.3,14.6,15.8,16.78,18.8,19.4,...trio.keys(),25.82,27.4]) {
+  const names=new Map([[3.55,"Computer?"],[6.46,"Pibler!"],[7.37,"Itty?"],[8.58,"Jeeves."],
+    [9.84,"Garple?"],[11.96,"Bifbof!"],[24.83,"Siri"],[25.88,"Alexa"]]);
+  const trio=new Map([[27.72,["Jeeves"]],[28.01,["Jeeves","Iterate"]],[29.49,["Jeeves","Iterate","Computer"]]]);
+  const cues=new Map([[15.6,"you"],[21.78,"lots of voices."],[32.69,"it works."],[40.6,"Was it right?"],
+    [43.83,"the models."],[46.45,"everyone."],[48.58,"your own projects."],[50.2,"Mic check"]]);
+  for (const t of [1.3,...names.keys(),...trio.keys(),34.8,37.58,42.22,...cues.keys()]) {
     const text=await page.locator("#motion-position").evaluate((n,t)=>{
       window.painted=[];
       n.value=t;
@@ -170,6 +173,8 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
       return window.painted;
     },t);
     if (trio.has(t)) assert.deepEqual(text.filter(s=>["Jeeves","Iterate","Computer"].includes(s)),trio.get(t));
+    if (t===29.49) for (const name of ["Computer","Iterate","Jeeves","Pibler","Bifbof","Bimpse","Naptu","Nooles","Garple","Itty"]) assert.ok(text.includes(name),name);
+    if (cues.has(t)) assert.ok(text.includes(cues.get(t)),cues.get(t));
     if (names.has(t)) assert.ok(text.includes(names.get(t)),t+"s, saw "+text.join(" "));
     assert.ok(text.every(s=>typeof s==="string" && !/NaN|undefined/.test(s)),t+"s");
     assert.equal(await page.isVisible("#film-error"),false,"scene "+t);
@@ -177,7 +182,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
     await shot(String(t));
   }
   await page.tap("#pause-film");
-  await waitForFilmTime(page,27.7);
+  await waitForFilmTime(page,50.4);
   await page.tap("#pause-film");
   await page.tap("#more-open");
   await page.tap("#film-feedback");
@@ -213,7 +218,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   await page.evaluate(async()=>{
     window.previousAudio=window.testAudio;
     const film=(await import(document.querySelector(`link[rel=modulepreload][href^="/js/intro.js"]`).href)).playback();
-    film.currentTime=26.5;
+    film.currentTime=49.44;
     await film.play();
   });
   await page.waitForSelector(".handoff #mic-btn");
@@ -226,7 +231,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   await page.tap("#film-toggle");
   await page.waitForSelector("#film-canvas:visible");
   assert.ok(await page.locator("#film-canvas").evaluate(c=>c.width>=innerWidth*devicePixelRatio));
-  await page.waitForFunction(()=>window.mixSeconds>28);
+  await page.waitForFunction(()=>window.mixSeconds>51);
   await page.waitForFunction(()=>window.testAudio.currentTime>.4);
   assert.ok(!await page.isVisible("#film-toggle span"));
   await shot("watch-play");

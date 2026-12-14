@@ -18,7 +18,7 @@ import { speechTurn } from "./turn.js";
 import { recorder, contribution } from "./take.js";
 
 // Both entry points share the same player, including after a failed preload.
-const film = await import("./intro.js?v=23").catch(() => import("./intro.js?v=23&retry"));
+const film = await import("./intro.js?v=28").catch(() => import("./intro.js?v=28&retry"));
 const {playback, showFilm, stopFilm, illustrated, trainingReady, leaveSetup}=film;
 const $ = (id) => document.getElementById(id);
 const cards = new Map();
@@ -207,7 +207,7 @@ $("more-open").onclick = () => showDialog("more");
 
 $("film-feedback").onclick=async()=>{
   if (!showFilm(true)) return;
-  try { (await import("./film-notes.js?v=13")).review(playback); }
+  try { (await import("./film-notes.js?v=18")).review(playback); }
   catch { note("Couldn’t load film notes. Please try again."); }
 };
 $("compare").onchange = guideLabel;

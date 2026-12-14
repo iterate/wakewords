@@ -4,7 +4,7 @@ export const apple=/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.pl
 // directly on the gesture. No video codec, redirects or ranges are needed.
 let retries=0;
 export function animation(canvas,refresh,failed,ended=()=>{}) {
-  let at=0, length=28.8, start=0, frame=0, draw, running=false, closed=false;
+  let at=0, length=51.5, start=0, frame=0, draw, running=false, closed=false;
   let ctx, mix, fetching, source, ready, frames, capture, buffering=false, intent=0;
   const clock=()=>performance.now()/1000;
   const time=()=>Math.min(length,running && !buffering ? (source ? ctx.currentTime : clock())-start : at);
@@ -77,7 +77,7 @@ export function animation(canvas,refresh,failed,ended=()=>{}) {
       }
       ctx.resume().catch(()=>{});
       if (!mix) {
-        fetching??=fetch("/film/score.mp3?v=13",{signal:cancel.signal})
+        fetching??=fetch("/film/score.mp3?v=18",{signal:cancel.signal})
           .then(r=>r.ok ? r.arrayBuffer() : Promise.reject())
           .then(raw=>ctx.decodeAudioData(raw))
           .finally(()=>{fetching=null;});
@@ -90,14 +90,14 @@ export function animation(canvas,refresh,failed,ended=()=>{}) {
   async function load() {
     // A failed import can stay cached until reload. A deliberate retry
     // must re-request the module even in an in-app browser.
-    const file="/film/draw.js?v=13"+(retries ? "&retry="+retries : "");
+    const file="/film/draw.js?v=18"+(retries ? "&retry="+retries : "");
     const desk=new Image();
-    desk.src="/film/desk.webp?v=13";
+    desk.src="/film/desk.webp?v=18";
     // The opening only needs the illustration and mix. Decode the game
     // in parallel, at lower priority, and retry a lost response once.
     const image=new Image();
     image.fetchPriority="low";
-    image.src="/film/screen.webp?v=13";
+    image.src="/film/screen.webp?v=18";
     frames=image.decode().catch(()=>{
       if (closed) return;
       image.src+="&retry";

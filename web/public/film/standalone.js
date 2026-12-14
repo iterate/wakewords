@@ -1,6 +1,6 @@
 // A standalone watch page and a cross-origin player card. Native controls
 // and a direct MP4 work without scripts. No application state or telemetry.
-import {animation,apple} from "./player.js?v=22";
+import {animation,apple} from "./player.js?v=26";
 
 const film=document.querySelector("video");
 const cover=document.getElementById("film-toggle");
@@ -44,7 +44,7 @@ function illustrate() {
   const label=document.createElement("span");
   toggle.replaceChildren(label);
   film.parentElement.append(toggle);
-  const seek=add("input","film-scrub",{type:"range",min:0,max:28.8,step:"any","aria-label":"Film position"});
+  const seek=add("input","film-scrub",{type:"range",min:0,max:51.5,step:"any","aria-label":"Film position"});
   const sound=add("button","film-sound",{"aria-keyshortcuts":"U"});
   sound.textContent="Sound on";
   toggle.hidden=false;
@@ -55,7 +55,7 @@ function illustrate() {
     label.hidden=!value;
     toggle.setAttribute("aria-label",value ? value.startsWith("▶") ? "Play film" : value : "Pause film");
   }
-  badge("▶ 0:29");
+  badge("▶ 0:52");
   function failed() {
     clearTimeout(timer);
     reel?.close();

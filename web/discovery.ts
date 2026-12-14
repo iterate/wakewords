@@ -9,7 +9,7 @@ const site="https://wakewords.iterate.com";
 const markdown="text/markdown; charset=utf-8";
 const search=site+"/.well-known/search?q={query}";
 const title="Computer, wake up!";
-const summary="Train open wake words together. Play the 29-second introduction, tap the mic and say “hello”. Read each line in quotes and rate each activation as Correct or Wrong.";
+const summary="Train open wake words together. Play the 52-second introduction, tap the mic and say “hello”. Read each line in quotes and rate each activation as Correct or Wrong.";
 const instructions="Search for public models, test links, training instructions and benchmark results.";
 const pages=[
   ["",title,summary],

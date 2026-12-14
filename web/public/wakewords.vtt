@@ -1,79 +1,120 @@
 WEBVTT
 
 1
-00:00:00.040 --> 00:00:02.416
+00:00:00.110 --> 00:00:02.944
 [Music]
 What if your computer listened
-to you when you said…
+when you said…
 
 2
-00:00:02.446 --> 00:00:03.462
+00:00:02.974 --> 00:00:04.086
 Computer?
 
 3
-00:00:03.492 --> 00:00:06.442
-or HAL, Pepper, Jeeves,
-Alex, Pickles, Bob…
+00:00:04.116 --> 00:00:05.986
+Or… hear me out.
 
 4
-00:00:06.472 --> 00:00:07.843
-or whatever you want to call it?
+00:00:06.016 --> 00:00:07.676
+Pibler. Itty?
 
 5
-00:00:07.873 --> 00:00:08.460
-Yes?
+00:00:07.706 --> 00:00:09.195
+[Clears throat] Jeeves.
 
 6
-00:00:08.490 --> 00:00:09.834
-That name is a wake word.
+00:00:09.225 --> 00:00:10.197
+Garple?
 
 7
-00:00:09.864 --> 00:00:12.525
-A neural net learns it
-from lots of voices.
+00:00:10.227 --> 00:00:11.116
+[Laughs] Wait…
 
 8
-00:00:12.555 --> 00:00:14.635
-Got 30 seconds?
-Read a line.
+00:00:11.146 --> 00:00:12.304
+Bifbof!
 
 9
-00:00:14.665 --> 00:00:16.560 line:30%
-Computer, what time is it?
-
-10
-00:00:16.590 --> 00:00:17.115 line:30%
+00:00:12.334 --> 00:00:12.891
 Yes?
 
+10
+00:00:12.921 --> 00:00:14.858
+[Laughs] Oh, it <i>loves</i> that one!
+
 11
-00:00:17.145 --> 00:00:18.111 line:30%
-Correct or Wrong?
+00:00:14.888 --> 00:00:16.833
+Whatever <i>you</i> want to call it.
 
 12
-00:00:18.141 --> 00:00:19.635 line:31%
-Upload recordings if you like.
+00:00:16.863 --> 00:00:18.705
+That name is a wake word.
 
 13
-00:00:19.665 --> 00:00:20.795
-Together, we train…
+00:00:18.735 --> 00:00:20.290
+Wake words need to be trained
 
 14
-00:00:20.825 --> 00:00:21.641
-Jeeves!
+00:00:20.320 --> 00:00:22.938
+on <i>lots</i> of examples of human speech.
 
 15
-00:00:21.671 --> 00:00:22.421
-Iterate!
+00:00:22.968 --> 00:00:26.441
+No wonder we’re all stuck saying
+Siri or Alexa.
 
 16
-00:00:22.451 --> 00:00:23.314
-Computer!
+00:00:26.471 --> 00:00:27.713
+But what if we could train
 
 17
-00:00:23.344 --> 00:00:26.339
-We publish the model weights.
-Anyone can use them.
+00:00:27.743 --> 00:00:30.206
+<i>loads</i> of wake words together,
 
 18
-00:00:26.660 --> 00:00:28.730 line:78%
-Tap the mic, then say “hello”.
+00:00:30.236 --> 00:00:32.092
+just by playing a game?
+
+19
+00:00:32.122 --> 00:00:33.405
+Here’s how it works.
+
+20
+00:00:33.435 --> 00:00:35.767
+You play right here on this site.
+
+21
+00:00:35.797 --> 00:00:37.298 line:24%
+Read a line out loud.
+
+22
+00:00:37.328 --> 00:00:39.234 line:24%
+Computer, what time is it?
+
+23
+00:00:39.264 --> 00:00:39.853 line:24%
+Yes?
+
+24
+00:00:39.883 --> 00:00:41.376 line:24%
+Tell us if we got it right.
+
+25
+00:00:41.406 --> 00:00:42.686 line:23%
+Share your recordings,
+
+26
+00:00:42.716 --> 00:00:45.082
+and we’ll use them to improve the wake words.
+
+27
+00:00:45.112 --> 00:00:47.401
+Then <i>anyone</i> can download the models
+
+28
+00:00:47.431 --> 00:00:49.472
+and use them in their own projects!
+
+29
+00:00:49.502 --> 00:00:51.437 line:78%
+Your turn. Tap the mic!

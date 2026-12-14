@@ -57,7 +57,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     await shot("play");
     await page.evaluate(async()=>{
       const film=(await import(document.querySelector(`link[rel=modulepreload][href^="/js/intro.js"]`).href)).playback();
-      film.currentTime=26.7;
+      film.currentTime=49.8;
       await film.play();
     });
     await page.waitForSelector(".handoff #mic-btn");
@@ -78,7 +78,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     await page.tap("#mic-btn");
     await page.waitForSelector("body.checking #cue");
     await page.waitForFunction(()=>!document.querySelector("#face .crt-case") &&
-      document.querySelector("#face .crt-shell image")?.getAttribute("href")==="/film/desk.webp?v=13");
+      document.querySelector("#face .crt-shell image")?.getAttribute("href")==="/film/desk.webp?v=18");
     await shot("hello");
     assert.equal(await page.isVisible("#home-film"),false);
     assert.equal(await page.evaluate(()=>sessionStorage.getItem("wake.intro.seen")),null);
@@ -122,7 +122,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     await waitForFilmTime(page,.1);
     await page.evaluate(async()=>{
       const film=(await import(document.querySelector(`link[rel=modulepreload][href^="/js/intro.js"]`).href)).playback();
-      film.currentTime=28.1;
+      film.currentTime=50.7;
       await film.play();
     });
     await page.waitForSelector("body.setup #mic-btn:enabled");
@@ -207,7 +207,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     await waitForFilmTime(cold,.15,true);
     await cold.evaluate(async()=>{
       const film=(await import(document.querySelector(`link[rel=modulepreload][href^="/js/intro.js"]`).href+"&retry")).playback();
-      film.currentTime=28.6;
+      film.currentTime=51.3;
       await film.play();
     });
     await cold.waitForSelector(".setup #preflight");
@@ -241,7 +241,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     await waitForFilmTime(page,.15);
     await page.evaluate(async()=>{
       const film=(await import(document.querySelector(`link[rel=modulepreload][href^="/js/intro.js"]`).href)).playback();
-      film.currentTime=28.51;
+      film.currentTime=51.21;
       await film.play();
     });
     await page.waitForSelector(".blocked #copy-test");

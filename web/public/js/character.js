@@ -40,7 +40,7 @@ export function listener(node) {
     requestAnimationFrame(()=>requestAnimationFrame(()=>node.querySelector(".crt-case")?.remove()));
   };
   function load() {
-    if (!image.hasAttribute("href")) image.setAttribute("href","/film/desk.webp?v=13");
+    if (!image.hasAttribute("href")) image.setAttribute("href","/film/desk.webp?v=18");
   }
   if (!movie?.hidden) load();
   else {
