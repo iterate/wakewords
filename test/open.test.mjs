@@ -43,7 +43,7 @@ test("Only a member of this client with the word grant can act, and the code is 
 });
 
 test("Only the opted-in rated WAVs match preview and public weights never carry private manifests",async t=>{
-  const mf=await testWorker(access);
+  const mf=await testWorker({...access,fastClock:true});
   t.after(()=>mf.dispose());
   const get=(path,headers)=>mf.dispatchFetch(app+path,{headers});
   const list=async kind=>(await get("/api/open/"+kind+"/computer")).json();

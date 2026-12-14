@@ -184,7 +184,9 @@ export async function verifiedClips(receipt, interested=()=>true) {
       credentials:"omit",referrerPolicy:"no-referrer",redirect:"error",signal:AbortSignal.timeout(6000)});
     if (!res.ok) break;
     const result=await res.json();
-    if (result.state==="complete") credit(receipt,result.shared);
+    // Reward the contribution once replay verifies it. Review can take
+    // longer than a visit and may exclude examples without removing points.
+    if (result.state==="complete") credit(receipt,result.shared+(result.reviewing || 0));
     if (result.state!=="pending") return result;
   }
 }
@@ -202,7 +204,8 @@ export function receiptStatus(recording) {
         if (!verified || !active) { status.textContent="No eligible clips from this test."; return; }
         const purpose={train:"training",validation:"validation · used to compare models",test:"testing · kept out of training"}[split];
         status.textContent=active+" verified "+(active===1?"clip":"clips")+" for "+purpose+". "+
-          (shared ? shared+" public." : "Audio kept private.");
+          ([shared && shared+" public.",result.reviewing && result.reviewing+" awaiting review."].filter(Boolean).join(" ") ||
+          "Audio kept private.");
         return;
       }
     } catch { /* An upload receipt stays valid even if the check is offline. */ }

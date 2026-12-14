@@ -1,5 +1,4 @@
-// Project only known stages, public artifacts and numeric counters from the
-// receipt. Never display agent replies, owner requests or sample metadata.
+// Stage receipts are distinct from the timestamped, public agent journal.
 const digest=id=>typeof id==="string" && /^[a-f0-9]{64}$/.test(id);
 const count=(n,unit)=>Number.isSafeInteger(n) && n>=0 ? n+" "+unit+(n===1?"":"s") : "";
 const join=(...pieces)=>pieces.filter(Boolean).join(" · ");
@@ -17,6 +16,11 @@ export function logEntry(run) {
       case "evaluation":
         name="Validation check";
         info=u.scoringClips===0 ? "No validation clips scored" : count(u.scoringClips,"clip");
+        break;
+      case "screening":
+        name="Audio check";
+        info=join(count(u.audioClips,"clip"),done && u.clipsTrimmed>0 && u.clipsTrimmed+" trimmed",
+          done && u.clipsDiscarded>0 && u.clipsDiscarded+" excluded");
         break;
       case "planner":
         name=done && plan ? plan : "Agent review";
@@ -50,4 +54,29 @@ export function logEntry(run) {
 export const runNumber=value=>/^[1-9][0-9]{0,14}$/.test(value) ? Number(value) : 0;
 export function runPath(word,number,release) {
   return "/runs?word="+word+"&run="+number+"&pack="+release.slice(0,12);
+}
+
+// Report provider counts. Cached input and reasoning output are subsets.
+// A missing measurement must not become zero, including on partial failures.
+export function tokenUsage(parts) {
+  const calls=parts.filter(p=>["screening","planner"].includes(p.stage));
+  if (!calls.length) return;
+  const sum=(...keys)=>{
+    let total=0;
+    for (const {units={}} of calls) {
+      const n=keys.map(k=>units[k]).find(Number.isSafeInteger);
+      if (n==null || n<0) return;
+      total+=n;
+    }
+    return total;
+  };
+  const input=sum("modelInput"),output=sum("modelOutput");
+  const total=input!=null && output!=null ? input+output : undefined;
+  const short=sum("astraWrite30m","longWrite30m","unpricedWrite30m");
+  const long=sum("astraWrite12h","longWrite12h","unpricedWrite12h");
+  const fmt=(n,label)=>n==null ? "" : n.toLocaleString("en-US")+" "+label;
+  return {total:fmt(total,"tokens"),detail:join(fmt(input,"in"),fmt(output,"out"),
+    fmt(sum("astraCached","longCached","unpricedCached"),"cached"),
+    short>0 && fmt(short,"30 min cache writes"),long>0 && fmt(long,"12 h cache writes"),
+    fmt(sum("audioTokens"),"audio"),fmt(sum("reasoning"),"reasoning"))};
 }

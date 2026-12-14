@@ -235,7 +235,7 @@ console.log("Verified six practice banks, clips and releases");
 const method=digest(await local("training.md"));
 assert.equal(digest(Buffer.from(await (await get("/api/open/methods/"+method+".md")).arrayBuffer())),method);
 for(const word of [...aggregate.models,"shared"]) {
-  const bill=await (await get("/api/open/costs/"+word)).json();
+  const bill=await (await get("/api/open/costs/"+word+"?log=1")).json();
   assert.equal(bill.method,method);
   assert.equal(bill.word,word);
   assert.equal(bill.estimatedNanoUSD,bill.measuredNanoUSD+(bill.initial?.estimatedNanoUSD || 0));
@@ -251,6 +251,15 @@ for(const word of [...aggregate.models,"shared"]) {
   for(const run of bill.runs) {
     assert.equal(run.estimatedNanoUSD||0,run.parts.reduce((n,p)=>n+(p.charge||0),0));
     assert.ok(bill.rates[run.tariff]);
+    if (run.log) {
+      assert.equal(run.log[0].kind,"run.started");
+      assert.equal(Math.floor(run.log[0].at/86400000),run.day);
+      for (const [i,event] of run.log.entries()) {
+        assert.ok(Number.isSafeInteger(event.at) && (!i || run.log[i-1].at<=event.at));
+        assert.ok(!Object.keys(event).some(k=>["body","actor","edits","key","sample","conversation"].includes(k)));
+        if (event.message) assert.equal(event.kind,"agent.replied");
+      }
+    }
   }
   assert.doesNotMatch(JSON.stringify(bill),/private-recordings|speaker_id|participant|owner.asked|sessionId|anchorMs|@/);
 }

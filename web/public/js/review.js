@@ -197,7 +197,7 @@ export function createReview({ shelf, esc, downloadBlob, onUpdate }) {
       : tooShort ? "This take is too short to share."
       : `Our team receives the full recording, including background voices, test data${summary.participant ? `, tag “${summary.participant}”` : ""}${summary.transcribed ? ", transcript" : ""} and a random browser ID to train and test public models.`;
     $("consentLabel").querySelector("span").textContent = wantsPublic(rec)
-      ? "I have everyone’s permission to share this test and publish rated clips (up to 2.5 s) and labels under CC0 for anyone to reuse, even commercially."
+      ? "I have everyone’s permission to share this test and publish rated clips (up to 2.5 s) and labels under CC0 for anyone to reuse, even commercially. OpenAI’s Astra checks short training clips."
       : "I have everyone’s permission to retry sharing the full test privately for training and evaluation.";
     $("circumstances").hidden = locked() || tooShort;
     $("previewShare").hidden = tooShort || uploading;

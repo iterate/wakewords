@@ -46,7 +46,7 @@ export async function openData(request:Request,env:Env) {
   if (cost) {
     const word=cost[1], before=Number(url.searchParams.get("before") || 0), runBefore=Number(url.searchParams.get("runBefore") || 0);
     if (!slug(word) || ![before,runBefore].every(n=>Number.isSafeInteger(n) && n>=0)) return missing();
-    const report=await lab.costs(word,before,runBefore);
+    const report=await lab.costs(word,before,runBefore,url.searchParams.get("log")==="1");
     return report ? json(report) : missing();
   }
   const parts=url.pathname.match(/^\/api\/open\/(networks|releases|clips)\/([a-z0-9_]+)(?:\/([a-f0-9]{64}))?(?:\.(wav|json|ikww|npz|zip))?$/);

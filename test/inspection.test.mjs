@@ -1,0 +1,177 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import {WordContexts} from "../web/agent.ts";
+import {Dataset,clipKey,selectAudio} from "../web/dataset.ts";
+import {publicLogs} from "../web/journal.ts";
+import {quietCrop,screen} from "../web/screening.ts";
+import {sha256,clipWav} from "../web/public/js/recording.js";
+import {tokenUsage} from "../web/public/js/run-log.js";
+
+function store(t) {
+  const db=new DatabaseSync(":memory:");
+  t.after(()=>db.close());
+  const kv=new Map();
+  kv.put=(key,value)=>kv.set(key,value);
+  const sql={exec(query,...params) {
+    if (!params.length && /CREATE TABLE/.test(query)) return db.exec(query);
+    const rows=db.prepare(query).all(...params).map(r=>({...r}));
+    return {toArray:()=>rows,one:()=>{ assert.equal(rows.length,1); return rows[0]; }};
+  }};
+  return {kv,sql};
+}
+
+test("One durable training queue for all words, including retries, admin requests and restarts",t=>{
+  const s=store(t), start=Date.UTC(2026,11,14), wait=1800000;
+  t.mock.timers.enable({apis:["Date"],now:start});
+  let c=new WordContexts(s);
+  const claim=word=>c.start({word,kind:"schedule"});
+  c.schedule("computer",0);
+  c.schedule("iterate",0);
+  assert.equal(claim("iterate"),false);
+  assert.ok(claim("computer"));
+  c.finishScheduled("computer",true);
+  c.done("computer");
+  c=new WordContexts(s);
+  c.schedule("iterate",0);
+  assert.deepEqual(c.queue(),[{word:"iterate",due:start+wait},{word:"computer",due:start+2*wait}]);
+  t.mock.timers.tick(wait-1);
+  assert.equal(claim("iterate"),false);
+  assert.equal(claim("computer"),false);
+  t.mock.timers.tick(1);
+  assert.equal(claim("iterate"),true);
+  c.done("iterate");
+  assert.equal(claim("computer"),false);
+  t.mock.timers.tick(wait);
+  assert.ok(claim("computer"));
+  c.finishScheduled("computer",true);
+  c.done("computer");
+  assert.deepEqual(c.queue(),[]);
+  // A legacy six-hour agenda uses the real last start, even across an upgrade.
+  c.append("computer","run.started",{source:"schedule"});
+  c.schedule("jeeves",6*3600000);
+  s.kv.delete("next-run");
+  c=new WordContexts(s);
+  assert.equal(c.next().due,start+3*wait);
+  assert.equal(claim("jeeves"),false);
+});
+
+test("Legacy scheduled replies keep their exact time and number, without owner turns or provider errors",t=>{
+  const s=store(t),c=new WordContexts(s);
+  const now=Date.UTC(2026,11,14,1,2,3,456);
+  t.mock.timers.enable({apis:["Date"],now});
+  const say=(kind,body)=>c.append("computer",kind,body);
+  const begin=(source,run)=>say("run.started",{source,run});
+  const reply=message=>say("agent.replied",{model:"gpt-6.3-astra",message,added:6,edits:[{token:"sensitive"}]});
+  begin("schedule");reply("Early report.");say("run.finished",{});
+  s.sql.exec("CREATE TABLE cutoff AS SELECT MAX(n) AS lastEvent FROM journal");
+  begin("owner");say("owner.asked",{message:"sensitive"});reply("sensitive");say("run.finished",{});
+  begin("schedule");t.mock.timers.tick(209);
+  say("sample.changed",{actor:"sensitive"});
+  reply("Need more negative examples.");say("run.finished",{action:"wait"});
+  begin("schedule");say("agent.failed",{message:"sensitive"});say("run.failed",{});
+  begin("schedule");say("owner.asked",{message:"sensitive"});reply("sensitive");
+  begin("schedule",5);
+  reply("sensitive"); // An untagged reply cannot belong to an explicitly tagged run.
+  say("agent.replied",{run:5,model:"gpt-6.3-astra",message:"https://sensitive.example"});
+  say("run.finished",{run:5,action:"wait"});
+  const receipts=[5,4,3,2,1].map(run=>({run,day:Math.floor(now/86400000),
+    parts:[{stage:"context",units:{workerRequests:Number(run===1)}}]}));
+  const page=publicLogs(s.sql,"computer",receipts,true);
+  assert.doesNotMatch(JSON.stringify(page),/sensitive|owner|edits/);
+  assert.equal(page.earlier[0][1].message,"Early report.");
+  assert.equal(page.runs[1].log,undefined);
+  assert.equal(page.runs[2].log[1].kind,"agent.failed");
+  const message=page.runs[3].log[1];
+  assert.equal(message.at,now+209);
+  assert.equal(message.message,"Need more negative examples.");
+  assert.equal(message.added,3);
+  assert.equal(page.runs[4].log,undefined);
+  assert.deepEqual(publicLogs(s.sql,"computer",receipts.slice(0,2),false).earlier,[]);
+});
+
+test("Audio screening withholds unreviewed data, trains on the public crop and supports owner correction",async t=>{
+  const data=new Dataset(store(t)),word="computer",files=new Map();
+  const bucket={async get(k) { const wav=files.get(k);return {size:wav.length,arrayBuffer:async()=>wav.buffer}; },
+    async put(k,bytes) { files.set(k,bytes); }};
+  const rows=[];
+  for (let i=1;i<=8;i++) {
+    const pcm=new Int16Array(32000);
+    pcm.fill(1500+i,9600,24000);
+    const digest=await sha256(pcm);
+    files.set(clipKey(digest),clipWav(pcm));
+    rows.push({digest,word,group:"browser-"+i,x:[1,.9,.9,.9,.9],key:"should-never-leak-"+i,start:0,end:2000,
+      split:i===4?"test":i===5?"validation":"train",open:i!==6,label:i===8?"fn":"tp",fired:i!==8,
+      method:i===8?"automatic":"voice"});
+  }
+  data.add(rows.slice(6,7)); // Already-released example before upgrade.
+  data.add(rows,true);
+  const batch=data.candidates(word);
+  assert.equal(batch.length,3);
+  assert.deepEqual(data.receipt(rows[0].key),{split:"train",verified:1,active:1,shared:0,reviewing:1});
+  assert.deepEqual(data.fold(word,"train").map(r=>r.digest).sort(),[rows[5].digest,rows[6].digest].sort());
+  for (const {hash} of batch) {
+    assert.equal(data.visible(word,hash),false);
+    assert.equal(data.visible(word,hash,true),true);
+  }
+  let valid=false;
+  t.mock.method(globalThis,"fetch",async(url,{body})=>{
+    assert.equal(url,"https://api.openai.com/v1/responses");
+    const req=JSON.parse(body);
+    assert.equal(req.model,"gpt-6.3-astra");
+    assert.equal(req.store,false);
+    assert.doesNotMatch(body,/should-never-leak|browser-|speaker_id|\.wav/);
+    const content=req.input[0].content;
+    assert.equal(content.length,6);
+    for (let i=0;i<3;i++) {
+      const pcm=Buffer.from(content[2*i+1].audio_url.split(",")[1],"base64").subarray(44);
+      assert.equal(await sha256(pcm),batch[i].hash);
+    }
+    const clips=[
+      {number:1,action:"trim",reason:"padding",startMs:900,endMs:1000},
+      {number:2,action:"discard",reason:"distortion",startMs:0,endMs:0},
+      {number:valid?3:2,action:"keep",reason:"usable",startMs:0,endMs:0},
+    ];
+    return Response.json({model:req.model,status:"completed",output:[{content:[{type:"output_text",text:JSON.stringify({clips})}]}]});
+  });
+  const run=()=>screen("local",word,batch,data,bucket);
+  await assert.rejects(run,/Invalid clip review/);
+  assert.deepEqual(data.candidates(word),batch);
+  valid=true;
+  assert.deepEqual(await run(),{kept:1,trimmed:1,discarded:1,model:"gpt-6.3-astra"});
+  assert.deepEqual(data.candidates(word),[]);
+  assert.equal(data.visible(word,batch[0].hash),false);
+  assert.equal(data.visible(word,batch[1].hash),false);
+  const owner=data.clips(word,"",true).clips;
+  const trim=owner.find(r=>r.review?.state==="trim");
+  assert.equal(trim.review.lo,440);
+  assert.equal(trim.review.hi,1660); // Kept all samples despite a bad suggestion.
+  const pub=data.clips(word).clips.find(r=>r.url===trim.url);
+  assert.equal(pub.durationMs,1220);
+  assert.deepEqual(data.receipt(rows[0].key),{split:"train",verified:1,active:1,shared:1});
+  assert.deepEqual(data.receipt(rows[1].key),{split:"train",verified:1,active:0,shared:0});
+  assert.equal(data.visible(word,pub.id),true);
+  assert.equal(await sha256(files.get(clipKey(pub.id)).subarray(44)),pub.id);
+  assert.ok(selectAudio(data.fold(word,"train"),24).some(r=>r.digest===pub.id));
+  assert.ok(!data.fold(word,"train").some(r=>r.digest===batch[1].hash));
+  data.add([{...rows[3],digest:pub.id}],true);
+  assert.equal(data.fold(word,"test").length,1);
+  assert.equal(data.edit(word,batch[1].hash,"restore"),true);
+  assert.ok(data.fold(word,"train").some(r=>r.digest===batch[1].hash));
+  assert.ok(data.edit(word,trim.id,"original"));
+  assert.equal(data.visible(word,trim.id),true);
+  assert.equal(data.visible(word,pub.id),true);
+  assert.equal(data.edit(word,trim.id,"eject"),true);
+  assert.equal(data.visible(word,pub.id),false);
+  assert.equal(data.edit(word,rows[7].digest,"fn"),true);
+  assert.equal(data.candidates(word)[0].hash,rows[7].digest);
+  assert.equal(quietCrop(new Int16Array(8000).fill(220),110,220),undefined);
+  assert.equal(quietCrop(new Int16Array(8000),150,151),undefined);
+});
+
+test("Token totals never add cache or reasoning twice, and incomplete usage stays unknown",()=>{
+  const parts=[{stage:"planner",units:{modelInput:1300,modelOutput:350,astraCached:350,reasoning:300}},
+    {stage:"screening",units:{modelInput:800,modelOutput:100,astraCached:400,reasoning:30}}];
+  assert.deepEqual(tokenUsage(parts),{total:"2,550 tokens",detail:"2,100 in · 450 out · 750 cached · 330 reasoning"});
+  assert.equal(tokenUsage([...parts,{stage:"planner"}]).total,"");
+});

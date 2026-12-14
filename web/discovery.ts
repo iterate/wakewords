@@ -17,7 +17,7 @@ const pages=[
   ["/faq","Wake words FAQ","Who made the game, why different voices help, what gets shared and how much it costs to train the models."],
   ["/watch","Introduction","What if your computer listened when you said its name? See how voices help train the models. English captions are available."],
   ["/open","Model weights and public data","Download published model releases and public training, validation and test clips. Review volunteer time and costs."],
-  ["/runs","Training runs","Follow training and reviews for each word. Compare false positives and false negatives, see agent steps, costs and published weights."],
+  ["/runs","Training runs","Follow training and reviews for each word. Compare false positives and false negatives, see timestamped agent replies, token counts, costs and published weights."],
   ["/dashboard","Listener feedback","Explore aggregate ratings, false positives and false negatives from practice sessions."],
 ];
 const entries=[
@@ -45,12 +45,12 @@ agent:
 ${summary}
 
 Ratings are sent without audio. Recordings stay local unless you choose to contribute them.
-Sharing sends recordings privately for verification. Eligible clips and labels are published under CC0.
+Sharing sends recordings privately for verification. OpenAI’s Astra checks short training clips. Eligible clips and labels are published under CC0.
 Only share if everyone recorded agrees. We’ll share the model weights with the community.
 
 ${list(entries)}
 
-[Public API](${site}/.well-known/api-catalog) · [Source code](https://github.com/iterate/wakewords)
+[Public API](${site}/.well-known/api-catalog) · [Source code](https://git.iterate.com/repos/wakewords)
 `;
 export const discoveryLinks=[
   '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"',

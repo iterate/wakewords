@@ -12,7 +12,7 @@ export const minutes=ms=>ms<6000 ? number(ms/1000)+" s" : number(ms/60000,2)+" m
 const when=at=>new Date(at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"UTC"})+" UTC";
 const plural=(n,label)=>number(n)+" "+label+(n===1?"":"s");
 const methods=id=>"/api/open/methods/"+id+".md";
-const stages={context:"Run overhead",planner:"Agent requests",network:"Neural training",calibration:"Calibration",replay:"Recording replay",
+const stages={context:"Run overhead",conversation:"Owner conversations",planner:"Agent requests",screening:"Audio checks",network:"Neural training",calibration:"Calibration",replay:"Recording replay",
   feedback:"Ratings",evaluation:"Evaluation",synthesis:"Speech generation",alignment:"Word alignment",
   transcription:"Transcription",sandbox:"Legacy evaluation"};
 const item=(label,value)=>{
@@ -36,6 +36,10 @@ function charge(s) {
   if (u.modelOutput!=null) counts.push(number(u.modelOutput)+" out");
   const cached=(u.astraCached||0)+(u.longCached||0)+(u.unpricedCached||0);
   if (cached) counts.push(number(cached)+" cached");
+  if (u.reasoning) counts.push(number(u.reasoning)+" reasoning tokens");
+  if (u.audioClips) counts.push(plural(u.audioClips,"clip")+" checked",minutes(u.audioMs)+" of audio");
+  if (u.clipsTrimmed) counts.push(number(u.clipsTrimmed)+" trimmed");
+  if (u.clipsDiscarded) counts.push(number(u.clipsDiscarded)+" excluded");
   if (u.acceptedClips!=null) counts.push(plural(u.acceptedClips,"accepted clip"));
   if (u.rejectedClips) counts.push(plural(u.rejectedClips,"rejected clip"));
   if (u.droppedExamples) counts.push(plural(u.droppedExamples,"example")+" over capacity");

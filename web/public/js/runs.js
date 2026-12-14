@@ -4,7 +4,7 @@ import { spoken } from "./words.js";
 import { listener } from "./character.js";
 import { liveQuery,reviewTime } from "./live.js";
 import { cohorts,minutes,money } from "./costs.js";
-import { logEntry,runNumber,runPath } from "./run-log.js";
+import { logEntry,runNumber,runPath,tokenUsage } from "./run-log.js";
 import { explore,ceiling,describeRates,markers,percent,showRates } from "./rates.js";
 
 const query=new URLSearchParams(location.search);
@@ -15,7 +15,7 @@ const costs="/api/open/costs/"+word;
 const date=ms=>new Date(ms).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
 const pinned=query.has("run"), requested=runNumber(query.get("run")), pack=query.get("pack");
 const cursor=requested ? requested+1 : runNumber(query.get("before"));
-const url=costs+(cursor ? "?runBefore="+cursor : "");
+const url=costs+"?log=1"+(cursor ? "&runBefore="+cursor : "");
 let sharePath=base;
 $("share").disabled=pinned;
 document.title=displayName(word)+" · Training runs · Wake words";
@@ -98,6 +98,56 @@ function compare(groups,ids) {
   draw();
 }
 
+const names={
+  "run.started":"Started", "run.finished":"Finished", "run.failed":"Failed",
+  "evaluation.started":"Checking validation set", "evaluation.finished":"Validation complete",
+  "agent.requested":"Requesting plan", "agent.replied":"Agent reply", "agent.failed":"Agent unavailable",
+  "screening.started":"Checking audio", "screening.failed":"Audio check failed",
+  "screening.finished":"Audio checked", "calibration.started":"Calibrating detector",
+  "release.published":"Calibration published", "trainer.started":"Starting network trainer",
+  "trainer.finished":"Trainer finished", "trainer.failed":"Training failed",
+};
+const clock=at=>new Date(at).toISOString().slice(11,-1);
+function journal(events,parts=[]) {
+  const box=el("section",null,"journal");
+  box.setAttribute("aria-label","Scheduled agent log");
+  const first=events[0].at;
+  let day=date(first);
+  box.append(el("small",day+" · UTC","day"));
+  for (const e of events) {
+    if (!Object.hasOwn(names,e.kind)) continue;
+    if (date(e.at)!==day) {
+      day=date(e.at);
+      box.append(el("small",day+" · UTC","day"));
+    }
+    const item=el("div",null,"event"),time=el("time",clock(e.at)),main=el("div");
+    time.dateTime=new Date(e.at).toISOString();
+    const screening=e.kind.startsWith("screening.");
+    const answer=e.kind==="agent.replied" || e.kind==="screening.finished";
+    const label=e.kind==="release.published" ? names[e.kind]+" · v"+e.version : names[e.kind];
+    main.append(el("b",answer && e.model ? e.model : label));
+    if (e.kind==="evaluation.finished" && e.train!=null)
+      main.append(el("small",e.train+" train · "+e.validation+" validation · "+e.pending+" pending"));
+    if (e.kind==="trainer.finished" && e.result) main.append(el("small",e.result));
+    if (e.kind==="trainer.finished" && e.build) main.append(link("Weights "+e.build.slice(0,8)+" ↗",build(e.build)));
+    if (e.kind==="screening.finished") main.append(el("p",e.kept+" kept · "+e.trimmed+" trimmed · "+e.discarded+" excluded"));
+    if (e.kind==="agent.replied") {
+      const reply=el("blockquote");
+      reply.append(spoken(e.message || "Message withheld."));
+      main.append(reply);
+      if (e.added) main.append(el("small",e.added+(e.added===1 ? " prompt added" : " prompts added")));
+    }
+    if (answer || ["agent.failed","screening.failed"].includes(e.kind)) {
+      const tokens=tokenUsage(parts.filter(p=>p.stage===(screening ? "screening" : "planner")));
+      main.append(el("small",[tokens?.total || "Token count unavailable",tokens?.detail].filter(Boolean).join(" · "),"tokens"));
+    } else if (e.model) main.append(el("small",e.model));
+    if (e.kind.endsWith(".failed")) item.classList.add("error");
+    item.append(time,main);
+    box.append(item);
+  }
+  return box;
+}
+
 function entry(run,data,groups) {
   const {title,steps,trained,fit,note,method}=logEntry(run);
   const row=el("details",null,"run"),summary=el("summary"),heading=el("span",title);
@@ -105,7 +155,9 @@ function entry(run,data,groups) {
   row.dataset.trained=trained;
   row.dataset.fit=fit;
   const cost=run.estimatedNanoUSD==null ? "Cost pending" : "Est. "+money(run.estimatedNanoUSD);
-  heading.append(el("small",[date(run.day*86400000),cost,note].filter(Boolean).join(" · ")));
+  const start=run.log?.[0]?.at;
+  const stamp=start ? date(start)+" · "+clock(start).slice(0,8)+" UTC" : date(run.day*86400000);
+  heading.append(el("small",[stamp,tokenUsage(run.parts)?.total,cost,note].filter(Boolean).join(" · ")));
   summary.append(el("span","#"+run.run,"number"),heading);
   const log=el("ol");
   for (const {name,info,charge,state,artifact} of steps) {
@@ -133,7 +185,9 @@ function entry(run,data,groups) {
   if (overhead?.charge!=null) meta.append(el("p","Includes "+money(overhead.charge)+" in run overhead."));
   if (!pinned) meta.append(link("Link to run",runPath(word,run.run,data.release)));
   if (method) meta.append(link("Instructions","/api/open/methods/"+method+".md"));
-  row.append(summary,log,meta);
+  row.append(summary);
+  if (run.log?.length) row.append(journal(run.log,run.parts),el("h3","Run costs","receipt"));
+  row.append(log,meta);
   return row;
 }
 
@@ -141,6 +195,7 @@ let firstLoad=true;
 function activity(data,groups) {
   const list=$("runs"), filter=$("filter"), pages=$("pages");
   const expanded=new Set([...list.querySelectorAll("details[open]")].map(node=>node.id));
+  const latest=!cursor && data.runs.find(r=>r.log?.length)?.run;
   $("activity").hidden=false;
   if (firstLoad && pinned) {
     $("share").disabled=false;
@@ -158,7 +213,7 @@ function activity(data,groups) {
   const focused=document.activeElement?.closest(".run");
   list.replaceChildren(...data.runs.filter(r=>!pinned || r.run===requested).map(run=>{
     const row=entry(run,data,groups);
-    row.open=expanded.has(row.id) || (firstLoad && run.run===requested);
+    row.open=expanded.has(row.id) || (firstLoad && (run.run===requested || run.run===latest));
     return row;
   }));
   filter.onchange=()=>{
@@ -170,8 +225,11 @@ function activity(data,groups) {
   pages.replaceChildren();
   if (cursor && !pinned) pages.append(link("Latest runs",base,"button"));
   if (data.runBefore && !pinned) pages.append(link("Older runs",base+"&before="+data.runBefore,"button"));
-  $("coverage").textContent="Public steps and estimated costs. Published experiments don’t automatically replace the live model."+
-    (data.earlierModelCalls ? " Detailed logs started after the first "+data.earlierModelCalls+" agent calls." : "");
+  $("earlier").hidden=pinned || !data.earlier?.length || !!data.runBefore;
+  if (!$("earlier").hidden) {
+    $("early-log").replaceChildren(...data.earlier.map(events=>journal(events)));
+  }
+  $("coverage").textContent="Scheduled replies are public. Owner chats stay private. Costs are estimates.";
   $("coverage").hidden=pinned;
   $("coverage").append(" ",link("Run data (JSON)",url));
   const a=data.initial;

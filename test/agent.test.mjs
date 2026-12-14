@@ -34,7 +34,7 @@ test("A provider outage leaves playable lines and one bounded retry without disc
   assert.ok(current.lines.length>100);
   assert.doesNotMatch(JSON.stringify(current),/temporary_failure|private provider|local-only/);
   const view=await (await mf.dispatchFetch(api+"owner/iterate",{headers})).json();
-  assert.ok(view.due>Date.now()+5*3600000);
+  assert.ok(view.due>Date.now()+29*60000);
   const releasePage=await (await mf.dispatchFetch(api+"open/releases/iterate")).json();
   assert.deepEqual(releasePage.review,{at:Math.ceil(view.due/60000)*60000,needsFit:false});
   assert.ok(view.history.some(e=>e.kind==="agent.failed"));
@@ -113,7 +113,7 @@ test("Revisions replace phrase failures, with no recording or phrase text in the
 });
 
 test("The scheduled agent receives aggregate evidence and private answers stay in their word context",async t=>{
-  const calls=[];
+  const calls=[],checks=[];
   const jobs=[];
   const trainer=async request=>{
     const raw=await request.text();
@@ -126,9 +126,16 @@ test("The scheduled agent receives aggregate evidence and private answers stay i
   const mf=await testWorker({...access,trainer,bindings:{...access.bindings,OPENAI_API_KEY:"mock-key"},outboundService:async request=>{
     if (new URL(request.url).hostname!=="api.openai.com") return access.outboundService(request);
     const body=await request.json();
+    if (body.text.format.name==="clip_review") {
+      checks.push(body);
+      const clips=[1,2].map(number=>({number,action:"keep",reason:"usable",startMs:0,endMs:0}));
+      return Response.json({status:"completed",model:body.model,usage:{input_tokens:512,
+        input_tokens_details:{cached_tokens:0,audio_tokens:50},output_tokens:124,output_tokens_details:{reasoning_tokens:30}},
+        output:[{type:"message",content:[{type:"output_text",text:JSON.stringify({clips})}]}]});
+    }
     calls.push(body);
     const owner=!!JSON.parse(body.input).conversation;
-    const reply={action:owner?"wait":"train_release",message:owner?"Here is a possible correction.":"Look for short commands.",effort:"light",
+    const reply={action:"train_release",message:owner?"Here is a possible correction.":"Look for short commands.",effort:"light",
       phrases:[{body:owner?"tell me the time?":"is my coffee hot?",kind:"positive"},{body:"go to https://wrong",kind:"negative"}],
       edits:[{sample:1,action:"eject"}]};
     return Response.json({status:"completed",model:body.model,
@@ -152,6 +159,16 @@ test("The scheduled agent receives aggregate evidence and private answers stay i
     if (state.training.version===1 && state.history.at(-1).kind==="run.finished") break;
     await pause(60);
   }
+  assert.equal(checks.length,1,JSON.stringify(state.history.slice(-3)));
+  assert.equal(checks[0].store,false);
+  assert.equal(checks[0].model,"gpt-6.3-astra");
+  const inputs=checks[0].input[0].content;
+  assert.equal(inputs.length,4);
+  for (const i of [0,2]) {
+    assert.deepEqual(Object.keys(JSON.parse(inputs[i].text)),["word","number","expected","durationMs"]);
+    assert.match(inputs[i+1].audio_url,/^data:audio\/wav;base64,UklGR/);
+  }
+  assert.ok(!JSON.stringify(checks).includes(receipt.receipt));
   assert.equal(calls.length,1);
   assert.equal(calls[0].store,false);
   assert.equal(calls[0].model,"gpt-6.3-astra");
@@ -227,18 +244,32 @@ test("The scheduled agent receives aggregate evidence and private answers stay i
   assert.equal(state.history.find(e=>e.kind==="agent.replied").added,1);
   for (let i=0;i<3;i++) await mf.dispatchFetch(api+"events/"+release,{method:"POST",headers,body:JSON.stringify(vote("computer",line))});
   assert.equal((await get("phrases?words=computer")).lines[0].misses,3);
-  assert.ok((await get("owner/computer")).due>Date.now()+5*3600000);
+  assert.ok((await get("owner/computer")).due>Date.now()+29*60000);
   const ask=await mf.dispatchFetch(api+"owner/computer/ask",{method:"POST",headers,body:JSON.stringify({message:"Private note 124. Check sample 1."})});
   assert.equal(ask.status,200);
   assert.equal(calls.length,2);
+  assert.equal(jobs.length,1);
   const updated=await get("owner/computer");
   assert.ok(updated.history.some(e=>e.edits?.[0]?.id===updated.clips[0].id));
   assert.ok(updated.clips.every(c=>!c.excluded));
   assert.doesNotMatch(JSON.stringify(await get("owner/iterate")),/Private note 124/);
   assert.doesNotMatch(JSON.stringify(await get("phrases?words=computer")),/Private note|tell me the time|https:|wrong/);
   const publicBill=await get("open/costs/computer");
-  assert.equal(publicBill.runs[0].parts.find(p=>p.stage==="context").units.planWait,undefined);
+  assert.equal(publicBill.runs.length,1);
+  assert.ok(publicBill.stages.some(s=>s.stage==="conversation"));
   assert.doesNotMatch(JSON.stringify(publicBill),/Private note|possible correction|sample 1|tell me the time|"eject"/);
+  const publicLog=await get("open/costs/computer?log=1");
+  assert.equal(publicLog.runs.length,1);
+  const logged=publicLog.runs[0];
+  assert.ok(logged.log.length>5);
+  assert.deepEqual(logged.log.map(e=>[e.at,e.kind]),state.history.filter(e=>e.run===logged.run).map(e=>[e.at,e.kind]));
+  const reply=logged.log.find(e=>e.kind==="agent.replied");
+  assert.equal(reply.message,"Look for short commands.");
+  assert.equal(reply.model,"gpt-6.3-astra");
+  assert.equal(logged.log.find(e=>e.kind==="screening.finished").kept,2);
+  assert.equal(logged.parts.find(p=>p.stage==="screening").units.modelInput,512);
+  assert.equal(logged.parts.find(p=>p.stage==="planner").units.modelOutput,250);
+  assert.doesNotMatch(JSON.stringify(publicLog),/Private note|possible correction|sample 1|tell me the time|do-not-echo|mock-key|"eject"|\.iwr|\.wav|pcm16|speaker_id|"transcript"/);
   const id=updated.clips[0].id;
   const edit=async(action,word="computer")=>mf.dispatchFetch(api+"owner/"+word+"/edit",{method:"POST",headers,body:JSON.stringify({id,action})});
   assert.equal((await edit("eject","jeeves")).status,403);

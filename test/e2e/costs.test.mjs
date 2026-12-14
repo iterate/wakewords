@@ -13,7 +13,7 @@ for (const [engine,width,height] of [[webkit,375,670],[chromium,1200,820]]) {
   test(engine.name()+" · training cost, interactive chart, live timing and method links", {timeout:55000},async t=>{
     const executablePath=engine===webkit ? process.env.WEBKIT_PATH || webkit.executablePath() : findChromium();
     if (!executablePath || !existsSync(executablePath)) return t.skip("Install "+engine.name());
-    const mf=await testWorker();
+    const mf=await testWorker({fastClock:true});
     t.after(()=>mf.dispose());
     const root=(await mf.ready).origin;
     const browser=await engine.launch({executablePath,headless:true,args:engine===chromium?

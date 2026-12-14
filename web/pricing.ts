@@ -43,6 +43,7 @@ export function modelUsage(reply:any):Units {
   const writes=d?.cache_write_tokens ?? short+long;
   const stats:Units={};
   if (valid(input)) stats.modelInput=input;
+  if (valid(d?.audio_tokens)) stats.audioTokens=d.audio_tokens;
   if (valid(output)) stats.modelOutput=output;
   if (valid(u?.output_tokens_details?.reasoning_tokens)) stats.reasoning=u.output_tokens_details.reasoning_tokens;
   if (!valid(input) || !valid(output) || !/^gpt-6\.3-astra(?:-\d{4}-\d\d-\d\d)?$/.test(reply.model || "gpt-6.3-astra") ||

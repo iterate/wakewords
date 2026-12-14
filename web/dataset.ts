@@ -3,15 +3,16 @@ import { sha256 } from "./public/js/recording.js";
 import { method } from "./generated/instructions.mjs";
 import { count,scope } from "./meter.ts";
 import { release } from "./insights.ts";
+import type { Candidate, Decision } from "./screening.ts";
 
-export type Row = Sample & { key:string; start:number; end:number; digest:string; word:string; open?:boolean; direct?:boolean; method?:"automatic"|"voice"; recordedLabel?:string; confirmed?:boolean };
+export type Row = Sample & { key:string; start:number; end:number; digest:string; word:string; open?:boolean; direct?:boolean; method?:"automatic"|"voice"; recordedLabel?:string; confirmed?:boolean; audio?:string };
 type Model = { version:number; digest:string; weights:number[] };
 
 export const clipKey = (digest:string) => "open/rated/"+digest+".wav";
 const positive=(row:Row)=>row.label==="tp" || row.label==="fn";
 const bothClasses=(rows:Row[])=>rows.some(positive) && !rows.every(positive);
 export function selectAudio(pool:Row[],limit:number) {
-  const usable=pool.filter(r=>r.open);
+  const usable=pool.filter(r=>r.open).map(r=>r.audio ? {...r,digest:r.audio} : r);
   return [true,false].flatMap(y=>usable.filter(r=>positive(r)===y).slice(0,limit));
 }
 export const examplesOf=(rows:Row[])=>rows.map(({digest,label})=>({id:digest,label}));
@@ -45,58 +46,119 @@ export class Dataset {
       CREATE VIEW IF NOT EXISTS screened AS SELECT catalog.*,
         CASE WHEN fold IN ('train','validation') AND json_extract(body,'$.method')='automatic'
           AND json_extract(body,'$.label')='fn' AND json_extract(body,'$.confirmed') IS NOT 1
-          THEN 1 ELSE 0 END AS pending FROM catalog`);
+          THEN 1 ELSE 0 END AS pending FROM catalog;
+      CREATE TABLE IF NOT EXISTS inspection(
+        word TEXT,hash TEXT,state TEXT,reason TEXT,audio TEXT,lo REAL,hi REAL,model TEXT,at INTEGER,
+        PRIMARY KEY(word,hash));
+      CREATE INDEX IF NOT EXISTS inspected_audio ON inspection(audio);
+      CREATE VIEW IF NOT EXISTS reviewed AS
+        SELECT screened.*,inspection.rowid AS position,state,reason,audio,lo,hi,model,at,
+          CASE WHEN excluded=1 OR state='discard' THEN 1 ELSE 0 END AS blocked,
+          CASE WHEN pending=1 OR state='queued' THEN 1 ELSE 0 END AS waiting,
+          CASE WHEN state='trim' THEN audio ELSE hash END AS clip
+        FROM screened LEFT JOIN inspection USING(word,hash)`);
   }
 
   // An automatic miss says the target was on screen, not that the
   // recording contains it. The original and its split remain available.
   pending(word:string) {
     return this.sql.exec<{n:number}>(
-      "SELECT COUNT(*) AS n FROM screened WHERE word=? AND excluded=0 AND pending=1",word).one().n;
+      "SELECT COUNT(*) AS n FROM reviewed WHERE word=? AND blocked=0 AND waiting=1",word).one().n;
   }
 
-  add(rows:Row[]) {
+  add(rows:Row[],inspect=false) {
     for (const row of rows) {
-      this.sql.exec(`INSERT OR IGNORE INTO sample
-        SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM sample WHERE hash=? AND fold!=?)`,
-        row.digest,row.word,row.split,row.group,JSON.stringify(row),row.digest,row.split);
+      const inserted=this.sql.exec(`INSERT OR IGNORE INTO sample
+        SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM sample WHERE hash=? AND fold!=?)
+          AND NOT EXISTS (SELECT 1 FROM inspection WHERE audio=?) RETURNING hash`,
+        row.digest,row.word,row.split,row.group,JSON.stringify(row),row.digest,row.split,row.digest).toArray();
+      if (inserted.length && inspect && row.open && row.split==="train") {
+        this.sql.exec("INSERT INTO inspection(word,hash,state) VALUES(?,?,'queued')",row.word,row.digest);
+      }
     }
     return new Set(rows.map(row=>row.word));
+  }
+
+  // The public, labelled training window is the largest unit the reviewer
+  // can read. No query here returns a donor, receipt, transcript or R2 key.
+  candidates(word:string) {
+    return this.sql.exec<{hash:string,label:string}>(`SELECT hash,json_extract(body,'$.label') AS label
+      FROM reviewed WHERE word=? AND public=1 AND fold='train' AND blocked=0 AND pending=0 AND state='queued'
+      ORDER BY position LIMIT 8`,word).toArray();
+  }
+
+  current(word:string,batch:Candidate[]) {
+    const queue=this.candidates(word);
+    return batch.length>0 && batch.every(({hash,label})=>queue.some(q=>q.hash===hash && q.label===label));
+  }
+
+  accept(word:string,decisions:Decision[],model:string) {
+    if (!this.current(word,decisions)) throw Error("Samples changed");
+    const cuts=new Set<string>();
+    for (const d of decisions) {
+      // A shortened copy must never cross folds or duplicate another clip.
+      if (!d.audio) continue;
+      if (cuts.has(d.audio) || this.sql.exec(`SELECT 1 FROM sample WHERE hash=?
+          UNION ALL SELECT 1 FROM inspection WHERE audio=? LIMIT 1`,d.audio,d.audio).toArray().length) {
+        d.state="discard"; d.reason="duplicate";
+        delete d.audio; delete d.lo; delete d.hi;
+      } else cuts.add(d.audio);
+    }
+    this.sql.exec(`UPDATE inspection SET state=d.value->>'state',reason=d.value->>'reason',
+      audio=d.value->>'audio',lo=d.value->>'lo',hi=d.value->>'hi',model=?,at=?
+      FROM json_each(?) AS d WHERE word=? AND hash=d.value->>'hash' AND state='queued'`,
+      model,Date.now(),JSON.stringify(decisions),word);
+    this.edits.set(word,(this.edits.get(word)||0)+1);
+    const total=(state:string)=>decisions.filter(d=>d.state===state).length;
+    return {kept:total("keep"),trimmed:total("trim"),discarded:total("discard")};
   }
 
   // Every public field is projected explicitly. In particular, never pass
   // through group IDs, recording paths, timestamps, tags or transcripts.
   clips(word:string,after="",owner=false) {
-    const page=this.sql.exec<{body:string,excluded:number,pending:number}>(`SELECT body,excluded,pending FROM screened
-        WHERE word=? AND hash>? AND public=1 AND (excluded=0 OR ?)
-        ORDER BY hash LIMIT 51`,word,after,Number(owner)).toArray();
-    const clips=page.slice(0,50).map(({body,excluded,pending})=>{
+    const id=owner ? "hash" : "clip";
+    const page=this.sql.exec<{body:string,blocked:number,pending:number,clip:string,
+      state:string,reason:string,model:string,at:number,lo:number,hi:number}>(`
+        SELECT body,blocked,pending,clip,state,reason,model,at,lo,hi FROM reviewed
+        WHERE word=? AND ${id}>? AND public=1 AND ((blocked=0 AND state IS NOT 'queued') OR ?)
+        ORDER BY ${id} LIMIT 51`,word,after,Number(owner)).toArray();
+    const clips=page.slice(0,50).map(({body,blocked,pending,clip,state,reason,model,at,lo,hi})=>{
       const {digest,label,split,start,end,x,direct,method}:Row=JSON.parse(body);
-      return {id:digest,label,split,durationMs:end-start,source:direct?"standalone":"replayed",
-        url:"/api/open/clips/"+word+"/"+digest+".wav",
+      const id=owner ? digest : clip;
+      return {id,label,split,durationMs:!owner && state==="trim" ? hi-lo : end-start,source:direct?"standalone":"replayed",
+        url:"/api/open/clips/"+word+"/"+clip+".wav",
         ...(pending ? {pending:true} : {}),
-        ...(owner ? {excluded:Boolean(excluded),peak:x[1],method} : {})};
+        ...(owner ? {excluded:Boolean(blocked),peak:x[1],method,
+          ...(state ? {review:{state,reason,model,at,lo,hi}} : {})} : {})};
     });
     return {word,release,license:"CC0-1.0",clips,after:page.length>50 ? clips.at(-1)!.id : null};
   }
 
   visible(word:string,id:string,owner=false) {
-    return Boolean(this.sql.exec(`SELECT 1 FROM catalog WHERE hash=? AND word=? AND public=1
-      AND (excluded=0 OR ?)`,id,word,Number(owner)).toArray().length);
+    const query=owner ? "SELECT 1 FROM catalog WHERE word=? AND public=1 AND hash=?" :
+      "SELECT 1 FROM reviewed WHERE word=? AND public=1 AND blocked=0 AND state IS NOT 'queued' AND (clip=? OR audio=?)";
+    return Boolean(this.sql.exec(query,word,id,...(owner ? [] : [id])).toArray().length);
   }
 
   receipt(key:string) {
-    return this.sql.exec<{split:string,verified:number,active:number,shared:number}>(
-      `SELECT fold AS split,count(*) AS verified,sum(excluded=0) AS active,
-        sum(CASE WHEN public=1 AND excluded=0 THEN 1 ELSE 0 END) AS shared
-        FROM catalog WHERE json_extract(body,'$.key')=? GROUP BY fold`,key).toArray()[0];
+    const result=this.sql.exec<{split:string,verified:number,active:number,shared:number,reviewing:number}>(
+      `SELECT fold AS split,count(*) AS verified,sum(blocked=0) AS active,
+        sum(CASE WHEN public=1 AND blocked=0 AND state IS NOT 'queued' THEN 1 ELSE 0 END) AS shared,
+        sum(CASE WHEN public=1 AND blocked=0 AND state='queued' THEN 1 ELSE 0 END) AS reviewing
+        FROM reviewed WHERE json_extract(body,'$.key')=? GROUP BY fold`,key).toArray()[0];
+    if (!result) return;
+    const {reviewing,...counts}=result;
+    return reviewing ? result : counts;
   }
 
   edit(word:string,id:string,action:string) {
     const item=this.sql.exec<{body:string}>("SELECT body FROM catalog WHERE hash=? AND word=? AND public=1",id,word).toArray()[0];
     if (!item) return false;
     const row:Row=JSON.parse(item.body);
-    if (action==="eject" || action==="restore") {
+    if (action==="original") {
+      if (!this.sql.exec("UPDATE inspection SET state='original' WHERE word=? AND hash=? AND state='trim' RETURNING hash",word,id).toArray().length) return false;
+    } else if (action==="eject" || action==="restore") {
+      if (action==="restore") this.sql.exec("UPDATE inspection SET state='original' WHERE word=? AND hash=? AND state='discard'",word,id);
       this.sql.exec("INSERT OR REPLACE INTO exclusion VALUES (?,?,?)",word,id,Number(action==="eject"));
     } else {
       if (!(row.fired ? ["tp","fp"] : ["fn","tn"]).includes(action)) return false;
@@ -148,10 +210,14 @@ export class Dataset {
   // Bound one alarm and the influence of any one browser. Content order
   // makes the sample reproducible even when uploads race.
   fold(word:string, split:Partition):Row[] {
-    return this.sql.exec<{body:string}>(`SELECT body FROM (
-        SELECT body,hash,row_number() OVER (PARTITION BY donor ORDER BY hash) AS n
-        FROM screened WHERE word=? AND fold=? AND excluded=0 AND pending=0
-      ) WHERE n<=32 ORDER BY hash LIMIT 1024`,word,split).toArray().map(row=>JSON.parse(row.body));
+    return this.sql.exec<{body:string,clip:string}>(`SELECT body,clip FROM (
+        SELECT body,hash,clip,row_number() OVER (PARTITION BY donor ORDER BY hash) AS n
+        FROM reviewed WHERE word=? AND fold=? AND blocked=0 AND waiting=0
+      ) WHERE n<=32 ORDER BY hash LIMIT 1024`,word,split).toArray().map(({body,clip})=>{
+        const row:Row=JSON.parse(body);
+        if (clip!==row.digest) row.audio=clip;
+        return row;
+      });
   }
 
   async score(word:string, bucket:R2Bucket, trainNow=false) {
@@ -177,7 +243,7 @@ export class Dataset {
         const version = (models[0]?.version ?? 0)+1;
         await bucket.put(modelKey(word,digest),
           JSON.stringify({ ...input, weights }), {onlyIf:new Headers({"If-None-Match":"*"})});
-        const publicRows=train.filter(row=>row.open).map(({digest,label,x})=>({id:digest,label,x}));
+        const publicRows=train.filter(row=>row.open).map(({digest,audio,label,x})=>({id:audio ?? digest,label,x}));
         const checkpoint={word,base:release,recipe,features:["bias","peak","instant","area","late"],
           weights,train:train.length,examples:publicRows};
         await this.publish(bucket,word,recipe.id,new TextEncoder().encode(JSON.stringify(checkpoint)),

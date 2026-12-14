@@ -9,7 +9,7 @@ export class Meter {
   build="";
   run=0;
   childMs=0;
-  cursors:SqlStorageCursor[]=[];
+  cursors:SqlStorageCursor<Record<string,SqlStorageValue>>[]=[];
   failed=false;
   add(values:Units) {
     for (const [k,v] of Object.entries(values)) this.units[k]=(this.units[k] || 0)+v;

@@ -96,7 +96,7 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
   dialog.setAttribute("aria-labelledby","donation-title");
   dialog.innerHTML = `<h2 id="donation-title" tabindex="-1" autofocus>Publish voice clips?</h2>
     <p id="scope"></p>
-    <p>Anyone can reuse rated clips (up to 2.5 s) and labels, even commercially, under <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0</a>. Get everyone’s permission first.</p>
+    <p>Anyone can reuse rated clips (up to 2.5 s) and labels, even commercially, under <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0</a>. OpenAI’s Astra checks short training clips. Get everyone’s permission first.</p>
     <button type="button" class="preview-link" aria-haspopup="dialog"></button>
     <details><summary>Accent and room (optional)</summary></details>
     <button type="button" id="give"></button>

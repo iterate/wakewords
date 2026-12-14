@@ -83,7 +83,13 @@
       <summary>What happens to my recording?</summary>
       <p>Detections and ratings are counted as you play. The recording stays on your device unless you choose to share it. You can listen back in <a href="/studio#sessions">My recordings</a>.</p>
       <p>Sharing sends us the full round, including background sounds, prompts, ratings and a random browser ID. We keep that file private. We publish verified <a href="/open#clips">voice clips and labels</a> under <a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noreferrer">CC0</a>.</p>
+      <p>OpenAI’s GPT-6.3 Astra hears short training clips to check labels, trim silence and filter out unusable speech. It gets the wake word and expected response. The full round and the test set stay out of that check.</p>
       <p>Each clip lasts up to 2.5 seconds. Clips can overlap. Anyone can reuse or keep copies, so only share voices you have permission to share.</p>
+    </details>
+
+    <details class="item">
+      <summary>When does training happen?</summary>
+      <p>New examples and feedback go into one queue. It starts at most one run every 30 minutes across all words. The agent can wait if there’s too little evidence. You can read its <a href="/runs">timestamped replies</a>, see token counts and compare new weights on the same tests.</p>
     </details>
 
     <details class="item">
@@ -94,7 +100,7 @@
 
     <details class="item">
       <summary>Can I use the models in my own project?</summary>
-      <p>Yes. <a href="/open">Download the model weights</a> and use the <a href="https://github.com/iterate/wakewords">open-source code</a> to run a detector on your own device. Each release includes test results so you can compare versions.</p>
+      <p>Yes. <a href="/open">Download the model weights</a> and use the <a href="https://git.iterate.com/repos/wakewords">open-source code</a> to run a detector on your own device. Each release includes test results so you can compare versions.</p>
     </details>
 
     <details class="item">

@@ -5,7 +5,7 @@ import type { Training } from "./dataset.ts";
 import archive from "./initial-usage.json" with {type:"json"};
 import { release } from "./insights.ts";
 
-type Stage="context"|"planner"|"calibration"|"network"|"evaluation"|"replay"|"feedback"|"synthesis"|"alignment"|"transcription"|"sandbox";
+type Stage="context"|"conversation"|"screening"|"planner"|"calibration"|"network"|"evaluation"|"replay"|"feedback"|"synthesis"|"alignment"|"transcription"|"sandbox";
 const day=()=>Math.floor(Date.now()/86400000);
 const separate=new Set<Stage>(["synthesis","alignment","transcription","sandbox"]);
 const asJSON=(value:string)=>JSON.parse(value);
@@ -16,9 +16,9 @@ export function resources(sql:SqlStorage,word:string) {
   const practice=sql.exec(`SELECT COUNT(*) AS prompts,COUNT(DISTINCT run) AS batches,
     COALESCE(SUM(ms),0) AS ms FROM effort WHERE word=?`,word).one();
   const clips=sql.exec(`WITH windows AS (
-      SELECT donor,fold,pending,json_extract(body,'$.key') AS take,
+      SELECT donor,fold,waiting AS pending,json_extract(body,'$.key') AS take,
         json_extract(body,'$.start') AS lo,json_extract(body,'$.end') AS hi
-      FROM screened WHERE word=? AND excluded=0
+      FROM reviewed WHERE word=? AND blocked=0
     ), spans AS (
       SELECT *,MAX(hi) OVER (PARTITION BY take ORDER BY lo,hi,fold
         ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS previous FROM windows

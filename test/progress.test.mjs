@@ -92,7 +92,7 @@ test("Fit rejects any holdout row and cannot invent a classifier with one class"
 });
 
 test("Private recording → detector replay → fit → matched validation, with a sealed test set", {timeout:30000},async t=>{
-  const mf = await testWorker({serviceBindings:{ASSETS:req=>{
+  const mf = await testWorker({fastClock:true,serviceBindings:{ASSETS:req=>{
     assert.equal(new URL(req.url).pathname,"/packs/iterate-pack.ikww");
     return new Response(readPack());
   }}});

@@ -1,5 +1,22 @@
 # Wake words
 
+[Website source](https://git.iterate.com/repos/wakewords) · [Training runs and agent logs](https://wakewords.iterate.com/runs) · [Training instructions](https://wakewords.iterate.com/training.md)
+
+## Run the game locally
+
+Use Node.js 26 and npm. The repository includes the film, fonts, detector, weights and synthetic test fixtures. You can build and test without an account, microphone, Docker or API keys.
+
+```sh
+git clone https://git.iterate.com/repos/wakewords
+cd wakewords
+npm ci
+npm test
+```
+
+Run `npm run dev` for the Cloudflare development server. Container-backed training needs Docker. To run the game and Worker with local storage and no trainer, use `npm run dev -- --enable-containers=false`. Open the local URL that Wrangler prints. Leave production credentials out of your environment. The tests use an isolated Worker, synthetic audio and stubbed provider calls.
+
+The code on both Git hosts has the same source tree. The Iterate mirror begins with a snapshot to keep superseded film exports out of a new clone. Its commit messages identify the original revisions on [GitHub](https://github.com/iterate/wakewords).
+
 [Watch the film and test wake words](https://wakewords.iterate.com/) · [How it works](https://wakewords.iterate.com/about) · [Propose a word](https://wakewords.iterate.com/about#propose) · [Open models and public clips](https://wakewords.iterate.com/open) · [Public feedback](https://wakewords.iterate.com/dashboard) · [Test the three names on a phone](https://wakewords.iterate.com/?test=1) · [Download the starter pack](https://wakewords.iterate.com/packs/iterate-pack.ikww) · [Catalog and hashes](packs/index.json)
 
 Pause for about a second, then say a phrase on its own or start a request with it. Try “Computer, set a timer for five minutes.” Say “We need to iterate on this” in conversation to check that the detector stays quiet. The page detects wake words locally. It does not execute commands.
@@ -130,7 +147,8 @@ One test emits audio frames and dated events locally. [The recorder](web/public/
 - Each accepted rating updates [a SQLite index](web/activity.ts). The highest revision wins even when a correction arrives before the original. The home query reads totals only. The dashboard adds up to 5,000 recent session summaries. [Live queries](web/public/js/live.js) subscribe before reading and refresh after reconnecting. WebSocket messages only identify the view that changed. On first use and once a day the index replays the last 30 days of the immutable R2 log to recover missed notifications. During recovery, partial results are flagged.
 - A recording queues one job by immutable receipt. The service checks permission and cohort again, reconstructs the selected bundle and [replays](web/replay.js) the full 16 kHz stream. Custom thresholds, mismatched results, unanswered prompts and silent windows stay out of automatic fitting. A standalone campaign clip can supply raw audio to a new neural network. It has no continuous detector trace.
 - [Feature extraction](web/features.js) uses the compiled detector from the browser. [The split](web/public/js/cohort.js) reserves roughly one in five new browsers for a blind test. One in five of the rest goes to validation. A browser ID cannot establish speaker identity. The [training index](web/dataset.ts) rejects identical PCM across splits, takes up to 64 labelled windows per recording, 32 per browser per split and 1,024 per word per split. A test example is counted but never used to fit or rank candidates.
-- [One scheduled agent per word](web/agent.ts) runs on a Durable Object alarm. The first practice request seeds the word. Subsequent ratings, verified clips and owner edits schedule another turn. Changes coalesce for 15 seconds with a six-hour minimum between scheduled model requests per word. After a service failure the scheduler makes one later retry. Otherwise the agent sleeps until the next change. A local seed bank keeps tests playable offline. The [phrase processor](web/curriculum.ts) counts misses and false wakes over 30 days and rotates new lines alongside recurring failures. The detector runs locally. The language model sees aggregate evidence and approved lines. It never receives recordings.
+- [One scheduled agent per word](web/agent.ts) runs on a Durable Object alarm. The first practice request seeds the word. Subsequent ratings, verified clips and owner edits schedule another turn. Changes coalesce for 15 seconds. A persistent queue spaces starts at least 30 minutes apart across all words in the pack, including retries and owner requests. Private conversations can queue work and cannot initiate a fit directly. After a service failure the scheduler makes one later retry. Otherwise the agent sleeps until the next change. A local seed bank keeps tests playable offline. The [phrase processor](web/curriculum.ts) counts misses and false wakes over 30 days and rotates new lines alongside recurring failures. The detector runs locally. The planner sees aggregate evidence and approved lines.
+- The [audio check](web/screening.ts) sends up to eight newly opted-in public training windows to OpenAI GPT-6.3 Astra per run with `store: false`. It receives short WAVs and the expected classes. Private recordings, pending misses, validation and test examples stay outside this call. No audio enters the public agent log. Until checked, these windows are withheld from training and downloads. Invalid decisions leave them queued. The [index](web/dataset.ts) checks each crop for overlap across splits and deduplicates it. The neural network and public manifest use the same audio digest. The original replay features still drive calibration. No existing release or historical clip is rewritten.
 - The editable policy lives in [the public training instructions](web/public/training.md). A turn can wait, refresh practice or request training and publication. The tools enforce access, cohort separation, allowed actions and artifact checks. Training needs positive and negative training examples. The model can request a lighter fit for sparse data.
 - The [calibration](web/readout.ts) fits five weights to the frozen detector's outputs from replayed sessions. Private manifests stay in R2. The latest 12 candidates face the same validation windows. A score needs at least ten examples of each class and three validation browsers. These scores measure labelled windows. They cannot estimate all-day false wakes.
 - The [neural trainer](web/network.ts) takes up to 24 public training examples per class and 12 separate validation examples per class into the existing single-word C99 trainer container. Each successful distinct fit publishes checked weights automatically. A calibration file and a single-word IKWW1 detector are separate experiments. The live IKWW2 pack and devices keep their current versions.
@@ -141,7 +159,15 @@ One test emits audio frames and dated events locally. [The recorder](web/public/
 
 [Training runs](https://wakewords.iterate.com/runs) shows one word at a time. Select a word and use **Link to run** inside any entry to share its steps, costs, weights and exact instructions. Run numbers are scoped to the word and the current pack. Links include the pack prefix so a new pack cannot silently reuse an old run link.
 
-The page listens for model changes and reads the public cost receipts. Reviews, unfinished work and failed steps stay visible. Scheduled reviews record their decision and the number of prompts added. Earlier receipts only show the work actually measured. The log never reads the private agent journal.
+The live view joins each public receipt to [a projection of the scheduler’s journal](web/journal.ts). It includes UTC event timestamps, the actual scheduled reply, model, numeric screening decisions, token counts and training results. The API is [available as JSON](https://wakewords.iterate.com/api/open/costs/computer?log=1). Use `runBefore` for older pages. Model output is displayed as text. The earliest scheduled replies predate token accounting. Missing measurements remain unknown. The journal excludes private chats, sample IDs, prompts, audio, raw provider errors and internal reasoning from this view.
+
+After `npm test`, paste a shared run link into the checker. For example, the following command verifies the method digest, adds up the recorded charges and checks every published artifact in the first *Computer* run. It also reproduces fully public calibrations. It uses no credentials and downloads no volunteer audio.
+
+```sh
+node tools/check-run.mjs 'https://wakewords.iterate.com/runs?word=computer&run=1&pack=128363755a37'
+```
+
+Follow **Instructions** on a run for the content-addressed Markdown. The release records the input hashes, labels, fit settings and validation cohort. `npm run verify:live` compares hashes and reproduces fully public calibrations. A model can depend on older private calibration features, a removed clip, a non-deterministic API call or an unavailable training environment. In those cases the published weights and available evidence can be verified without claiming a bit-for-bit re-fit.
 
 The original joint training runs have wall times and weights. Model history compares detector builds on the same synthetic trials. Select a separate comparison for published experiments. A result requires the exact tested model. Scores on volunteer recordings are grouped by validation set and kept separate from synthetic tests. Publishing a candidate leaves the live model in place.
 
@@ -176,7 +202,7 @@ For a possible miss, listen to the clip. Choose **Confirm miss** if the name was
 
 [Sign in](https://wakewords.iterate.com/manage) with the app’s identity-only OAuth client. Membership and ownership are checked server-side for each request. Configure the private Worker secret `WAKEWORD_OWNERS` with a JSON object such as `{"*":["member-id"],"jeeves":["another-member-id"]}`. An explicit word grant takes precedence over the default. Use subject IDs or lowercase member email addresses. There is no automatic claiming. Only shipped words and explicitly assigned names can trigger scheduled model calls from the public site.
 
-Play an example, correct a label, eject it from downloads and future fits or restore it. The per-word log records decisions. Ask the agent what to collect or to run a fit. It sees your messages, recent replies and numbered sample metadata. Suggested edits require confirmation. Private conversation never supplies public prompt text. The Worker uses its `OPENAI_API_KEY` for these turns. If planning is unavailable, scheduled runs can still fit changed training sets with the local recipe.
+Play an example, compare a trim to its original, correct a label, eject it from downloads and future fits or restore it. The owner view shows the decision, model, timestamp, reason and any trim boundaries. The per-word log records decisions. Ask the agent what to collect or to run a fit. It sees your messages, recent replies and numbered sample metadata. Suggested edits require confirmation. Private conversation never supplies public prompt text. The Worker uses its `OPENAI_API_KEY` for these turns. If planning is unavailable, scheduled runs can still fit changed training sets with the local recipe.
 
 ## Private training review
 

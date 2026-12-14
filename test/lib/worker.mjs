@@ -5,8 +5,14 @@ import { readFileSync } from "node:fs";
 import { staticAssets } from "./static-server.mjs";
 import { ROOT } from "./shipped-path.mjs";
 
-export async function testWorker({trainer,...options}={}) {
+export async function testWorker({trainer,fastClock=false,...options}={}) {
   const output = await build({
+    // Only the long multi-fit replay test compresses the half-hour wait.
+    // Production has no environment flag or endpoint to bypass the clock.
+    plugins:fastClock ? [{name:"clock",setup(build) {
+      build.onLoad({filter:/\/web\/agent\.ts$/},({path})=>({loader:"ts",
+        contents:readFileSync(path,"utf8").replace("const halfHour=30*60*1000;","const halfHour=1;")}));
+    }}] : [],
     entryPoints: [path.join(ROOT, "web/worker.ts")],
     external: ["cloudflare:*","node:*","*.wasm"], format: "esm", bundle: true, write: false,
   });

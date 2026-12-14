@@ -36,6 +36,17 @@ for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
       record(2,[part("context"),part("network",{trainingClips:15},"1".repeat(64))]),
       record(1,[part("context",{planTrain:1}),part("planner",{modelCalls:1}),part("network",{trainingClips:16},first)]),
     ];
+    const started=Date.UTC(2026,11,14,5,12,3,456), model="gpt-6.3-astra";
+    const firstRun=receipts.at(-1);
+    const message="We have eight positives and eight negatives. Try shorter commands next. <script>blocked</script>";
+    firstRun.parts[1].units={modelInput:1796,modelOutput:80,reasoning:10,astraCached:512};
+    firstRun.log=[
+      {kind:"run.started",at:started},
+      {kind:"agent.requested",at:started+34,model},
+      {kind:"agent.replied",at:started+5503,model,message,added:3},
+      {kind:"trainer.finished",at:started+8121},
+      {kind:"run.finished",at:started+8173},
+    ];
     await page.route("**/api/open/costs/computer*",route=>{
       const before=Number(new URL(route.request().url()).searchParams.get("runBefore") || Number.MAX_SAFE_INTEGER);
       const runs=receipts.filter(r=>r.run<before);
@@ -63,7 +74,7 @@ for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
     assert.equal(await page.isVisible("#run-3"),false);
     await page.click("#run-2 summary");
     assert.match(await page.innerText("#run-2"),/No comparable score/);
-    await page.click("#run-1 summary");
+    assert.equal(await page.locator("#run-1[open]").count(),1);
     assert.match(await page.innerText("#run-1"),/16 training clips/);
     receipts.unshift(record(4,[part("context"),part("planner",{modelCalls:1})]));
     await page.evaluate(()=>window.dispatchEvent(new Event("online")));
@@ -76,6 +87,11 @@ for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
     await page.click("#run-1 .meta a");
     await page.waitForSelector("#run-1[open] ol");
     assert.equal(await page.locator("#runs .run").count(),1);
+    assert.equal(await page.innerText("#run-1 blockquote"),message);
+    assert.equal(await page.locator("#run-1 script").count(),0);
+    assert.equal(await page.getAttribute("#run-1 time","datetime"),"2026-12-14T05:12:03.456Z");
+    assert.match(await page.innerText("#run-1 .journal"),/gpt-6.3-astra/);
+    assert.match(await page.innerText("#run-1 .tokens"),/1,876 tokens · 1,796 in · 80 out · 512 cached · 10 reasoning/);
     assert.equal(await page.inputValue("#comparison"),"Detectors");
     assert.equal(await page.evaluate(()=>scrollY),0);
     await page.click("#share");

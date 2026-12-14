@@ -47,7 +47,7 @@ const markdown=await readFile("web/public/training.md","utf8");
 const method=createHash("sha256").update(markdown).digest("hex");
 const sections=markdown.split(/^## /m);
 const instructions={};
-for (const [name,title] of Object.entries({word:"Word context",train:"When the scheduled run wakes up",phrases:"Practice lines"})) {
+for (const [name,title] of Object.entries({word:"Word context",train:"When the scheduled run wakes up",phrases:"Practice lines",screen:"Check a voice clip"})) {
   const text=sections.filter(section=>section.startsWith(title+"\n"));
   if (text.length!==1) throw Error("Expected one training section for "+name);
   instructions[name]="## "+text[0].trimEnd();

@@ -34,6 +34,15 @@ function sample(c,index) {
   const label="#"+(index+1)+" · "+durations(c)+note;
   title.append(el("b",label),el("small",c.id.slice(0,10)));
   item.append(title,audio(base+"/"+c.id+".wav",label));
+  const review=c.review;
+  if (review) {
+    const info=review.state==="queued" ? "Waiting for an audio check" :
+      [review.model,date(review.at),review.state==="original" ? "Owner restored original" :
+        review.state==="trim" ? `Trimmed to ${review.lo}–${review.hi} ms` :
+        review.state==="discard" ? "Excluded" : "Kept",review.reason.replaceAll("_"," ")].join(" · ");
+    item.append(el("small",info));
+    if (review.state==="trim" && !c.excluded) item.append(audio(c.url,"Trimmed audio"));
+  }
   const controls=el("div","","controls");
   const action=(name,verdict,style)=>{
     const b=el("button",name,style);
@@ -62,6 +71,7 @@ function sample(c,index) {
       };
       controls.append(select);
     }
+    if (review?.state==="trim") action("Use original","original","link");
     action("Eject","eject","warn");
   }
   item.append(controls);

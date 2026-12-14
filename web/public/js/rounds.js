@@ -51,6 +51,7 @@ export function rounds(shelf,{resume,hold,release,current,note}) {
       if (!rec.receipt) throw Error("Missing receipt");
       const result=await verifiedClips(rec.receipt).catch(()=>null);
       if (!result || result.state!=="complete") note("Recording saved. Check clip status in History.",4500);
+      else if (result.reviewing) note("Saved for review. Thanks!",2800);
       else if (!result.shared) note("No new clips this time.",3300);
       return;
     } catch { /* The exact same recording can be retried from History. */ }
