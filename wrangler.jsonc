@@ -9,7 +9,7 @@
   "assets": {
     "directory": "web/public",
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/runs", "/open", "/studio", "/dashboard", "/wakewords.mp4", "/inline.mp4"]
+    "run_worker_first": ["/", "/runs", "/charts", "/open", "/studio", "/dashboard", "/wakewords.mp4", "/inline.mp4"]
   },
   "services": [{ "binding":"MIND", "service":"iterate-iterate-boundary" }],
   "analytics_engine_datasets": [
