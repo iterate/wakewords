@@ -87,6 +87,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
         gameWords,"a focused link changes prompts, never the detectors");
       await play("computer");
       await page.waitForFunction(()=>document.querySelector("#outcome").textContent==="Computer woke up");
+      assert.equal(await page.innerText("#incorrect"),"False alarm","A different name fired");
       await tap("#incorrect");
       await page.waitForFunction(()=>document.querySelector("#cue").textContent.includes("Jeeves"));
       assert.deepEqual(events.filter(e=>e.label==="fp").map(e=>e.word),["computer"]);
@@ -126,6 +127,21 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#correct");
       await page.waitForFunction(()=>window.testTrack.readyState==="ended");
       assert.equal(events.at(-1).label,"tn");
+      // One quiet line can yield either answer. A real activation on it
+      // must never be logged or presented as a missed call.
+      await page.goto(origin+"/?test=quiet&word=iterate");
+      await tap("#mic-btn:enabled");
+      await ready();
+      await page.evaluate(()=>window.readLine());
+      assert.equal(await page.innerText("#incorrect"),"Wrong");
+      await play("iterate");
+      await page.waitForSelector("body.woke #incorrect");
+      assert.equal(await page.innerText("#incorrect"),"False alarm");
+      assert.equal(await page.innerText("#outcome"),"Iterate woke up");
+      await page.keyboard.press("K");
+      await page.waitForSelector("body.finished");
+      assert.equal(await page.innerText("#cue"),"I woke up by mistake");
+      assert.equal(events.at(-1).label,"fp");
       // A failed, optional recording never swallows or doubles a rating.
       let attempts = 0;
       await page.route("**/api/recordings", route => {

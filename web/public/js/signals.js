@@ -166,7 +166,7 @@ export function wakeRow(event, index, choose) {
   const word=document.createElement("strong");
   word.append(spoken(name));
   row.append(word);
-  for (const [label,title,symbol] of [["tp","Correct","check"],["fp","Wrong","close"]]) {
+  for (const [label,title,symbol] of [["tp","Correct","check"],["fp","False alarm","close"]]) {
     const button=document.createElement("button");
     button.type="button";
     button.dataset.rating=label;

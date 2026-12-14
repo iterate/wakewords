@@ -119,8 +119,9 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
       assert.equal(await text("#cue"),lines.at(-1));
       assert.equal(await text("#outcome"),"Stayed asleep");
       assert.equal(await page.isVisible("#judge"),true);
-      assert.equal(await text("#incorrect"),"Missed it");
-      await key(lines.at(-1).startsWith("Say “Computer") ? "K" : "J");
+      const expected=lines.at(-1).startsWith("Say “Computer");
+      assert.equal(await text("#incorrect"),expected ? "Missed it" : "Wrong");
+      await key(expected ? "K" : "J");
     }
     if (invite) {
       await visible("#round-end");

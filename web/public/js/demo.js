@@ -555,7 +555,9 @@ function render() {
     const text=first ? cards.get(first.model).title+" woke up" : "Stayed asleep";
     if ($("outcome").textContent!==text) $("outcome").replaceChildren(spoken(text));
     $("judge").setAttribute("aria-label",text+". Was that right?");
-    $("error-label").textContent=first ? "False alarm" : "Missed it";
+    // A sleeping detector can only have missed an expected call. Any
+    // activation, even for a different name, is judged as a possible false alarm.
+    $("error-label").textContent=first ? "False alarm" : negative() ? "Wrong" : "Missed it";
     for (const id of ["correct","incorrect"]) $(id).disabled=paused && !hit && !feedback.hasVoice();
   }
   $("answer").hidden=!single && !batch;

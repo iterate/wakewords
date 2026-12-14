@@ -195,6 +195,8 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · mic check, hands-
   assert.equal(await page.evaluate(()=>window.tones.length+window.replies.length),0);
   assert.equal(await page.isVisible("#judge"),false);
   assert.equal(await page.locator(".wake-row").count(),2);
+  assert.deepEqual(await page.locator('.wake-row [data-rating="fp"]').allInnerTexts(),["False alarm","False alarm"]);
+  assert.ok(await page.locator("#responses").evaluate(el=>el.scrollWidth<=el.clientWidth));
   await choose("computer","tp");
   await choose("computer","fp");
   await choose("computer","tp");
