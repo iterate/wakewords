@@ -127,7 +127,7 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
       }
       assert.match(await page.innerText("#samples"),/Candidate 1/);
       assert.match(await page.innerText("#ratings-link"),/No ratings/);
-      assert.match(await page.innerText("#challengers"),/Scores unlock/);
+      assert.match(await page.innerText("#challengers"),/Scores unlock.*Next review around/);
       assert.deepEqual(failures,[]);
     } finally { await browser.close(); }
   });

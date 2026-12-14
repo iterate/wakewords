@@ -81,7 +81,7 @@ export function rounds(shelf,{resume,hold,release,current,note}) {
     asking=true;
     frozen=hold();
     permission.showModal();
-    permission.scrollTop=0;
+    permission.querySelector(".permission-info").scrollTop=0;
   };
   $("round-details").onclick=()=>{
     if (current()) previewRecording(current(),{live:true,muted:true});

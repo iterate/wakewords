@@ -139,14 +139,16 @@ function community() {
   for (const group of ["train","validation","test"]) $("n-"+group).textContent = lab?.[group] ?? 0;
   $("samples").textContent = !snapshot.training ? "Training counts unavailable." : !lab
     ? "No verified clips yet. Contribute a recording during a test to help."
-    : lab.pending ? lab.pending+(lab.pending===1?" possible miss needs":" possible misses need")+" review." :
+    : lab.pending ? lab.pending+(lab.pending===1?" clip":" clips")+" awaiting review." :
     lab.version ? "Candidate "+lab.version+" · "+lab.signals+" wake and "+lab.negatives+" quiet training clips." : "";
   const host = $("challengers");
   host.replaceChildren();
   if (!lab) return;
   if (!lab.scores.length) {
-    host.textContent = reviewTime({...lab,at:lab.review?.at}) || (!lab.version ? "Training needs examples of both wakes and quiet." :
-      "Scores unlock after 10 wake and 10 quiet examples from at least 3 validation browsers.");
+    const next=reviewTime({...lab,at:lab.review?.at});
+    const status=lab.version ? "Scores unlock after 10 wake and 10 quiet examples from at least 3 validation browsers." :
+      next ? "" : "Training needs examples of both wakes and quiet.";
+    host.textContent = [status,next].filter(Boolean).join(" ");
     return;
   }
   host.innerHTML = `<details><summary>Compare on the same validation clips</summary>

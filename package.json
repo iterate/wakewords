@@ -12,6 +12,7 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "test": "node --test --test-concurrency=1 test/*.test.mjs",
+    "test:trainer": "npm run build && sh test/trainer.sh",
     "test:e2e": "node --test --test-concurrency=1 test/e2e/*.test.mjs",
     "verify:live": "node test/verify-live.mjs",
     "harness:native": "sh test/native.sh"

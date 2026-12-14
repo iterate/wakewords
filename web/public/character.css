@@ -66,6 +66,10 @@
 dialog.permission { width:min(390px,calc(100vw - 24px)); box-sizing:border-box; max-height:calc(100dvh - 18px);
   overflow:auto; overscroll-behavior:contain; padding:20px 22px 9px; border:1px solid var(--rule);
   background:var(--paper); color:var(--ink); margin:auto; border-radius:22px; font:15px/1.38 var(--ui); }
+/* Keep both choices in reach even with a short viewport or expanded fields. */
+dialog.permission[open]:not(.recording-preview) { display:flex; flex-direction:column; overflow:hidden; }
+dialog.permission > :is(h2,button) { flex:none; }
+.permission-info { overflow:auto; overscroll-behavior:contain; }
 dialog.permission::backdrop { background:#1218147a; }
 dialog.permission h2 { font:720 22px/1.15 var(--ui); letter-spacing:-.03em; margin:0; }
 dialog.permission p { margin:12px 0; color:var(--muted); }
@@ -103,7 +107,9 @@ dialog.recording-preview .preview-body > details { margin:-5px 0 -9px; }
 dialog.recording-preview .continue { flex:none; margin:12px 16px 0; width:calc(100% - 32px); }
 @media(max-height:475px) {
   dialog.permission { font-size:14px; }
-  dialog.permission:not(.recording-preview) { padding:13px 17px 5px; }
+  dialog.permission:not(.recording-preview) { width:min(390px,calc(100vw - 16px)); max-width:calc(100vw - 16px);
+    padding:12px 14px 5px; line-height:1.3; }
+  dialog.permission .permission-info p { margin:5px 0; }
   dialog.permission h2 { font-size:20px; }
   dialog.permission p { margin:7px 0; }
   dialog.permission details { margin:0 0 5px; }

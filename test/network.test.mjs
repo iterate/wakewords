@@ -17,7 +17,7 @@ test("Clip validation ignores assumed word ends, counts repeated wakes as errors
   assert.deepEqual(scoredClips(clips,results),[]);
 });
 
-test("The training container gets only open training rows with validation separate, and releases checked binary weights",async()=>{
+test("The training container gets only open training rows with validation separate, and releases checked binary weights",async t=>{
   const objects=new Map();
   const pool=[];
   for (const [idx,split] of ["train","validation","test","train"].entries()) {
@@ -79,6 +79,7 @@ test("The training container gets only open training rows with validation separa
   assert.equal(await run(),published[0]);
   assert.equal(published.length,2);
   assert.equal(published[0],published[1]);
+  if (process.env.TRAINER_TEST) t.diagnostic("Both local fits produced SHA-256 "+published[0]);
   for (const dropped_cap of [1,undefined]) {
     const incomplete=async request=>Response.json({...await (await invoke(request)).json(),dropped_cap});
     const check={...data,publish:(_bucket,_word,_kind,_bytes,metadata)=>metadata.sampleCounts};

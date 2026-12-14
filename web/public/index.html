@@ -369,14 +369,16 @@
     <footer>
       <a href="/packs/iterate-pack.ikww" download>Download starter pack (.ikww)</a>
       <a href="/forge">Solo browser trainer</a>
-      <a href="https://github.com/iterate/wakewords" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://git.iterate.com/repos/wakewords" target="_blank" rel="noopener">Source code</a>
     </footer>
   </dialog>
   <dialog class="permission" id="round-permission" aria-labelledby="round-title">
     <h2 id="round-title" tabindex="-1" autofocus>Upload recordings?</h2>
-    <p>We’ll get the current recording, including earlier audio, and each one you finish until you turn uploads off or stop playing.</p>
-    <p>Anyone can reuse verified voice clips (up to 2.5 seconds) and labels under <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0</a>. OpenAI’s Astra checks short training clips. Models are public. Get everyone’s permission first.</p>
-    <button type="button" class="preview-link" id="round-details">Preview audio and data</button>
+    <div class="permission-info">
+      <p>We get this whole recording and each one you finish until you turn uploads off or stop playing.</p>
+      <p>OpenAI’s Astra checks training clips. Models are public. Anyone can reuse verified clips (up to 2.5 s) and labels under <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0</a>. Get everyone’s permission first.</p>
+      <button type="button" class="preview-link" id="round-details">Preview audio and data</button>
+    </div>
     <button type="button" class="btn primary" id="allow-rounds">Upload recordings</button>
     <button type="button" id="decline-rounds">Keep playing locally</button>
   </dialog>

@@ -29,7 +29,7 @@ from typing import Any, Dict, List
 import numpy as np
 import soundfile as sf
 
-APP_DIR = Path("/app")
+APP_DIR = Path(__file__).resolve().parent
 LIB_PATH = APP_DIR / "libforge_sim.so"
 NEG_BANK_PATH = APP_DIR / "assets" / "neg_bank.bin"
 BASE_TRUNK_PATH = APP_DIR / "assets" / "iterate.ikww"

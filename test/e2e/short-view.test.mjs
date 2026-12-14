@@ -150,7 +150,11 @@ for (const engine of [webkit,chromium]) {
       await resize(320,390);
       await visible(".permission[open]");
       await aboveFold("#donation-title",".permission[open] .preview-link","#give","#keep");
+      const info=page.locator(".permission[open] .permission-info");
+      assert.ok(await info.evaluate(el=>el.scrollHeight<=el.clientHeight+1),"Read the whole disclosure without scrolling");
       await snap("confirm");
+      await tap(".permission[open] summary");
+      await aboveFold("#give","#keep");
       await tap("#keep");
       assert.equal(await page.evaluate(()=>localStorage.getItem("iterate_ww_speaker_id")),null);
       // A first contribution in another tab can set the browser ID after

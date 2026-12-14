@@ -15,6 +15,19 @@ npm test
 
 Run `npm run dev` for the Cloudflare development server. Container-backed training needs Docker. To run the game and Worker with local storage and no trainer, use `npm run dev -- --enable-containers=false`. Open the local URL that Wrangler prints. Leave production credentials out of your environment. The tests use an isolated Worker, synthetic audio and stubbed provider calls.
 
+### Reproduce a training run locally
+
+On macOS or Linux, install a C99 compiler and Python 3.12. From the same checkout after `npm ci`, run the following commands.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install numpy==2.5.5 soundfile==0.14.0
+npm run test:trainer
+```
+
+This compiles the C trainer, passes synthetic speech through the local Worker and checks the generated weights and run log. It also trains twice with the same seed, compares SHA-256 digests and prints the result. The provider replies are fixtures. No provider keys, Docker, microphone or contributed recordings are needed. The test removes its temporary files on exit. Compare the two digests on one machine. Compilers and math libraries can change the bytes across machines.
+
 The code on both Git hosts has the same source tree. The Iterate mirror begins with a snapshot to keep superseded film exports out of a new clone. Its commit messages identify the original revisions on [GitHub](https://github.com/iterate/wakewords).
 
 [Watch the film and test wake words](https://wakewords.iterate.com/) · [How it works](https://wakewords.iterate.com/about) · [Propose a word](https://wakewords.iterate.com/about#propose) · [Open models and public clips](https://wakewords.iterate.com/open) · [Public feedback](https://wakewords.iterate.com/dashboard) · [Test the three names on a phone](https://wakewords.iterate.com/?test=1) · [Download the starter pack](https://wakewords.iterate.com/packs/iterate-pack.ikww) · [Catalog and hashes](packs/index.json)

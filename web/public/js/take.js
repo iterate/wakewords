@@ -95,10 +95,12 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
   dialog.className = "permission";
   dialog.setAttribute("aria-labelledby","donation-title");
   dialog.innerHTML = `<h2 id="donation-title" tabindex="-1" autofocus>Publish voice clips?</h2>
-    <p id="scope"></p>
-    <p>Anyone can reuse rated clips (up to 2.5 s) and labels, even commercially, under <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0</a>. OpenAI’s Astra checks short training clips. Get everyone’s permission first.</p>
-    <button type="button" class="preview-link" aria-haspopup="dialog"></button>
-    <details><summary>Accent and room (optional)</summary></details>
+    <div class="permission-info">
+      <p id="scope"></p>
+      <p>OpenAI’s Astra checks training clips. Anyone can reuse rated clips (up to 2.5 s) and labels under <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0</a>, even commercially. Get everyone’s permission.</p>
+      <button type="button" class="preview-link" aria-haspopup="dialog"></button>
+      <details><summary>Accent and room (optional)</summary></details>
+    </div>
     <button type="button" id="give"></button>
     <button type="button" id="keep">Keep it local</button>`;
   document.body.append(dialog);
@@ -179,8 +181,8 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
       ? "When you finish, we get all your recorded turns for training, including earlier ones. Muted time is left out."
       : "We get your recorded turns for training. Muted time is left out. Models are public.") : (active
       ? "When you finish, we get the full test, including earlier audio, for training."
-      : "We get the full test for training. Models are public.") +
-      (first.capture==="live" ? " The mic check and muted time are left out." : "") +
+      : "We get the full test to train public models.") +
+      (first.capture==="live" ? " We omit the mic check and muted time." : "") +
       (first.participant ? " Your test tag will be included." : "") +
       (first.transcription ? " Your transcript will be included." : "");
     find("#give").textContent = active ? "Publish clips when I finish" : "Share test & publish clips";
@@ -197,7 +199,7 @@ export function contribution(root, shelf, {resultEditor, onStale} = {}) {
       fields.append(label);
     }
     dialog.showModal();
-    dialog.scrollTop = 0;
+    find(".permission-info").scrollTop = 0;
   }
   action.onclick = confirmSharing;
   learn.onclick = () => previewRecording(rec, { proceed:confirmSharing });

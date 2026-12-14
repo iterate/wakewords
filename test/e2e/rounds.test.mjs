@@ -143,6 +143,8 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   await key("G");
   await visible("#round-permission");
   assert.equal(await enabled(),false);
+  await shot("permission","#round-title","#round-details","#allow-rounds","#decline-rounds");
+  assert.ok(await page.locator("#round-permission .permission-info").evaluate(el=>el.scrollHeight<=el.clientHeight+1));
   await key("Escape");
   assert.equal(await enabled(),true);
   await key("G");
