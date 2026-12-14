@@ -31,6 +31,11 @@ body:not(.finished) main { padding-bottom:8px; }
 }
 .point-card[data-model$="iterate"] { --score:#7e56b2; }
 .point-card[data-model$="jeeves"] { --score:#bb5b25; }
+.point-card:nth-child(4n) { --score:#426fb7; }
+.point-card:nth-child(5) { --score:#ad4970; }
+.point-card:nth-child(6) { --score:#147982; }
+.point-card:nth-child(7) { --score:#9254a5; }
+.point-card:nth-child(9) { --score:#8c6815; }
 @media(prefers-color-scheme:dark) {
   .point-card { --score:#6dd7aa; background:color-mix(in srgb,var(--score) 14%,var(--paper)); }
   .point-card[data-model$="iterate"] { --score:#c6acff; }
@@ -96,7 +101,7 @@ body:not(.finished) main { padding-bottom:8px; }
   #try-one { min-height:44px; }
 }
 @media(min-width:720px) {
-  #scores:has(> :nth-child(6)) { grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:auto auto; grid-auto-flow:column; gap:14px; }
+  #scores { gap:14px; }
 }
 @media(max-width:719px) {
   #bench { max-width:510px; }
@@ -126,14 +131,36 @@ body:not(.finished) main { padding-bottom:8px; }
 #word-resources { font-size:14px; margin:10px 0; }
 #word-resources a { color:var(--green); text-underline-offset:3px; padding:8px 0; }
 
-#scores:has(> :nth-child(3):last-child) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+#scores:has(> :nth-child(3)) { grid-template-columns:repeat(3,minmax(0,1fr)); }
 @media(max-width:645px) {
-  #scores:has(> :nth-child(3):last-child) .point-card {
+  #scores:has(> :nth-child(3)) .point-card {
     grid-template:repeat(3,auto) / minmax(0,1fr); padding:10px; gap:2px;
   }
-  #scores:has(> :nth-child(3):last-child) .card-top { grid-area:1/1; font-size:clamp(13px,4.25vw,22px); }
-  #scores:has(> :nth-child(3):last-child) :is(.picture,.rate-cursor,.bubble) { grid-area:2/1/3/2; }
-  #scores:has(> :nth-child(3):last-child) .card-score { grid-area:3/1; }
-  #scores:has(> :nth-child(3):last-child) .picture { width:100%; height:25px; }
-  #scores:has(> :nth-child(3):last-child) .expand { display:none; }
+  #scores:has(> :nth-child(3)) .card-top { grid-area:1/1; font-size:clamp(13px,4.25vw,22px); }
+  #scores:has(> :nth-child(3)) :is(.picture,.rate-cursor,.bubble) { grid-area:2/1/3/2; }
+  #scores:has(> :nth-child(3)) .card-score { grid-area:3/1; }
+  #scores:has(> :nth-child(3)) .picture { width:100%; height:25px; }
+  #scores:has(> :nth-child(3)) .expand { display:none; }
+}
+
+/* Keep larger sets in even rows and give longer names room on phones. */
+#scores:has(> :nth-child(4)):has(> :last-child:nth-child(even)) {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+@media(max-width:645px) {
+  #scores:has(> :nth-child(4)):has(> :last-child:nth-child(even)) .point-card { padding-inline:16px; }
+}
+@media(min-width:750px) {
+  #scores:has(> :nth-child(10):last-child) {
+    grid-template-columns:repeat(5,minmax(0,1fr));
+  }
+  #scores:has(> :nth-child(10):last-child) .point-card {
+    grid-template:repeat(3,auto) / minmax(0,1fr);
+    padding:14px; gap:6px;
+  }
+  #scores:has(> :nth-child(10):last-child) .expand { display:none; }
+  #scores:has(> :nth-child(10):last-child) .card-top { grid-area:1/1; font-size:22px; }
+  #scores:has(> :nth-child(10):last-child) :is(.picture,.rate-cursor,.bubble) { grid-area:2/1/3/2; }
+  #scores:has(> :nth-child(10):last-child) .picture { width:100%; height:34px; }
+  #scores:has(> :nth-child(10):last-child) .card-score { grid-area:3/1; }
 }

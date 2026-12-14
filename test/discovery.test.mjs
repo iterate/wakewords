@@ -54,7 +54,11 @@ test("Public discovery matches the human benchmark without exposing private data
   const [link]=(await catalog.json()).linkset;
   const desc=await get(new URL(link["service-desc"][0].href).pathname);
   assert.ok((await desc.json()).paths["/api/open"].get);
-  const [skill]=(await (await get("/.well-known/agent-skills/index.json")).json()).skills;
+  const [skill,bootstrap]=(await (await get("/.well-known/agent-skills/index.json")).json()).skills;
+  assert.equal(bootstrap.name,"bootstrap-wake-word");
+  const instructions=await (await get(bootstrap.url)).text();
+  assert.match(instructions,/tools\/bootstrap\/bootstrap.py/);
+  assert.equal(bootstrap.digest,"sha256:"+createHash("sha256").update(instructions).digest("hex"));
   const body=await (await get(skill.url)).text();
   assert.ok(body.includes("name: "+skill.name));
   assert.equal(skill.digest,"sha256:"+createHash("sha256").update(body).digest("hex"));

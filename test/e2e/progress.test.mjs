@@ -1,3 +1,4 @@
+import { gameTitles } from "../lib/roster.mjs";
 import { afterFilm } from "../lib/film.mjs";
 // Use a real browser, disposable Worker and hibernatable WebSocket. Never
 // write test events to production, even when other tests use WAKEWORDS_URL.
@@ -28,10 +29,20 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
       page.on("websocket",ws=>ws.on("framereceived",e=>messages.push(e.payload)));
       await afterFilm(page);
       await page.goto(root);
-      await page.waitForFunction(()=>document.querySelectorAll("#scores .picture svg").length===3);
+      await page.waitForFunction(()=>document.querySelectorAll("#scores .picture svg").length>=3);
+      // The plot opens its nearest historical run. The score opens the current one.
+      await page.click('.point-card[data-model="itty"] .card-score');
+      await page.click("#protocol-info summary");
+      assert.match(await page.innerText("#method"),/17 voices from a different speech generator/);
+      assert.match(await page.innerText("#method"),/31 of 119 calls/);
+      await page.click("#before");
+      assert.doesNotMatch(await page.innerText("#method"),/different speech generator/);
+      await page.click("#protocol-info summary");
+      await page.click("#model form button");
+      await page.waitForSelector("#model",{state:"hidden"});
       const card=page.locator('.point-card[data-model="iterate"]');
       assert.deepEqual(await page.locator("#scores .card-top").evaluateAll(nodes=>nodes.map(n=>n.firstChild.textContent)),
-        ["Computer","Iterate","Jeeves"]);
+        gameTitles);
       assert.deepEqual(await card.locator(".card-score strong").allTextContents(),["95.6%"]);
       assert.match(await card.getAttribute("aria-label"),/Iterate · 95\.6%/);
       assert.ok(await card.locator(".picture path").count()>=1);

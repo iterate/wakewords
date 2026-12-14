@@ -33,7 +33,7 @@ export function recorder(bus, mic, shelf, onSave = () => {}) {
   bus.on("prompt.completed", () => { prompt = null; });
   // A player can report a miss even if the mic picked up no speech.
   // It counts in the scores without creating a training clip of silence.
-  const outcomes={...labelOf,"ui.reported_miss":"fn"};
+  const outcomes={...labelOf,"ui.reported_miss":"fn","ui.reported_quiet":"tn"};
   for (const type of ["detector.activated", ...Object.keys(outcomes)]) {
     bus.on(type, evt => {
       if (!take || !allModels.includes(evt.model)) return;

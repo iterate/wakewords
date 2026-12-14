@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
+    "narration": "node --env-file-if-exists=.env tools/narration.mjs",
     "pretest": "npm run build",
     "pretest:e2e": "npm run build",
     "preverify:live": "npm run build",
@@ -18,6 +19,7 @@
     "harness:native": "sh test/native.sh"
   },
   "devDependencies": {
+    "@elevenlabs/elevenlabs-js": "2.82.0",
     "esbuild": "0.28.2",
     "miniflare": "5.20261207.1",
     "playwright-core": "^1.65.2",

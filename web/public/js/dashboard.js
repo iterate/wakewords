@@ -1,7 +1,7 @@
 import { ratings, showRates, describeRates, percent } from "./rates.js";
 import { spoken } from "./words.js";
 import { liveQuery } from "./live.js";
-import { allModels, plainWords, displayName, selection, testLink } from "./links.js";
+import { legacyModels, plainWords, displayName, selection, testLink, isDefaultSelection } from "./links.js";
 
 const $ = id => document.getElementById(id);
 function el(tag, text, cls) {
@@ -39,7 +39,7 @@ for (const [button, panel] of [["choose-open","choose"],["filter-open","filters"
 }
 
 function updateScope() {
-  const labels = [words.length === plainWords.length ? "All words" : words.length < 3 ?
+  const labels = [words.length === plainWords.length ? "All available words" : isDefaultSelection(words) ? "Starter words" : words.length < 3 ?
     words.map(displayName).join(" + ") : words.length + " words"];
   for (const key of ["period","source","variant"]) {
     if ($(key).value) labels.push($(key).selectedOptions[0].textContent);
@@ -67,7 +67,7 @@ function choose(word) {
   render(true);
 }
 for (const name of ["", ...plainWords]) {
-  const chip = el("button", name ? displayName(name) : "All words");
+  const chip = el("button", name ? displayName(name) : "All available");
   chip.dataset.word = name;
   chip.onclick = () => choose(name);
   $("chips").append(chip);
@@ -97,12 +97,11 @@ function invite(changed) {
     const name = chip.dataset.word;
     chip.setAttribute("aria-pressed", String(name ? !all && words.includes(name) : all));
   }
-  $("selection").replaceChildren(spoken(all ? "all three" : words.length === 1 ? displayName(words[0]) : words.length + " words"));
+  $("selection").replaceChildren(spoken(all ? "all available words" : isDefaultSelection(words) ? "starter words" : words.length === 1 ? displayName(words[0]) : words.length + " words"));
   $("copy").disabled = $("share").disabled = !words.length;
   updateScope();
   if (words.length) {
     $("url").value = $("test").href = $("test-choice").href = testLink(words, $("script").value);
-    $("quick-link").href = testLink(words, "quick-1");
   } else {
     $("test").removeAttribute("href");
     $("test-choice").removeAttribute("href");
@@ -137,11 +136,10 @@ function render(changed = false) {
   $("empty").hidden = !!score.rated || !words.length;
   $("summary").hidden = $("meaning").hidden = $("word-table").hidden = !rows.length;
   $("pending").hidden = !score.wake;
-  if (!$("empty").hidden) $("try-words").replaceChildren(...words.map(name => {
-    const a = el("a",displayName(name),"button");
-    a.href = testLink([name],$("script").value);
-    return a;
-  }));
+  const play=$("test"),slot=$($("empty").hidden ? "toolbar" : "try-words");
+  if (play.parentElement!==slot) slot.append(play);
+  const title=$("empty").hidden ? "Play ↗" : words.length===1 ? "Try "+displayName(words[0]) : "Try these "+words.length+" names";
+  if (play.textContent!==title) play.replaceChildren(spoken(title));
   $("pending").textContent = fmt(score.wake) + " unrated wake" + (score.wake === 1 ? "" : "s") + " excluded";
   $("breakdown").replaceChildren();
   $("bar").replaceChildren();
@@ -209,7 +207,7 @@ function renderSessions(sessions) {
     const content = el("div");
     const names = plainWords.filter(word => s.words.some(w => w.word === word));
     content.append(el("small", [dayLabel(s.day), s.source === "hold" ? "Hold to talk" : s.source === "quick" ? "Short test" : "Custom test", modeName[s.mode], settingName[s.variant]].join(" · ")));
-    content.append(el("div", names.length === plainWords.length ? "All three words" : names.map(displayName).join(" · ")));
+    content.append(el("div", names.length === plainWords.length ? "All available words" : names.map(displayName).join(" · ")));
     const score = el("div", null, "session-score");
     score.append(el("strong", result.pass + " / " + result.rated), el("small","successful"));
     const line = el("div", null, "session-labels");
@@ -283,7 +281,7 @@ async function refresh() {
   try {
     const catalog = await get("/packs/index.json");
     const pack = catalog.packs.find(p => p.id === "iterate-pack" && p.format === "IKWW2");
-    if (pack.models.join() !== allModels.join()) throw new Error("New release");
+    if (pack.models.join() !== legacyModels.join()) throw new Error("New release");
     const data = await get("/api/dashboard/" + pack.sha256);
     if (data.pack_sha256 !== pack.sha256 || !Number.isInteger(data.today) || !Array.isArray(data.rows) || !Array.isArray(data.sessions)) {
       throw new Error("Invalid report");

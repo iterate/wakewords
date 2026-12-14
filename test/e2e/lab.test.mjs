@@ -50,8 +50,10 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mixed practice, 
     assert.ok(cue.startsWith("Say "));
     if (!cue.includes("Computer")) await shot("quiet");
     await page.evaluate(()=>{window.speak(true);return window.finishedSpeaking;});
+    assert.equal(await page.innerText("#cue"),cue);
+    assert.equal(await page.innerText("#outcome"),"No wake word triggered");
+    await page.tap(cue.includes("Computer") ? "#incorrect" : "#correct");
     await page.waitForFunction(previous=>document.querySelector("#cue").textContent!==previous,cue);
-    assert.equal(await page.isVisible("#judge"),false);
   }
   await page.waitForSelector("#round-preview");
   assert.equal(await page.innerText("#cue"),"Help train these words?");
@@ -74,6 +76,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mixed practice, 
   await page.waitForSelector("#live.on");
   assert.ok((await page.innerText("#cue")).includes(seeds("computer").find(p=>p.id===phrase).text));
   await page.evaluate(()=>{window.speak(true);return window.finishedSpeaking;});
+  await page.tap("#incorrect");
   await page.waitForSelector("body.finished");
   await page.goto(root+"/open?word=computer#practice");
   await page.waitForSelector("#trouble .line");

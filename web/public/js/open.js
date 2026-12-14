@@ -1,5 +1,7 @@
+import { candidateHistory } from "./candidates.js";
+import { voiceCheck } from "./rates.js";
 import { spoken } from "./words.js";
-import { allModels,plainWords,playableLine,quickPath,displayName } from "./links.js";
+import { legacyModels,plainWords,playableLine,quickPath,displayName } from "./links.js";
 import { $,audio,choose,durations,el,get,labels,link,troubleRow } from "./lab-ui.js";
 import { liveQuery,reviewTime } from "./live.js";
 
@@ -11,7 +13,7 @@ if (/^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(custom || "") && custom.length>=2 && custo
 const word=choose([...listed]),name=displayName(word);
 if (plainWords.includes(word)) $("run-log").href="/runs?word="+word;
 else $("run-log").hidden=true;
-const shared=allModels.includes(word);
+const shared=legacyModels.includes(word);
 const optional=index.models.find(m=>m.name===word);
 $("manage").href="/manage?word="+word;
 const requested=new URLSearchParams(location.search).get("build");
@@ -19,7 +21,7 @@ const route=kind=>"/api/open/"+kind+"/"+word;
 const drill=build=>"/open?word="+word+"&build="+build;
 const asset=(filename,info)=>"/api/open/networks/"+info.sha256+"."+filename.split(".").at(-1);
 const size=n=>n>=1e6 ? (n/1e6).toFixed(1)+" MB" : Math.round(n/1024)+" KB";
-const test=shared ? quickPath([word],"mix") : "/c/"+word+"/join";
+const test=plainWords.includes(word) ? quickPath([word],"mix") : "/c/"+word+"/join";
 $("play").href=test;
 $("dataset").href=route("clips");
 document.title=name+" · Open lab";
@@ -75,14 +77,39 @@ async function inventory() {
     $("weights").closest("details").hidden=true;
     $("pack").hidden=!optional;
     $("live-title").replaceChildren(spoken(optional ? name : "Community word"));
-    $("live").replaceChildren(spoken(optional ? "Single word · IKWW1 · "+size(optional.pack_bytes) : name));
-    $("pack").href="/packs/"+word+".ikww";
+    $("live").replaceChildren(spoken(optional ? "Single word · "+(optional.format || "IKWW")+" · "+size(optional.pack_bytes) : name));
+    $("pack").href=optional?.pack_url || "/packs/"+word+".ikww";
     $("pack").download=word+".ikww";
-    $("play").textContent="Record examples";
+    $("pack").textContent="Download just "+name;
+    const group=optional?.pack && index.packs.find(pack=>pack.id===optional.pack);
+    if (group) {
+      const all=link("Download "+group.models.length+" names","/packs/"+group.filename,"button");
+      all.download=group.filename;
+      $("pack").after(all);
+      const notes=el("p","Want to reproduce this experiment? ");
+      notes.append(link("Read the bootstrap notes","/bootstrap.md"));
+      const box=$("pack").closest(".box");
+      box.append(notes);
+      if (candidateHistory.runs.at(-1)?.sha256===group.sha256) {
+        const check=voiceCheck(candidateHistory.runs.at(-1),word);
+        if (check) box.append(el("p",check));
+        const shelf=el("details",null,"item");
+        shelf.append(el("summary","All tested versions ("+candidateHistory.runs.length+")"),
+          link("How we chose the model","/packs/bootstrap/"+group.sha256+"-selection.json"));
+        for (const {name:run,sha256,diagnostics=[]} of [...candidateHistory.runs].reverse()) {
+          const row=el("p"),url="/packs/bootstrap/"+sha256;
+          row.append(link(run+" · "+sha256.slice(0,10),url+".ikww")," · ",link("Test results",url+".json"));
+          for (const kind of diagnostics) row.append(" · ",link(kind==="game-test" ? "Game replay" : "Unseen voices",url+"-"+kind+".json"));
+          shelf.append(row);
+        }
+        box.append(shelf);
+      }
+    }
+    $("play").textContent=plainWords.includes(word) ? "Try "+name : "Record examples";
     $("source").href="https://git.iterate.com/repos/kit/commit/"+archive.source;
     return;
   }
-  $("live").textContent="All six words · IKWW2 · "+size(archive.files["packs/"+archive.current+".ikww"].bytes);
+  $("live").textContent="Starter pack · IKWW2 · "+size(archive.files["packs/"+archive.current+".ikww"].bytes);
   $("weights").replaceChildren(...archive.weights.map(key=>file(key.replace("weights/",""),key,archive.files[key])));
   $("digest").textContent="SHA-256 "+archive.release;
   $("inventory").textContent=buildsCount+" detector builds and "+(all.length-buildsCount)+" sets of original weights. MIT license.";

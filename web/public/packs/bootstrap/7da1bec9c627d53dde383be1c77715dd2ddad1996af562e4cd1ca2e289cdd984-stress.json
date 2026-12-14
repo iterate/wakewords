@@ -1,0 +1,112 @@
+{
+  "name": "strict",
+  "split": "dev",
+  "sha256": "7da1bec9c627d53dde383be1c77715dd2ddad1996af562e4cd1ca2e289cdd984",
+  "microphones": {
+    "gain_36": {
+      "itty": {
+        "reject": 83,
+        "hit": 85,
+        "false": 13,
+        "miss": 10,
+        "late": 1
+      },
+      "bifbof": {
+        "reject": 88,
+        "hit": 86,
+        "false": 8,
+        "miss": 10
+      },
+      "pibler": {
+        "reject": 87,
+        "hit": 225,
+        "false": 9,
+        "miss": 38,
+        "early": 1
+      },
+      "bimpse": {
+        "reject": 82,
+        "hit": 90,
+        "false": 14,
+        "late": 1,
+        "miss": 4,
+        "early": 1
+      },
+      "naptu": {
+        "reject": 82,
+        "hit": 91,
+        "false": 14,
+        "miss": 3,
+        "early": 1,
+        "late": 1
+      },
+      "nooles": {
+        "reject": 87,
+        "hit": 87,
+        "false": 9,
+        "miss": 8,
+        "late": 1
+      },
+      "garple": {
+        "reject": 92,
+        "hit": 91,
+        "false": 4,
+        "miss": 3,
+        "early": 2
+      }
+    },
+    "snr_6": {
+      "itty": {
+        "reject": 92,
+        "miss": 34,
+        "hit": 61,
+        "false": 4,
+        "early": 1
+      },
+      "bifbof": {
+        "reject": 92,
+        "miss": 69,
+        "hit": 27,
+        "false": 4
+      },
+      "pibler": {
+        "reject": 92,
+        "miss": 126,
+        "hit": 136,
+        "early": 2,
+        "false": 4
+      },
+      "bimpse": {
+        "reject": 79,
+        "hit": 79,
+        "false": 17,
+        "miss": 16,
+        "early": 1
+      },
+      "naptu": {
+        "reject": 81,
+        "hit": 82,
+        "false": 15,
+        "miss": 13,
+        "early": 1
+      },
+      "nooles": {
+        "reject": 82,
+        "hit": 60,
+        "miss": 34,
+        "false": 14,
+        "early": 2
+      },
+      "garple": {
+        "false": 4,
+        "miss": 55,
+        "reject": 92,
+        "hit": 39,
+        "wrong": 1,
+        "early": 1
+      }
+    }
+  },
+  "cohort": "14fd8474bfd3be7d2a92a5d7c496b553969234557899ddce32beb00e61cdbad4",
+  "examples": 1512
+}

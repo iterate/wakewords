@@ -26,8 +26,24 @@ export function balanced(r) {
   return fpr==null || fnr==null ? null : 100-(fpr+fnr)/2;
 }
 
-export function series({tests,runs},word) {
-  return runs.map((run,index)=>{
+// A new synthesizer is a distribution change. Keep this separate from the comparable score series.
+export function voiceCheck(run,word) {
+  const trial=run?.independent;
+  if (!trial?.tests?.[word]) return "";
+  const r=timed(trial.tests[word],trial.counts[word]);
+  return "We also tested "+trial.syntheticVoices+" voices from a different speech generator. "+
+    "The detector caught "+r.correct+" of "+r.signals+" calls on time and woke on "+
+    r.fp+" of "+r.negatives+" lines meant to stay quiet. This separate test doesn’t affect the score.";
+}
+
+export function cohort(snapshot,word) {
+  return snapshot.benchmarksByPack?.find(g=>g.tests?.[word]) || snapshot;
+}
+
+export function series(snapshot,word) {
+  const {tests,runs}=cohort(snapshot,word);
+  if (!tests?.[word]) return [];
+  return runs.filter(run=>Array.isArray(run.counts?.[word])).map((run,index)=>{
     const r=timed(tests[word],run.counts[word]);
     return {...r,index,score:balanced(r),sha:run.sha256,failures:run.failures?.[word]};
   });

@@ -9,7 +9,7 @@ import {readWav,ROOT} from "../lib/shipped-path.mjs";
 import {decodeStored} from "../../web/recordings.ts";
 import {replay} from "../../tools/replay.mjs";
 
-for (const engine of [webkit,chromium]) test(engine.name()+" · each expected wake can be reported immediately or scored automatically",{timeout:35000},async t=>{
+for (const engine of [webkit,chromium]) test(engine.name()+" · only an explicit verdict advances each prompt, even after silence or a late trigger",{timeout:35000},async t=>{
   const phone=engine===webkit;
   const executablePath=phone ? process.env.WEBKIT_PATH || webkit.executablePath() : findChromium();
   if (!executablePath || !existsSync(executablePath)) return t.skip("Install "+engine.name());
@@ -29,7 +29,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · each expected wa
     if (r.url().endsWith("/api/recordings")) uploads.push(r.url());
   });
   page.setDefaultTimeout(6000);
-  const report=page.locator("#miss-status"), button=page.locator("#target-miss");
+  const report=page.locator("#outcome"), button=page.locator("#incorrect");
   const target=()=>page.innerText("#cue");
   const fill=ms=>page.evaluate(ms=>window.gap(ms),ms);
   const speak=ms=>page.evaluate(ms=>window.feed(Int16Array.from({length:ms*16},(_,i)=>1900*Math.sin(i*.09))),ms);
@@ -49,51 +49,40 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · each expected wa
   assert.equal(await button.isVisible(),true);
   await shot("ready",button);
   const position=await button.boundingBox();
-  assert.equal(await report.textContent(),"");
+  assert.equal(await report.textContent(),"No wake word triggered");
   await speak(800);
   await fill(460);
-  assert.equal(await report.textContent(),"Misses count automatically");
   await shot("counting",report);
-  assert.deepEqual(await button.boundingBox(),position,"the automatic hint never moves the tap target");
   await speak(300);
-  assert.equal(await report.textContent(),"","a mid-line pause can be cancelled");
-  await fill(1460);
-  assert.deepEqual(votes,[]);
-  await button.dispatchEvent("pointerdown",{pointerType:"touch"});
-  await fill(360);
-  assert.match(await target(),/^Say “Iterate,/);
-  assert.equal(await report.textContent(),"Miss logged for Computer");
-  await shot("logged",report);
-  await fill(800);
-  await speak(180);
-  await fill(2800);
-  assert.equal(await report.textContent(),"");
-  await shot("manual",button);
-  // The first finger went down on Computer. Even though Iterate now has
-  // enough speech to rate, that old press must never score the new word.
-  await button.dispatchEvent("click",{detail:1});
-  assert.match(await target(),/^Say “Iterate,/);
-  await page.keyboard.press("Space");
-  assert.equal(await button.isVisible(),false);
-  await page.keyboard.press("M");
-  await page.keyboard.press("Space");
-  await fill(900);
-  assert.equal(await button.isVisible(),true);
-  await speak(180);
-  await fill(2200);
+  await fill(14000);
+  assert.deepEqual(votes,[],"a long pause is not a verdict");
+  assert.deepEqual(await button.boundingBox(),position);
+  assert.match(await target(),/^Say “Computer,/);
   if (phone) await button.tap();
-  else await page.keyboard.press("M");
-  await button.evaluate(node=>node.click());
-  assert.match(await target(),/^Say “Jeeves,/);
-  assert.equal(await report.textContent(),"Miss logged for Iterate");
-  await fill(1300);
-  await speak(180);
+  else await page.keyboard.press("K");
+  await fill(500);
+  assert.match(await target(),/^Say “Iterate,/);
+  await page.tap("#mute");
+  assert.equal(await button.isDisabled(),true);
+  await page.keyboard.press("K");
+  assert.match(await target(),/^Say “Iterate,/);
+  await page.tap("#mute");
   await fill(900);
-  assert.equal(await button.isVisible(),true);
+  await speak(500);
+  await fill(4600);
+  assert.equal(await report.textContent(),"No wake word triggered");
+  await shot("manual",button);
+  await button.tap();
+  assert.match(await target(),/^Say “Jeeves,/);
+  await fill(1300);
+  // A late wake after the first half of a tap must not inherit the
+  // player's "wrong" verdict on the previous, quiet result.
+  await button.dispatchEvent("pointerdown",{pointerType:"touch"});
   await page.evaluate(pcm=>{window.feed(pcm);window.gap(600);},Array.from(readWav(ROOT+"/test/fixtures/jeeves.wav").samples));
-  await page.waitForSelector("#correct");
-  assert.equal(await button.isVisible(),false);
-  await button.evaluate(node=>node.click());
+  await page.waitForSelector("#face[data-pose=heard]");
+  await button.dispatchEvent("click",{detail:1});
+  assert.equal(await report.textContent(),"Jeeves woke up");
+  assert.match(await target(),/^Say “Jeeves,/);
   await page.tap("#correct");
   await page.waitForSelector("#contribute");
   assert.deepEqual(uploads,[]);
@@ -106,7 +95,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · each expected wa
   const {receipt}=await response.json();
   const bucket=await server.getR2Bucket("SESSIONS_R2");
   const rec=decodeStored(new Uint8Array(await (await bucket.get("private-recordings/v2/"+receipt+".iwr")).arrayBuffer()));
-  assert.deepEqual(rec.events.filter(e=>e.type==="feedback.missed").map(e=>[e.model,e.method]),[["computer","automatic"],["iterate",undefined]]);
+  assert.deepEqual(rec.events.filter(e=>e.type==="feedback.missed").map(e=>[e.model,e.method]),[["computer",undefined],["iterate",undefined]]);
   assert.equal(await replay(rec),"matched");
   // Report a loss from a silent mic. It changes the score straight away
   // but there is no audio label to train on. A second tap is harmless.
@@ -115,21 +104,21 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · each expected wa
   await page.waitForFunction(()=>!!window.feed);
   await fill(4000);
   await button.waitFor();
-  assert.equal(await button.innerText(),"Mark as missed");
+  assert.equal(await button.innerText(),"Wrong");
   const before=votes.length, line=await target();
   await shot("silent",button);
   if (phone) await button.tap();
-  else await page.keyboard.press("M");
-  await button.evaluate(n=>n.click());
+  else await page.keyboard.press("K");
+  await button.dispatchEvent("click",{detail:2});
   assert.notEqual(await target(),line);
-  assert.match(await report.textContent(),/^Miss logged for /);
+  assert.equal(await report.textContent(),"No wake word triggered");
   await fill(1300);
   await speak(700);
   await fill(300);
   const second=await target();
   assert.equal(await button.isVisible(),true);
   await button.tap();
-  assert.notEqual(await target(),second,"the button also works during the automatic pause");
+  assert.notEqual(await target(),second,"a player can report immediately");
   await fill(2600);
   await page.tap("#mic-btn");
   await page.waitForSelector("#contribute");

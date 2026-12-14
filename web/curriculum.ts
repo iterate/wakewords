@@ -1,3 +1,4 @@
+import { lesson } from "./public/js/lesson.js";
 import { phrase, seeds } from "./public/js/phrases.js";
 import { shipped } from "./registry";
 import { release } from "./insights";
@@ -9,8 +10,10 @@ const starter=new Map<string,Line>(shipped.flatMap(w=>seeds(w).map(line=>[line!.
 // of fresh lines alongside past trouble spots. Sparse results are smoothed.
 export class Curriculum {
   private sql:SqlStorage;
+  private kv:DurableObjectStorage["kv"];
   constructor(store:DurableObjectStorage) {
     this.sql=store.sql;
+    this.kv=store.kv;
     this.sql.exec("CREATE TABLE IF NOT EXISTS phrase(id TEXT PRIMARY KEY, word TEXT, kind TEXT, text TEXT, at INTEGER)");
   }
   has(word:string,id:string) {
@@ -24,6 +27,25 @@ export class Curriculum {
         p.id,word,p.kind,p.text,Date.now()).toArray().length) added++;
     }
     return added;
+  }
+  policy(word:string) { return lesson(this.kv.get("practice/"+word)); }
+  revise(word:string,value:unknown,bank:Line[]) {
+    const rule=lesson(value);
+    if (!rule) return;
+    rule.focus=rule.focus.filter(id=>bank.some(p=>p.word===word && p.id===id));
+    this.kv.put("practice/"+word,rule);
+    return rule;
+  }
+  // A false wake can involve two separate nets. Give both agents the
+  // contrast, once per utterance. Never send speaker or session keys.
+  confusions(word:string) {
+    const day=Math.floor(Date.now()/86400000);
+    return this.sql.exec<{target:string,triggered:string,phrases:number}>(`
+      SELECT target,word AS triggered,count(*) AS phrases FROM (
+        SELECT target,word FROM verdict WHERE label='fp' AND target!=word
+        AND (target=? OR word=?) AND phrase IS NOT NULL AND day BETWEEN ? AND ?
+        GROUP BY day,run,phrase,target,word
+      ) GROUP BY target,word ORDER BY phrases DESC,target,word LIMIT 12`,word,word,day-29,day).toArray();
   }
   bank(word:string) {
     // Each line appears once per round. Rating two detectors on the same
@@ -55,6 +77,6 @@ export class Curriculum {
       const line=starter.get(focus) || this.sql.exec<Line>("SELECT id,word,kind,text FROM phrase WHERE id=?",focus).toArray()[0];
       if (line && words.includes(line.word)) lines.push({...line,trials:0,misses:0,falseWakes:0,failures:0,priority:1,suggested:!starter.has(focus)});
     }
-    return {release,lines};
+    return {release,lines,practice:Object.fromEntries(words.map(w=>[w,this.policy(w)]))};
   }
 }

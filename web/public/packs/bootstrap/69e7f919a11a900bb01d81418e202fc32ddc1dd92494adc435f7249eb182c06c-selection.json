@@ -1,0 +1,182 @@
+{
+  "frozenAt": "2026-12-14T13:27:06+00:00",
+  "release": "69e7f919a11a900bb01d81418e202fc32ddc1dd92494adc435f7249eb182c06c",
+  "models": [
+    {
+      "name": "sprout",
+      "sha256": "b2927ec42a02b1f7df96a87302e8566cb9dfcd1a08a904abffd0221c9ab1ed48",
+      "cohort": "77b1f34d3702909299cfe0ae5cadf4e57526a6917988a8feb98981b4698f17a7",
+      "stressCohort": "14fd8474bfd3be7d2a92a5d7c496b553969234557899ddce32beb00e61cdbad4",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 8,
+      "backgroundPerHour": 0.36690160259562504,
+      "balanced": 0.8867566769997574,
+      "noisy": 0.6904085497835498,
+      "objective": 0.8376696451957055
+    },
+    {
+      "name": "orbit",
+      "sha256": "c8ee91c9e0ed248531fbf71ac11dfe89577873590a13e300d8ab1aa7eccab660",
+      "cohort": "77b1f34d3702909299cfe0ae5cadf4e57526a6917988a8feb98981b4698f17a7",
+      "stressCohort": "14fd8474bfd3be7d2a92a5d7c496b553969234557899ddce32beb00e61cdbad4",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 5,
+      "backgroundPerHour": 0.22931350162226566,
+      "balanced": 0.9034256168262657,
+      "noisy": 0.7140827922077922,
+      "objective": 0.8560899106716473
+    },
+    {
+      "name": "arc",
+      "sha256": "af6951293276733ba466deb70fa042fdeefb4f0ea3ae5eedafc44a8909321c1b",
+      "cohort": "77b1f34d3702909299cfe0ae5cadf4e57526a6917988a8feb98981b4698f17a7",
+      "stressCohort": "14fd8474bfd3be7d2a92a5d7c496b553969234557899ddce32beb00e61cdbad4",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 2,
+      "backgroundPerHour": 0.09172540064890626,
+      "balanced": 0.9035719101804768,
+      "noisy": 0.7226731601731602,
+      "objective": 0.8583472226786477
+    },
+    {
+      "name": "shade",
+      "sha256": "9606a9d7e5aa5b912b23e85d286f5a412cd71bae2775e48d9e852bc166e38b69",
+      "cohort": "77b1f34d3702909299cfe0ae5cadf4e57526a6917988a8feb98981b4698f17a7",
+      "stressCohort": "14fd8474bfd3be7d2a92a5d7c496b553969234557899ddce32beb00e61cdbad4",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 3,
+      "backgroundPerHour": 0.13758810097335938,
+      "balanced": 0.9052893833405353,
+      "noisy": 0.7522321428571429,
+      "objective": 0.8670250732196872
+    },
+    {
+      "name": "focus",
+      "sha256": "118d6d763348f3104c48da571484d445d04fc4f1e9845f4b424d7c3d64ceea39",
+      "cohort": "77b1f34d3702909299cfe0ae5cadf4e57526a6917988a8feb98981b4698f17a7",
+      "stressCohort": "14fd8474bfd3be7d2a92a5d7c496b553969234557899ddce32beb00e61cdbad4",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 14,
+      "backgroundPerHour": 0.6420778045423439,
+      "balanced": 0.9038783302096135,
+      "noisy": 0.7608901515151515,
+      "objective": 0.8681312855359979
+    },
+    {
+      "name": "duet",
+      "sha256": "eb13e5205e6f1c5c45035cd136b52a86f1cc86d497857d8d76dea27d2e37683d",
+      "cohort": "77b1f34d3702909299cfe0ae5cadf4e57526a6917988a8feb98981b4698f17a7",
+      "stressCohort": "14fd8474bfd3be7d2a92a5d7c496b553969234557899ddce32beb00e61cdbad4",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 5,
+      "backgroundPerHour": 0.22931350162226566,
+      "balanced": 0.9113727450930008,
+      "noisy": 0.7640692640692641,
+      "objective": 0.8745468748370666
+    },
+    {
+      "name": "hush",
+      "sha256": "7bff6af38490b5f6e888928cd139ce9146acad5496a18ae3b3cd21e23075ae3a",
+      "cohort": "77b1f34d3702909299cfe0ae5cadf4e57526a6917988a8feb98981b4698f17a7",
+      "stressCohort": "14fd8474bfd3be7d2a92a5d7c496b553969234557899ddce32beb00e61cdbad4",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 5,
+      "backgroundPerHour": 0.22931350162226566,
+      "balanced": 0.914164063087254,
+      "noisy": 0.7792207792207793,
+      "objective": 0.8804282421206353
+    },
+    {
+      "name": "mute",
+      "sha256": "c0e3e6ad6f5fc8fdcc3484093cc062dc5f3356ee559aee557b2dd5dbd51d1f97",
+      "cohort": "77b1f34d3702909299cfe0ae5cadf4e57526a6917988a8feb98981b4698f17a7",
+      "stressCohort": "14fd8474bfd3be7d2a92a5d7c496b553969234557899ddce32beb00e61cdbad4",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 6,
+      "backgroundPerHour": 0.27517620194671877,
+      "balanced": 0.9068254002778117,
+      "noisy": 0.7689393939393939,
+      "objective": 0.8723538986932072
+    },
+    {
+      "name": "strict",
+      "sha256": "7da1bec9c627d53dde383be1c77715dd2ddad1996af562e4cd1ca2e289cdd984",
+      "cohort": "77b1f34d3702909299cfe0ae5cadf4e57526a6917988a8feb98981b4698f17a7",
+      "stressCohort": "14fd8474bfd3be7d2a92a5d7c496b553969234557899ddce32beb00e61cdbad4",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 2,
+      "backgroundPerHour": 0.09172540064890626,
+      "balanced": 0.904667090388575,
+      "noisy": 0.7495941558441559,
+      "objective": 0.8658988567524702
+    },
+    {
+      "name": "steady",
+      "sha256": "096129d4504b2e92f289e7fb5f136c6f86bfcf18c216ca3d011f7d31c55e918c",
+      "cohort": "77b1f34d3702909299cfe0ae5cadf4e57526a6917988a8feb98981b4698f17a7",
+      "stressCohort": "14fd8474bfd3be7d2a92a5d7c496b553969234557899ddce32beb00e61cdbad4",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 8,
+      "backgroundPerHour": 0.36690160259562504,
+      "balanced": 0.9036761962572295,
+      "noisy": 0.7886904761904763,
+      "objective": 0.8749297662405412
+    },
+    {
+      "name": "chime",
+      "sha256": "69e7f919a11a900bb01d81418e202fc32ddc1dd92494adc435f7249eb182c06c",
+      "cohort": "77b1f34d3702909299cfe0ae5cadf4e57526a6917988a8feb98981b4698f17a7",
+      "stressCohort": "14fd8474bfd3be7d2a92a5d7c496b553969234557899ddce32beb00e61cdbad4",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 4,
+      "backgroundPerHour": 0.18345080129781252,
+      "balanced": 0.9146816728994902,
+      "noisy": 0.7916666666666666,
+      "objective": 0.8839279213412843
+    }
+  ]
+}

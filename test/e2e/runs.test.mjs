@@ -126,7 +126,21 @@ for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
     await page.click('#words a[href$="jeeves"]');
     await page.waitForSelector("#empty");
     assert.equal(await page.innerText("#words [aria-current]"),"Jeeves");
-    assert.match(await page.innerText("#empty"),/No runs/);
+    assert.match(await page.innerText("#empty"),/No scheduled agent runs/);
+    await page.click('#words a[href$="garple"]');
+    await page.waitForSelector("#original");
+    assert.equal(await page.innerText("#words [aria-current]"),"Garple");
+    await page.locator("#original summary").click();
+    assert.match(await page.innerText("#fit-note"),/Gemini speech requests/);
+    assert.match(await page.innerText("#fits"),/epochs.*quantized.*seed/);
+    assert.match(await page.innerText("#fits"),/UTC/);
+    for (const suffix of ["npz","ikww"]) {
+      const uri=await page.locator('#fits a[href$=".'+suffix+'"]').first().getAttribute("href");
+      const response=await mf.dispatchFetch(root+uri);
+      assert.equal(response.status,200);
+      assert.ok((await response.arrayBuffer()).byteLength>100000);
+    }
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
     assert.deepEqual(requests.filter(r=>!r.startsWith("GET ") || /owner|sessions|clips|phrases|recordings/.test(r)),[]);
     assert.deepEqual(errors,[]);
   });

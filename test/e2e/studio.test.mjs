@@ -1,3 +1,4 @@
+import { gameTitles } from "../lib/roster.mjs";
 /** Real Web Audio, shipped WASM, IndexedDB and disposable Worker/R2.
  * Even with WAKEWORDS_URL set, a contribution goes only to the local Worker. */
 import assert from "node:assert/strict";
@@ -284,7 +285,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await tap("#exitGuidedBtn");
       await tap('.tab[href="#share"]');
       await visible("#shareModels .chip:first-child");
-      assert.deepEqual(await page.locator("#shareModels [data-name]").allInnerTexts(),["Computer","Iterate","Jeeves"]);
+      assert.deepEqual(await page.locator("#shareModels [data-name]").allInnerTexts(),gameTitles);
       await tap("#studioQr summary");
       await page.waitForFunction(() => document.querySelector("#studioQrImage").naturalWidth > 0);
       assert.equal(await page.locator("#studioQrLink").textContent(), "https://wakewords.iterate.com/studio?script=full-suite");
@@ -365,7 +366,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       assert.match(await page.innerText("#detail"),/False positives 66.7% · False negatives 100.0%/);
       assert.equal(await page.innerText("#ratio"), "1 of 4 rated correct");
       assert.equal(await page.innerText("#pending"), "1 unrated wake excluded");
-      assert.equal(await page.locator("#byWord .word").count(), 3);
+      assert.equal(await page.locator("#byWord .word").count(), gameTitles.length);
       assert.equal(await page.innerText("#roundCount"),"2 rated sessions");
       assert.equal(await page.locator("#sessionList article").count(),2);
       assert.doesNotMatch(await page.innerText("#sessionList"),/kitchen-1|speaker|receipt/i);
@@ -496,7 +497,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await page.evaluate(() => { window.speak(); return window.finishedSpeaking; });
       await rate("#correct","tp");
       await page.evaluate(() => { window.speak(true); return window.finishedSpeaking; });
-      await page.waitForResponse(r=>r.url().includes("/api/events/") && r.request().postDataJSON().label==="fn" && r.ok());
+      await rate("#incorrect","fn");
       await visible("body.finished #contribute");
       assert.equal(await page.innerText("#cue"),"I got 1 of 2 right");
       assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended");

@@ -1,3 +1,4 @@
+import { gameWords, gameTitles } from "../lib/roster.mjs";
 import {waitForFilmTime} from "../lib/film.mjs";
 import {test} from "node:test";
 import assert from "node:assert/strict";
@@ -38,7 +39,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
   try {
     await page.goto(origin+"/");
     await page.waitForSelector("#word-grid .word-name",{state:"attached"});
-    assert.deepEqual(await page.locator("#word-grid .word-name").allTextContents(),["Computer","Iterate","Jeeves"]);
+    assert.deepEqual(await page.locator("#word-grid .word-name").allTextContents(),gameTitles);
     assert.equal(await page.getAttribute("#play-intro","aria-label"),"Play introduction");
     await page.waitForSelector("#film-entry .asleep");
     assert.equal(await page.isVisible("#play-intro .ic-play"),true);
@@ -87,7 +88,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     await page.waitForSelector("#live.on");
     await shot("first");
     assert.deepEqual(await page.locator("#word-tiles .word-tile").evaluateAll(nodes=>nodes.map(n=>n.dataset.word)),
-      ["computer","iterate","jeeves"]);
+      gameWords);
     await page.tap("#mic-btn");
     await page.waitForFunction(()=>window.testTrack.readyState==="ended");
     // A completed game, the old flag and a reload must all lead to Play.
@@ -108,7 +109,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     assert.equal(await page.isVisible("#motion-film"),false);
     assert.deepEqual(await rect(),before);
     await page.waitForSelector("#scores svg",{state:"attached"});
-    assert.deepEqual(await page.locator("#scores .card-top").allTextContents(),["Computer","Iterate","Jeeves"]);
+    assert.deepEqual(await page.locator("#scores .card-top").allTextContents(),gameTitles);
     await shot("skipped");
     assert.equal(await page.innerText("#preflight h2"),"Your turn");
     await page.tap("#mic-btn");
@@ -230,12 +231,12 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     await page.goto(origin+"/?word=jeeves");
     await page.waitForSelector("#word-grid .word-name",{state:"attached"});
     assert.equal(await page.innerText("#saying .wake"),"Jeeves,");
-    assert.equal(await page.locator("#word-grid .word-card").count(),1);
+    assert.equal(await page.locator("#word-grid .word-card").count(),gameWords.length);
     await shot("jeeves");
     await page.goto(origin+"/?test=mix&words=iterate,jeeves&via=x");
     await page.waitForSelector("#word-grid .word-name",{state:"attached"});
     assert.equal(await page.innerText("#saying .wake"),"Iterate,");
-    assert.deepEqual(await page.locator("#word-grid .word-name").allTextContents(),["Iterate","Jeeves"]);
+    assert.deepEqual(await page.locator("#word-grid .word-name").allTextContents(),gameTitles);
     await page.evaluate(()=>{navigator.mediaDevices.getUserMedia=undefined;});
     await page.tap("#play-intro");
     await waitForFilmTime(page,.15);

@@ -1,9 +1,8 @@
-import { includeWord, spoken } from "./words.js";
+import { spoken } from "./words.js";
 import { listener } from "./character.js";
 import { wordTile, microphone } from "./signals.js";
 import { loadSelection } from "./detector.js";
 import { $ } from "./lab-ui.js";
-import { unquote } from "./links.js";
 
 const face=listener($("face")), wave=microphone($("pickup"),"sound");
 let context, pending, playing, tile;
@@ -113,31 +112,3 @@ window.addEventListener("pagehide",()=>{
   context?.close().catch(()=>{});
   context=null;
 });
-
-$("proposal").onsubmit=async event=>{
-  event.preventDefault();
-  const field=$("word"), button=event.currentTarget.querySelector("button"), status=$("sent");
-  const phrase=field.value.trim();
-  if (button.disabled) return;
-  field.disabled=button.disabled=true;
-  status.removeAttribute("data-error");
-  status.textContent="Sending…";
-  try {
-    const result=await fetch("/api/proposals",{
-      method:"POST",body:phrase,credentials:"omit",redirect:"error",signal:AbortSignal.timeout?.(10000),
-    });
-    const data=await result.json();
-    if (!result.ok || !data.ok) {
-      status.setAttribute("data-error","");
-      status.textContent=data.error || "Please try again.";
-      return;
-    }
-    includeWord(phrase);
-    status.replaceChildren(spoken("Thanks! "+unquote(phrase)+" is in the review inbox."));
-    field.value="";
-    face.pose("finish");
-  } catch {
-    status.setAttribute("data-error","");
-    status.textContent="Couldn’t send this time. Please try again.";
-  } finally { field.disabled=button.disabled=false; }
-};

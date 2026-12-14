@@ -5,7 +5,8 @@ import { mkdir, link, readFile, readdir, realpath, stat, statfs, unlink, writeFi
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
-import { decodeStored, sharedCohort, SHARED_WORDS } from "../web/recordings.ts";
+import { decodeStored, sharedCohort } from "../web/recordings.ts";
+import { legacyModels } from "../web/public/js/links.js";
 import { partition } from "../web/readout.ts";
 import { replay, validQuickPack } from "./replay.mjs";
 import { reviewRows } from "../web/public/js/recording.js";
@@ -200,7 +201,8 @@ for (const row of data) {
 // Only import reviewed-permission live donations with a release fingerprint.
 async function quickClips(folder, budget) {
   const out = { train: 0, eval: 0, validation:0, new_clips: 0, excluded: 0 };
-  for (const word of SHARED_WORDS) {
+  // New words use session replay. Only the original detectors issued these legacy clips.
+  for (const word of legacyModels) {
     const prefix = "clips/" + word + "/";
     for await (const item of objects(prefix)) {
       const filename = item.key.slice(prefix.length);

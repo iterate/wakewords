@@ -1,3 +1,4 @@
+import { mixes,responses,lesson } from "./public/js/lesson.js";
 import instructions from "./generated/instructions.mjs";
 import { count,responseUsage } from "./meter.ts";
 import { release } from "./insights.ts";
@@ -7,11 +8,14 @@ export const choice=(...values:string[])=>({type:"string",enum:values});
 export const object=(properties:object)=>({type:"object",additionalProperties:false,properties,required:Object.keys(properties)});
 export const array=(properties:object)=>({type:"array",items:object(properties)});
 type Plan={
+  practice:ReturnType<typeof lesson>;
   message:string; action:"train_release"|"refresh"|"wait"; effort:"light"|"standard";
   phrases:{kind:"positive"|"negative";body:string}[]; edits:{sample:number;action:string}[];
 };
 const schema=object({
   message:{type:"string"},action:choice("train_release","refresh","wait"),effort:choice("light","standard"),
+  practice:object({first:choice(...mixes),returning:choice(...mixes),afterMiss:choice(...responses),
+    afterFalseWake:choice(...responses),focus:{type:"array",items:{type:"string"}}}),
   phrases:array({kind:choice("positive","negative"),body:{type:"string"}}),
   edits:array({sample:{type:"integer"},action:choice("tp","fp","fn","tn","eject","restore")}),
 });

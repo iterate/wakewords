@@ -1,4 +1,4 @@
-import { errors, series, percent, describeRates, ceiling, markers, showRates, explore } from "./rates.js";
+import { errors, series, voiceCheck, cohort, percent, describeRates, ceiling, markers, showRates, explore } from "./rates.js";
 import { spoken } from "./words.js";
 import { displayName,quickPath } from "./links.js";
 import { liveQuery,reviewTime } from "./live.js";
@@ -38,6 +38,16 @@ function draw(node,points,high,large=false,low=0) {
 
 function card(word,points,low,high) {
   const name = displayName(word);
+  if (!points.length) {
+    const node=document.createElement("a");
+    node.className="point-card pending";
+    node.href="/open?word="+encodeURIComponent(word);
+    node.setAttribute("aria-label",name+" · No synthetic score yet · View model");
+    node.innerHTML=`<span class="card-top wake">${name}</span><span class="picture" aria-hidden="true"></span>
+      <span class="card-score"><strong>—</strong><small>No synthetic score yet</small></span>
+      <svg class="expand" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9"/></svg>`;
+    return node;
+  }
   const current = points.at(-1);
   const node = document.createElement("button");
   node.type = "button";
@@ -96,16 +106,23 @@ function details(model,initial) {
     for(const button of $("comparison").children) button.setAttribute("aria-pressed",String(Number(button.dataset.jump)===i));
     $("metrics").innerHTML = `<p>False positives <strong>${p.fp} / ${p.negatives}</strong></p>
       <p>False negatives <strong>${p.fn} / ${p.signals}</strong></p>`;
-    const wakes = snapshot.wakes[word] || 0;
+    const source = cohort(snapshot,word);
+    const wakes = source.wakes?.[word] || 0;
     const breakdown=p.failures ? Object.entries(p.failures).filter(([,n])=>n).map(([reason,n])=>
       n+" "+({miss:"silent",early:"early",late:"late",multiple:"repeated",wrong:"wrong word"})[reason]).join(", ") : "";
+    const check=voiceCheck(source.runs[i],word);
+    const readings=source.runs[i].pronunciations?.[word];
+    const pairs=readings && Object.entries(readings).map(([form,{clean,room}])=>
+      form+" · "+clean.hits+"/"+clean.calls+" clean · "+room.hits+"/"+room.calls+" with noise");
     $("method").replaceChildren(...[
       "The score is "+percent(p.score)+". It gives equal weight to waking on a command and staying quiet otherwise. Lower error rates are better.",
-      "All models heard the same "+(p.signals+p.negatives).toLocaleString("en")+" synthetic examples in clean and simulated rooms.",
-      "A false positive means any of the six words triggered on a similar sound or a mid-sentence mention. We divide by the number of lines meant to stay quiet.",
+      "Each version of this word heard the same "+(p.signals+p.negatives).toLocaleString("en")+" synthetic examples in clean and simulated rooms.",
+      "A false positive means a detector in this pack triggered on a similar sound or a mid-sentence mention. We divide by the number of lines meant to stay quiet.",
       "A false negative means a command didn’t get exactly one correct wake from 140 ms before to 150 ms after the word ended. We divide by all commands."+
         (breakdown ? " This model’s misses were "+breakdown+"." : ""),
-      "In a separate "+snapshot.hours.toFixed(1)+"-hour speech test, the current model had "+wakes+" "+(wakes===1?"activation":"activations")+".",
+      ...(check ? [check] : []),
+      ...(pairs ? ["Both pronunciations were tested with the same voices and phrases.", ...pairs] : []),
+      source.hours ? "In a separate "+source.hours.toFixed(1)+"-hour speech test, the current model had "+wakes+" "+(wakes===1?"activation":"activations")+"." : "No background speech test yet.",
       "Model "+(i+1)+" · "+p.sha.slice(0,10)
     ].map(text=>{ const line=document.createElement("p"); line.textContent=text; return line; }));
   };
@@ -161,20 +178,19 @@ export function home(words,release,initial) {
   // Draw the release benchmark immediately, even with no connection to
   // the live ratings service. Never mix reports from another release.
   snapshot=initial;
-  if (snapshot.runs.at(-1)?.sha256!==release) throw Error("Stale history");
   const grid=$("scores");
   const history=words.map(w=>series(snapshot,w));
   const scores=history.flat().map(p=>p.score).filter(Number.isFinite);
-  const low=Math.max(0,Math.floor(Math.min(99,...scores))-1);
-  const high=Math.min(100,Math.ceil(Math.max(1,...scores))+1);
+  const low=scores.length ? Math.max(0,Math.floor(Math.min(99,...scores))-1) : 0;
+  const high=scores.length ? Math.min(100,Math.ceil(Math.max(1,...scores))+1) : 100;
   grid.replaceChildren(...words.map((word,i)=>card(word,history[i],low,high)));
   $("bench").hidden=false;
   return liveQuery(["ratings","models"],async()=>{
     const next=await fetch("/api/progress",{credentials:"omit",referrerPolicy:"no-referrer",signal:AbortSignal.timeout?.(6000)})
       .then(r=>r.ok ? r.json() : null).catch(()=>null);
     if (!next) return;
-    if (next.runs.at(-1)?.sha256!==release) return;
-    snapshot=next;
+    if (!next.runs?.length) return;
+    snapshot={...next,benchmarksByPack:next.benchmarksByPack || initial.benchmarksByPack};
     community();
   });
 }

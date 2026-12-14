@@ -15,8 +15,9 @@ import { spoken, spokenHTML } from "./words.js";
 import { speechTurn } from "./turn.js";
 import { prepareReplies,reply } from "./reaction.js";
 import { listener } from "./character.js";
-import { plainWords, displayName as phrase, displayPrompt, unquote, splitPrompt } from "./links.js";
+import { plainWords, defaultWords, displayName as phrase, displayPrompt, unquote, splitPrompt, isDefaultSelection, quickPath } from "./links.js";
 import { selectedPack } from "./detector.js";
+import { groupByPack } from "./groups.js";
 import { promptLeadSamples } from "./capture.js";
 import { recorder, contribution } from "./take.js";
 import { SessionShelf } from "./sessions.js";
@@ -197,6 +198,9 @@ async function loadPackFile(filename, title) {
 }
 
 async function loadModelSet(names, logMsg) {
+  const models=names.map(name=>CATALOG.models.find(model=>model.name===name)).filter(Boolean);
+  if (groupByPack(models).length!==1)
+    throw new Error("This selection uses multiple model packs. Try it in Quick test.");
   const { bytes } = await buildPackBytes(names);
   await installBundle(bytes, names, logMsg || `Loaded custom subset (${names.join(", ")}) into WASM.`);
 }
@@ -705,7 +709,7 @@ $("copyTest").onclick = async () => {
   // Reopen the same words and script in a standalone browser. Leave private
   // tags, unrelated query parameters, and recording identifiers behind.
   const url = new URL("/studio",location.origin);
-  if (wwProc.models.length !== plainWords.length)
+  if (!isDefaultSelection(wwProc.models.map(m=>m.name)))
     url.searchParams.set("words", wwProc.models.map(m => m.name).join(","));
   if (promptProc.scriptId === "custom")
     url.searchParams.set("prompts",promptProc.prompts.map(p => p.text).join("|"));
@@ -988,7 +992,7 @@ function renderLibrary(history) {
         const rates=timed(history.tests[single.name],history.runs.at(-1).counts[single.name]);
         metrics.push(["Six-word test · false positives",percent(rates.fpr,2)]);
         metrics.push(["Six-word test · false negatives",percent(rates.fnr,2)]);
-      }
+      } else metrics.push(["Synthetic score","Not yet measured"]);
       metrics.push(["Threshold", fmtTh(single.threshold)]);
       metrics.push(["Flash size", kb(p.bytes)]);
       metrics.push(["Routes to", single.route_context, "mono"]);
@@ -1044,11 +1048,11 @@ const builderSelection = () => [...document.querySelectorAll(".bld-chk:checked")
 
 function updateBuilderSummary() {
   const names = new Set(builderSelection());
-  const head = (release.bytes - CATALOG.models[0].pack_bytes) / (release.models.length - 1);
-  const bytes = release.bytes - (release.models.length - names.size) * head;
-  $("builderSummary").textContent = names.size
-    ? `${names.size} wake word${names.size === 1 ? "" : "s"} · ${kb(bytes)}`
-    : "Select at least one wake word";
+  const models=CATALOG.models.filter(model=>names.has(model.name));
+  const groups=models.length ? groupByPack(models) : [];
+  $("builderSummary").textContent = !names.size ? "Select at least one wake word" : groups.length===1
+    ? `${names.size} wake word${names.size === 1 ? "" : "s"} · one model pack`
+    : `${names.size} wake words · ${groups.length} model packs · use Quick test to combine them`;
   $("testCustomBtn").disabled = $("dlCustomBtn").disabled = names.size === 0;
 }
 
@@ -1066,7 +1070,7 @@ const sharePromptLines = () => share.prompts.split("\n").map((s) => s.replaceAll
 function buildShareUrl() {
   const sp = new URLSearchParams();
   const models = (CATALOG.models || []).map((m) => m.name).filter((n) => share.models.has(n));
-  const implied = PRESET_SCRIPTS[share.script]?.models || plainWords;
+  const implied = PRESET_SCRIPTS[share.script]?.models || defaultWords;
   const usePreset = models.length === implied.length && models.every(m => implied.includes(m));
   if (models.length && !usePreset) sp.set("models", models.join(","));
   if (share.script === "custom") {
@@ -1088,7 +1092,7 @@ function renderShare() {
   const opts = Object.entries(PRESET_SCRIPTS).map(([id, s]) => ({
     id,
     title: s.title,
-    sub: s.models.length === plainWords.length ? "Fits your selected words" : s.models.map(phrase).join(" · "),
+    sub: isDefaultSelection(s.models) ? "Fits your selected words" : s.models.map(phrase).join(" · "),
   }));
   opts.push({ id: "custom", title: "Custom prompts", sub: "Write your own, one per line" });
   opts.push({ id: "", title: "No script", sub: "Free listening. The tester sees the full app, not the guided view." });
@@ -1272,11 +1276,15 @@ $("builderList").addEventListener("input", updateBuilderSummary);
 $("testCustomBtn").addEventListener("click", () => {
   const names = builderSelection();
   if (!names.length) return toast("Select at least one wake word");
+  const models=CATALOG.models.filter(model=>names.includes(model.name));
+  if (groupByPack(models).length!==1) return location.assign(quickPath(names,"mix"));
   testInListen(() => loadModelSet(names), "Custom pack");
 });
 $("dlCustomBtn").addEventListener("click", async () => {
   const names = builderSelection();
   if (!names.length) return toast("Select at least one wake word");
+  const models=CATALOG.models.filter(model=>names.includes(model.name));
+  if (groupByPack(models).length!==1) return toast("Download each model from Open lab, or combine them in Quick test.");
   let built;
   try { built = await buildPackBytes(names); }
   catch (err) { return toast(err.message); }
@@ -1304,7 +1312,7 @@ $("shareModels").addEventListener("click", (e) => {
 $("shareScripts").addEventListener("change", (e) => {
   share.script = e.target.value;
   const preset = PRESET_SCRIPTS[share.script];
-  if (preset && (preset.models.length !== plainWords.length || !share.models.size)) {
+  if (preset && (!isDefaultSelection(preset.models) || !share.models.size)) {
     share.models = new Set(preset.models);
     document.querySelectorAll("#shareModels .chip").forEach((chip) => {
       chip.setAttribute("aria-pressed", String(share.models.has(chip.dataset.name)));
@@ -1354,12 +1362,12 @@ async function boot() {
 
   try {
     const [mod, catalog] = await Promise.all([
-      window.createWakeWordModule({ locateFile: file => "/" + file + "?v=2" }),
+      window.createWakeWordModule({ locateFile: file => "/" + file + "?v=3" }),
       window.wakeCatalog,
     ]);
     release = catalog.packs.find(p => p.filename === DEFAULT_PACK && p.format === "IKWW2");
     CATALOG = {
-      models: plainWords.map(name => catalog.models.find(m => m.name === name && m.format === "IKWW2")),
+      models: plainWords.map(name => catalog.models.find(m => m.name === name && m.format === "IKWW2")).filter(Boolean),
       packs: catalog.packs.filter(p => p.format === "IKWW2" && p.models.every(name => plainWords.includes(name))),
     };
     wwProc = new WakeWordWasmProcessor(bus, mod, () => promptProc.activePromptId);
@@ -1380,7 +1388,11 @@ async function boot() {
   fetch("/packs/history.json").then(r=>r.json()).then(renderLibrary).catch(()=>{});
 
   try {
-    const names = dl.models || plainWords;
+    const names = dl.models || defaultWords;
+    if (groupByPack(names.map(name=>CATALOG.models.find(model=>model.name===name)).filter(Boolean)).length!==1) {
+      $("cards").innerHTML = `<div class="cards-error">This selection uses more than one model pack. <a href="${esc(quickPath(names,"mix"))}">Open Quick test</a> to try them together.</div>`;
+      return;
+    }
     const routes = Object.fromEntries(CATALOG.models.map(m => [m.name, m.route_context]));
     const { bytes } = await buildPackBytes(names, routes);
     await installBundle(bytes, names, "Loaded the selected wake words.");

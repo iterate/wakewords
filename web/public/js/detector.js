@@ -1,4 +1,6 @@
 import { assemble, unpackSelection } from "./bundle.js";
+import { sha256 as fingerprint } from "./recording.js";
+import { groupByPack, groupNames, selectionHash } from "./groups.js";
 
 async function download(url) {
   const response = await fetch(url, { cache: "no-cache", signal: AbortSignal.timeout?.(15000) });
@@ -6,33 +8,48 @@ async function download(url) {
   return new Uint8Array(await response.arrayBuffer());
 }
 
-async function fingerprint(bytes) {
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  return Array.from(digest, v => v.toString(16).padStart(2,"0")).join("");
-}
-
-// Select real model heads. Hiding the untested cards alone would still let
-// a louder unselected word win the cooldown and suppress the intended phrase.
-export async function selectedPack(models, release, routes = {}) {
+async function groupPack(id, models, release, routes) {
   const names = models.map(m => m.name);
-  let parts;
-  if (names.length === 1) {
-    const name = names[0];
-    parts = [{ name, bytes:await download("/packs/" + encodeURIComponent(name) + ".ikww") }];
-  } else {
-    const bytes = await download("/packs/iterate-pack.ikww");
-    if (await fingerprint(bytes) !== release.sha256) throw new Error("The pack has changed. Refresh to retry.");
-    parts = unpackSelection(bytes, release.models, names);
-  }
+  const single = names.length === 1;
+  const name = single ? names[0] : id;
+  const bytes = await download("/packs/" + encodeURIComponent(name) + ".ikww");
+  const starter = id === release.id || id === "iterate-pack";
+  if (!single && starter && await fingerprint(bytes) !== release.sha256)
+    throw new Error("The pack has changed. Refresh to retry.");
+  const parts = single ? [{name,bytes}] : unpackSelection(bytes, starter ? release.models : groupNames(id), names);
   await Promise.all(parts.map(async (part,i) => {
     if (await fingerprint(part.bytes) !== models[i].pack_sha256) throw new Error("A word has changed. Refresh to try again.");
     part.route = routes[part.name];
   }));
-  return assemble(parts);
+  const result = assemble(parts);
+  return {...result, name, names, sha256:await fingerprint(result.bytes)};
 }
 
-export function loadSelection(models, release) {
-  return createDetector(selectedPack(models, release).then(pack => pack.bytes), models.map(m => m.name));
+export function downloadGroups(models, release, routes = {}) {
+  return Promise.all(groupByPack(models).map(([id, group]) => groupPack(id, group, release, routes)));
+}
+
+export async function selectedPack(models, release, routes) {
+  const groups = await downloadGroups(models, release, routes);
+  if (groups.length !== 1) throw new Error("Download one file per network.");
+  return groups[0];
+}
+
+export async function loadSelection(models, release) {
+  const files = await downloadGroups(models, release);
+  const engines = await Promise.all(files.map(f => createDetector(f.bytes, f.names, undefined, files.length > 1)));
+  if (engines.length === 1) return engines[0];
+  const names = models.map(m => m.name);
+  const byName = new Map(engines.flatMap(e => e.names.map((name,i) => [name, {e,i}])));
+  const slots = names.map(name => byName.get(name));
+  return {
+    names, sha256:await selectionHash(files),
+    models:slots.map(({e,i})=>e.models[i]),
+    reset() { for (const e of engines) e.reset(); },
+    feed(frame) { for (const e of engines) e.feed(frame); },
+    smooth(index = 0) { const {e,i}=slots[index]; return e.smooth(i); },
+    triggered(index = 0) { const {e,i}=slots[index]; return e.triggered(i); },
+  };
 }
 
 /** Exactly the five historical files in Kit's offline comparison. */
@@ -55,10 +72,10 @@ export function loadDetector(url, expectedNames, expectedHash) {
 }
 
 /** Own one WASM instance and reuse its input buffer for a complete stream. */
-async function createDetector(pack, expectedNames, expectedHash) {
+async function createDetector(pack, expectedNames, expectedHash, independent=false) {
   const [bytes, mod] = await Promise.all([
     pack,
-    createWakeWordModule({ locateFile: (file) => "/" + file + "?v=2" }),
+    createWakeWordModule({ locateFile: (file) => "/" + file + "?v=3" }),
   ]);
   const sha256 = await fingerprint(bytes);
   if (expectedHash && expectedHash !== sha256) throw new Error("The pack has changed. Refresh to try again.");
@@ -76,6 +93,7 @@ async function createDetector(pack, expectedNames, expectedHash) {
   if (expectedNames && (count !== expectedNames.length || names.some((name, i) => name !== expectedNames[i]))) {
     throw new Error("The catalog and pack differ. Refresh to retry.");
   }
+  if (independent) mod._ww_set_independent(1);
   const pcmPtr = mod._malloc(320 * 2);
   if (!pcmPtr) throw new Error("Insufficient memory for audio.");
   return {

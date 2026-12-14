@@ -23,7 +23,11 @@ listener($("monitor"));
 $("play").href=quickPath([word],"mix");
 $("models").href=open;
 $("costs").href=open+"#costs";
-document.querySelector('#words a[href="'+base+'"]').setAttribute("aria-current","page");
+$("words").replaceChildren(...plainWords.map(name=>{
+  const item=link(displayName(name),"/runs?word="+encodeURIComponent(name));
+  if (name===word) item.setAttribute("aria-current","page");
+  return item;
+}));
 $("share").onclick=async()=>{
   const url=location.origin+sharePath;
   try {
@@ -61,7 +65,7 @@ function compare(groups,ids) {
     $("measurements").querySelector("summary").textContent="All results ("+rows.length+")";
     $("scores").replaceChildren(...rows.map(p=>{
       const row=el("div",null,"line"),title=el("div");
-      title.append(link(label(p),build(p.id)),el("small",date(p.at)));
+      title.append(link(label(p),(p.href || build(p.id))),el("small",date(p.at)));
       row.append(title,el("strong",percent(p.fpr,2),"rate-key fpr"),el("strong",percent(p.fnr,2),"rate-key fnr"));
       row.setAttribute("aria-label",label(p)+", "+describeRates(p));
       return row;
@@ -75,14 +79,14 @@ function compare(groups,ids) {
       chart.style.setProperty("--at",rows.length===1 ? .5 : i/(rows.length-1));
       markers(chart,p,high);
       $("model").textContent=p.title+" ↗";
-      $("model").href=build(p.id);
+      $("model").href=(p.href || build(p.id));
       showRates($("metrics"),p);
       for (const [rate,count,total] of [["fpr","fp","negatives"],["fnr","fn","signals"]]) {
         const from=i>0 && p[total]===first[total] ? first[count]+" → " : "";
         $("metrics").querySelector("."+rate).append(el("small",from+p[count]+" of "+p[total].toLocaleString("en-US")));
       }
     };
-    let selected=rows.findIndex(p=>build(p.id)===$("model").getAttribute("href"));
+    let selected=rows.findIndex(p=>(p.href || build(p.id))===$("model").getAttribute("href"));
     if (pinned && selected<0) selected=rows.findIndex(p=>ids.has(p.id));
     select(selected<0 ? rows.length-1 : selected);
     explore(chart,rows,select);
@@ -137,6 +141,13 @@ function journal(events,parts=[]) {
       const reply=el("blockquote");
       reply.append(spoken(e.message || "Message withheld."));
       main.append(reply);
+      if (e.practice) {
+        const {first,returning,afterMiss,afterFalseWake}=e.practice;
+        const describe={fresh:"new lines",unseen:"untested lines",short:"shorter lines",trouble:"difficult lines",
+          balanced:"a mix",call:"a direct call",contrast:"a near miss",continue:"the next name"};
+        main.append(el("small","Start with "+describe[first]+", then "+describe[returning]+". After a miss, try "+
+          describe[afterMiss]+". After a false wake, try "+describe[afterFalseWake]+"."));
+      }
       if (e.added) main.append(el("small",e.added+(e.added===1 ? " prompt added" : " prompts added")));
     }
     if (answer || ["agent.failed","screening.failed"].includes(e.kind)) {
@@ -221,7 +232,7 @@ function activity(data,groups) {
   filter.onchange=()=>{
     for (const row of list.children) row.hidden=filter.value==="training" && row.dataset.fit==="false";
     $("empty").hidden=!!list.querySelector("details:not([hidden])");
-    $("empty").textContent=data.runs.length ? "No training on this page." : "No runs recorded yet.";
+    $("empty").textContent=data.runs.length ? "No training on this page." : "No scheduled agent runs yet.";
   };
   filter.onchange();
   pages.replaceChildren();
@@ -239,9 +250,32 @@ function activity(data,groups) {
   if (!$("original").hidden) {
     $("original").querySelector("summary").textContent="Original training runs ("+a.fits.length+")";
     $("fit-note").textContent="Each run trained "+a.heads+" words together. Times cover the whole run. A tested model can combine weights from several runs.";
+    if (a.family==="names") {
+      const path="/packs/bootstrap/"+a.release;
+      $("original").querySelector("summary").textContent="Synthetic training · "+a.fits.length+" attempts";
+      const u=a.units;
+      $("fit-note").replaceChildren("Times cover all names in a run. "+u.geminiCalls+
+        " Gemini speech requests used "+u.inputTokens.toLocaleString("en")+" input and "+
+        u.audioTokens.toLocaleString("en")+" audio tokens for this name. ",link("Stage log",path+"-log.json"),
+        " · ",link("Speech receipts",path+"-speech.json")," · ",link("Model selection",path+"-selection.json"));
+    }
     $("fits").replaceChildren(...a.fits.slice().reverse().map(f=>{
       const row=el("div",null,"line");
-      row.append(link(f.fit,build(f.fit)),el("small",date(f.at)),el("b",minutes(f.wallMs)));
+      if (a.family!=="names") {
+        row.append(link(f.fit,build(f.fit)),el("small",date(f.at)),el("b",minutes(f.wallMs)));
+        return row;
+      }
+      const entry=el("div"),stamp=el("time",date(f.at)+" · "+clock(f.at).slice(0,8)+" UTC");
+      stamp.dateTime=new Date(f.at).toISOString();
+      const settings=f.settings,title=f.fit+(f.success ? "" : " · failed");
+      entry.append(el("strong",title),stamp);
+      if (settings) entry.append(el("small",f.heads+" "+(f.heads===1?"name":"names")+" · "+
+        settings.epochs+" epochs + "+settings.qat+" quantized · seed "+settings.seed));
+      const base="/packs/bootstrap/";
+      if (f.weights) entry.append(link("Weights",base+f.weights+".npz"));
+      if (f.pack) entry.append(" · ",link("Detector",base+f.pack+".ikww"));
+      row.classList.add("fit");
+      row.append(entry,el("b",minutes(f.wallMs)));
       return row;
     }));
   }

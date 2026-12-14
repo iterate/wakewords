@@ -10,7 +10,7 @@ emcc -O3 -std=c99 -ffp-contract=off -Wall -Wextra -Werror \
   -s ENVIRONMENT=web \
   -s ALLOW_MEMORY_GROWTH=1 \
   -s INITIAL_MEMORY=4194304 \
-  -s EXPORTED_FUNCTIONS='["_malloc","_free","_ww_load_bundle","_ww_reset","_ww_model_count","_ww_model_name","_ww_model_route","_ww_model_threshold","_ww_model_window","_ww_set_params","_ww_feed_pcm16","_ww_get_prob","_ww_get_smooth","_ww_get_triggered"]' \
+  -s EXPORTED_FUNCTIONS='["_malloc","_free","_ww_load_bundle","_ww_reset","_ww_model_count","_ww_model_name","_ww_model_route","_ww_model_threshold","_ww_model_window","_ww_set_params","_ww_set_independent","_ww_feed_pcm16","_ww_get_prob","_ww_get_smooth","_ww_get_triggered"]' \
   -s EXPORTED_RUNTIME_METHODS='["UTF8ToString","HEAPU8","HEAP16"]' \
   -o ../web/public/wakeword.js
 ls -lh ../web/public/wakeword.js ../web/public/wakeword.wasm

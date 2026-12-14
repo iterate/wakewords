@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "iterate-wakewords",
   "main": "web/worker.ts",
-  "build": { "command": "node tools/build.mjs", "watch_dir": ["tools", "web/public/training.md", "web/charts.js", "web/public/wakeword.js"] },
+  "build": { "command": "node tools/build.mjs", "watch_dir": ["tools", "web/public/training.md", "web/public/skills", "web/charts.js", "web/public/wakeword.js"] },
   "compatibility_date": "2026-04-01",
   "compatibility_flags": ["nodejs_als"],
   "account_id": "04b3b57291ef2626c6a8daa9d47065a7",

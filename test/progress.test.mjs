@@ -30,8 +30,10 @@ const observe = async (mf,t) => {
 test("The fixed Analytics SQL query can replay trials, but never accepts an inflated or partial series",async()=>{
   const points=[];
   publishBenchmarks({writeDataPoint:p=>points.push(p)});
-  assert.equal(points.length,66);
-  assert.equal(new Set(points.map(p=>p.indexes[0])).size,66);
+  const {benchmarksByPack}=await benchmarks();
+  const total=66+benchmarksByPack.flatMap(g=>g.runs).reduce((n,r)=>n+Object.keys(r.counts).length,0);
+  assert.equal(points.length,total);
+  assert.equal(new Set(points.map(p=>p.indexes[0])).size,total);
   const data=points.map(({blobs:[protocol,phrase,model],doubles})=>{
     assert.equal(protocol,"timely-synthetic-v1");
     return {phrase,model,...Object.fromEntries(doubles.map((n,i)=>["n"+i,String(n)]))};
@@ -46,6 +48,7 @@ test("The fixed Analytics SQL query can replay trials, but never accepts an infl
   const result=await benchmarks(sql);
   assert.equal(result.source,"analytics");
   assert.deepEqual(result.runs,expected.runs);
+  assert.deepEqual(result.benchmarksByPack,expected.benchmarksByPack);
   data[0].n3=50000;
   assert.deepEqual(await benchmarks(sql),expected);
   data.shift();

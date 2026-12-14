@@ -22,6 +22,8 @@ static union {
   struct iterate_kit_tcn_state v1[ITERATE_KIT_WW_BUNDLE_MAX_MODELS];
   struct ikww2_state v2;
 } g_state;
+static bool g_independent;
+static struct ikww2_gate g_gates[ITERATE_KIT_WW_BUNDLE_MAX_MODELS];
 static float g_last_prob[ITERATE_KIT_WW_BUNDLE_MAX_MODELS];
 static float g_last_smooth[ITERATE_KIT_WW_BUNDLE_MAX_MODELS];
 static uint8_t g_last_triggered[ITERATE_KIT_WW_BUNDLE_MAX_MODELS];
@@ -31,6 +33,7 @@ static size_t g_pcm_used = 0;
 
 WW_EXPORT void ww_reset(void) {
   memset(&g_state, 0, sizeof(g_state));
+  memset(g_gates, 0, sizeof(g_gates));
   iterate_kit_ww_dsp_init(&g_dsp);
   memset(g_pcm_buf, 0, sizeof(g_pcm_buf));
   g_pcm_used = 0;
@@ -54,8 +57,14 @@ WW_EXPORT int ww_load_bundle(const uint8_t *data, int len) {
   }
   free(g_bundle);
   g_bundle = copy;
+  g_independent = false;
   ww_reset();
   return (int)g_count;
+}
+
+WW_EXPORT void ww_set_independent(int enabled) {
+  g_independent = enabled != 0;
+  ww_reset();
 }
 
 WW_EXPORT int ww_model_count(void) { return (int)g_count; }
@@ -104,9 +113,12 @@ WW_EXPORT int ww_feed_pcm16(const int16_t *samples, int sample_count) {
       struct ikww2_score scores[ITERATE_KIT_WW_BUNDLE_MAX_MODELS];
       float feats[ITERATE_KIT_WW_N_MELS];
       const bool shared = g_entries[0].trunk != NULL;
-      int hit = -1;
-      if (shared) {
-        hit = ikww2_step(g_entries, g_count, &g_state.v2, g_pcm_buf, scores);
+      uint32_t hits = 0;
+      if (shared && g_independent) {
+        hits = ikww2_step_all(g_entries, g_count, &g_state.v2, g_pcm_buf, scores, g_gates);
+      } else if (shared) {
+        const int hit = ikww2_step(g_entries, g_count, &g_state.v2, g_pcm_buf, scores);
+        if (hit >= 0) hits = 1u << hit;
       } else {
         iterate_kit_ww_dsp_step(&g_dsp, g_pcm_buf, feats);
       }
@@ -116,7 +128,7 @@ WW_EXPORT int ww_feed_pcm16(const int16_t *samples, int sample_count) {
         if (shared) {
           p = scores[m].probability / 65536.f;
           smooth = scores[m].smooth / 65536.f;
-          activated = (int)m == hit;
+          activated = (hits & (1u << m)) != 0;
         } else {
           const struct iterate_kit_tcn_model *model = &g_entries[m].model;
           activated = iterate_kit_tcn_detect(model, &g_state.v1[m], feats,

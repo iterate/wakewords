@@ -108,12 +108,12 @@ for (const engine of [webkit,chromium]) {
       await tap("#mic-btn");
       await visible("#live.on");
       assert.ok(await page.evaluate(()=>window.tones.every(t=>t.disconnected)));
-      await aboveFold("#mic-btn","#mute","#cue","#pickup","#face","#target-miss");
+      await aboveFold("#mic-btn","#mute","#cue","#pickup","#face","#outcome","#correct","#incorrect");
       assert.equal(await page.isVisible("#contribute"),false);
       assert.equal(await page.locator("#skip,#step,#talk,#hands-free").count(),0);
       assert.equal(await page.isVisible("#sound"),true);
       await resize(390,510);
-      await aboveFold("#cue","#mute","#signals","#target-miss");
+      await aboveFold("#cue","#mute","#signals","#outcome","#correct","#incorrect");
       await page.evaluate(()=>{window.speak();return window.finishedSpeaking;});
       await visible("#correct");
       await resize(320,390);
@@ -265,6 +265,9 @@ for (const engine of [webkit,chromium]) {
       await tap("#refresh");
       await visible("#empty");
       await aboveFold("#test","#try-words");
+      assert.equal(await page.locator("#try-words a").count(),1);
+      assert.equal(await page.locator("#try-words #test").count(),1);
+      assert.equal(await page.locator("#toolbar a").count(),0);
       await snap("empty");
       assert.deepEqual(failures,[]);
     } catch (error) {

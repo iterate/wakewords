@@ -152,7 +152,7 @@ details p { margin:10px 0; max-width:68ch; }
 .filtered { background:var(--soft); color:var(--brand); border-color:var(--brand); }
 #scope { margin:11px 0; font-size:14px; }
 #try-words { margin-top:14px; }
-#try-words .button { color:var(--brand); background:var(--paper); }
+#try-words .button { color:var(--ink); background:var(--paper); }
 #empty { margin-top:4px; }
 body:has(dialog[open]) { overflow:hidden; }
 dialog { width:min(500px,calc(100vw - 20px)); margin:auto; background:var(--paper); color:var(--ink);
@@ -182,8 +182,7 @@ dialog select,dialog input { font-size:16px; }
   #pulse a { display:inline-flex; align-items:center; min-height:40px; }
   .word { grid-template-columns:1fr .85fr .95fr 1.33fr 1fr; }
   .word span small { font-size:11px; white-space:nowrap; }
-  #try-words { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
-  #try-words .button { padding:6px; }
+  #try-words .button { width:100%; padding:6px; }
 }
 @media(max-width:360px) {
   .toolbar > * { font-size:13px; padding:7px 10px; }

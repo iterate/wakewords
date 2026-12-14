@@ -1,7 +1,6 @@
 import { spoken } from "./words.js";
 import { displayName } from "./links.js";
 import { icon } from "./character.js";
-import { pauseFrames } from "./turn.js";
 
 // RMS on the 20 ms microphone frames, with a quiet-room floor of -65 dBFS.
 // No waveform samples or model history leave this view.
@@ -158,72 +157,6 @@ export function signals(bus,root,meter,track) {
       const marker=track.querySelector("em");
       marker.hidden=!word;
       if (word) marker.style.left=tiles.get(word).threshold*100+"%";
-    },
-  };
-}
-
-// Open the existing meter tray on near misses, preserving the listener’s
-// own disclosure setting across prompts. Keep timing out of live regions.
-export function quietCheck(status,pass,tray) {
-  const copy=status.firstElementChild, timer=status.lastElementChild;
-  const ring=timer.querySelector("circle"), time=timer.querySelector("b");
-  let manual=false, last, reset;
-  tray.querySelector("summary").addEventListener("click",()=>{ manual=!tray.open; });
-  function draw(state) {
-    if (state===last) return;
-    last=state;
-    const countdown=typeof state==="number";
-    const label=state==="voice" ? "I hear you" : "No wake-up means a pass";
-    if (copy.textContent!==label) copy.textContent=label;
-    status.dataset.phase=countdown ? "wait" : state || "ready";
-    timer.hidden=!countdown;
-    if (countdown) {
-      ring.style.strokeDashoffset=String(100*(1-state/pauseFrames));
-      const shown=(Math.ceil(state/5)/10).toFixed(1)+"s";
-      if (time.textContent!==shown) time.textContent=shown;
-    }
-  }
-  return {
-    prompt(quiet) {
-      tray.open=quiet || manual;
-      draw(null);
-    },
-    visible(on) {
-      status.hidden=!on;
-      if (!on) draw(null);
-      if (!on) pass.hidden=true;
-    },
-    update(turn) { if (!status.hidden) draw(turn.progress()); },
-    passed() {
-      clearTimeout(reset);
-      pass.hidden=false;
-      reset=setTimeout(()=>{ pass.hidden=true; },950);
-    },
-  };
-}
-
-// Keep feedback below the meter. Once the next line appears, name the
-// previous word so the player knows exactly which miss was counted.
-export function missCheck(status) {
-  let state=null, reset;
-  function draw(next,word) {
-    if (state===next && !word) return;
-    clearTimeout(reset);
-    state=next;
-    status.replaceChildren();
-    if (next==="automatic") status.textContent="Misses count automatically";
-    if (next==="logged") {
-      status.append(spoken("Miss logged for "+displayName(word)));
-      reset=setTimeout(()=>draw(null),2600);
-    }
-    status.dataset.phase=next || "";
-  }
-  return {
-    clear:()=>draw(null),
-    logged:word=>draw("logged",word),
-    update(turn,expected) {
-      if (state==="logged" && !turn.progress()) return;
-      draw(expected && turn.missState()==="automatic" ? "automatic" : null);
     },
   };
 }

@@ -1,6 +1,7 @@
+import { lesson } from "./public/js/lesson.js";
 // Public log of scheduled work. The journal also holds private conversations,
 // sample IDs, identities and errors. Do not serialize its rows or spread a body.
-type Event={at:number,kind:string,model?:string,message?:string,action?:string,added?:number,
+type Event={practice?:ReturnType<typeof lesson>,at:number,kind:string,model?:string,message?:string,action?:string,added?:number,
   version?:number,train?:number,validation?:number,pending?:number,build?:string,result?:string,kept?:number,trimmed?:number,discarded?:number,confirmed?:number,queued?:number};
 type Receipt={run:number,day:number,parts:{stage:string,units:Record<string,number>}[]};
 type Row={at:number,kind:string,body:string};
@@ -33,7 +34,7 @@ function event({at,kind,body}:Row):Event|undefined {
       // provider error, audio response, scratchpad, edit, or owner response.
       const text=typeof b.message==="string" ? b.message.slice(0,12000) : "";
       const message=/https?:\/\/|@|sk-[a-z0-9_-]{12}|bearer\s|\.iwr\b|[a-z0-9_-]{40,}/i.test(text) ? undefined : text;
-      return {at,kind,model:modelName(b.model),action:action(b.action),message,added:count(b.inserted ?? b.added/2)};
+      return {at,kind,model:modelName(b.model),action:action(b.action),message,practice:lesson(b.practice),added:count(b.inserted ?? b.added/2)};
     }
   }
 }

@@ -1,3 +1,4 @@
+import { gameWords, gameFiles } from "../lib/roster.mjs";
 /**
  * True end-to-end: headless Chromium + fake microphone playing the fixtures, through the real
  * page (getUserMedia constraints, AudioContext, AudioWorklet resampler, wakeword.wasm).
@@ -25,7 +26,7 @@ function writeWav48k(file, float32) {
   writeFileSync(file, buf);
 }
 
-for (const legacy of [false,true]) test("Chromium · "+(legacy?"older six-name invite":"homepage trio")+" each fires once and ignores mid-sentence speech", { timeout: 120000 }, async (t) => {
+for (const legacy of [false,true]) test("Chromium · "+(legacy?"older six-name invite":"full catalog")+" each fires once and ignores mid-sentence speech", { timeout: 120000 }, async (t) => {
   if (!findChromium()) return t.skip("no Chromium binary found (set CHROMIUM_PATH)");
   const sequence=legacy ? [...released].reverse() : released;
   const expected=sequence.filter(w=>!w.startsWith("neg_"));
@@ -44,13 +45,10 @@ for (const legacy of [false,true]) test("Chromium · "+(legacy?"older six-name i
   t.diagnostic(JSON.stringify(r));
   assert.deepEqual(r.errors, []);
   for (const p of r.posts) assert.match(p.path, /^\/api\/events\/[a-f0-9]{64}$/);
-  // The reversed recording starts with an unrelated full sentence while
-  // the game asks for Computer. Its automatic miss is distinct from a wake.
-  const reports=expected.map(word=>["wake",word]);
-  if (legacy) reports.unshift(["fn","computer"]);
-  assert.deepEqual(r.posts.map(p=>[p.label,p.word]),reports);
-  assert.deepEqual(r.packs, ["/packs/iterate-pack.ikww"]);
-  assert.equal(r.activeCards, expected.length);
+  // Speech and silence alone never submit a verdict.
+  assert.deepEqual(r.posts.map(p=>[p.label,p.word]),expected.map(word=>["wake",word]));
+  assert.deepEqual(r.packs.sort(),gameFiles);
+  assert.equal(r.activeCards,gameWords.length);
   assert.equal(r.constraints.channelCount, 1);
   assert.equal(r.settings.echoCancellation, false);
   assert.equal(r.settings.noiseSuppression, false);

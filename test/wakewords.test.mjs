@@ -261,12 +261,17 @@ test("catalog checksums, names, routes and thresholds match the actual binaries"
     if (p.format === "IKWW2") {
       for (const m of heads) {
         const entry = catalog.models.find((item) => item.name === m.name);
-        assert.equal(entry.network_count, 2);
-        const header = 32 + 2 * 109536 + 32480 + 304 * p.models.indexOf(m.name);
+        const starter=MODELS.includes(m.name);
+        if (starter) assert.equal(entry.network_count,2);
+        else assert.ok([1,2].includes(entry.network_count));
+        const stride=96 + 104 * entry.network_count;
+        const base=32 + entry.network_count * 109536 + (starter ? 32480 : 0);
+        assert.equal(bytes.length,base+stride*p.models.length);
+        const header=base+stride*p.models.indexOf(m.name);
         assert.equal(bytes[header + 93], entry.onset_profile);
         assert.equal(bytes[header + 94], entry.noise_filter);
         assert.equal(bytes[header + 95], entry.verification_group);
-        assert.equal(entry.verification_group, 1 + Math.floor(MODELS.indexOf(m.name) / 2));
+        assert.equal(entry.verification_group, starter ? 1 + Math.floor(MODELS.indexOf(m.name) / 2) : 0);
         assert.equal(m.route, entry.route_context);
         assert.equal(m.threshold, entry.threshold);
         assert.equal(m.window, entry.window_frames);
@@ -348,6 +353,45 @@ test("a verified activation can arrive later or be suppressed despite the same f
     assert.deepEqual(suppressed.hits, []);
     assert.deepEqual(deferred.scores, immediate.scores);
     assert.deepEqual(suppressed.scores, immediate.scores);
+  } finally {
+    detector._unsub();
+    wasm._free(detector.pcmPtr);
+  }
+});
+
+test("the game preserves simultaneous wakes and matches isolated per-word scores and verifiers", async () => {
+  const { assemble, crc32Bytes } = await import("../web/public/js/bundle.js");
+  const { candidateWords } = await import("../web/public/js/links.js");
+  const bus = new mods.EventBus();
+  const detector = new mods.WakeWordWasmProcessor(bus, wasm);
+  const input = ["iterate","computer","jeeves","iterate"].map(name => readWav(path.join(FIX, name+".wav")).samples);
+  function trace(bytes, independent=false) {
+    const series = Object.fromEntries(detector.loadBundle(bytes, independent).map(m => [m.name, { scores:[], hits:[] }]));
+    const frame = bus.on("detector.frame", e => series[e.model].scores.push(e.smooth));
+    const hit = bus.on("detector.activated", e => series[e.model].hits.push(e.tMs));
+    let tMs = 0;
+    for (const clip of input)
+      for (let i=0; i+320<=clip.length; i+=320)
+        bus.emit("audio.chunk", { samples16k:clip.subarray(i,i+320), tMs:tMs+=20 });
+    frame(); hit();
+    return series;
+  }
+  try {
+    for (const names of [["computer","iterate","jeeves"], candidateWords]) {
+      const singles = names.map(name => ({name,bytes:readPack(name+".ikww")}));
+      const actual = trace(assemble(singles).bytes, true);
+      for (const {name,bytes} of singles) assert.deepEqual(actual[name], trace(bytes)[name], name);
+    }
+    // Give two names exactly the same head so their verified decisions coincide.
+    const source = {name:"iterate",bytes:readPack("iterate.ikww")};
+    const copy = new Uint8Array(source.bytes);
+    copy.set(new TextEncoder().encode("copycat"),copy.length-304);
+    new DataView(copy.buffer).setUint32(20,crc32Bytes(copy.subarray(32)),true);
+    const pair=assemble([source,{name:"copycat",bytes:copy}]).bytes;
+    const both=trace(pair,true);
+    assert.equal(both.iterate.hits.length,2);
+    assert.deepEqual(both.copycat,both.iterate);
+    assert.deepEqual(trace(pair).copycat.hits,[], "normal pack still chooses a single winner");
   } finally {
     detector._unsub();
     wasm._free(detector.pcmPtr);

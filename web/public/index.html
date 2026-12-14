@@ -57,8 +57,8 @@
       location.replace("/studio" + location.search + location.hash);
     }
   </script>
-  <link rel="modulepreload" href="/js/intro.js?v=30">
-  <link rel="modulepreload" href="/js/wake.js?v=32">
+  <link rel="modulepreload" href="/js/intro.js?v=31">
+  <link rel="modulepreload" href="/js/wake.js?v=33">
   <script type="module">
     // Optional read-only WebMCP surface. No permission or application state.
     if (document.modelContext?.registerTool) {
@@ -91,7 +91,7 @@
     <div id="progress" hidden role="progressbar" aria-label="Test progress" aria-valuemin="1"></div>
     <button id="skip-film" type="button" aria-keyshortcuts="K" title="Skip to mic check (K)" hidden>Skip<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></button>
     <nav id="controls" aria-label="Test controls">
-      <button type="button" id="sound" aria-keyshortcuts="S" title="Sound effects (S)" aria-label="Sound effects" aria-pressed="true"></button>
+      <button type="button" id="sound" aria-keyshortcuts="S" title="Spoken tips and sounds (S)" aria-label="Spoken tips and sounds" aria-pressed="true"></button>
       <button type="button" id="share" aria-keyshortcuts="L" title="Share test (L)" aria-label="Share test"><span data-icon="share"></span></button>
       <button type="button" id="more-open" aria-keyshortcuts="O" aria-haspopup="dialog" title="More options (O)" aria-label="More options"><span data-icon="menu"></span></button>
       <div id="stop-slot">
@@ -166,12 +166,6 @@
           <span id="announced" class="sr-only"></span>
           <span id="complete">Test complete. Microphone off.</span>
         </div>
-        <div id="quiet-check" hidden>
-          <span role="status"></span>
-          <span id="quiet-timer" aria-hidden="true" hidden>
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" pathLength="100"/></svg><b></b>
-          </span>
-        </div>
         <details id="signals" hidden>
           <summary aria-keyshortcuts="V" title="Live detector scores (V)" aria-label="Live detector scores">
             <span id="pickup" role="meter" aria-label="Microphone level in dBFS" aria-valuemin="-80" aria-valuemax="0" aria-valuenow="-80"></span>
@@ -180,12 +174,12 @@
           <div id="word-tiles" role="group" aria-label="Live wake word scores"></div>
         </details>
         <button class="btn primary" id="begin" aria-keyshortcuts="Enter" type="button" hidden>Continue <span data-icon="next"></span></button>
+        <p id="outcome" role="status" aria-atomic="true" hidden></p>
         <div class="actions" id="judge" role="group" aria-label="Did I wake up at the right time?" hidden>
           <button class="btn primary" type="button" id="correct" aria-keyshortcuts="J"><span data-icon="check"></span>Correct</button>
           <button class="btn" type="button" id="incorrect" aria-keyshortcuts="K"><span data-icon="close"></span>Wrong</button>
         </div>
         <div id="responses" role="group" aria-label="Rate each wake" hidden></div>
-        <p id="rating-pace" hidden>Rate when you’re ready</p>
         <div id="choices" class="choices" hidden></div>
         <div id="prompt-options" class="row" hidden>
           <button class="link" id="missed" aria-keyshortcuts="M" type="button" hidden>Missed a word?</button>
@@ -196,9 +190,6 @@
           <button type="button" class="btn" id="play-local-only" aria-keyshortcuts="Enter">Keep audio local</button>
           <button type="button" class="link" id="round-preview" aria-keyshortcuts="P">Listen &amp; see what’s shared</button>
         </div>
-        <div id="quiet-pass" role="status" hidden><span data-icon="check"></span>Stayed asleep</div>
-        <button type="button" class="btn" id="target-miss" aria-keyshortcuts="M" hidden>Mark as missed</button>
-        <p id="miss-status" role="status" aria-atomic="true"></p>
       </div>
       <h2 id="paused-title" tabindex="-1" role="status" hidden>Mic paused</h2>
       <form id="live" class="live" action="/watch">
@@ -292,15 +283,15 @@
   </dialog>
 
   <dialog id="word-picker" aria-labelledby="pick-title">
-      <div class="row"><h2 id="pick-title">Choose words</h2>
+      <div class="row"><h2 id="pick-title">Focus prompts</h2>
         <form method="dialog"><button type="submit" class="link">Close</button></form></div>
-      <p id="pick-info">Pick one or more phrases.</p>
+      <p id="pick-info">Choose which names to practise. The mic still listens for every name.</p>
       <div id="pick-words" class="choices" role="group" aria-label="Wake words"></div>
       <select id="pick-mode" aria-label="Test type">
         <option value="mix">Endless practice</option><option value="1">Names</option><option value="commands">Commands</option>
         <option value="quiet">Check false wakes</option><option value="free">Free listening</option>
       </select>
-      <a class="btn primary" id="pick-play" href="/?test=1">Try these words</a>
+      <a class="btn primary" id="pick-play" href="/?test=1">Practise these names</a>
       <div class="row">
         <button type="button" class="link" id="pick-copy">Copy link</button>
         <button type="button" class="link" id="pick-share">Share</button>
@@ -316,7 +307,7 @@
       <button type="button" class="link" id="test-next">Check false wakes</button>
       <button type="button" class="link" id="test-commands">Try commands</button>
     </div>
-    <button type="button" class="link" id="pick-more" aria-keyshortcuts="W" aria-haspopup="dialog">Choose words</button>
+    <button type="button" class="link" id="pick-more" aria-keyshortcuts="W" aria-haspopup="dialog">Focus prompts</button>
     <nav class="studio-links" aria-label="Recording tools">
       <button id="film-menu" type="button" aria-keyshortcuts="F">Watch the 52-second film</button>
       <button type="button" id="pause-examples" aria-keyshortcuts="A" hidden>Pause headline</button>
@@ -325,7 +316,7 @@
       <a class="stats-link" href="/dashboard">Feedback dashboard</a>
       <a href="/runs">Training runs</a>
       <a href="/open">Models &amp; training data</a>
-      <a href="/about#propose">Propose a wake word</a>
+      <a href="/propose">Propose a wake word</a>
       <a href="/studio#sessions" id="history-link" aria-keyshortcuts="H">My recordings</a>
       <a href="/faq">FAQ</a>
       <a href="/about">How wake words work</a>
@@ -409,13 +400,13 @@
       // A failed import stays failed at that URL for this document.
       // Retry each file once, without reloading a playing film.
       const load=url=>import(url).catch(()=>import(url+"&retry"));
-      load("/js/intro.js?v=30").then(()=>{
+      load("/js/intro.js?v=31").then(()=>{
         if (!pending) return;
         finish();
         if (!document.hidden) play.click();
       },failed);
       // The film has its own recovery UI if the mic app is unavailable.
-      load("/js/wake.js?v=32").catch(()=>{});
+      load("/js/wake.js?v=33").catch(()=>{});
     }
   </script>
 </body>

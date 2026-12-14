@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" class="quick">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="Suggest the next open wake word. Send a name and an optional private note to the training review inbox.">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+  <title>Propose a wake word</title>
+  <link rel="stylesheet" href="/character.css">
+  <link rel="stylesheet" href="/lab.css">
+  <link rel="stylesheet" href="/words.css">
+  <link rel="stylesheet" href="/propose.css">
+  <script type="module" src="/js/propose.js"></script>
+  <link rel="stylesheet" href="/shortcuts.css">
+  <script type="module" src="/js/shortcuts.js"></script>
+</head>
+<body class="propose">
+  <header><a href="/">← Play</a><a href="/about">How it works</a></header>
+  <main>
+    <p class="eyebrow">Open wake words</p>
+    <h1>Name your computer.</h1>
+    <p class="intro">What would you like to call your computer? Suggest a name for the next open wake-word experiment.</p>
+    <form id="proposal">
+      <label for="word">Proposed wake word</label>
+      <input id="word" name="word" class="wake" placeholder="Mango" minlength="2" maxlength="40" required autocomplete="off" aria-describedby="proposal-privacy" dir="auto">
+      <label for="note">Why this one? <span>Optional</span></label>
+      <textarea id="note" name="note" rows="4" maxlength="600" placeholder="How do you say it? What makes it a good name?" dir="auto"></textarea>
+      <p class="privacy" id="proposal-privacy">Only the review inbox sees your suggestion and note. They are not public, and this form does not record audio.</p>
+      <button class="primary" type="submit">Send proposal</button>
+      <p role="status" id="sent"></p>
+    </form>
+    <section class="make">
+      <h2>Build your own</h2>
+      <p>The <a href="https://git.iterate.com/repos/wakewords">software is open source</a>. Public <a href="/training.md">training instructions</a> guide an agent as it revises prompts and the test mix; the C trainer runs in a sandboxed container.</p>
+      <p>Every released set of weights is public. Try the <a href="/skills/bootstrap-wake-word/SKILL.md">bootstrap skill</a> to start a name with synthetic voices, or <a href="/bootstrap.md">see the reproducibility notes</a>.</p>
+    </section>
+  </main>
+  <footer><a href="/open">Open models</a><a href="/runs">Training runs</a><a href="/faq">FAQ</a></footer>
+</body>
+</html>

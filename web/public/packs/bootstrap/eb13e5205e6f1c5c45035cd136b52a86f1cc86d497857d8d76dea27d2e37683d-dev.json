@@ -1,0 +1,498 @@
+{
+  "name": "duet",
+  "split": "dev",
+  "sha256": "eb13e5205e6f1c5c45035cd136b52a86f1cc86d497857d8d76dea27d2e37683d",
+  "bytes": 221232,
+  "tests": {
+    "itty": [
+      364,
+      187,
+      180,
+      364,
+      187,
+      180
+    ],
+    "bifbof": [
+      385,
+      187,
+      180,
+      385,
+      187,
+      180
+    ],
+    "pibler": [
+      719,
+      187,
+      348,
+      719,
+      187,
+      348
+    ],
+    "bimpse": [
+      386,
+      187,
+      180,
+      386,
+      187,
+      180
+    ],
+    "naptu": [
+      385,
+      187,
+      180,
+      385,
+      187,
+      180
+    ],
+    "nooles": [
+      384,
+      187,
+      180,
+      384,
+      187,
+      180
+    ],
+    "garple": [
+      385,
+      187,
+      180,
+      385,
+      187,
+      180
+    ]
+  },
+  "counts": {
+    "itty": [
+      328,
+      158,
+      180,
+      286,
+      158,
+      179
+    ],
+    "bifbof": [
+      353,
+      167,
+      180,
+      337,
+      165,
+      178
+    ],
+    "pibler": [
+      633,
+      171,
+      348,
+      559,
+      165,
+      345
+    ],
+    "bimpse": [
+      362,
+      165,
+      180,
+      328,
+      160,
+      180
+    ],
+    "naptu": [
+      364,
+      166,
+      180,
+      334,
+      153,
+      180
+    ],
+    "nooles": [
+      361,
+      179,
+      179,
+      329,
+      170,
+      179
+    ],
+    "garple": [
+      357,
+      183,
+      179,
+      321,
+      170,
+      179
+    ]
+  },
+  "failures": {
+    "itty": {
+      "miss": 102,
+      "wrong": 1,
+      "early": 4,
+      "late": 7,
+      "multiple": 0
+    },
+    "bifbof": {
+      "miss": 74,
+      "wrong": 1,
+      "early": 2,
+      "late": 3,
+      "multiple": 0
+    },
+    "pibler": {
+      "miss": 224,
+      "wrong": 1,
+      "early": 10,
+      "late": 11,
+      "multiple": 0
+    },
+    "bimpse": {
+      "miss": 65,
+      "wrong": 0,
+      "early": 8,
+      "late": 9,
+      "multiple": 0
+    },
+    "naptu": {
+      "miss": 58,
+      "wrong": 0,
+      "early": 7,
+      "late": 7,
+      "multiple": 0
+    },
+    "nooles": {
+      "miss": 72,
+      "wrong": 0,
+      "early": 2,
+      "late": 4,
+      "multiple": 0
+    },
+    "garple": {
+      "miss": 84,
+      "wrong": 0,
+      "early": 6,
+      "late": 2,
+      "multiple": 0
+    }
+  },
+  "falseTriggers": {
+    "itty": {
+      "itty": 53,
+      "bifbof": 6
+    },
+    "bifbof": {
+      "bifbof": 40,
+      "garple": 1,
+      "itty": 2,
+      "pibler": 1
+    },
+    "pibler": {
+      "pibler": 38,
+      "itty": 2,
+      "bifbof": 1
+    },
+    "bimpse": {
+      "bimpse": 49
+    },
+    "naptu": {
+      "naptu": 54,
+      "pibler": 1
+    },
+    "nooles": {
+      "nooles": 23,
+      "garple": 1,
+      "bimpse": 2,
+      "pibler": 1
+    },
+    "garple": {
+      "garple": 20,
+      "itty": 2,
+      "naptu": 1
+    }
+  },
+  "engines": {
+    "piper/bifbof": {
+      "hit": 600,
+      "cmd": 336,
+      "solo": 336,
+      "reject": 634,
+      "near": 336,
+      "mid": 336,
+      "false": 38,
+      "miss": 67,
+      "late": 3,
+      "early": 2
+    },
+    "edge/itty": {
+      "hit": 57,
+      "solo": 42,
+      "cmd": 20,
+      "reject": 40,
+      "mid": 14,
+      "near": 28,
+      "miss": 4,
+      "late": 1,
+      "false": 2
+    },
+    "piper/garple": {
+      "hit": 596,
+      "cmd": 336,
+      "reject": 652,
+      "near": 336,
+      "mid": 336,
+      "solo": 336,
+      "false": 20,
+      "miss": 68,
+      "late": 2,
+      "early": 6
+    },
+    "piper/pibler": {
+      "hit": 1116,
+      "cmd": 672,
+      "reject": 971,
+      "mid": 672,
+      "miss": 208,
+      "solo": 672,
+      "near": 336,
+      "late": 9,
+      "false": 37,
+      "early": 10,
+      "wrong": 1
+    },
+    "piper/naptu": {
+      "hit": 608,
+      "cmd": 336,
+      "reject": 625,
+      "near": 336,
+      "mid": 336,
+      "solo": 336,
+      "miss": 51,
+      "false": 47,
+      "early": 7,
+      "late": 6
+    },
+    "piper/itty": {
+      "hit": 541,
+      "cmd": 304,
+      "reject": 618,
+      "mid": 336,
+      "near": 336,
+      "solo": 336,
+      "miss": 88,
+      "false": 54,
+      "early": 4,
+      "late": 6,
+      "wrong": 1
+    },
+    "piper/bimpse": {
+      "reject": 629,
+      "mid": 336,
+      "hit": 602,
+      "solo": 336,
+      "miss": 55,
+      "near": 336,
+      "cmd": 336,
+      "false": 43,
+      "late": 7,
+      "early": 8
+    },
+    "piper/nooles": {
+      "reject": 648,
+      "near": 336,
+      "hit": 611,
+      "solo": 336,
+      "mid": 336,
+      "cmd": 336,
+      "miss": 56,
+      "false": 24,
+      "early": 2,
+      "late": 3
+    },
+    "edge/nooles": {
+      "hit": 65,
+      "cmd": 28,
+      "reject": 40,
+      "near": 28,
+      "solo": 42,
+      "mid": 14,
+      "late": 1,
+      "false": 2,
+      "miss": 4
+    },
+    "edge/naptu": {
+      "hit": 65,
+      "solo": 42,
+      "cmd": 28,
+      "miss": 4,
+      "reject": 34,
+      "near": 28,
+      "mid": 14,
+      "false": 8,
+      "late": 1
+    },
+    "gemini/bifbof": {
+      "hit": 21,
+      "solo": 20,
+      "miss": 6,
+      "cmd": 8,
+      "wrong": 1,
+      "reject": 20,
+      "mid": 10,
+      "near": 10
+    },
+    "gemini/pibler": {
+      "reject": 19,
+      "mid": 10,
+      "hit": 12,
+      "solo": 20,
+      "near": 10,
+      "miss": 11,
+      "false": 1,
+      "late": 1,
+      "cmd": 4
+    },
+    "edge/garple": {
+      "hit": 68,
+      "solo": 42,
+      "reject": 40,
+      "near": 28,
+      "false": 2,
+      "cmd": 28,
+      "miss": 2,
+      "mid": 14
+    },
+    "edge/bimpse": {
+      "reject": 38,
+      "mid": 14,
+      "hit": 61,
+      "cmd": 28,
+      "solo": 42,
+      "miss": 7,
+      "near": 28,
+      "false": 4,
+      "late": 2
+    },
+    "edge/pibler": {
+      "hit": 64,
+      "cmd": 28,
+      "solo": 42,
+      "miss": 5,
+      "reject": 39,
+      "near": 28,
+      "false": 3,
+      "mid": 14,
+      "late": 1
+    },
+    "gemini/garple": {
+      "miss": 14,
+      "cmd": 8,
+      "reject": 19,
+      "near": 10,
+      "mid": 10,
+      "hit": 14,
+      "solo": 20,
+      "false": 1
+    },
+    "gemini/bimpse": {
+      "hit": 27,
+      "cmd": 10,
+      "false": 2,
+      "near": 10,
+      "reject": 18,
+      "solo": 20,
+      "miss": 3,
+      "mid": 10
+    },
+    "gemini/naptu": {
+      "hit": 25,
+      "solo": 20,
+      "reject": 20,
+      "near": 10,
+      "cmd": 8,
+      "miss": 3,
+      "mid": 10
+    },
+    "gemini/itty": {
+      "false": 3,
+      "near": 10,
+      "reject": 17,
+      "mid": 10,
+      "hit": 16,
+      "solo": 20,
+      "miss": 10,
+      "cmd": 6
+    },
+    "edge/bifbof": {
+      "reject": 36,
+      "near": 28,
+      "mid": 14,
+      "false": 6,
+      "hit": 69,
+      "cmd": 28,
+      "solo": 42,
+      "miss": 1
+    },
+    "gemini/nooles": {
+      "reject": 19,
+      "mid": 10,
+      "miss": 12,
+      "cmd": 6,
+      "hit": 14,
+      "solo": 20,
+      "near": 10,
+      "false": 1
+    }
+  },
+  "pronunciations": {
+    "pibler": {
+      "PIB-ler": {
+        "clean": {
+          "calls": 168,
+          "hits": 147
+        },
+        "room": {
+          "calls": 168,
+          "hits": 131
+        }
+      },
+      "PIE-bler": {
+        "clean": {
+          "calls": 168,
+          "hits": 145
+        },
+        "room": {
+          "calls": 168,
+          "hits": 115
+        }
+      }
+    }
+  },
+  "speakers": 96,
+  "cohort": "77b1f34d3702909299cfe0ae5cadf4e57526a6917988a8feb98981b4698f17a7",
+  "medianHitMs": {
+    "bifbof": 31.9,
+    "itty": 22.6,
+    "garple": 45.9,
+    "pibler": 54.5,
+    "naptu": 33.9,
+    "bimpse": 20.5,
+    "nooles": 15.1
+  },
+  "streams": {
+    "dev-clean": {
+      "hours": 5.387811111111111,
+      "events": 0,
+      "byWord": {}
+    },
+    "dev-other": {
+      "hours": 5.121183333333333,
+      "events": 1,
+      "byWord": {
+        "itty": 1
+      }
+    },
+    "arguments": {
+      "hours": 11.295216666666667,
+      "events": 4,
+      "byWord": {
+        "naptu": 1,
+        "itty": 3
+      }
+    }
+  }
+}

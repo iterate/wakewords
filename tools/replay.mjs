@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { loadWasmModule, readPack } from "../test/lib/shipped-path.mjs";
-import { allModels } from "../web/public/js/links.js";
+import { legacyModels } from "../web/public/js/links.js";
 import { assemble } from "../web/public/js/bundle.js";
 import { verify, engineFrom } from "../web/replay.js";
 
@@ -9,12 +9,12 @@ const release = digest(readPack());
 let engine;
 let selections;
 
-// Quick Test supports the 63 nonempty subsets of the released six in
+// The retired clip format only supported subsets of the original pack in
 // catalog order. Check the actual assembled bytes, including routing and
 // thresholds. The submitted digest alone is not evidence of provenance.
 export function validQuickPack(hash, word) {
   if (!selections) {
-    const parts = allModels.map(name => ({ name, bytes:readPack(name + ".ikww") }));
+    const parts = legacyModels.map(name => ({ name, bytes:readPack(name + ".ikww") }));
     const candidates = new Map();
     for (let mask = 1; mask < 2 ** parts.length; mask++) {
       const words = parts.filter((_,i) => mask & (1 << i));
@@ -27,6 +27,6 @@ export function validQuickPack(hash, word) {
 }
 
 export async function replay(take) {
-  engine ??= loadWasmModule().then(engineFrom);
+  engine ??= loadWasmModule().then(wasm=>engineFrom(wasm,id=>readPack(id+".ikww")));
   return verify(await engine, readPack(), take);
 }

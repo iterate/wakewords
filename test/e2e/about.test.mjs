@@ -58,16 +58,19 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · About plays real
   await page.tap("#first-results summary");
   assert.ok(await page.isVisible("#first-results a[href$='COMMUNITY.md']"));
   assert.equal(await page.getAttribute("#first-results a:last-child[href='/']", "href"),"/");
-  assert.deepEqual(await page.locator("#first-results p:last-child .wake").allTextContents(),["Computer","Iterate","Jeeves"]);
+  assert.match(await page.innerText("#first-results p:last-child"),/published name.*results stay attributed/i);
   await shot("first-results");
-  await page.tap("header a[href='#propose']");
+  await page.tap("header a[href='/propose']");
+  await page.waitForURL("**/propose");
   await page.fill("#word","Hey Nova");
+  await page.fill("#note","Private review context.");
   await shot("proposal");
   await page.tap("#proposal button");
   await page.waitForFunction(()=>document.querySelector("#sent").textContent.includes("review inbox"));
-  assert.deepEqual(posts,[["/api/proposals","Hey Nova"]]);
+  assert.deepEqual(posts,[["/api/proposals",JSON.stringify({word:"Hey Nova",note:"Private review context."})]]);
   const list=await (await mf.dispatchFetch(app+"/api/owner/proposals",{headers:auth})).json();
   assert.equal(list.items[0].phrase,"Hey Nova");
+  assert.equal(list.items[0].note,"Private review context.");
   await shot("received");
   // Send only to this disposable Worker's authenticated test member.
   await page.route("**/api/owner/**",async route=>{

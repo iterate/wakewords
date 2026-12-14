@@ -30,19 +30,28 @@ This compiles the C trainer, passes synthetic speech through the local Worker an
 
 The code on both Git hosts has the same source tree. The Iterate mirror begins with a snapshot to keep superseded film exports out of a new clone. Its commit messages identify the original revisions on [GitHub](https://github.com/iterate/wakewords).
 
-[Watch the film and test wake words](https://wakewords.iterate.com/) · [How it works](https://wakewords.iterate.com/about) · [Propose a word](https://wakewords.iterate.com/about#propose) · [Open models and public clips](https://wakewords.iterate.com/open) · [Public feedback](https://wakewords.iterate.com/dashboard) · [Test the three names on a phone](https://wakewords.iterate.com/?test=1) · [Download the starter pack](https://wakewords.iterate.com/packs/iterate-pack.ikww) · [Catalog and hashes](packs/index.json)
+[Watch the film and test wake words](https://wakewords.iterate.com/) · [How it works](https://wakewords.iterate.com/about) · [Propose a word](https://wakewords.iterate.com/propose) · [Open models and public clips](https://wakewords.iterate.com/open) · [Public feedback](https://wakewords.iterate.com/dashboard) · [Try the names on a phone](https://wakewords.iterate.com/?test=1) · [Download the starter pack](https://wakewords.iterate.com/packs/iterate-pack.ikww) · [Catalog and hashes](packs/index.json)
 
 Pause for about a second, then say a phrase on its own or start a request with it. Try “Computer, set a timer for five minutes.” Say “We need to iterate on this” in conversation to check that the detector stays quiet. The page detects wake words locally. It does not execute commands.
 
-The game practices three names. The shared release also includes earlier prefixed detectors for old invitations and reproducible comparisons.
+All ten names listen together on the game page. A link can focus the prompts on one name without hiding false activations by another. The original pack keeps its earlier prefixed detectors for archived comparisons. The [additional pack](packs/names.ikww) contains the other seven. The [bootstrap guide](tools/bootstrap/README.md) and [agent skill](web/public/skills/bootstrap-wake-word/SKILL.md) explain how to make a new one.
 
 | Say | Game ID | Default route |
 | --- | --- | --- |
 | Computer | `computer` | `/agents/computer` |
 | Iterate | `iterate` | `/agents/main` |
 | Jeeves | `jeeves` | `/agents/butler` |
+| Itty | `itty` | `/agents/itty` |
+| Bifbof | `bifbof` | `/agents/bifbof` |
+| Pibler | `pibler` | `/agents/pibler` |
+| Bimpse | `bimpse` | `/agents/bimpse` |
+| Naptu | `naptu` | `/agents/naptu` |
+| Nooles | `nooles` | `/agents/nooles` |
+| Garple | `garple` | `/agents/garple` |
 
 ## The headline and film
+
+For optional offline narration, run `npx -y @elevenlabs/cli@latest onboard init` in this checkout. Keep the resulting key in a private, ignored `.env`. With Node 26 and `npm ci`, run `npm run narration -- "Your short line"`. A new line uses ElevenLabs credits. Repeating the same line reuses the saved MP3 under `~/Movies/WakeWords/Source/narration-check`. The adjacent JSON has the voice, model, timestamp and digest. The website and trainer need no ElevenLabs key. Keep this audio separate from model development, training and evaluation.
 
 The homepage opens with **_Computer_, wake up!** and one play button, including on a return visit. The other requests live in [examples.js](web/public/js/examples.js). The monitor stays asleep as the requests change. The computer replies to the first call of its name in the film. The bubble pauses while the film plays or the test runs. Press **A** to hold a line. With reduced motion on, the first line stays in place.
 
@@ -72,18 +81,18 @@ Request the homepage with `Accept: text/markdown` or open [llms.txt](https://wak
 
 Open [the test](https://wakewords.iterate.com/) and press Play. Watch the introduction or choose **Skip**, then tap the mic and allow access. At the mic check, say “hello” and tap **Continue** when the character turns green. The mic check measures sound level and saves nothing. **Check microphone** in the menu repeats it. If the in-app browser blocks the mic, tap **Copy test link** and open it in Safari or Chrome.
 
-Read the text in quotes aloud. The waveform follows your voice and the line below it shows the model score and threshold. Tap the waveform to see every model. The computer turns green and replies “Yes?” as soon as it wakes. If the voice is still loading, a short chime plays instead. Tap **Correct** if it should have woken up, or **Wrong** for a false alarm. For hands-free feedback, finish your sentence, pause briefly, then say “yay” or “nay”. If several detectors wake, answer in order or rate each one separately. Repeat wakes count separately.
+Read the text in quotes aloud. The waveform follows your voice and the line below it shows the model score and threshold. Tap the waveform to see every model. The computer turns green and replies “Yes?” as soon as it wakes. If the voice is still loading, a short chime plays instead. The verdict starts at **No wake word triggered**. After speaking, tap **Correct** if that result matches what you said, or **Wrong** to report a miss. If a name wakes, rate that name instead. A false activation gets **Wrong**, including a different name waking up.
 
-Take your time reading. An activation waits for your rating on a guided line. If nothing wakes, the app waits for new speech and a 1.6-second pause. It gives you at least three seconds per line and more on longer sentences. Speaking again restarts the pause. If the line called for a wake, the game logs a miss and shows which name it missed. Otherwise staying asleep counts as a pass. The game assumes you read the line. Silence alone doesn’t count. You can always tap **Mark as missed** (M) on a line that should wake it up, even while the game is waiting for you to finish. With no usable speech the report counts toward scores only, without an audio label. Free listening has no script, so you can mark a missed wake yourself.
+The current line waits for you. No timeout, silent interval or automatic guess submits a label. When several activations appear, rate each one, including repeats. You can change a rating until you resolve the last one. Reports without usable speech stay out of the audio training labels. Free listening also lets you mark a missed name.
 
-Tap **Mute** to give instructions and **Unmute** to resume the same line. Desktop buttons show key hints. Press **Enter** to start or continue from the mic check, **Space** to toggle the microphone, **J** for Correct or **K** for Wrong, **W** to choose words, **H** for your recordings and **?** to show shortcuts for the current controls. **Stop** releases the microphone.
+Tap **Mute** to give instructions and **Unmute** to resume the same line. Desktop buttons show key hints. Press **Enter** to start or continue from the mic check, **Space** to toggle the microphone, **J** for Correct or **K** for Wrong, **H** for your recordings and **?** to show shortcuts for the current controls. **Stop** releases the microphone.
 
 The [FAQ](https://wakewords.iterate.com/faq) explains who built the game, how clips are used and what training costs.
 
 ### Play on
 
-- **Mixed practice.** The [default test](https://wakewords.iterate.com/) keeps drawing requests and similar-sounding lines until you stop. Try [two words](https://wakewords.iterate.com/?test=mix&words=iterate,jeeves) or [all three names first](https://wakewords.iterate.com/?test=1). Each word’s lines reshuffle when you run out.
-- **Sharing a practice deck.** Use [one word](https://wakewords.iterate.com/?word=jeeves) or [several](https://wakewords.iterate.com/?words=computer,iterate). The bubble uses your selection, the scorecards show those names and the detector runs only the selected heads. Old invitations map each prefixed name to its bare name, with duplicates removed. The only active detectors are *Computer*, *Iterate* and *Jeeves*.
+- **Mixed practice.** The [default test](https://wakewords.iterate.com/) keeps drawing requests and similar-sounding lines until you stop. Try [two words](https://wakewords.iterate.com/?test=mix&words=iterate,jeeves) or [all ten names first](https://wakewords.iterate.com/?test=1). Each word’s lines reshuffle when you run out.
+- **Sharing a practice deck.** Use [one word](https://wakewords.iterate.com/?word=jeeves) or [several](https://wakewords.iterate.com/?words=computer,iterate). The bubble and scorecards use your selection while all ten names keep listening. Old invitations map each prefixed name to its bare name, with duplicates removed.
 - **One invitation.** If you haven’t chosen yet, the microphone pauses after the first six lines. **Listen & see what’s shared** lets you review the audio and data. **Upload recordings** sends that recording and subsequent completed recordings. Anyone can reuse verified clips and labels under CC0. Get everyone’s permission first. **Keep audio local** continues without uploading audio. Both choices resume practice immediately. Further saves happen in the background without pausing the microphone. Use **Upload recordings** in the toolbar (**G**) to turn uploads on or off. Stopping or interrupting play ends this permission. Partial recordings stay local.
 - **Stars** count one point per verified public clip on this device. Rechecking the same receipt in [History](https://wakewords.iterate.com/studio#sessions) doesn’t count twice.
 - **Focused tests.** Try just [“Iterate”](https://wakewords.iterate.com/?test=1&words=iterate), [two commands](https://wakewords.iterate.com/?test=commands&words=iterate,jeeves), [false wakes](https://wakewords.iterate.com/?test=quiet) or one of the [tricky lines](https://wakewords.iterate.com/open?word=iterate#practice). **More lines →** takes you from a finished short test into mixed rounds for the selected words.
@@ -96,6 +105,8 @@ The [FAQ](https://wakewords.iterate.com/faq) explains who built the game, how cl
 [Compare the releases](https://wakewords.iterate.com/?test=1&compare=1) or add `&compare=1` to a guided link. The same frames feed both versions. Rate the current release. **Review this test** lists up to four detections per prompt for each version, including accidental wakes. Comparison results stay local unless copied. “Previous” uses the matching names from the original IKWW1 pack.
 
 The mic starts only after permission. The page waits for 200 ms of input before showing the first prompt. If the microphone level stays very low, check the input. If it says **Too loud**, move back a little. Calls and app switches release the microphone and cancel sharing for that recording. Tap **Resume** to record the same line again or **End game** to leave. The interrupted audio stays local. A new recording starts with sharing off.
+
+Spoken tips explain **Continue** after the mic check and offer help with reading and rating if you pause. A tap interrupts them. Each tip plays at most once per tab after you finish hearing it. The speaker button (**S**) controls both tips and replies. Tips pause the input track, captured clock, recording and detectors together. Neither audio nor activity from the mic check counts toward a round.
 
 ### One local recording per test
 
@@ -111,7 +122,7 @@ A contribution includes the 16 kHz WAV, background audio, test settings, prompts
 
 ### Proposing a word
 
-[About](https://wakewords.iterate.com/about) plays two [synthetic examples](test/fixtures/README.md) through the actual *Iterate* detector without using the mic or adding public scores. Anyone can send a short phrase without an account. The proposal inbox stores the text and submission time, collapses duplicates and caps intake. Only site owners with the wildcard grant can review and archive proposals in [Manage](https://wakewords.iterate.com/manage). A suggestion never triggers a training job or appears in a public deck.
+[About](https://wakewords.iterate.com/about) plays two [synthetic examples](test/fixtures/README.md) through the actual *Iterate* detector without using the mic or adding public scores. Anyone can [propose a name](https://wakewords.iterate.com/propose) and explain why without an account. Each accepted submission appends an event to the proposal context. The proposal inbox stores the text and submission time, collapses duplicates and caps intake. Only site owners with the wildcard grant can review and archive proposals in [Manage](https://wakewords.iterate.com/manage). A suggestion never triggers a training job or appears in a public deck.
 
 ## Scripts, invites and history
 
@@ -126,7 +137,7 @@ A contribution includes the 16 kHz WAV, background audio, test settings, prompts
 | Clear and tapped T | [“Iterate” pronunciation](https://wakewords.iterate.com/studio?script=british-t) |
 | Follow two words on the dashboard | [“Iterate” and “Jeeves”](https://wakewords.iterate.com/dashboard?words=iterate,jeeves) |
 
-Use the three IDs above. The archive also supports `ok_computer`, `ok_iterate` and `ok_jeeves`. `word`, `words` and the original `models` parameter accept comma-separated or repeated values. A selection restricts the active detectors and the preset prompts. Unknown words are skipped with a warning. An entirely unknown list does not open a microphone test. The original links starting with `/?script=` or `/?models=` still work. [Share](https://wakewords.iterate.com/studio#share) supports custom prompts, optional tags and QR codes for standard scripts. A link can be copied and logged. Keep private material out of tags and prompt text.
+Use the game IDs above. The archive also supports `ok_computer`, `ok_iterate` and `ok_jeeves`. `word`, `words` and the original `models` parameter accept comma-separated or repeated values. In the Studio, a selection restricts the active detectors and the preset prompts. On the game page it focuses the prompts. Unknown words are skipped with a warning. An entirely unknown list does not open a microphone test. The original links starting with `/?script=` or `/?models=` still work. [Share](https://wakewords.iterate.com/studio#share) supports custom prompts, optional tags and QR codes for standard scripts. A link can be copied and logged. Keep private material out of tags and prompt text.
 
 1. Tap **Try it**. Read each line. Tap **Correct** or **Wrong** on a wake, or say “yay” or “nay”. A guided preset scores a miss or correct silence after speech stops. A custom prompt without a target has no automatic label. **Space** mutes or resumes the mic. **Next** or **Finish** (**J**) leaves pending detections unrated. In free listening you can tap any word to report a miss.
 2. The final answer or **Stop** opens the recording. Play back the waveform and jump to a detection or prompt. Change a verdict, remove it, or add a missed phrase or correct silence using the playhead. [History](https://wakewords.iterate.com/studio#sessions) lets you reopen, download and delete local takes. They are capped at five minutes each and autosaved in IndexedDB. If browser storage is blocked they can be lost on navigation. Live transcription is off by default. Turning it on sends utterances to OpenAI via iterate during the take.
@@ -146,7 +157,7 @@ Hover over the line or use the arrow keys for a model’s score. Open a card to 
 
 ## Read the public feedback
 
-The [dashboard](https://wakewords.iterate.com/dashboard) shows ratings for the three active names. The original release retains its full benchmark and all six output heads for reproducibility. **Filters** selects today, seven or thirty UTC days, the source (past hold-to-talk tests, other short tests or custom tests), and full pack, selected words or tuned thresholds. **Export CSV** exports the filtered counts. A change refreshes the visible page. If live updates are blocked, the page reconnects every 30 seconds. Each recent session displays only day, mode, settings and per-word totals. The same tester can contribute more than once. The short test counts a fresh guide as a new run. Comparisons omit the current run and use the same source, mode and settings category. Different rooms and voices can make results vary.
+The [dashboard](https://wakewords.iterate.com/dashboard) shows ratings for all active names. The original release retains its full benchmark and all six output heads for reproducibility. **Filters** selects today, seven or thirty UTC days, the source (past hold-to-talk tests, other short tests or custom tests), and full pack, selected words or tuned thresholds. **Export CSV** exports the filtered counts. A change refreshes the visible page. If live updates are blocked, the page reconnects every 30 seconds. Each recent session displays only day, mode, settings and per-word totals. The same tester can contribute more than once. The short test counts a fresh guide as a new run. Comparisons omit the current run and use the same source, mode and settings category. Different rooms and voices can make results vary.
 
 - The dashboard divides false wakes by false wakes plus correct silence, and misses by misses plus correct wakes. Each session also shows the count of successful decisions. Feedback includes spoken and manual votes and automatic results after a spoken prompt without a detection. Unrated detections, skips and recording donations do not increase the denominator. If another phrase fires, the public event identifies the fired card and, when available, the intended word. A session appears once it has a rating.
 - `POST /api/events/<release SHA-256>` accepts only a UTC day, two fresh random tokens (one test and one editable interaction), revision, source, mode, settings category, word, target, outcome and an optional known phrase ID for mixed practice. No persistent browser ID, cookie, name, free text, voice, transcript or recording identifier is needed. Retries use the same revision. The latest edit wins even if it arrives first. Retries are best effort with a bounded queue in memory. Disconnecting and closing the tab can lose an event.
@@ -248,7 +259,7 @@ Previous session URLs under `/api/sessions` are retired for reads and writes. To
 - A second network checks 400 ms of unfiltered features around the proposal. It can accept, suppress or wait for up to five more 20 ms frames before deciding. This helps with words such as “iterated” that start with a complete wake word. Plurals can still fire. An 800 ms shared cooldown starts at the proposal. Use the returned event to decide when to wake. The displayed scores alone cannot show a veto.
 - IKWW1 remains readable. Other published phrases such as [OK tldraw](packs/ok_tldraw.ikww) still use that format. Old files for the replaced words are under [legacy](web/public/legacy/). The historical C arrays in `headers/` are also V1. Embed the binary under `packs/` for a new device. Forge and per-word training produce legacy checkpoints for comparison. They cannot replace the joint release.
 
-### Spoken feedback
+### Spoken feedback in the Studio
 
 A separate [small classifier](web/public/js/reaction.js) listens for a short English “yay” or “nay” after a wake and a pause. It runs locally, only while a decision is pending. The detector never uses this classifier to decide whether you said a wake word. The reply model compares 24 frequency bands across 32 time steps. At less than 97% confidence it leaves the choice open. You can repeat yourself, tap a button or press J or K.
 

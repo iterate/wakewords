@@ -1,0 +1,2794 @@
+{
+  "release": "69e7f919a11a900bb01d81418e202fc32ddc1dd92494adc435f7249eb182c06c",
+  "selection": "69e7f919a11a900bb01d81418e202fc32ddc1dd92494adc435f7249eb182c06c-selection.json",
+  "captures": [
+    {
+      "model": "sprout",
+      "at": 1797248752000,
+      "sha256": "b2927ec42a02b1f7df96a87302e8566cb9dfcd1a08a904abffd0221c9ab1ed48",
+      "paid": {
+        "itty": 31526500,
+        "bifbof": 39032500,
+        "pibler": 35617500,
+        "bimpse": 32673500,
+        "naptu": 36865000,
+        "nooles": 35526000,
+        "garple": 36835500
+      }
+    },
+    {
+      "model": "orbit",
+      "at": 1797251533000,
+      "sha256": "c8ee91c9e0ed248531fbf71ac11dfe89577873590a13e300d8ab1aa7eccab660",
+      "paid": {
+        "itty": 32448000,
+        "bifbof": 40892000,
+        "pibler": 37241500,
+        "bimpse": 34305500,
+        "naptu": 39790000,
+        "nooles": 38163500,
+        "garple": 36835500
+      }
+    },
+    {
+      "model": "focus",
+      "at": 1797253260000,
+      "sha256": "118d6d763348f3104c48da571484d445d04fc4f1e9845f4b424d7c3d64ceea39",
+      "paid": {
+        "itty": 32448000,
+        "bifbof": 40892000,
+        "pibler": 37241500,
+        "bimpse": 34305500,
+        "naptu": 39790000,
+        "nooles": 38163500,
+        "garple": 36835500
+      }
+    },
+    {
+      "model": "chime",
+      "at": 1797254574000,
+      "sha256": "69e7f919a11a900bb01d81418e202fc32ddc1dd92494adc435f7249eb182c06c",
+      "paid": {
+        "itty": 32448000,
+        "bifbof": 40892000,
+        "pibler": 37241500,
+        "bimpse": 34305500,
+        "naptu": 39790000,
+        "nooles": 38163500,
+        "garple": 36835500
+      }
+    }
+  ],
+  "events": [
+    {
+      "start": "2026-12-14T10:34:54+00:00",
+      "end": "2026-12-14T10:34:57+00:00",
+      "action": "audit",
+      "seconds": 2.37,
+      "success": true,
+      "recipe": "6107878d4dd02e08f7cfc450fb42b4f2f5d43dcd5615847125f96b001d045f63",
+      "words": [
+        "itty"
+      ],
+      "args": [],
+      "wallMs": 2370
+    },
+    {
+      "start": "2026-12-14T10:34:57+00:00",
+      "end": "2026-12-14T10:35:13+00:00",
+      "action": "mix",
+      "seconds": 16.27,
+      "success": true,
+      "recipe": "6107878d4dd02e08f7cfc450fb42b4f2f5d43dcd5615847125f96b001d045f63",
+      "words": [
+        "itty"
+      ],
+      "args": [
+        "pilot",
+        "--count",
+        "8192",
+        "--conversations",
+        "--music"
+      ],
+      "wallMs": 16270,
+      "run": "pilot",
+      "settings": {
+        "count": 8192,
+        "seed": 20261211,
+        "conversations": true,
+        "music": true,
+        "paired": false,
+        "focus": []
+      }
+    },
+    {
+      "start": "2026-12-14T10:35:13+00:00",
+      "end": "2026-12-14T10:35:31+00:00",
+      "action": "train",
+      "seconds": 17.86,
+      "success": true,
+      "recipe": "6107878d4dd02e08f7cfc450fb42b4f2f5d43dcd5615847125f96b001d045f63",
+      "words": [
+        "itty"
+      ],
+      "args": [
+        "pilot",
+        "--samples",
+        "pilot",
+        "--epochs",
+        "9",
+        "--qat",
+        "2",
+        "--delay",
+        "1",
+        "--warp",
+        "--tempo",
+        "--window-loss",
+        "1.1"
+      ],
+      "wallMs": 17860,
+      "run": "pilot",
+      "weights": "73bb55135b759361d80508dc88cffe34f6943a1177498b4e69c161efb1c7da18",
+      "pack": "63f0786e563a4652caaeee9fcff28d6fc7e6b1deed96f00d3d1d1751cb604146",
+      "settings": {
+        "samples": "pilot",
+        "init": null,
+        "seed": 127,
+        "device": "mps",
+        "epochs": 9,
+        "qat": 2,
+        "lr": 0.003,
+        "batch": 128
+      }
+    },
+    {
+      "start": "2026-12-14T10:35:31+00:00",
+      "end": "2026-12-14T10:35:59+00:00",
+      "action": "calibrate",
+      "seconds": 27.48,
+      "success": true,
+      "recipe": "6107878d4dd02e08f7cfc450fb42b4f2f5d43dcd5615847125f96b001d045f63",
+      "words": [
+        "itty"
+      ],
+      "args": [
+        "pilot",
+        "--budget",
+        ".25",
+        "--onset",
+        "--progressive",
+        "--minimum",
+        ".22"
+      ],
+      "wallMs": 27480,
+      "run": "pilot"
+    },
+    {
+      "start": "2026-12-14T10:36:09+00:00",
+      "end": "2026-12-14T10:41:11+00:00",
+      "action": "mine",
+      "seconds": 302.29,
+      "success": true,
+      "recipe": "6107878d4dd02e08f7cfc450fb42b4f2f5d43dcd5615847125f96b001d045f63",
+      "words": [
+        "itty"
+      ],
+      "args": [
+        "pilot",
+        "--each",
+        "3200",
+        "--sources",
+        "train-clean-100",
+        "houston"
+      ],
+      "wallMs": 302290,
+      "run": "pilot"
+    },
+    {
+      "start": "2026-12-14T10:40:49+00:00",
+      "end": "2026-12-14T10:40:51+00:00",
+      "action": "report",
+      "seconds": 2.76,
+      "success": true,
+      "recipe": "6107878d4dd02e08f7cfc450fb42b4f2f5d43dcd5615847125f96b001d045f63",
+      "words": [
+        "itty"
+      ],
+      "args": [
+        "pilot",
+        "--split",
+        "dev",
+        "--streams"
+      ],
+      "wallMs": 2760,
+      "run": "pilot"
+    },
+    {
+      "start": "2026-12-14T10:42:58+00:00",
+      "end": "2026-12-14T10:42:58+00:00",
+      "action": "synth",
+      "seconds": 0.13,
+      "success": false,
+      "recipe": "63e6ab0423c4d7623275827f2139c78650c9e1c75e1dfef5e0c63aa8b403f242",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles"
+      ],
+      "args": [
+        "--reuse",
+        "previous",
+        "--part",
+        "1",
+        "--parts",
+        "2"
+      ],
+      "wallMs": 130
+    },
+    {
+      "start": "2026-12-14T10:42:58+00:00",
+      "end": "2026-12-14T11:04:09+00:00",
+      "action": "synth",
+      "seconds": 1270.56,
+      "success": true,
+      "recipe": "63e6ab0423c4d7623275827f2139c78650c9e1c75e1dfef5e0c63aa8b403f242",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles"
+      ],
+      "args": [
+        "--reuse",
+        "previous",
+        "--part",
+        "0",
+        "--parts",
+        "2"
+      ],
+      "wallMs": 1270560
+    },
+    {
+      "start": "2026-12-14T10:43:17+00:00",
+      "end": "2026-12-14T11:03:24+00:00",
+      "action": "synth",
+      "seconds": 1207.4,
+      "success": true,
+      "recipe": "63e6ab0423c4d7623275827f2139c78650c9e1c75e1dfef5e0c63aa8b403f242",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles"
+      ],
+      "args": [
+        "--reuse",
+        "previous",
+        "--part",
+        "1",
+        "--parts",
+        "2"
+      ],
+      "wallMs": 1207400
+    },
+    {
+      "start": "2026-12-14T10:43:31+00:00",
+      "end": "2026-12-14T10:55:30+00:00",
+      "action": "independent",
+      "seconds": 719.14,
+      "success": true,
+      "recipe": "63e6ab0423c4d7623275827f2139c78650c9e1c75e1dfef5e0c63aa8b403f242",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles"
+      ],
+      "args": [],
+      "wallMs": 719140
+    },
+    {
+      "start": "2026-12-14T10:46:44+00:00",
+      "end": "2026-12-14T10:46:47+00:00",
+      "action": "audit",
+      "seconds": 2.79,
+      "success": false,
+      "recipe": "63e6ab0423c4d7623275827f2139c78650c9e1c75e1dfef5e0c63aa8b403f242",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles"
+      ],
+      "args": [],
+      "wallMs": 2790
+    },
+    {
+      "start": "2026-12-14T10:47:12+00:00",
+      "end": "2026-12-14T10:47:14+00:00",
+      "action": "audit",
+      "seconds": 2.27,
+      "success": true,
+      "recipe": "63e6ab0423c4d7623275827f2139c78650c9e1c75e1dfef5e0c63aa8b403f242",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles"
+      ],
+      "args": [],
+      "wallMs": 2270
+    },
+    {
+      "start": "2026-12-14T10:47:14+00:00",
+      "end": "2026-12-14T10:48:08+00:00",
+      "action": "mix",
+      "seconds": 53.5,
+      "success": true,
+      "recipe": "63e6ab0423c4d7623275827f2139c78650c9e1c75e1dfef5e0c63aa8b403f242",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles"
+      ],
+      "args": [
+        "survey",
+        "--count",
+        "32768",
+        "--music",
+        "--conversations",
+        "--shards",
+        "early.shards",
+        "--seed",
+        "917"
+      ],
+      "wallMs": 53500,
+      "run": "survey",
+      "settings": {
+        "count": 32768,
+        "seed": 917,
+        "conversations": true,
+        "music": true,
+        "paired": false,
+        "focus": []
+      }
+    },
+    {
+      "start": "2026-12-14T10:48:08+00:00",
+      "end": "2026-12-14T10:50:36+00:00",
+      "action": "train",
+      "seconds": 148.55,
+      "success": true,
+      "recipe": "63e6ab0423c4d7623275827f2139c78650c9e1c75e1dfef5e0c63aa8b403f242",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles"
+      ],
+      "args": [
+        "survey",
+        "--samples",
+        "survey",
+        "--epochs",
+        "12",
+        "--qat",
+        "3",
+        "--delay",
+        "1",
+        "--warp",
+        "--tempo",
+        "--window-loss",
+        ".5",
+        "--seed",
+        "917"
+      ],
+      "wallMs": 148550,
+      "run": "survey",
+      "weights": "c6c40a743d4ee79d06a04139003aad9f2bc24d7b35c1cc386cb6656b19e412d3",
+      "pack": "5ad8be59530613028f3ab43b656d4ff7ee6a231328554f67f9c075500dd445e6",
+      "settings": {
+        "samples": "survey",
+        "init": null,
+        "seed": 917,
+        "device": "mps",
+        "epochs": 12,
+        "qat": 3,
+        "lr": 0.003,
+        "batch": 128
+      }
+    },
+    {
+      "start": "2026-12-14T10:50:37+00:00",
+      "end": "2026-12-14T10:51:37+00:00",
+      "action": "calibrate",
+      "seconds": 59.81,
+      "success": true,
+      "recipe": "63e6ab0423c4d7623275827f2139c78650c9e1c75e1dfef5e0c63aa8b403f242",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles"
+      ],
+      "args": [
+        "survey",
+        "--onset",
+        "--adaptive",
+        "--budget",
+        ".24",
+        "--minimum",
+        ".24",
+        "--penalty",
+        "1.2"
+      ],
+      "wallMs": 59810,
+      "run": "survey"
+    },
+    {
+      "start": "2026-12-14T10:51:37+00:00",
+      "end": "2026-12-14T10:51:47+00:00",
+      "action": "report",
+      "seconds": 10.17,
+      "success": true,
+      "recipe": "63e6ab0423c4d7623275827f2139c78650c9e1c75e1dfef5e0c63aa8b403f242",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles"
+      ],
+      "args": [
+        "survey",
+        "--split",
+        "dev",
+        "--streams"
+      ],
+      "wallMs": 10170,
+      "run": "survey"
+    },
+    {
+      "start": "2026-12-14T10:52:11+00:00",
+      "end": "2026-12-14T10:57:07+00:00",
+      "action": "mine",
+      "seconds": 296.43,
+      "success": true,
+      "recipe": "63e6ab0423c4d7623275827f2139c78650c9e1c75e1dfef5e0c63aa8b403f242",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles"
+      ],
+      "args": [
+        "survey",
+        "--each",
+        "1400",
+        "--sources",
+        "train-clean-100",
+        "houston"
+      ],
+      "wallMs": 296430,
+      "run": "survey"
+    },
+    {
+      "start": "2026-12-14T10:56:40+00:00",
+      "end": "2026-12-14T11:41:48+00:00",
+      "action": "edge",
+      "seconds": 2708.29,
+      "success": true,
+      "recipe": "63e6ab0423c4d7623275827f2139c78650c9e1c75e1dfef5e0c63aa8b403f242",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles"
+      ],
+      "args": [],
+      "wallMs": 2708290
+    },
+    {
+      "start": "2026-12-14T10:57:26+00:00",
+      "end": "2026-12-14T11:02:48+00:00",
+      "action": "variants",
+      "seconds": 322.25,
+      "success": true,
+      "recipe": "63e6ab0423c4d7623275827f2139c78650c9e1c75e1dfef5e0c63aa8b403f242",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles"
+      ],
+      "args": [],
+      "wallMs": 322250
+    },
+    {
+      "start": "2026-12-14T11:04:17+00:00",
+      "end": "2026-12-14T11:04:24+00:00",
+      "action": "audit",
+      "seconds": 7.12,
+      "success": true,
+      "recipe": "63e6ab0423c4d7623275827f2139c78650c9e1c75e1dfef5e0c63aa8b403f242",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles"
+      ],
+      "args": [],
+      "wallMs": 7120
+    },
+    {
+      "start": "2026-12-14T11:04:24+00:00",
+      "end": "2026-12-14T11:10:29+00:00",
+      "action": "mix",
+      "seconds": 365.36,
+      "success": true,
+      "recipe": "63e6ab0423c4d7623275827f2139c78650c9e1c75e1dfef5e0c63aa8b403f242",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles"
+      ],
+      "args": [
+        "broad",
+        "--count",
+        "163840",
+        "--seed",
+        "121401",
+        "--music",
+        "--conversations"
+      ],
+      "wallMs": 365360,
+      "run": "broad",
+      "settings": {
+        "count": 163840,
+        "seed": 121401,
+        "conversations": true,
+        "music": true,
+        "paired": false,
+        "focus": []
+      }
+    },
+    {
+      "start": "2026-12-14T11:10:36+00:00",
+      "end": "2026-12-14T11:10:38+00:00",
+      "action": "train",
+      "seconds": 1.13,
+      "success": false,
+      "recipe": "63e6ab0423c4d7623275827f2139c78650c9e1c75e1dfef5e0c63aa8b403f242",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles"
+      ],
+      "args": [
+        "chorus",
+        "--samples",
+        "broad",
+        "--warp",
+        "--tempo",
+        "--window-loss",
+        ".35",
+        "--delay",
+        "1",
+        "--epochs",
+        "16",
+        "--qat",
+        "4",
+        "--seed",
+        "333",
+        "--mined",
+        "survey",
+        "itty-negative"
+      ],
+      "wallMs": 1130,
+      "run": "chorus"
+    },
+    {
+      "start": "2026-12-14T11:11:06+00:00",
+      "end": "2026-12-14T11:22:53+00:00",
+      "action": "train",
+      "seconds": 706.95,
+      "success": true,
+      "recipe": "63e6ab0423c4d7623275827f2139c78650c9e1c75e1dfef5e0c63aa8b403f242",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles"
+      ],
+      "args": [
+        "chorus",
+        "--samples",
+        "broad",
+        "--warp",
+        "--tempo",
+        "--window-loss",
+        ".35",
+        "--delay",
+        "1",
+        "--epochs",
+        "16",
+        "--qat",
+        "4",
+        "--seed",
+        "333",
+        "--mined",
+        "survey",
+        "itty-negative"
+      ],
+      "wallMs": 706950,
+      "run": "chorus",
+      "weights": "067e29db14c6795bd1ae8bfd22db4868dc9eec3932022595ccf657d49c07ec3c",
+      "pack": "3ab41f1e259987d5eba11524f0d3c3d9d26e34a13955f60537a1f1f4faaef6a1",
+      "settings": {
+        "samples": "broad",
+        "init": null,
+        "seed": 333,
+        "device": "mps",
+        "epochs": 16,
+        "qat": 4,
+        "lr": 0.003,
+        "batch": 128
+      }
+    },
+    {
+      "start": "2026-12-14T11:17:51+00:00",
+      "end": "2026-12-14T11:47:10+00:00",
+      "action": "gemini",
+      "seconds": 1758.83,
+      "success": true,
+      "recipe": "63e6ab0423c4d7623275827f2139c78650c9e1c75e1dfef5e0c63aa8b403f242",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles"
+      ],
+      "args": [
+        "--budget-usd",
+        "1.50"
+      ],
+      "wallMs": 1758830
+    },
+    {
+      "start": "2026-12-14T11:23:02+00:00",
+      "end": "2026-12-14T11:24:18+00:00",
+      "action": "calibrate",
+      "seconds": 76.12,
+      "success": true,
+      "recipe": "63e6ab0423c4d7623275827f2139c78650c9e1c75e1dfef5e0c63aa8b403f242",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles"
+      ],
+      "args": [
+        "chorus",
+        "--onset",
+        "--adaptive",
+        "--budget",
+        ".24",
+        "--minimum",
+        ".22",
+        "--penalty",
+        "1.12"
+      ],
+      "wallMs": 76120,
+      "run": "chorus"
+    },
+    {
+      "start": "2026-12-14T11:23:02+00:00",
+      "end": "2026-12-14T11:29:18+00:00",
+      "action": "mine",
+      "seconds": 375.71,
+      "success": true,
+      "recipe": "63e6ab0423c4d7623275827f2139c78650c9e1c75e1dfef5e0c63aa8b403f242",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles"
+      ],
+      "args": [
+        "chorus",
+        "--each",
+        "1800",
+        "--sources",
+        "train-clean-100",
+        "houston"
+      ],
+      "wallMs": 375710,
+      "run": "chorus"
+    },
+    {
+      "start": "2026-12-14T11:24:19+00:00",
+      "end": "2026-12-14T11:26:08+00:00",
+      "action": "report",
+      "seconds": 108.95,
+      "success": true,
+      "recipe": "63e6ab0423c4d7623275827f2139c78650c9e1c75e1dfef5e0c63aa8b403f242",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles"
+      ],
+      "args": [
+        "chorus",
+        "--split",
+        "dev",
+        "--streams",
+        "dev-clean",
+        "dev-other",
+        "arguments"
+      ],
+      "wallMs": 108950,
+      "run": "chorus"
+    },
+    {
+      "start": "2026-12-14T11:26:46+00:00",
+      "end": "2026-12-14T11:35:46+00:00",
+      "action": "synth",
+      "seconds": 539.2,
+      "success": true,
+      "recipe": "8072bb4f33950d0fdb5fbcdce803af0484157253be2c77363d5a977dedd44c32",
+      "words": [
+        "garple"
+      ],
+      "args": [],
+      "wallMs": 539200
+    },
+    {
+      "start": "2026-12-14T11:27:27+00:00",
+      "end": "2026-12-14T11:29:46+00:00",
+      "action": "independent",
+      "seconds": 138.35,
+      "success": true,
+      "recipe": "8072bb4f33950d0fdb5fbcdce803af0484157253be2c77363d5a977dedd44c32",
+      "words": [
+        "garple"
+      ],
+      "args": [],
+      "wallMs": 138350
+    },
+    {
+      "start": "2026-12-14T11:30:01+00:00",
+      "end": "2026-12-14T11:39:46+00:00",
+      "action": "edge",
+      "seconds": 585.49,
+      "success": true,
+      "recipe": "8072bb4f33950d0fdb5fbcdce803af0484157253be2c77363d5a977dedd44c32",
+      "words": [
+        "garple"
+      ],
+      "args": [],
+      "wallMs": 585490
+    },
+    {
+      "start": "2026-12-14T11:30:21+00:00",
+      "end": "2026-12-14T11:30:22+00:00",
+      "action": "extend",
+      "seconds": 0.92,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "chorus",
+        "parity"
+      ],
+      "wallMs": 920
+    },
+    {
+      "start": "2026-12-14T11:30:36+00:00",
+      "end": "2026-12-14T11:30:36+00:00",
+      "action": "join",
+      "seconds": 0.43,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "work",
+        "garple"
+      ],
+      "wallMs": 430
+    },
+    {
+      "start": "2026-12-14T11:30:45+00:00",
+      "end": "2026-12-14T11:30:54+00:00",
+      "action": "audit",
+      "seconds": 8.86,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [],
+      "wallMs": 8860
+    },
+    {
+      "start": "2026-12-14T11:30:55+00:00",
+      "end": "2026-12-14T11:33:09+00:00",
+      "action": "mix",
+      "seconds": 134.92,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "small",
+        "--shards",
+        "early.shards",
+        "--count",
+        "57344",
+        "--seed",
+        "121402",
+        "--music",
+        "--conversations"
+      ],
+      "wallMs": 134920,
+      "run": "small",
+      "settings": {
+        "count": 57344,
+        "seed": 121402,
+        "conversations": true,
+        "music": true,
+        "paired": false,
+        "focus": []
+      }
+    },
+    {
+      "start": "2026-12-14T11:34:18+00:00",
+      "end": "2026-12-14T11:39:05+00:00",
+      "action": "gemini",
+      "seconds": 287.16,
+      "success": true,
+      "recipe": "8072bb4f33950d0fdb5fbcdce803af0484157253be2c77363d5a977dedd44c32",
+      "words": [
+        "garple"
+      ],
+      "args": [
+        "--budget-usd",
+        "0.30"
+      ],
+      "wallMs": 287160
+    },
+    {
+      "start": "2026-12-14T11:41:08+00:00",
+      "end": "2026-12-14T11:44:19+00:00",
+      "action": "train",
+      "seconds": 191.38,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "sprout",
+        "--samples",
+        "small",
+        "--init",
+        "parity",
+        "--warp",
+        "--tempo",
+        "--window-loss",
+        ".38",
+        "--delay",
+        "1",
+        "--epochs",
+        "10",
+        "--qat",
+        "3",
+        "--lr",
+        ".0017",
+        "--seed",
+        "343",
+        "--mined",
+        "survey",
+        "chorus",
+        "itty-negative"
+      ],
+      "wallMs": 191380,
+      "run": "sprout",
+      "weights": "ea8f213de7c487914e3aa2ebeb268e53c34ef98276e332032334f07bd53ea7b5",
+      "pack": "b2927ec42a02b1f7df96a87302e8566cb9dfcd1a08a904abffd0221c9ab1ed48",
+      "settings": {
+        "samples": "small",
+        "init": "parity",
+        "seed": 343,
+        "device": "mps",
+        "epochs": 10,
+        "qat": 3,
+        "lr": 0.0017,
+        "batch": 128
+      }
+    },
+    {
+      "start": "2026-12-14T11:42:19+00:00",
+      "end": "2026-12-14T11:42:20+00:00",
+      "action": "join",
+      "seconds": 0.45,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "work",
+        "garple"
+      ],
+      "wallMs": 450
+    },
+    {
+      "start": "2026-12-14T11:42:20+00:00",
+      "end": "2026-12-14T11:42:29+00:00",
+      "action": "audit",
+      "seconds": 8.65,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [],
+      "wallMs": 8650
+    },
+    {
+      "start": "2026-12-14T11:43:17+00:00",
+      "end": "2026-12-14T11:43:17+00:00",
+      "action": "join",
+      "seconds": 0.33,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "work",
+        "garple"
+      ],
+      "wallMs": 330
+    },
+    {
+      "start": "2026-12-14T11:44:24+00:00",
+      "end": "2026-12-14T11:45:52+00:00",
+      "action": "calibrate",
+      "seconds": 87.68,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "sprout",
+        "--onset",
+        "--adaptive",
+        "--budget",
+        ".24",
+        "--minimum",
+        ".22",
+        "--penalty",
+        "1.12"
+      ],
+      "wallMs": 87680,
+      "run": "sprout"
+    },
+    {
+      "start": "2026-12-14T11:45:52+00:00",
+      "end": "2026-12-14T11:47:51+00:00",
+      "action": "report",
+      "seconds": 118.55,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "sprout",
+        "--split",
+        "dev",
+        "--streams",
+        "dev-clean",
+        "dev-other",
+        "arguments"
+      ],
+      "wallMs": 118550,
+      "run": "sprout"
+    },
+    {
+      "start": "2026-12-14T11:46:18+00:00",
+      "end": "2026-12-14T11:52:35+00:00",
+      "action": "mine",
+      "seconds": 377.38,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "sprout",
+        "--each",
+        "1800",
+        "--sources",
+        "train-clean-100",
+        "houston"
+      ],
+      "wallMs": 377380,
+      "run": "sprout"
+    },
+    {
+      "start": "2026-12-14T11:47:57+00:00",
+      "end": "2026-12-14T11:47:57+00:00",
+      "action": "join",
+      "seconds": 0.49,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "work",
+        "garple"
+      ],
+      "wallMs": 490
+    },
+    {
+      "start": "2026-12-14T11:47:57+00:00",
+      "end": "2026-12-14T11:48:06+00:00",
+      "action": "audit",
+      "seconds": 8.52,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [],
+      "wallMs": 8520
+    },
+    {
+      "start": "2026-12-14T11:48:06+00:00",
+      "end": "2026-12-14T11:58:05+00:00",
+      "action": "mix",
+      "seconds": 598.65,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "accents",
+        "--count",
+        "262144",
+        "--seed",
+        "121403",
+        "--music",
+        "--conversations"
+      ],
+      "wallMs": 598650,
+      "run": "accents",
+      "settings": {
+        "count": 262144,
+        "seed": 121403,
+        "conversations": true,
+        "music": true,
+        "paired": false,
+        "focus": []
+      }
+    },
+    {
+      "start": "2026-12-14T11:52:45+00:00",
+      "end": "2026-12-14T11:57:52+00:00",
+      "action": "report",
+      "seconds": 306.7,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "sprout",
+        "--split",
+        "dev",
+        "--game",
+        "trio.ikww",
+        "--streams",
+        "dev-clean",
+        "dev-other",
+        "arguments"
+      ],
+      "wallMs": 306700,
+      "run": "sprout"
+    },
+    {
+      "start": "2026-12-14T11:58:19+00:00",
+      "end": "2026-12-14T12:06:53+00:00",
+      "action": "mix",
+      "seconds": 514.25,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "contrast",
+        "--count",
+        "245760",
+        "--seed",
+        "121404",
+        "--music",
+        "--conversations",
+        "--focus",
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu"
+      ],
+      "wallMs": 514250,
+      "run": "contrast",
+      "settings": {
+        "count": 245760,
+        "seed": 121404,
+        "conversations": true,
+        "music": true,
+        "paired": false,
+        "focus": [
+          "itty",
+          "bifbof",
+          "pibler",
+          "bimpse",
+          "naptu"
+        ]
+      }
+    },
+    {
+      "start": "2026-12-14T12:11:11+00:00",
+      "end": "2026-12-14T12:30:42+00:00",
+      "action": "train",
+      "seconds": 1170.6,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "orbit",
+        "--samples",
+        "accents",
+        "--warp",
+        "--tempo",
+        "--window-loss",
+        ".36",
+        "--delay",
+        "1",
+        "--epochs",
+        "17",
+        "--qat",
+        "4",
+        "--seed",
+        "327",
+        "--mined",
+        "sprout",
+        "chorus",
+        "itty-negative"
+      ],
+      "wallMs": 1170600,
+      "run": "orbit",
+      "weights": "7fe07dba63168fb2ae6eb71c9ab329b48491f90be009797770fc06eabe2ff947",
+      "pack": "c8ee91c9e0ed248531fbf71ac11dfe89577873590a13e300d8ab1aa7eccab660",
+      "settings": {
+        "samples": "accents",
+        "init": null,
+        "seed": 327,
+        "device": "mps",
+        "epochs": 17,
+        "qat": 4,
+        "lr": 0.003,
+        "batch": 128
+      }
+    },
+    {
+      "start": "2026-12-14T12:30:48+00:00",
+      "end": "2026-12-14T12:32:13+00:00",
+      "action": "calibrate",
+      "seconds": 85.1,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "orbit",
+        "--onset",
+        "--adaptive",
+        "--budget",
+        ".24",
+        "--minimum",
+        ".22",
+        "--penalty",
+        "1.12"
+      ],
+      "wallMs": 85100,
+      "run": "orbit"
+    },
+    {
+      "start": "2026-12-14T12:32:14+00:00",
+      "end": "2026-12-14T12:34:10+00:00",
+      "action": "report",
+      "seconds": 116.42,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "orbit",
+        "--split",
+        "dev",
+        "--streams",
+        "dev-clean",
+        "dev-other",
+        "arguments"
+      ],
+      "wallMs": 116420,
+      "run": "orbit"
+    },
+    {
+      "start": "2026-12-14T12:32:36+00:00",
+      "end": "2026-12-14T12:38:50+00:00",
+      "action": "mine",
+      "seconds": 373.72,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "orbit",
+        "--each",
+        "1800",
+        "--sources",
+        "train-clean-100",
+        "houston"
+      ],
+      "wallMs": 373720,
+      "run": "orbit"
+    },
+    {
+      "start": "2026-12-14T12:38:09+00:00",
+      "end": "2026-12-14T12:41:13+00:00",
+      "action": "calibrate",
+      "seconds": 184.1,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "arc",
+        "--pair",
+        "sprout",
+        "orbit",
+        "--onset",
+        "--adaptive",
+        "--budget",
+        ".20",
+        "--minimum",
+        ".22",
+        "--penalty",
+        "1.12",
+        "--dialogue"
+      ],
+      "wallMs": 184100,
+      "run": "arc"
+    },
+    {
+      "start": "2026-12-14T12:41:13+00:00",
+      "end": "2026-12-14T12:59:27+00:00",
+      "action": "train",
+      "seconds": 1094.29,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "focus",
+        "--samples",
+        "contrast",
+        "--warp",
+        "--tempo",
+        "--window-loss",
+        ".40",
+        "--delay",
+        "1",
+        "--epochs",
+        "18",
+        "--qat",
+        "4",
+        "--seed",
+        "587",
+        "--mined",
+        "orbit",
+        "sprout",
+        "chorus",
+        "survey",
+        "itty-negative"
+      ],
+      "wallMs": 1094290,
+      "run": "focus",
+      "weights": "a59ae5ea42dedaed5ecb8910c26723e702ee1c35d4e262ac499aa2cbd490dd41",
+      "pack": "118d6d763348f3104c48da571484d445d04fc4f1e9845f4b424d7c3d64ceea39",
+      "settings": {
+        "samples": "contrast",
+        "init": null,
+        "seed": 587,
+        "device": "mps",
+        "epochs": 18,
+        "qat": 4,
+        "lr": 0.003,
+        "batch": 128
+      }
+    },
+    {
+      "start": "2026-12-14T12:41:13+00:00",
+      "end": "2026-12-14T12:44:31+00:00",
+      "action": "report",
+      "seconds": 197.79,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "arc",
+        "--split",
+        "dev",
+        "--streams",
+        "dev-clean",
+        "dev-other",
+        "arguments"
+      ],
+      "wallMs": 197790,
+      "run": "arc"
+    },
+    {
+      "start": "2026-12-14T12:44:13+00:00",
+      "end": "2026-12-14T12:47:30+00:00",
+      "action": "mix",
+      "seconds": 196.85,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "matched",
+        "--count",
+        "65536",
+        "--seed",
+        "121405",
+        "--music",
+        "--conversations",
+        "--paired",
+        "--focus",
+        "itty",
+        "pibler",
+        "garple"
+      ],
+      "wallMs": 196850,
+      "run": "matched",
+      "settings": {
+        "count": 65536,
+        "seed": 121405,
+        "conversations": true,
+        "music": true,
+        "paired": true,
+        "focus": [
+          "itty",
+          "pibler",
+          "garple"
+        ]
+      }
+    },
+    {
+      "start": "2026-12-14T12:45:02+00:00",
+      "end": "2026-12-14T12:48:05+00:00",
+      "action": "calibrate",
+      "seconds": 183.0,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "shade",
+        "--pair",
+        "sprout",
+        "orbit",
+        "--onset",
+        "--adaptive",
+        "--denoise",
+        "--budget",
+        ".20",
+        "--minimum",
+        ".22",
+        "--penalty",
+        "1.12",
+        "--dialogue"
+      ],
+      "wallMs": 183000,
+      "run": "shade"
+    },
+    {
+      "start": "2026-12-14T12:48:06+00:00",
+      "end": "2026-12-14T12:51:22+00:00",
+      "action": "report",
+      "seconds": 196.61,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "shade",
+        "--split",
+        "dev",
+        "--streams",
+        "dev-clean",
+        "dev-other",
+        "arguments"
+      ],
+      "wallMs": 196610,
+      "run": "shade"
+    },
+    {
+      "start": "2026-12-14T12:59:36+00:00",
+      "end": "2026-12-14T13:01:00+00:00",
+      "action": "calibrate",
+      "seconds": 83.53,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "focus",
+        "--onset",
+        "--adaptive",
+        "--budget",
+        ".24",
+        "--minimum",
+        ".22",
+        "--penalty",
+        "1.12"
+      ],
+      "wallMs": 83530,
+      "run": "focus"
+    },
+    {
+      "start": "2026-12-14T12:59:37+00:00",
+      "end": "2026-12-14T13:02:39+00:00",
+      "action": "calibrate",
+      "seconds": 182.38,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "duet",
+        "--pair",
+        "orbit",
+        "focus",
+        "--onset",
+        "--adaptive",
+        "--budget",
+        ".20",
+        "--minimum",
+        ".22",
+        "--penalty",
+        "1.12",
+        "--dialogue"
+      ],
+      "wallMs": 182380,
+      "run": "duet"
+    },
+    {
+      "start": "2026-12-14T13:01:00+00:00",
+      "end": "2026-12-14T13:02:57+00:00",
+      "action": "report",
+      "seconds": 116.88,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "focus",
+        "--split",
+        "dev",
+        "--streams",
+        "dev-clean",
+        "dev-other",
+        "arguments"
+      ],
+      "wallMs": 116880,
+      "run": "focus"
+    },
+    {
+      "start": "2026-12-14T13:02:39+00:00",
+      "end": "2026-12-14T13:05:55+00:00",
+      "action": "report",
+      "seconds": 195.11,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "duet",
+        "--split",
+        "dev",
+        "--streams",
+        "dev-clean",
+        "dev-other",
+        "arguments"
+      ],
+      "wallMs": 195110,
+      "run": "duet"
+    },
+    {
+      "start": "2026-12-14T13:03:23+00:00",
+      "end": "2026-12-14T13:06:24+00:00",
+      "action": "calibrate",
+      "seconds": 180.65,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "hush",
+        "--pair",
+        "orbit",
+        "focus",
+        "--onset",
+        "--adaptive",
+        "--denoise",
+        "--budget",
+        ".20",
+        "--minimum",
+        ".22",
+        "--penalty",
+        "1.12",
+        "--dialogue"
+      ],
+      "wallMs": 180650,
+      "run": "hush"
+    },
+    {
+      "start": "2026-12-14T13:06:02+00:00",
+      "end": "2026-12-14T13:06:16+00:00",
+      "action": "report",
+      "seconds": 13.13,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "sprout",
+        "--stress"
+      ],
+      "wallMs": 13130,
+      "run": "sprout"
+    },
+    {
+      "start": "2026-12-14T13:06:16+00:00",
+      "end": "2026-12-14T13:06:29+00:00",
+      "action": "report",
+      "seconds": 12.91,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "orbit",
+        "--stress"
+      ],
+      "wallMs": 12910,
+      "run": "orbit"
+    },
+    {
+      "start": "2026-12-14T13:06:24+00:00",
+      "end": "2026-12-14T13:09:41+00:00",
+      "action": "report",
+      "seconds": 196.41,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "hush",
+        "--split",
+        "dev",
+        "--streams",
+        "dev-clean",
+        "dev-other",
+        "arguments"
+      ],
+      "wallMs": 196410,
+      "run": "hush"
+    },
+    {
+      "start": "2026-12-14T13:06:29+00:00",
+      "end": "2026-12-14T13:06:42+00:00",
+      "action": "report",
+      "seconds": 12.88,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "focus",
+        "--stress"
+      ],
+      "wallMs": 12880,
+      "run": "focus"
+    },
+    {
+      "start": "2026-12-14T13:06:43+00:00",
+      "end": "2026-12-14T13:07:01+00:00",
+      "action": "report",
+      "seconds": 18.68,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "arc",
+        "--stress"
+      ],
+      "wallMs": 18680,
+      "run": "arc"
+    },
+    {
+      "start": "2026-12-14T13:07:02+00:00",
+      "end": "2026-12-14T13:07:21+00:00",
+      "action": "report",
+      "seconds": 18.88,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "shade",
+        "--stress"
+      ],
+      "wallMs": 18880,
+      "run": "shade"
+    },
+    {
+      "start": "2026-12-14T13:07:21+00:00",
+      "end": "2026-12-14T13:07:40+00:00",
+      "action": "report",
+      "seconds": 18.78,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "duet",
+        "--stress"
+      ],
+      "wallMs": 18780,
+      "run": "duet"
+    },
+    {
+      "start": "2026-12-14T13:08:21+00:00",
+      "end": "2026-12-14T13:11:22+00:00",
+      "action": "calibrate",
+      "seconds": 181.17,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "mute",
+        "--pair",
+        "sprout",
+        "focus",
+        "--onset",
+        "--adaptive",
+        "--denoise",
+        "--dialogue",
+        "--budget",
+        ".20",
+        "--minimum",
+        ".22",
+        "--penalty",
+        "1.12"
+      ],
+      "wallMs": 181170,
+      "run": "mute"
+    },
+    {
+      "start": "2026-12-14T13:09:48+00:00",
+      "end": "2026-12-14T13:10:07+00:00",
+      "action": "report",
+      "seconds": 19.03,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "hush",
+        "--stress"
+      ],
+      "wallMs": 19030,
+      "run": "hush"
+    },
+    {
+      "start": "2026-12-14T13:11:16+00:00",
+      "end": "2026-12-14T13:19:38+00:00",
+      "action": "train",
+      "seconds": 502.43,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "steady",
+        "--samples",
+        "contrast",
+        "--init",
+        "focus",
+        "--supplement",
+        "matched",
+        "--match",
+        ".29",
+        "--warp",
+        "--tempo",
+        "--window-loss",
+        ".24",
+        "--delay",
+        "1",
+        "--epochs",
+        "5",
+        "--qat",
+        "2",
+        "--lr",
+        ".00051",
+        "--qat-lr",
+        ".00012",
+        "--seed",
+        "853",
+        "--mined",
+        "orbit",
+        "sprout",
+        "chorus",
+        "survey",
+        "itty-negative"
+      ],
+      "wallMs": 502430,
+      "run": "steady",
+      "weights": "4203051294f0dd4086cd1b1230ecd8521cd15740026f71da629c0911a9727bf3",
+      "pack": "096129d4504b2e92f289e7fb5f136c6f86bfcf18c216ca3d011f7d31c55e918c",
+      "settings": {
+        "samples": "contrast",
+        "init": "focus",
+        "seed": 853,
+        "device": "mps",
+        "epochs": 5,
+        "qat": 2,
+        "lr": 0.00051,
+        "batch": 128
+      }
+    },
+    {
+      "start": "2026-12-14T13:11:23+00:00",
+      "end": "2026-12-14T13:14:40+00:00",
+      "action": "report",
+      "seconds": 197.55,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "mute",
+        "--split",
+        "dev",
+        "--streams",
+        "dev-clean",
+        "dev-other",
+        "arguments"
+      ],
+      "wallMs": 197550,
+      "run": "mute"
+    },
+    {
+      "start": "2026-12-14T13:13:59+00:00",
+      "end": "2026-12-14T13:14:02+00:00",
+      "action": "calibrate",
+      "seconds": 2.92,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "strict",
+        "--pair",
+        "orbit",
+        "focus",
+        "--onset",
+        "--adaptive",
+        "--denoise",
+        "--budget",
+        ".10",
+        "--minimum",
+        ".22",
+        "--penalty",
+        "1.28",
+        "--dialogue",
+        "--reuse"
+      ],
+      "wallMs": 2920,
+      "run": "strict"
+    },
+    {
+      "start": "2026-12-14T13:14:02+00:00",
+      "end": "2026-12-14T13:17:18+00:00",
+      "action": "report",
+      "seconds": 195.81,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "strict",
+        "--split",
+        "dev",
+        "--streams",
+        "dev-clean",
+        "dev-other",
+        "arguments"
+      ],
+      "wallMs": 195810,
+      "run": "strict"
+    },
+    {
+      "start": "2026-12-14T13:14:41+00:00",
+      "end": "2026-12-14T13:15:00+00:00",
+      "action": "report",
+      "seconds": 19.14,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "mute",
+        "--stress"
+      ],
+      "wallMs": 19140,
+      "run": "mute"
+    },
+    {
+      "start": "2026-12-14T13:17:19+00:00",
+      "end": "2026-12-14T13:17:37+00:00",
+      "action": "report",
+      "seconds": 18.8,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "strict",
+        "--stress"
+      ],
+      "wallMs": 18800,
+      "run": "strict"
+    },
+    {
+      "start": "2026-12-14T13:19:53+00:00",
+      "end": "2026-12-14T13:21:41+00:00",
+      "action": "calibrate",
+      "seconds": 108.02,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "steady",
+        "--onset",
+        "--adaptive",
+        "--denoise",
+        "--dialogue",
+        "--budget",
+        ".20",
+        "--minimum",
+        ".22",
+        "--penalty",
+        "1.12"
+      ],
+      "wallMs": 108020,
+      "run": "steady"
+    },
+    {
+      "start": "2026-12-14T13:19:53+00:00",
+      "end": "2026-12-14T13:22:54+00:00",
+      "action": "calibrate",
+      "seconds": 180.9,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "chime",
+        "--pair",
+        "orbit",
+        "steady",
+        "--onset",
+        "--adaptive",
+        "--denoise",
+        "--budget",
+        ".20",
+        "--minimum",
+        ".22",
+        "--penalty",
+        "1.12",
+        "--dialogue"
+      ],
+      "wallMs": 180900,
+      "run": "chime"
+    },
+    {
+      "start": "2026-12-14T13:21:41+00:00",
+      "end": "2026-12-14T13:23:36+00:00",
+      "action": "report",
+      "seconds": 114.96,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "steady",
+        "--split",
+        "dev",
+        "--streams",
+        "dev-clean",
+        "dev-other",
+        "arguments"
+      ],
+      "wallMs": 114960,
+      "run": "steady"
+    },
+    {
+      "start": "2026-12-14T13:22:54+00:00",
+      "end": "2026-12-14T13:26:09+00:00",
+      "action": "report",
+      "seconds": 194.56,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "chime",
+        "--split",
+        "dev",
+        "--streams",
+        "dev-clean",
+        "dev-other",
+        "arguments"
+      ],
+      "wallMs": 194560,
+      "run": "chime"
+    },
+    {
+      "start": "2026-12-14T13:23:36+00:00",
+      "end": "2026-12-14T13:23:49+00:00",
+      "action": "report",
+      "seconds": 12.88,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "steady",
+        "--stress"
+      ],
+      "wallMs": 12880,
+      "run": "steady"
+    },
+    {
+      "start": "2026-12-14T13:26:09+00:00",
+      "end": "2026-12-14T13:26:28+00:00",
+      "action": "report",
+      "seconds": 18.78,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "chime",
+        "--stress"
+      ],
+      "wallMs": 18780,
+      "run": "chime"
+    },
+    {
+      "start": "2026-12-14T13:27:47+00:00",
+      "end": "2026-12-14T13:34:40+00:00",
+      "action": "report",
+      "seconds": 412.72,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "chime",
+        "--split",
+        "test",
+        "--sha256",
+        "69e7f919a11a900bb01d81418e202fc32ddc1dd92494adc435f7249eb182c06c",
+        "--game",
+        "trio.ikww"
+      ],
+      "wallMs": 412720,
+      "run": "chime"
+    },
+    {
+      "start": "2026-12-14T13:27:48+00:00",
+      "end": "2026-12-14T13:31:23+00:00",
+      "action": "report",
+      "seconds": 215.17,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "chime",
+        "--split",
+        "test",
+        "--sha256",
+        "69e7f919a11a900bb01d81418e202fc32ddc1dd92494adc435f7249eb182c06c",
+        "--streams",
+        "test-clean",
+        "test-other",
+        "linuxmatters"
+      ],
+      "wallMs": 215170,
+      "run": "chime"
+    },
+    {
+      "start": "2026-12-14T13:31:23+00:00",
+      "end": "2026-12-14T13:33:31+00:00",
+      "action": "report",
+      "seconds": 127.45,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "orbit",
+        "--split",
+        "test",
+        "--sha256",
+        "c8ee91c9e0ed248531fbf71ac11dfe89577873590a13e300d8ab1aa7eccab660",
+        "--streams",
+        "test-clean",
+        "test-other",
+        "linuxmatters"
+      ],
+      "wallMs": 127450,
+      "run": "orbit"
+    },
+    {
+      "start": "2026-12-14T13:33:31+00:00",
+      "end": "2026-12-14T13:35:39+00:00",
+      "action": "report",
+      "seconds": 127.86,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "focus",
+        "--split",
+        "test",
+        "--sha256",
+        "118d6d763348f3104c48da571484d445d04fc4f1e9845f4b424d7c3d64ceea39",
+        "--streams",
+        "test-clean",
+        "test-other",
+        "linuxmatters"
+      ],
+      "wallMs": 127860,
+      "run": "focus"
+    },
+    {
+      "start": "2026-12-14T13:34:41+00:00",
+      "end": "2026-12-14T13:34:52+00:00",
+      "action": "report",
+      "seconds": 11.84,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "chime",
+        "--split",
+        "independent",
+        "--sha256",
+        "69e7f919a11a900bb01d81418e202fc32ddc1dd92494adc435f7249eb182c06c"
+      ],
+      "wallMs": 11840,
+      "run": "chime"
+    },
+    {
+      "start": "2026-12-14T13:34:53+00:00",
+      "end": "2026-12-14T13:37:00+00:00",
+      "action": "report",
+      "seconds": 127.06,
+      "success": true,
+      "recipe": "e5654e3df24dfc041ca682700a1e8c75ffd87405a3b044fa58a4a985ba1ef634",
+      "variants": "c5b0e4f48b4dad9b4f57068b90655798a0d3fae1a76334934138acc9c7fe945e",
+      "words": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "args": [
+        "sprout",
+        "--split",
+        "test",
+        "--sha256",
+        "b2927ec42a02b1f7df96a87302e8566cb9dfcd1a08a904abffd0221c9ab1ed48",
+        "--streams",
+        "test-clean",
+        "test-other",
+        "linuxmatters"
+      ],
+      "wallMs": 127060,
+      "run": "sprout"
+    }
+  ],
+  "speakers": {
+    "test": 133,
+    "train": 896,
+    "dev": 96,
+    "fixture": 1,
+    "independent": 17
+  },
+  "units": {
+    "itty": {
+      "edgeClips": 314,
+      "edgeSamples": 9821952,
+      "test": 1018,
+      "train": 6909,
+      "dev": 731,
+      "piperClips": 8215,
+      "piperSamples": 112052918,
+      "fixture": 8,
+      "geminiClips": 137,
+      "geminiSamples": 1962720,
+      "kokoroClips": 306,
+      "kokoroSamples": 6770000,
+      "independent": 306,
+      "geminiCalls": 150,
+      "inputTokens": 672,
+      "audioTokens": 3568,
+      "missing": 0,
+      "estimatedNanoUSD": 32448000
+    },
+    "bifbof": {
+      "edgeClips": 336,
+      "edgeSamples": 11059200,
+      "test": 1049,
+      "train": 7106,
+      "dev": 752,
+      "piperClips": 8432,
+      "piperSamples": 141504085,
+      "fixture": 8,
+      "geminiClips": 147,
+      "geminiSamples": 2767040,
+      "kokoroClips": 306,
+      "kokoroSamples": 7737200,
+      "independent": 306,
+      "geminiCalls": 150,
+      "inputTokens": 910,
+      "audioTokens": 4493,
+      "missing": 0,
+      "estimatedNanoUSD": 40892000
+    },
+    "pibler": {
+      "edgeClips": 336,
+      "edgeSamples": 10730880,
+      "test": 1763,
+      "train": 12207,
+      "dev": 1254,
+      "piperClips": 14756,
+      "piperSamples": 228305038,
+      "fixture": 14,
+      "geminiClips": 146,
+      "geminiSamples": 2481280,
+      "kokoroClips": 306,
+      "kokoroSamples": 7248000,
+      "independent": 306,
+      "geminiCalls": 151,
+      "inputTokens": 809,
+      "audioTokens": 4093,
+      "missing": 0,
+      "estimatedNanoUSD": 37241500
+    },
+    "bimpse": {
+      "edgeClips": 334,
+      "edgeSamples": 10601856,
+      "test": 1048,
+      "train": 7104,
+      "dev": 753,
+      "piperClips": 8431,
+      "piperSamples": 123521591,
+      "fixture": 8,
+      "geminiClips": 148,
+      "geminiSamples": 2340960,
+      "kokoroClips": 306,
+      "kokoroSamples": 6984800,
+      "independent": 306,
+      "geminiCalls": 150,
+      "inputTokens": 661,
+      "audioTokens": 3775,
+      "missing": 0,
+      "estimatedNanoUSD": 34305500
+    },
+    "naptu": {
+      "edgeClips": 336,
+      "edgeSamples": 10908672,
+      "test": 1049,
+      "train": 7105,
+      "dev": 752,
+      "piperClips": 8432,
+      "piperSamples": 136888472,
+      "fixture": 8,
+      "geminiClips": 146,
+      "geminiSamples": 2655680,
+      "kokoroClips": 306,
+      "kokoroSamples": 7644800,
+      "independent": 306,
+      "geminiCalls": 150,
+      "inputTokens": 812,
+      "audioTokens": 4376,
+      "missing": 0,
+      "estimatedNanoUSD": 39790000
+    },
+    "nooles": {
+      "edgeClips": 335,
+      "edgeSamples": 10720512,
+      "test": 1049,
+      "train": 7102,
+      "dev": 751,
+      "piperClips": 8432,
+      "piperSamples": 131072835,
+      "fixture": 8,
+      "geminiClips": 143,
+      "geminiSamples": 2471520,
+      "kokoroClips": 306,
+      "kokoroSamples": 7778800,
+      "independent": 306,
+      "geminiCalls": 150,
+      "inputTokens": 799,
+      "audioTokens": 4196,
+      "missing": 0,
+      "estimatedNanoUSD": 38163500
+    },
+    "garple": {
+      "edgeClips": 336,
+      "edgeSamples": 10805760,
+      "test": 1049,
+      "train": 7103,
+      "dev": 752,
+      "piperClips": 8432,
+      "piperSamples": 126642538,
+      "fixture": 8,
+      "geminiClips": 144,
+      "geminiSamples": 2414400,
+      "kokoroClips": 306,
+      "kokoroSamples": 7471600,
+      "independent": 306,
+      "geminiCalls": 150,
+      "inputTokens": 681,
+      "audioTokens": 4055,
+      "missing": 0,
+      "estimatedNanoUSD": 36835500
+    }
+  },
+  "speech": "69e7f919a11a900bb01d81418e202fc32ddc1dd92494adc435f7249eb182c06c-speech.json",
+  "volunteerSeconds": 0,
+  "electricityUsd": null
+}

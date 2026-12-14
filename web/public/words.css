@@ -3,7 +3,7 @@
   font-style:italic;
   color:var(--green,#126442);
 }
-:is(.primary,[aria-pressed=true],#miss-status,.wake-row) .wake { color:inherit; }
+:is(.primary,[aria-pressed=true],.wake-row) .wake { color:inherit; }
 .card-top.wake { color:color-mix(in srgb,var(--score) 55%,var(--ink)); font-weight:650; letter-spacing:-.035em; }
 #intro-title { text-wrap:balance; }
 #intro-title .wake { display:inline-block; max-width:100%; overflow-wrap:anywhere; }

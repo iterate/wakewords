@@ -1,3 +1,4 @@
+import { gameTitles } from "../lib/roster.mjs";
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import {existsSync} from "node:fs";
@@ -112,7 +113,9 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
       assert.equal(await page.isVisible("#progress"),false);
       lines.push(await text("#cue"));
       await page.evaluate(i=>window.readLine(620,245+i*9),i);
-      assert.equal(await page.isVisible("#judge"),false);
+      assert.equal(await text("#cue"),lines.at(-1));
+      assert.equal(await text("#outcome"),"No wake word triggered");
+      await key(lines.at(-1).includes("Computer") ? "K" : "J");
     }
     if (invite) {
       await visible("#round-end");
@@ -221,13 +224,10 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   assert.equal(uploads.length,2);
   await page.evaluate(()=>window.dispatchEvent(new Event("pagehide")));
   assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended");
-  // The instant the selected model fires is independent of the later
-  // spoken vote. Use the same PCM clock as the recorded demo.
+  // Spoken responses cannot change a verdict. J and K act on exactly one row.
   await page.goto(origin+"/?test=1&words=computer,ok_computer,iterate,ok_iterate,jeeves,ok_jeeves");
-  const classifier=page.waitForResponse(r=>r.url().endsWith("replies-v1.json"));
   await tap("#mic-btn:enabled");
   await page.waitForFunction(()=>!!window.feed);
-  await (await classifier).finished();
   await fill(480);
   const voice=async file=>{
     const pathName=path.join(ROOT,"test/fixtures",file+".wav");
@@ -243,17 +243,26 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   assert.equal(await page.getAttribute("#incorrect","aria-keyshortcuts"),"K");
   await fill(12500);
   await visible("#judge");
-  assert.equal(await text("#rating-pace"),"Rate when you’re ready");
+  assert.equal(await text("#outcome"),"Computer woke up");
   await voice("yay");
+  assert.equal(await text("#cue"),"Say “Computer”");
+  await key("J");
   assert.equal(await text("#cue"),"Say “Iterate”");
   await voice("computer");
   await visible("#judge");
   await voice("nay");
+  assert.equal(await text("#cue"),"Say “Iterate”");
+  await key("K");
   assert.equal(await text("#cue"),"Say “Jeeves”");
   await voice("computer");
   await voice("jeeves");
   await visible("#responses");
+  await fill(2500);
+  await page.waitForFunction(()=>document.querySelector("#mic-status").textContent==="Mic paused during tip");
+  assert.equal(await enabled(),false,"The multiple-result tip pauses capture");
+  assert.equal(await text("#cue"),"Say “Jeeves”");
   await key("J");
+  assert.equal(await enabled(),true,"Rating the first activation cuts the tip short");
   assert.equal(await page.locator("#responses [aria-pressed=true]").count(),1);
   await key("K");
   // The last turn also had a false wake, so only the first turn passed.
@@ -268,7 +277,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   await tap("#mic-btn:enabled");
   await page.waitForFunction(()=>!!window.feed);
   await fill(650);
-  assert.deepEqual(await page.locator(".word-tile strong").allTextContents(),["Computer"]);
+  assert.deepEqual(await page.locator(".word-tile strong").allTextContents(),gameTitles);
   const seen=new Set();
   for(let i=0;i<6;i++){
     assert.equal(await page.isVisible("#progress"),false);
@@ -276,6 +285,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
     assert.doesNotMatch(cue,/\b(?:ok|okay|hey)\b/i);
     seen.add(cue);
     await page.evaluate(()=>window.readLine());
+    await key(cue.includes("Computer") ? "K" : "J");
   }
   assert.equal(seen.size,6);
   await visible("#round-end");

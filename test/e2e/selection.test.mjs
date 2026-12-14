@@ -1,3 +1,4 @@
+import { gameWords, gameTitles, gameFiles } from "../lib/roster.mjs";
 /** Mobile layout and consent. No microphone or actual feedback service is used. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -55,7 +56,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await page.waitForSelector("#mic-btn:enabled");
       await tap("#more-open");
       await tap("#pick-more");
-      assert.deepEqual(await page.locator("#pick-words button").allTextContents(),["All words","Computer","Iterate","Jeeves"]);
+      assert.deepEqual(await page.locator("#pick-words button").allTextContents(),["All words",...gameTitles]);
       await tap('#pick-words [data-word="iterate"]');
       await tap("#pick-copy");
       assert.equal(await page.evaluate(()=>window.copied),origin + "/?test=mix&words=iterate");
@@ -69,7 +70,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#pick-play");
       await page.waitForURL(invite);
       await page.waitForSelector("#mic-btn:enabled");
-      assert.equal(await page.locator("#word-grid .word-card").count(),2);
+      assert.equal(await page.locator("#word-grid .word-card").count(),gameWords.length);
       await tap("#more-open");
       assert.ok(!await page.isVisible("#show-code"));
       await tap("#more > .row form button");
@@ -81,14 +82,14 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#mic-btn");
       await ready();
       assert.equal(await page.isVisible("#contribute"),false);
-      assert.deepEqual(calls,["/packs/iterate-pack.ikww"],"multi-word tests download the shared networks once");
+      assert.deepEqual([...calls].sort(),gameFiles,"each group downloads just once");
       assert.deepEqual(await page.locator(".word-card.active").evaluateAll(nodes=>nodes.map(n=>n.dataset.word)),
-        ["iterate","jeeves"],"only the requested heads run");
-      // A real unselected word must not activate any head. It does count as
-      // a read with a miss if we let the pause complete, so start this check
-      // separately and keep the two commanded activations together.
+        gameWords,"a focused link changes prompts, never the detectors");
       await play("computer");
-      assert.ok(!events.some(e=>e.label==="wake"),"unselected Computer never ran");
+      await page.waitForFunction(()=>document.querySelector("#outcome").textContent==="Computer woke up");
+      await tap("#incorrect");
+      await page.waitForFunction(()=>document.querySelector("#cue").textContent.includes("Jeeves"));
+      assert.deepEqual(events.filter(e=>e.label==="fp").map(e=>e.word),["computer"]);
       await tap("#mic-btn");
       await page.waitForSelector("#local-take:visible");
       await page.reload();
@@ -118,9 +119,11 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await page.waitForSelector("#mic-btn:enabled");
       await tap("#mic-btn");
       await ready();
-      assert.equal(calls.at(-1),"/packs/iterate.ikww","a one-word test still uses the standalone file");
+      assert.deepEqual(calls.slice(-2).sort(),gameFiles,"even a single-word link catches cross-fires");
       assert.equal(await page.getAttribute("#progress","aria-valuetext"),"False wake check 1 of 1");
       await page.evaluate(()=>window.readLine());
+      assert.equal(await page.innerText("#outcome"),"No wake word triggered");
+      await tap("#correct");
       await page.waitForFunction(()=>window.testTrack.readyState==="ended");
       assert.equal(events.at(-1).label,"tn");
       // A failed, optional recording never swallows or doubles a rating.
@@ -135,6 +138,8 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#again");
       await ready();
       await page.evaluate(()=>window.readLine());
+      assert.equal(await page.innerText("#outcome"),"No wake word triggered");
+      await tap("#correct");
       await page.waitForSelector("body.finished #contribute");
       await tap("#contribute");
       await tap("#give");
@@ -151,7 +156,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await page.goto(origin+"/?test=1&word=OK%20Computer&compare=1");
       await page.waitForSelector("#mic-btn:enabled");
       await tap("#more-open");
-      assert.deepEqual(await page.locator("#word-grid .word-name").allTextContents(),["Computer"]);
+      assert.deepEqual(await page.locator("#word-grid .word-name").allTextContents(),gameTitles);
       assert.equal(await page.isVisible("#compare-options"),true);
       assert.equal(await page.isChecked("#compare"),true);
       await tap("#more > .row form button");

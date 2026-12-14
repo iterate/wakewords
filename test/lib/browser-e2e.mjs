@@ -39,6 +39,9 @@ export async function runBrowser(wavPath, { seconds, legacy=false, url = process
     // special test mode in the shipping page, no audio upload or transcription.
     await page.addInitScript(() => {
       sessionStorage.setItem("wake.checked","yes");
+      // This continuous test tape cannot wait for spoken instructions. A returning
+      // player has already heard them. coach.test.mjs covers first-play mic pauses.
+      for (const tip of ["read","judge","multiple"]) sessionStorage.setItem("hint."+tip,"1");
       const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
       navigator.mediaDevices.getUserMedia = async (options) => {
         const stream = await original(options);

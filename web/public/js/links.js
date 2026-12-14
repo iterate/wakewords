@@ -1,9 +1,14 @@
-// Public vocabulary in the same order as the starter pack. Invitation text
-// never becomes a filename, a detector slug or an arbitrary test prompt.
-export const allModels = ["computer", "ok_computer", "iterate", "ok_iterate", "jeeves", "ok_jeeves"];
+import { candidates } from "./candidates.js";
 
-// A pack is a historical release. Only the three bare names are playable.
-export const plainWords = allModels.filter(name => !name.startsWith("ok_"));
+// Invitation text never becomes a filename, a detector slug or an arbitrary
+// test prompt. The original pack stays a fixed, comparable historical set;
+// candidate words are independently packaged single-head models.
+export const legacyModels = ["computer", "ok_computer", "iterate", "ok_iterate", "jeeves", "ok_jeeves"];
+export const defaultWords = legacyModels.filter(name => !name.startsWith("ok_"));
+export const candidateWords = candidates.map(({name})=>name);
+export const allModels = [...legacyModels,...candidateWords];
+export const plainWords = [...defaultWords,...candidateWords];
+const candidateByName=new Map(candidates.map(candidate=>[candidate.name,candidate]));
 
 // An old invite can list both spellings. Deduplicate before the detector,
 // prompt deck, result cards and share links see the selection.
@@ -13,6 +18,12 @@ export function playableWords(names) {
   return plainWords.filter(name => requested.has(name));
 }
 export const playableLine = p => plainWords.includes(p.word) && !/\b(?:ok(?:ay)?|hey)\b/i.test(p.text);
+export const isDefaultSelection=names=>{
+  const words=playableWords(names);
+  return words.length===defaultWords.length && defaultWords.every(name=>words.includes(name));
+};
+export const canCompare=names=>playableWords(names).every(name=>defaultWords.includes(name));
+export const wordCandidate=name=>candidateByName.get(name) || null;
 
 // Keep typography out of spoken prompts, recordings and training data.
 export const spokenName = name => name.split("_").filter(Boolean)
@@ -43,8 +54,8 @@ export function selection(params) {
 
 export function quickPath(words, mode = "1", compare = false) {
   words = playableWords(words);
-  const names = words.length === plainWords.length ? "" : "&words=" + words.join(",");
-  const previous = compare && mode !== "free" && words.length > 0;
+  const names = words.length===plainWords.length ? "" : "&words=" + words.join(",");
+  const previous = compare && canCompare(words) && mode !== "free" && words.length > 0;
   return "/?test=" + mode + names + (previous ? "&compare=1" : "");
 }
 
@@ -52,7 +63,7 @@ export function testLink(words, script = "") {
   if (script.startsWith("quick-")) return location.origin + quickPath(words, script.slice(6));
   const url = new URL("/studio", location.origin);
   words = playableWords(words);
-  if (words.length !== plainWords.length) url.searchParams.set("words", words.join(","));
+  if (!isDefaultSelection(words)) url.searchParams.set("words", words.join(","));
   if (script) url.searchParams.set("script", script);
   return url.href.replaceAll("%2C", ",");
 }

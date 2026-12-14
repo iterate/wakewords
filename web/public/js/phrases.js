@@ -1,13 +1,28 @@
 // Each line has a stable safe ID. Activity events contain that ID and a
 // judgement, never user-written prompt text. The seed deck works offline.
+import { lesson, shortlist } from "./lesson.js";
 import { plainWords, playableWords, playableLine, spokenName } from "./links.js";
 
 const contrasts = {
+  itty: ["the city","a little kitty","a pretty picture","Eddie","a quiet street","an empty cup","an easy question","a witty answer","a tiny kitten","a bit of tea"],
+  bifbof: ["the big box","a big ball","beef broth","a flip flop","a beach ball","a beat box","the big boss","a ping pong ball","a fist bump","a biscuit"],
+  pibler: ["the people","a pebble","a little pickle","the pepper","the paper","Peter","the butler","a piglet","a pillow","a puzzle"],
+  bimpse: ["the blimp","the bumps","a glimpse","some beans","the bins","the mint","the bills","a simple map","my boots","some chips"],
+  naptu: ["a napkin","nap time","Neptune","a map","a new tune","a captain","a snack","the number two","a new tool","an apple"],
+  nooles: ["the news","some noodles","the new rules","some tools","the schools","the pools","some jewels","the new shoes","a school bus","some soup"],
+  garple: ["the garden","purple paint","a green apple","garlic bread","a car park","a carpet","a marble","a garden gate","a parcel","my carpool"],
   computer: ["the computer","a commuter","the new computer","a calculator","the composter","a cucumber","a scooter","the compiler","a tutor","a computer desk"],
   iterate: ["the estimate","the interest rate","the update","a later date","the internet","a dinner plate","the interstate","the inner gate","a figure eight","a little late"],
   jeeves: ["the leaves","the keys","green sleeves","the cheese","the eaves","the breeze","the bees","some trees","the jeans","the peaches"],
 };
 const stems = {
+  itty: ["It is pretty.","Did he call?","The city is quiet.","I saw Itty today.","We named her Itty.","These are tiny."],
+  bifbof: ["If Bob calls, tell me.","I heard Bifbof.","I met Bifbof.","He bit off a piece.","We play ping pong.","The ball bounced."],
+  pibler: ["I saw Pibler.","We called Pibler.","The people left.","Peter went home.","She picked a pickle.","We need more pepper."],
+  bimpse: ["I caught a glimpse.","The blimp is blue.","I called Bimpse.","I saw Bimpse.","Put out the bins.","The bus hit a bump."],
+  naptu: ["We called Naptu.","I saw Naptu.","It is nap time.","What are you up to?","That is not true.","I need a nap."],
+  nooles: ["Read the news.","These are the rules.","I found Nooles.","I saw Nooles.","Where are my tools?","The noodles are hot."],
+  garple: ["I named it Garple.","We met Garple.","Pick a purple one.","The line was garbled.","Meet me in the garden.","Can we carpool?"],
   computer:["My computer froze.","I need a computer.","I use computers.","I can compute it.","Okay, commuter.","The commute is long."],
   iterate:["We can iterate.","Let’s iterate on it.","They iterate often.","I meant integrate.","Okay, generate it.","They were late."],
   jeeves:["She leaves at six.","The breeze is nice.","He reads to Jeeves.","I saw Jeeves today.","Okay, cheese.","These keys are mine."],
@@ -75,7 +90,7 @@ export function phrase(word,kind,body) {
   if (!/^[a-zA-Z][a-zA-Z ,’']+[.?!]?$/.test(line) || !words(line).every(w=>lexicon.has(w))) return;
   const text=kind==="positive" ? spokenName(word)+", "+line[0].toLowerCase()+line.slice(1) : capital(line);
   if (text.length>40 || words(line).length<2 || words(line).length>8 ||
-      /^(ok(?:ay)?[, ]+)?(jeeves|computer|iterate)\b/i.test(line)) return;
+      plainWords.includes(words(line.replace(/^ok(?:ay)?[, ]+/i, ""))[0])) return;
   return lineId(word,kind,text);
 }
 
@@ -96,8 +111,9 @@ function mark(recent,bank,id) {
   recent.add(id);
 }
 
-// A round is six lines, even when the invite names just one detector.
-export function draw(words,pool,seen=[],prefer="",random=Math.random) {
+// Fill the next six prompts. New visitors hear different combinations,
+// then each name gets a turn before another comes around again.
+export function draw(words,pool,seen=[],prefer="",random=Math.random,plans={},follow) {
   if (!words.length) return [];
   const exact=pool.find(p=>p.id===prefer && words.includes(p.word));
   if (exact) return [exact];
@@ -115,26 +131,38 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random) {
     if (fresh.length) candidates=fresh;
     const preferred=candidates.filter(p=>p.kind===kind);
     if (preferred.length) candidates=preferred;
-    // Weighted sampling. Half the opportunities explore unheard prompts.
-    const chance=random();
-    const explore=chance<.5;
-    const focus=candidates.filter(p=>chance<.25 ? p.suggested :
-      chance>=.5 && chance<.83 && (p.falseWakes+p.misses)>0);
+    const plan=plans[word];
+    const mode=follow?.mode || (seen.length<6 ? plan?.first : plan?.returning);
+    const focus=shortlist(candidates,plan,mode,random);
     if (focus.length) candidates=focus;
-    const weight=p=>explore ? 1/Math.sqrt(1+(p.trials || 0)) : (p.priority || 1);
+    const weight=p=>mode==="unseen" || mode==="fresh" ? 1/Math.sqrt(1+(p.trials||0)) :
+      (p.priority||1)*(plan?.focus.includes(p.id) ? 3 : 1);
     let ticket=random()*candidates.reduce((n,p)=>n+weight(p),0);
     const result=candidates.find(p=>(ticket-=weight(p))<0) || candidates[0];
     mark(recent,bank,result.id);
     chosen.push(result);
   };
+  if (follow) {
+    pick(follow.word,follow.kind);
+    return chosen;
+  }
   // Continue where the previous round left off. Start with a positive line.
   const byId=new Map(pool.map(p=>[p.id,p.word]));
   const last=[...recent].reverse().find(id=>words.includes(byId.get(id)));
   const start=last ? (words.indexOf(byId.get(last))+1)%words.length : 0;
+  let order=words.slice(start).concat(words.slice(0,start));
+  if (words.length>6) {
+    const position=new Map([...recent].map((id,i)=>[byId.get(id),i]));
+    // Keep the first call in sync with the film. Break ties between unseen
+    // names with a small preference for experiments the agent is running.
+    order=words.map((word,i)=>({word,last:position.get(word)??-1,
+      tie:!last && i===0 ? -1 : random()/(plans[word]?.focus?.length ? 1.5 : 1)}))
+      .sort((a,b)=>a.last-b.last || a.tie-b.tie).map(row=>row.word);
+  }
   const stop=last ? Math.floor(random()*6) : 1+Math.floor(random()*5);
   const other=last ? (stop+2+Math.floor(random()*3))%6 : 1+(stop+1)%5;
   for (let i=0;i<6;i++)
-    pick(words[(start+i)%words.length],i===stop || i===other ? "negative":"positive");
+    pick(order[i%order.length],i===stop || i===other ? "negative":"positive");
   return chosen;
 }
 
@@ -143,12 +171,12 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random) {
 export function practice(names,focus,paired=false) {
   const words=playableWords(names);
   const lines=bank=>bank.filter(p=>words.includes(p.word) && playableLine(p));
-  let pool=lines(words.flatMap(seeds)), recent=[];
+  let pool=lines(words.flatMap(seeds)), recent=[], plans={}, retried=0, lastRetry=-1;
   try { recent=JSON.parse(sessionStorage.getItem("recent-lines") || "[]"); } catch {}
   if (!Array.isArray(recent)) recent=[];
   else recent=recent.filter(id=>typeof id==="string").slice(-3000);
   const next=()=>paired ? endings.filter(p=>words.includes(p.word)) :
-    draw(words,pool,recent,focus);
+    draw(words,pool,recent,focus,Math.random,plans);
   let script=next(), started=false;
   return {
     async refresh(release) {
@@ -159,12 +187,34 @@ export function practice(names,focus,paired=false) {
         const data=await res.json();
         if (res.ok && data.release===release && data.lines?.length) {
           const live=lines(data.lines);
-          if (words.every(w=>live.some(p=>p.word===w))) pool=live;
+          if (words.every(w=>live.some(p=>p.word===w))) {
+            pool=live;
+            plans=Object.fromEntries(words.map(w=>[w,lesson(data.practice?.[w])]));
+          }
           if (focus && !started) script=draw(words,pool,recent,focus);
         }
       } catch { /* The on-device bank remains playable. */ }
     },
-    start() { started=true; script=next(); },
+    start() { started=true; retried=0; lastRetry=-1; script=next(); },
+    // Replace only an unseen line. An error in a follow-up cannot keep
+    // someone in a retry loop. Other ratings stay local to this prompt.
+    judged(step,ratings) {
+      if (paired || focus || step===lastRetry || retried>=2 || step+1>=script.length) return;
+      for (const [word,label] of ratings) {
+        if (!words.includes(word) || !["fn","fp"].includes(label)) continue;
+        const action=plans[word]?.[label==="fn"?"afterMiss":"afterFalseWake"];
+        if (!action || action==="continue") continue;
+        const kind=action==="call" || action==="short" && label==="fn" ? "positive":"negative";
+        const follow={word,kind,mode:action==="short"?"short":"trouble"};
+        const available=pool.filter(p=>p.word===word && p.kind===kind && !recent.includes(p.id) &&
+          !script.some((other,i)=>i!==step+1 && other.text===p.text));
+        if (!available.length) continue;
+        script[step+1]=draw(words,available,recent,"",Math.random,plans,follow)[0];
+        lastRetry=step+1;
+        retried++;
+        break;
+      }
+    },
     focused() { return !focus || script[0]?.id===focus; },
     line(step) { return script[step]; },
     size() { return script.length; },

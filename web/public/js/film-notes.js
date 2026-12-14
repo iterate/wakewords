@@ -10,7 +10,7 @@ const stamp=t=>"0:"+t.toFixed(3).padStart(6,"0");
 let notes=[], editing, at;
 try {
   notes=JSON.parse(localStorage.getItem(key) || "[]").filter(n=>
-    Number.isFinite(n.t) && n.t>=0 && n.t<30 && typeof n.text==="string");
+    Number.isFinite(n.t) && n.t>=0 && n.t<=Number($("film-position").max) && typeof n.text==="string");
 } catch { /* Review and copy still work without persistent storage. */ }
 
 function refresh() {

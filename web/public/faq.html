@@ -57,13 +57,14 @@
 
     <details class="item">
       <summary>How do I play?</summary>
-      <p>Tap the mic and say “hello” to check it. Then read the words in quotes. When the computer wakes up, tap <b>Correct</b> if you called its name or <b>Wrong</b> if you didn’t.</p>
+      <p>After the film, say “hello” to check your mic. Tap <b>Continue</b> and read the line in quotes. All the names listen together. Choose <b>Correct</b> or <b>Wrong</b> for each result, even if nothing woke.</p>
+      <p>On your first turn you’ll hear a few tips if you pause. Tap the speaker or press <kbd>S</kbd> to turn off tips and sounds.</p>
     </details>
 
     <details class="item">
       <summary>What if I say the name and nothing happens?</summary>
-      <p>Tap <b>Mark as missed</b> or press <b>M</b> to move on right away. If you finish the line and pause, the game can also count the miss automatically.</p>
-      <p>The game listens for speech and assumes you read the line. Silence alone never counts. If you report a miss and the mic picked up no speech, it counts in the scores without adding a training clip.</p>
+      <p>Tap <b>Wrong</b> when you see “No wake word triggered.” That marks it as a miss. You can take as long as you like.</p>
+      <p>The game listens for speech and asks you to rate the result. Silence alone never becomes a training example.</p>
       <p>Try “<span class="wake">Computer</span>, set a timer.” Then try “My <span class="wake">computer</span> froze.” The same word is in both. Only the first should wake it up.</p>
     </details>
 
@@ -75,7 +76,7 @@
 
     <details class="item">
       <summary>How does playing help?</summary>
-      <p>Ratings show us which phrases fool the detector. If you choose <b>Upload recordings</b>, your clips can also help us train the next model or check how well it listens to new voices.</p>
+      <p>Ratings show us which phrases fool each detector. If you choose <b>Upload recordings</b>, your clips can also help us train the next model or check how well it listens to new voices.</p>
       <p>We keep each browser in one group. Training examples teach the network, validation examples help us choose between versions, and a separate test set measures how well they work. <a href="/training.md">Read the training instructions</a>.</p>
     </details>
 
@@ -89,7 +90,7 @@
 
     <details class="item">
       <summary>When does training happen?</summary>
-      <p>New examples and feedback go into one queue. It starts at most one run every 30 minutes across all words. The agent can wait if there’s too little evidence. You can read its <a href="/runs">timestamped replies</a>, see token counts and compare new weights on the same tests.</p>
+      <p>New examples and feedback go into one queue. It starts at most one run every 30 minutes across all names. The agent can wait if there’s too little evidence, and continually revises prompts and the test mix. You can read its <a href="/runs">timestamped replies</a>, see token counts and compare published weights on the same tests.</p>
     </details>
 
     <details class="item">
@@ -100,12 +101,12 @@
 
     <details class="item">
       <summary>Can I use the models in my own project?</summary>
-      <p>Yes. <a href="/open">Download the model weights</a> and use the <a href="https://git.iterate.com/repos/wakewords">open-source code</a> to run a detector on your own device. Each release includes test results so you can compare versions.</p>
+      <p>Yes. <a href="/open">Download the published model weights</a> and use the <a href="https://git.iterate.com/repos/wakewords">open-source code</a> to run a detector on your own device. Each release includes test results when evidence is available, so you can compare versions.</p>
     </details>
 
     <details class="item">
       <summary>Can I give my computer another name?</summary>
-      <p>Try <a href="/?test=mix&amp;words=iterate"><span class="wake">Iterate</span></a> or <a href="/?test=mix&amp;words=jeeves"><span class="wake">Jeeves</span></a>. Prefer <span class="wake">Bob</span>? Anyone can <a href="/about#propose">suggest a name</a> for us to train together.</p>
+      <p>Every available name listens in the game, with results attributed separately. Prefer <span class="wake">Bob</span>? Anyone can <a href="/propose">suggest a name</a> for us to train together.</p>
     </details>
   </main>
   <footer><a href="/watch">Watch the film</a><a href="/dashboard">See results</a><a href="/">Play the game</a></footer>

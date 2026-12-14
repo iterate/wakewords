@@ -1,0 +1,120 @@
+{
+  "name": "mute",
+  "split": "dev",
+  "sha256": "c0e3e6ad6f5fc8fdcc3484093cc062dc5f3356ee559aee557b2dd5dbd51d1f97",
+  "microphones": {
+    "gain_36": {
+      "itty": {
+        "false": 22,
+        "hit": 88,
+        "reject": 74,
+        "miss": 6,
+        "late": 1,
+        "early": 1
+      },
+      "bifbof": {
+        "reject": 83,
+        "hit": 89,
+        "miss": 4,
+        "false": 13,
+        "late": 2,
+        "early": 1
+      },
+      "pibler": {
+        "reject": 85,
+        "hit": 245,
+        "miss": 10,
+        "late": 4,
+        "early": 5,
+        "false": 11
+      },
+      "bimpse": {
+        "reject": 82,
+        "hit": 88,
+        "miss": 5,
+        "false": 14,
+        "late": 1,
+        "early": 2
+      },
+      "naptu": {
+        "reject": 86,
+        "hit": 93,
+        "false": 10,
+        "early": 1,
+        "miss": 1,
+        "late": 1
+      },
+      "nooles": {
+        "reject": 88,
+        "hit": 85,
+        "miss": 10,
+        "false": 8,
+        "late": 1
+      },
+      "garple": {
+        "reject": 90,
+        "hit": 89,
+        "miss": 4,
+        "false": 6,
+        "early": 3
+      }
+    },
+    "snr_6": {
+      "itty": {
+        "reject": 80,
+        "miss": 27,
+        "hit": 68,
+        "false": 16,
+        "early": 1
+      },
+      "bifbof": {
+        "reject": 79,
+        "hit": 62,
+        "miss": 33,
+        "false": 17,
+        "early": 1
+      },
+      "pibler": {
+        "reject": 84,
+        "miss": 79,
+        "hit": 180,
+        "early": 4,
+        "false": 12,
+        "late": 1
+      },
+      "bimpse": {
+        "reject": 81,
+        "miss": 22,
+        "false": 15,
+        "hit": 72,
+        "early": 2
+      },
+      "naptu": {
+        "reject": 82,
+        "hit": 82,
+        "false": 14,
+        "miss": 13,
+        "early": 1
+      },
+      "nooles": {
+        "reject": 80,
+        "hit": 59,
+        "miss": 35,
+        "false": 16,
+        "early": 1,
+        "late": 1
+      },
+      "garple": {
+        "false": 10,
+        "hit": 53,
+        "reject": 86,
+        "miss": 39,
+        "early": 2,
+        "wrong": 1,
+        "late": 1
+      }
+    }
+  },
+  "cohort": "14fd8474bfd3be7d2a92a5d7c496b553969234557899ddce32beb00e61cdbad4",
+  "examples": 1512
+}

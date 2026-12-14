@@ -28,7 +28,8 @@ try {
       const {series,ceiling}=await import("/js/rates.js");
       const {plot}=await import("/js/plot.js");
       const history=await (await fetch("/packs/history.json")).json();
-      const rows=series(history,word);
+      const {candidateHistory}=await import("/js/candidates.js");
+      const rows=series({...history,benchmarksByPack:[candidateHistory]},word);
       const main=document.createElement("main");
       main.innerHTML=`<h1>Are our<br>wake words<br><em>getting better?</em></h1>
         <div id="spark"></div><div class="legend"><em>${name}</em>

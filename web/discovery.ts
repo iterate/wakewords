@@ -1,6 +1,8 @@
 // Read-only descriptions of the same public data a visitor sees. No lab,
 // OAuth, upload or microphone access is needed to answer these requests.
 import archive from "./public/packs/history.json" with {type:"json"};
+import { bootstrapSkill } from "./generated/instructions.mjs";
+import { candidateHistory } from "./public/js/candidates.js";
 import { plainWords, displayName, quickPath } from "./public/js/links.js";
 import { runNumber } from "./public/js/run-log.js";
 import { series, percent, describeRates } from "./public/js/rates.js";
@@ -15,6 +17,7 @@ const pages=[
   ["",title,summary],
   ["/about","How it works","How neural networks listen for a word, how to contribute recordings and how to propose a new word."],
   ["/faq","Wake words FAQ","Who made the game, why different voices help, what gets shared and how much it costs to train the models."],
+  ["/propose","Propose a wake word","Send a name and optional private notes to the team or bootstrap your own model."],
   ["/watch","Introduction","What if your computer listened when you said its name? See how voices help train the models. English captions are available."],
   ["/open","Model weights and public data","Download published model releases and public training, validation and test clips. Review volunteer time and costs."],
   ["/runs","Training runs","Follow training and reviews for each word. Compare false positives and false negatives, see timestamped agent replies, token counts, costs and published weights."],
@@ -22,12 +25,13 @@ const pages=[
 ];
 const entries=[
   ...plainWords.map((word:string)=>{
-    const p=series(archive,word).at(-1)!;
+    const p=series(word in candidateHistory.tests ? candidateHistory : archive,word).at(-1);
     return [quickPath([word],"mix"),"Practice "+displayName(word),
-      "Synthetic speech benchmark · "+percent(p.score)+" balanced accuracy · "+describeRates(p)+
+      (p ? "Synthetic speech benchmark · "+percent(p.score)+" balanced accuracy · "+describeRates(p) : "No synthetic score yet")+
       ". [Weights, clips and costs]("+site+"/open?word="+word+")."];
   }),
   ...pages.slice(1),
+  ["/skills/bootstrap-wake-word/SKILL.md","Bootstrap a wake word","Train and benchmark a new word using public source code."],
   ["/training.md","Training method","Instructions used to fit, evaluate and publish a model."],
   ["/api/open","Model inventory","JSON with release identifiers, file sizes and SHA-256 hashes."],
   ["/api/progress","Results over time","Comparable synthetic tests across releases, with live ratings kept separate."],
@@ -61,8 +65,9 @@ export const discoveryLinks=[
 ].join(", ");
 
 const name="compare-wake-words";
-const description="Compare published wake word detectors on matched trials and create practice links for Computer, Iterate or Jeeves.";
+const description="Compare published wake word detectors on matched trials and create practice links for any listed wake word.";
 const skillPath="/.well-known/agent-skills/"+name+"/SKILL.md";
+const bootstrapPath="/.well-known/agent-skills/bootstrap-wake-word/SKILL.md";
 const skill=`---
 name: ${name}
 description: ${description}
@@ -70,7 +75,7 @@ description: ${description}
 
 # Compare wake words
 
-1. Read [release history](${site}/packs/history.json). Use the same release and testing protocol for each word. Report the SHA-256 and label these results as synthetic speech.
+1. Read [release history](${site}/api/progress). Find each word in the main tests or an entry in benchmarksByPack. Keep each group separate and compare versions on the same test set. Report the SHA-256 and label these results as synthetic speech.
 2. For each word, pair its six test counts with the six correct counts from the chosen run. The first three counts cover positive speech, near matches and mid-sentence mentions. The last three repeat those categories with room effects.
 3. Pool counts before dividing. False negatives are missed positives divided by all positives. False positives are triggered negatives divided by all negatives. Include denominators. Balanced accuracy is one minus the average of those two rates. Leave missing rates unknown.
 4. Link the word’s public report at ${site}/open?word=computer#costs. Substitute the requested word. Keep volunteer minutes separate from money and retain unknown costs. Compare field ratings separately.
@@ -150,11 +155,16 @@ Sitemap: ${site}/sitemap.xml
     }]},"application/linkset+json");
     case "/openapi.json": return json({openapi:"3.1.0",info:{title:"Wake words public data",version:"1.0.0"},servers:[{url:site}],paths},"application/vnd.oai.openapi+json");
     case skillPath: return send(skill);
+    case bootstrapPath: return send(bootstrapSkill);
     case "/.well-known/agent-skills/index.json": {
-      const bytes=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(skill)));
-      const digest="sha256:"+Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+      async function entry(url:string,text:string) {
+        const bytes=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)));
+        const digest="sha256:"+Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+        const name=text.match(/^name: (.+)$/m)![1], description=text.match(/^description: (.+)$/m)![1];
+        return {name,description,type:"skill-md",url,digest};
+      }
       return json({$schema:"https://schemas.agentskills.io/discovery/0.2.0/schema.json",
-        skills:[{name,description,type:"skill-md",url:skillPath,digest}]});
+        skills:await Promise.all([entry(skillPath,skill),entry(bootstrapPath,bootstrapSkill)])});
     }
   }
 }

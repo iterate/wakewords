@@ -13,7 +13,7 @@ import { loadDetector } from "./engine.js";
 import { registered,shipped } from "./registry";
 import { examples,standalone } from "./features.js";
 import { Curriculum } from "./curriculum";
-import { benchmarks, publishBenchmarks, release } from "./insights";
+import { benchmarkVersion, benchmarks, publishBenchmarks, release } from "./insights";
 import type { Env } from "./worker";
 
 type Change = { type:"rating"; entry:Rating } | { type:"contribution"; key:string };
@@ -61,18 +61,32 @@ export class WordLab extends DurableObject<Env> {
     }
   }
 
-  propose(phrase:string) {
-    const sql=this.ctx.storage.sql;
-    if (sql.exec("SELECT 1 FROM proposal WHERE at>? LIMIT 1 OFFSET 199",Date.now()-day).toArray().length ||
+  // This journal lives in the separate private proposals object. Use the
+  // same context append as the trainer, without touching the training agenda.
+  propose(phrase:string,note="") {
+    const sql=this.ctx.storage.sql, name=phrase.toLowerCase();
+    const existing=sql.exec("SELECT 1 FROM proposal WHERE name=?",name).toArray().length;
+    if (existing && (!note || sql.exec(`SELECT 1 FROM journal WHERE word=? AND kind='proposal.submitted'
+            AND json_extract(body,'$.note')=? LIMIT 1`,name,note).toArray().length)) return true;
+    if (sql.exec("SELECT 1 FROM journal WHERE kind='proposal.submitted' AND at>? LIMIT 1 OFFSET 199",Date.now()-day).toArray().length ||
         sql.exec("SELECT 1 FROM proposal WHERE archived=0 LIMIT 1 OFFSET 999").toArray().length) return false;
-    sql.exec("INSERT OR IGNORE INTO proposal(name,phrase,at) VALUES(?,?,?)",phrase.toLowerCase(),phrase,Date.now());
+    this.ctx.storage.transactionSync(()=>{
+      this.contexts.append(name,"proposal.submitted",{word:phrase,note});
+      sql.exec(`INSERT INTO proposal(name,phrase,at) VALUES(?,?,?)
+        ON CONFLICT(name) DO UPDATE SET archived=0`,name,phrase,Date.now());
+    });
     return true;
   }
 
   proposals(archive?:number) {
     const sql=this.ctx.storage.sql;
-    if (archive) sql.exec("UPDATE proposal SET archived=1 WHERE id=?",archive);
-    const items=sql.exec("SELECT id,phrase,at FROM proposal WHERE archived=0 ORDER BY id LIMIT 50").toArray();
+    if (archive) this.ctx.storage.transactionSync(()=>{
+      const rows=sql.exec<{name:string}>("UPDATE proposal SET archived=1 WHERE id=? AND archived=0 RETURNING name",archive);
+      for (const {name} of rows) this.contexts.append(name,"proposal.archived",{id:archive});
+    });
+    const items=sql.exec(`SELECT id,phrase,at,(SELECT group_concat(NULLIF(json_extract(body,'$.note'),''),char(10))
+        FROM journal WHERE word=proposal.name AND kind='proposal.submitted') AS note
+        FROM proposal WHERE archived=0 ORDER BY id LIMIT 50`).toArray();
     return {items,total:Number(sql.exec("SELECT count(*) AS n FROM proposal WHERE archived=0").one().n)};
   }
 
@@ -146,6 +160,7 @@ export class WordLab extends DurableObject<Env> {
         if (!this.activity.add(event.entry)) return;
         if (this.env.OPENAI_API_KEY && this.ctx.id.name===release && target && phrase && label!=="wake") {
           this.contexts.schedule(target);
+          if (word!==target && label==="fp") this.contexts.schedule(word);
           await this.schedule();
         }
         this.changed("ratings");
@@ -250,8 +265,10 @@ export class WordLab extends DurableObject<Env> {
       const training=await this.update(word);
       record("evaluation.finished",{train:training.train,validation:training.validation,pending:training.pending});
       const bank=this.curriculum.bank(word);
-      const evidence={training,deckSize:bank.length,
-        trouble:bank.filter(p=>p.trials).slice(0,20).map(({text,trials,failures,misses,falseWakes})=>({text,trials,failures,misses,falseWakes})),
+      const evidence={training,deckSize:bank.length,practice:this.curriculum.policy(word),
+        confusions:this.curriculum.confusions(word),
+        generated:bank.filter(p=>p.suggested && p.trials).slice(0,12).map(({id,text,trials,failures})=>({id,text,trials,failures})),
+        trouble:bank.filter(p=>p.trials).slice(0,20).map(({id,text,trials,failures,misses,falseWakes})=>({id,text,trials,failures,misses,falseWakes})),
         examples:bank.slice(0,14).map(p=>p.text)};
       const clips=owner ? this.data.clips(word,after,true).clips : [];
       const conversation=owner ? {
@@ -268,18 +285,19 @@ export class WordLab extends DurableObject<Env> {
           action=turn.action;
           light=turn.effort==="light";
           const added=owner ? 0 : this.curriculum.add(word,turn.phrases);
+          const practice=owner ? undefined : this.curriculum.revise(word,turn.practice,bank);
           const edits=owner ? turn.edits.slice(0,12).flatMap(e=>{
             const sample=clips[e.sample-1];
             return sample && sample.split!=="test" && !sample.pending && Number.isInteger(e.sample) ? [{id:sample.id,action:e.action}] : [];
           }) : [];
-          record("agent.replied",{message:turn.message.slice(0,12000),action,inserted:added,edits,model:turn.model});
+          record("agent.replied",{message:turn.message.slice(0,12000),action,inserted:added,edits,practice,model:turn.model});
           if (!owner) {
             this.contexts.summarize(word,"complete",added);
             meter.add({wakeExamples:training.signals,quietExamples:training.negatives,
               linesAdded:added,planTrain:Number(action==="train_release"),
               planRefresh:Number(action==="refresh"),planWait:Number(action==="wait")});
           }
-          if (added) this.changed("models");
+          if (added || practice) this.changed("models");
           if (owner && (action==="refresh" || action==="train_release")) this.contexts.schedule(word);
         } catch(e) {
           const error=e instanceof Error && /^Model (HTTP|reply)/.test(e.message) ? e.message : "Model unavailable";
@@ -394,11 +412,12 @@ export class WordLab extends DurableObject<Env> {
   private async history() {
     if (this.chart && this.expires>Date.now()) return this.chart;
     const kv = this.ctx.storage.kv;
-    let published = kv.get<number>("published-per-model") || 0;
+    let published = kv.get<string>("benchmark-version")===benchmarkVersion ? kv.get<number>("published-per-model") || 0 : 0;
     if (this.env.METRICS && published<Date.now()-day) {
       published=Date.now();
       publishBenchmarks(this.env.METRICS);
       kv.put("published-per-model",published);
+      kv.put("benchmark-version",benchmarkVersion);
     }
     this.chart = benchmarks(this.env.ANALYTICS,published);
     this.expires = Date.now()+15000;

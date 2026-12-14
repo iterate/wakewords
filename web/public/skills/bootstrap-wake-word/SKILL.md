@@ -1,0 +1,16 @@
+---
+name: bootstrap-wake-word
+description: Create a new bare wake word or a small pack from scratch using synthetic voices and public negative speech. Use this to choose confusable phrases, train and evaluate an IKWW2 detector, or reproduce the Wake words names experiment before collecting volunteer recordings.
+---
+
+# Bootstrap a wake word
+
+Use the open-source [Wake words repository](https://git.iterate.com/repos/wakewords) and its [training lab](https://git.iterate.com/repos/kit/tree/main/wakeword-lab). Run the commands in an isolated development checkout or a sandbox. This is the initial synthetic training recipe. The website’s scheduled agent follows [TRAINING.md](https://wakewords.iterate.com/training.md) to review new contributions and test improvements to an existing model.
+
+1. Pick a short pronounceable name. Compare possible pronunciations against common words and combinations. Include ordinary speech that starts **and** ends like the name. Record why you chose it and what might go wrong. A short name can be hard to separate from the middle of a sentence.
+2. Copy `tools/bootstrap/names.json` to a new file. Keep the entries you want or replace them. Use a lowercase word as the key, a friendly `pronunciation`, IPA `phones`, likely false triggers in `near` and a separate list of unseen phrases in `probe`. A domain is optional. Keep the word order fixed throughout the experiment.
+3. Follow the [setup and commands](https://git.iterate.com/repos/wakewords/tree/main/tools/bootstrap) for Python, the C runtime, voice files and public noise and speech. Point `WAKE_LAB` at the pinned lab and `WAKE_WORK` at fresh private storage. Check disk space, CPU limits, source licenses and the cost budget before running. Pass the same `--spec` path on every step. Never commit recordings or secrets.
+4. Run `python tools/bootstrap/bootstrap.py synth --spec words.json` from the Wake words checkout. Inspect the split counts, speaker overlap, label boundaries and phonemes. Hold back whole voices for evaluation. Keep commands and near misses from the test set out of training. Reuse completed shards only with the same recipe.
+5. Mix speech with noise and room responses. Train the temporal network, quantize it and select thresholds by replaying the exported bytes on development voices and continuous development speech. Mine hard negatives only from the training split. Track elapsed time, paid requests, volunteer time and every model digest. Preserve the baseline.
+6. Run both development reports, including `--stress`. Use `tools/bootstrap/freeze.py` to seal the chosen settings and candidate digests in `choice.json` before running the held-out evaluation. Pass the chosen digest to the reporter and preserve `choice.json` with the receipts. Report timely detections, false positives, false negatives, context errors and activations per hour with their denominators. Identify synthetic results and untested conditions. Do not infer real-world reliability from synthetic positives.
+7. Check the exported pack, each single-word file and browser/native replay. Publish only reviewed artifacts with a manifest and recipe in an authorized repository. Let people try a new word by link and opt into donating recordings. Identify synthetic scores separately. Keep any device rollout independent from the website experiment.

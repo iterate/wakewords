@@ -1,0 +1,82 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {existsSync} from "node:fs";
+import {chromium,webkit} from "playwright-core";
+import {findChromium} from "../lib/browser-e2e.mjs";
+import {turnInput} from "../lib/turn-input.mjs";
+import {testWorker} from "../lib/worker.mjs";
+import {readWav,ROOT} from "../lib/shipped-path.mjs";
+import {decodeStored} from "../../web/recordings.ts";
+import {replay} from "../../tools/replay.mjs";
+
+for (const engine of [webkit,chromium]) test(engine.name()+" · first-game hints wait for a pause, stop for a tap and stay out of the microphone",{timeout:35000},async t=>{
+  const phone=engine===webkit;
+  const executablePath=phone ? process.env.WEBKIT_PATH || webkit.executablePath() : findChromium();
+  if (!executablePath || !existsSync(executablePath)) return t.skip("Install "+engine.name());
+  const server=await testWorker();
+  t.after(()=>server.dispose());
+  const origin=(await server.ready).origin;
+  const browser=await engine.launch({executablePath,headless:true,args:phone?[]:
+    ["--renderer-process-limit=1","--num-raster-threads=1","--disable-gpu","--mute-audio"]});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:phone?{width:390,height:720}:{width:940,height:610},
+    hasTouch:true,isMobile:phone,colorScheme:phone?"light":"dark"});
+  await turnInput(page);
+  const errors=[],votes=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  page.on("request",r=>{ if(r.url().includes("/api/events/")) votes.push(r.postDataJSON()); });
+  page.setDefaultTimeout(8500);
+  await page.goto(origin+"/?test=commands&words=computer,iterate");
+  await page.tap("#mic-btn:enabled");
+  await page.waitForFunction(()=>!!window.feed);
+  const enabled=()=>page.evaluate(()=>window.testTrack.enabled);
+  const tone=()=>page.evaluate(()=>{
+    window.gap(560);
+    window.feed(Int16Array.from({length:9300},(_,i)=>2600*Math.sin(i*.112)));
+    window.gap(2100);
+  });
+  await tone();
+  await page.waitForSelector("#begin:visible");
+  await page.waitForFunction(n=>window.replies.length>=n,1);
+  assert.equal(await enabled(),false,"Continue hint pauses the mic");
+  await page.tap("#begin");
+  assert.equal(await enabled(),true,"Continue interrupts the voice");
+  const buttons=await page.locator("#judge").boundingBox();
+  await page.evaluate(()=>window.gap(1300));
+  await page.waitForFunction(n=>window.replies.length>=n,2);
+  assert.equal(await enabled(),false,"Reading hint also pauses capture");
+  assert.equal(await page.innerText("#mic-status"),"Mic paused during tip");
+  assert.deepEqual(await page.locator("#judge").boundingBox(),buttons,"Tips never move the buttons");
+  // Real detector input while the tip plays must disappear upstream of
+  // both the WAV and the event bus. Muting must survive an interrupted tip.
+  await page.evaluate(pcm=>window.feed(pcm),Array.from(readWav(ROOT+"/test/fixtures/computer.wav").samples));
+  assert.deepEqual(votes,[]);
+  await page.tap("#mute");
+  assert.equal(await enabled(),false);
+  await page.tap("#mute");
+  assert.equal(await enabled(),true);
+  await tone();
+  await page.waitForFunction(n=>window.replies.length>=n,3);
+  assert.deepEqual(await page.evaluate(()=>window.replies.map(r=>r.enabled)),[false,false,false]);
+  assert.equal(await page.innerText("#outcome"),"No wake word triggered");
+  await page.tap("#incorrect");
+  assert.equal(await enabled(),true);
+  assert.match(await page.innerText("#cue"),/Iterate/);
+  await page.tap("#sound");
+  await tone();
+  await page.waitForTimeout(1050);
+  assert.equal(await page.evaluate(()=>window.replies.length),3);
+  await page.tap("#incorrect");
+  await page.tap("#contribute");
+  const post=page.waitForResponse(r=>r.url().endsWith("/api/recordings"));
+  await page.tap("#give");
+  const response=await post;
+  assert.equal(response.status(),200);
+  const {receipt}=await response.json();
+  const bucket=await server.getR2Bucket("SESSIONS_R2");
+  const rec=decodeStored(new Uint8Array(await (await bucket.get("private-recordings/v2/"+receipt+".iwr")).arrayBuffer()));
+  assert.equal(rec.events.filter(e=>e.type==="feedback.missed").length,2);
+  assert.equal(rec.events.filter(e=>e.type==="detector.activated").length,0);
+  assert.equal(await replay(rec),"matched");
+  assert.deepEqual(errors,[]);
+});

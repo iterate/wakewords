@@ -1,5 +1,5 @@
 import { endingWords, endings } from "./phrases.js";
-import { plainWords, spokenName, selection } from "./links.js";
+import { plainWords, defaultWords, spokenName, selection } from "./links.js";
 import { connectMic, prepareMic, micConstraints, promptLeadSamples } from "./capture.js";
 
 import { feedbackTypes, maxDurationMs } from "./recording.js";
@@ -53,6 +53,7 @@ export class AudioCaptureProcessor {
 
   async start(onStop = () => this.stop(), ready, muted = false) {
     this.muted = muted;
+    this.coaching = false;
     this.drain = 0;
     this.resetRecording();
     const ctx = this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint:"interactive" });
@@ -72,7 +73,7 @@ export class AudioCaptureProcessor {
       const [stream] = await Promise.all([opened,ctx.resume?.(),ready]);
       if (interrupted()) throw new Error("Recording cancelled");
       const node = await connectMic(ctx, stream, (chunk) => {
-        if (!this.running || this.muted || this.ctx !== ctx) return;
+        if (!this.running || this.muted || this.coaching || this.ctx !== ctx) return;
         // WebKit can deliver queued source audio after re-enabling a track,
         // even after the worklet and resampler have been reset. Drain real
         // frames upstream of the probe, recorder, clock and detectors.
@@ -113,12 +114,21 @@ export class AudioCaptureProcessor {
     });
   }
 
-  mute(value) {
-    if (!this.running || this.muted===value) return;
-    this.drain = value ? 0 : promptLeadSamples;
-    this.muted=value;
-    this.node.mute(value);
-    for (const track of this.stream.getAudioTracks()) track.enabled=!value;
+  mute(value) { this.setGate(value,this.coaching); }
+  guide(value) { this.setGate(this.muted,value); }
+
+  // Ending a voice hint must never undo a manual mute. Stop the physical
+  // input and the worklet, then drain queued samples before either resumes.
+  setGate(muted,coaching) {
+    if (!this.running) return;
+    const previous=this.muted || this.coaching;
+    this.muted=muted;
+    this.coaching=coaching;
+    const closed=muted || coaching;
+    if (closed===previous) return;
+    this.drain=closed ? 0 : promptLeadSamples;
+    this.node.mute(closed);
+    for (const track of this.stream.getAudioTracks()) track.enabled=!closed;
   }
 
   stop() {
@@ -149,12 +159,13 @@ export class WakeWordWasmProcessor {
     this._unsub = this.bus.on("audio.chunk", (evt) => this._onAudio(evt));
   }
 
-  loadBundle(u8) {
+  loadBundle(u8, independent=false) {
     const ptr = this.ww._malloc(u8.length);
     this.ww.HEAPU8.set(u8, ptr);
     const count = this.ww._ww_load_bundle(ptr, u8.length);
     this.ww._free(ptr);
     if (!count) throw new Error("Invalid wake-word bundle");
+    if (independent) this.ww._ww_set_independent(1);
     this.models = [];
     for (let i = 0; i < count; i++) {
       this.models.push({
@@ -307,7 +318,7 @@ export class VadTranscribeProcessor {
   }
 }
 
-/** A wake needs a response. Guided lines without a wake can advance after a spoken turn. */
+/** The game waits for an explicit verdict. Only free listening expires unanswered activations. */
 export class FeedbackStateMachine {
   constructor(bus, getContext, { eachWake = false } = {}) {
     this.bus = bus;
@@ -441,7 +452,7 @@ const nearMiss = (model, text) => ({ kind: "negative", expectedModel: model, tex
 export const PRESET_SCRIPTS = {
   "full-suite": {
     title: "Commands and near misses",
-    models: plainWords,
+    models: defaultWords,
     prompts: [
       command("computer", "Computer, turn on the lights."),
       command("iterate", "Iterate, set a timer for five minutes."),
@@ -501,12 +512,12 @@ export const PRESET_SCRIPTS = {
 
 PRESET_SCRIPTS.words = {
   title: "Wake words only",
-  models: plainWords,
-  prompts: plainWords.map(m => command(m, spokenName(m) + ".")),
+  models: defaultWords,
+  prompts: defaultWords.map(m => command(m, spokenName(m) + ".")),
 };
 PRESET_SCRIPTS.commands = {
   title: "Commands only",
-  models: plainWords,
+  models: defaultWords,
   prompts: PRESET_SCRIPTS["full-suite"].prompts.filter(p => p.kind === "positive"),
 };
 

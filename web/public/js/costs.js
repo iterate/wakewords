@@ -1,4 +1,4 @@
-import { errors, series, balanced, timed, percent, describeRates, markers, ceiling, showRates } from "./rates.js";
+import { cohort, errors, series, balanced, timed, percent, describeRates, markers, ceiling, showRates } from "./rates.js";
 import { $,el,get,link } from "./lab-ui.js";
 import { runPath } from "./run-log.js";
 import { plainWords } from "./links.js";
@@ -82,8 +82,10 @@ function summary(data) {
   $("six").hidden=!data.pack;
   if (data.pack) {
     const all=data.pack.volunteers;
+    const count=data.pack.words?.length || 6;
+    $("six").querySelector("summary").textContent=count===6 ? "All six words" : "All "+count+" names";
     $("combined").textContent=minutes(all.ms)+" across "+plural(all.recordings,"recording")+" from "+
-      plural(all.browsers,"browser")+". We count each browser once across all six words. "+
+      plural(all.browsers,"browser")+". We count each browser once across these words. "+
       money(data.pack.estimatedNanoUSD)+" in estimated costs so far, excluding unassigned and unpriced work.";
   }
   $("totals").replaceChildren(item("Est. spend",amount ? money(amount) : "—"),
@@ -99,7 +101,19 @@ function summary(data) {
     clips.validation+" validation · "+clips.test+" blind test."+
     (clips.pending ? " "+plural(clips.pending,"clip")+" awaiting review." : "");
   const breakdown=list.filter(s=>!s.extra).map(charge);
-  if (a) {
+  if (a?.family==="names") {
+    const u=a.units;
+    const speech=bill("Gemini speech",a.estimatedNanoUSD,
+      number(u.geminiCalls)+" requests · "+number(u.inputTokens)+" text and "+number(u.audioTokens)+" audio tokens. "+
+      number(u.geminiClips)+" clips passed screening. Includes the cost of rejected takes.");
+    const compute=bill("Local training",null,minutes(a.history.at(-1).allocatedMs)+" allocated across "+a.fits.length+
+      " attempts. Each shares its time equally among its names. Machine power is unpriced.");
+    const samples=bill("Synthetic examples",null,number(u.piperClips)+" Piper · "+number(u.edgeClips)+" Edge · "+
+      number(u.kokoroClips)+" Kokoro. All Kokoro voices are reserved for a separate check.");
+    speech.append(link("Speech receipts","/packs/bootstrap/"+a.release+"-speech.json"));
+    compute.append(link("Training log","/packs/bootstrap/"+a.release+"-log.json"));
+    breakdown.unshift(speech,compute,samples);
+  } else if (a) {
     const u=a.units;
     const speech=bill("Original speech",a.estimatedNanoUSD,
       "OpenAI generated "+u.openaiCalls+" recordings ("+minutes(u.openaiSamples/16)+"). Gemini generated "+
@@ -144,16 +158,20 @@ const coordinates={at:when,fit:minutes,usd:money,time:minutes};
 // A change of baseline or withheld examples must never look like a gain.
 export function cohorts(data,benchmark,trial) {
   const result=new Map(), a=data.initial;
-  if (a && benchmark?.runs.at(-1).sha256===data.release) {
+  if (benchmark) benchmark=cohort(benchmark,data.word);
+  const same=benchmark?.runs?.length===a?.history.length &&
+    benchmark?.runs?.every((run,i)=>!a.history[i].sha256 || run.sha256===a.history[i].sha256);
+  if (a && same && benchmark.runs.at(-1)?.sha256===(a.release||data.release)) {
     const points=series(benchmark,data.word).map((r,i)=>({
       ...r,id:a.history[i].model,title:"Model "+(i+1),at:a.history[i].at,fit:a.history[i].allocatedMs,
-      usd:a.estimatedNanoUSD,time:null,
+      usd:a.history[i].estimatedNanoUSD??a.estimatedNanoUSD,time:null,
+      href:a.history[i].sha256 ? "/packs/bootstrap/"+r.sha+".json" : undefined,
     }));
     result.set(historyGroup,points);
     // Pin both sides. A newer network for this word has no result until
     // it has actually been replayed with the other five on these trials.
     const test=trial?.words?.[data.word], base=points.at(-1);
-    if (test && trial.protocol===benchmark.protocol && trial.reference===data.release) {
+    if (!a.family && test && trial.protocol===benchmark.protocol && trial.reference===data.release) {
       const live={...base,title:"Live",time:0};
       for (const [kind,id] of [[pack,test.network],[clips,test.calibration]]) {
         const r=data.models.find(row=>row.id===id);
@@ -204,6 +222,7 @@ function trace(points) {
   $("scale-lo").textContent="0%";
   $("range").replaceChildren(...(single ? ["",format(min),""] : [format(min),format(max)]).map(t=>el("small",t)));
   $("comparison-note").textContent=group===historyGroup ?
+    rows[0].href ? "Cumulative spending through each export. Fit time is shared among the names trained together. Compute costs are unknown." :
     axis==="usd" ? "All builds reused the same generated speech. We have no separate machine bill for each fit." :
     "Fit minutes split logged training time evenly across six words. Dates come from the original model files." :
     "Each point includes measured costs and contributions up to that release. Some charges are unknown.";
@@ -215,7 +234,7 @@ function trace(points) {
     graph.style.setProperty("--at",project(p));
     markers(graph,p,high);
     showRates($("error-rates"),p);
-    const result=link(p.title,build(p.id));
+    const result=link(p.title,p.href || build(p.id));
     const detail=el("span",format(p.index));
     const counts=number(p.fp)+"/"+number(p.negatives)+" false positives · "+number(p.fn)+"/"+number(p.signals)+" false negatives";
     $("result").replaceChildren(result,detail,el("small",counts));

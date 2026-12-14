@@ -146,6 +146,7 @@ export function soundSwitch(button) {
   update();
   window.addEventListener("pagehide",release);
   return {
+    get enabled() { return enabled; },
     silence,
     prepare() {
       silence();

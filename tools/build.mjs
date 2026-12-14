@@ -52,7 +52,9 @@ for (const [name,title] of Object.entries({word:"Word context",train:"When the s
   if (text.length!==1) throw Error("Expected one training section for "+name);
   instructions[name]="## "+text[0].trimEnd();
 }
+const bootstrap=await readFile("web/public/skills/bootstrap-wake-word/SKILL.md","utf8");
 await writeFile("web/generated/instructions.mjs",
+  "export const bootstrapSkill="+JSON.stringify(bootstrap)+";\n"+
   "export const method="+JSON.stringify(method)+",markdown="+JSON.stringify(markdown)+";\n"+
   "export const parameters="+JSON.stringify(readParameters(markdown))+";\n"+
   "export default "+JSON.stringify(instructions)+";\n");

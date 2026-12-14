@@ -14,18 +14,18 @@
   <link rel="stylesheet" href="/lab.css">
   <link rel="stylesheet" href="/signals.css">
   <link rel="stylesheet" href="/about.css">
-  <script defer src="/wakeword.js?v=2"></script>
+  <script defer src="/wakeword.js?v=3"></script>
   <script type="module" src="/js/about.js?v=3"></script>
   <link rel="stylesheet" href="/words.css">
   <link rel="stylesheet" href="/shortcuts.css">
   <script type="module" src="/js/shortcuts.js"></script>
 </head>
 <body class="about">
-  <header><a href="/">← Play</a><a class="good button" href="#propose">Propose a word</a></header>
+  <header><a href="/">← Play</a><a class="good button" href="/propose">Propose a word</a></header>
   <main>
     <article>
       <h1>What wakes me up?</h1>
-      <p class="intro">We’re building open-source wake words together. Can a tiny neural net wake for <span class="wake">Computer</span>, lights on and stay quiet for My <span class="wake">computer</span> froze?</p>
+      <p class="intro">We’re building open-source wake words together. Every name listens at once: can a tiny neural net wake for <span class="wake">Computer</span>, lights on and stay quiet for My <span class="wake">computer</span> froze?</p>
       <p class="watch"><a href="/watch" aria-keyshortcuts="W">Watch the 52-second film</a></p>
       <section id="demo" aria-label="Try two example recordings">
         <div id="face" class="listener" data-pose="sleep" aria-hidden="true"></div>
@@ -52,39 +52,34 @@
         <p><a href="/?test=endings&words=iterate">Try <span class="wake">Iterate</span> and Iterates</a> with your voice. That last little sound still catches me out.</p>
         <details>
           <summary>What runs on my device?</summary>
-          <p>This page runs the same C detector as the voice boards, compiled to WebAssembly. The six-word pack fits in 253,408 bytes. It works on 16 kHz mono audio and produces scores without transcribing the conversation.</p>
+          <p>This page runs the same C detector as the voice boards, compiled to WebAssembly. It works on 16 kHz mono audio and produces scores without transcribing the conversation. Each published set lists its own size and checksum.</p>
           <p>The two networks each use nine causal convolution blocks with 8-bit weights. They see 113 frames of history. Smoothing helps ignore brief spikes. A verifier can wait up to another 100 ms to resolve a possible wake.</p>
           <p><a href="https://github.com/iterate/wakewords/tree/main/runtime">Read the detector code ↗</a></p>
         </details>
       </section>
       <section class="story">
         <h2>Teach it your accent</h2>
-        <p>A missed word on a quiet phone and a false wake in a noisy kitchen both teach us something. Read a line. A green flash means I woke up. Tap <b>Correct</b> if I should have, or <b>Wrong</b> if I shouldn’t. Hands full? You can still say “yay” or “nay”. If I stay quiet, I move on by myself. Your ratings help pick the next tricky phrases. We count the time you spend on rated lines, even when you keep your audio private.</p>
-        <p>Audio stays on your device unless you contribute. After six lines, you can listen first or keep playing privately. Sharing sends this full round and each new completed round privately for verification until you switch it off or stop. Verified clips up to 2.5 seconds and their labels become public under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. Anyone can reuse them. Share only with everyone’s permission.</p>
+        <p>A missed name on a quiet phone and a false wake in a noisy kitchen both teach us something. All loaded names listen together. After every result — including no wake-up — choose <b>Correct</b> or <b>Wrong</b>. Your rating helps the agent revise the next prompts and mix. We count time spent on rated lines even when you keep audio private.</p>
+        <p>Audio stays on your device unless you choose to upload recordings. You can keep playing privately either way. Uploaded clips are checked before training; eligible clips and labels are published under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. Anyone can reuse them, so share only with everyone’s permission.</p>
         <p>Follow the <a href="/runs">training runs</a>, see <a href="/open?word=computer#costs">how much time and money each word takes</a> and read <a href="/training.md">the training instructions</a>.</p>
         <p>Each browser stays in one group. Training examples teach the model. Validation examples compare new versions. We keep the test group separate for a fresh score.</p>
         <details id="first-results">
           <summary>What did the first recordings teach us?</summary>
           <p>We learned to double-check misses. A prompt can say <span class="wake">Computer</span> even if the recording caught only the rest of the sentence. Now a listener checks those clips before we train on them.</p>
           <p>Our first six experimental detectors woke 1,032 times in just over 20 hours of speech. The original woke three times on the same audio, so we kept it. <a href="https://github.com/iterate/wakewords/blob/main/COMMUNITY.md">Read the first results</a>.</p>
-          <p>Teach a computer to answer to <span class="wake">Computer</span>, <span class="wake">Iterate</span> or <span class="wake">Jeeves</span>. <a href="/">Wake up</a>.</p>
+          <p>Each published name is an experiment: the game loads them together, while results stay attributed to the name that woke. <a href="/">Wake up</a>.</p>
         </details>
         <details>
           <summary>When does a new model come out?</summary>
-          <p>A rating, recording or correction can queue a review. All words share a queue that starts at most one run every 30 minutes. OpenAI’s GPT-6.3 Astra checks new public training clips, trims extra silence and flags unusable examples. The agent suggests new practice lines and can start training once it has examples of when to wake and when to stay quiet.</p>
-          <p>Each successful new fit gets a public release. A release doesn’t automatically replace the detector on this page. You can download <a href="/open">model weights</a>, <a href="/open#clips">public clips</a> and the <a href="https://git.iterate.com/repos/wakewords">source code</a> to try your own approach.</p>
+          <p>Ratings, recordings and corrections can queue a review. All names share a queue that starts at most one run every 30 minutes. The agent checks eligible samples, revises prompts and can start training when there is evidence for both waking and staying quiet.</p>
+          <p>Each successful fit gets a public release. A release does not automatically replace the detector on this page. You can download <a href="/open">model weights</a>, <a href="/open#clips">public clips</a> and the <a href="https://git.iterate.com/repos/wakewords">source code</a> to try your own approach.</p>
         </details>
         <a class="button primary" href="/?test=mix">Try it</a>
       </section>
       <section id="propose">
         <h2>What should we listen for next?</h2>
-        <p>Anyone can propose a wake word. Try saying it out loud. Two or three distinct syllables are a good start.</p>
-        <form id="proposal">
-          <label for="word">Your wake word</label>
-          <div class="entry"><input id="word" class="wake" placeholder="Mango" minlength="2" maxlength="40" required autocomplete="off" dir="auto">
-            <button class="primary" type="submit">Propose</button></div>
-          <p role="status" id="sent">Just the phrase goes to the team for review.</p>
-        </form>
+        <p>Anyone can suggest a wake word. Try saying it out loud: two or three distinct syllables are a good start.</p>
+        <a class="button primary" href="/propose">Propose a word</a>
       </section>
       <footer><a href="/">Play</a><a href="/faq">FAQ</a><a href="/open">Open models &amp; clips</a><a href="/dashboard">Scores</a>
         <small>Examples use the Piper Cori voice trained on <a href="https://www.openslr.org/109/">Hi-Fi TTS</a> by Bakhturina, Lavrukhin, Ginsburg and Zhang (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). We synthesized both lines and resampled them to 16 kHz.</small>

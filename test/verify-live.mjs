@@ -4,6 +4,8 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ROOT } from "./lib/shipped-path.mjs";
+import { gameWords } from "./lib/roster.mjs";
+import { candidateHistory } from "../web/public/js/candidates.js";
 import { checkRelease } from "./lib/community-release.mjs";
 
 const folder = path.join(ROOT, "web/public");
@@ -13,6 +15,10 @@ const origin = new URL(process.env.WAKEWORDS_URL || catalog.base_url).origin;
 const digest = (data) => createHash("sha256").update(data).digest("hex");
 const aggregate = catalog.packs.find((p) => p.id === "iterate-pack");
 assert.equal(aggregate.format, "IKWW2");
+const monitored=[...new Set([...aggregate.models,...gameWords])];
+const names=catalog.packs.find(p=>p.id==="names");
+assert.deepEqual([...aggregate.models.filter(n=>!n.startsWith("ok_")),...names.models],gameWords);
+assert.equal(candidateHistory.runs.at(-1)?.sha256,names.sha256,"Never ship unscored preview weights");
 const assets = new Map([
   ["/", "index.html"],["/player","player.html"],
   ["/?test=mix&words=computer,iterate","index.html"],
@@ -50,6 +56,7 @@ for (const name of [
   "words.css","js/words.js","js/examples.js",
   "progress.css","rates.css","js/live.js","js/plot.js","js/rates.js","js/progress.js","packs/history.json","packs/replay.json",
   "about.css","js/about.js","film-card.png","film-hero.webp","film/hero-480.webp","film/hero-810.webp","cinema.css","js/film-notes.js","js/film.js","inline.mp4","film/standalone.js","film/desk.webp","film/controls.css","film/player.js","film/draw.js","film/score.mp3","film.jpg","wakewords.vtt","wakewords.mp4",
+  "js/coach.js","guide/guide.mp3","guide/judge.mp3","guide/multiple.mp3","guide/prompt.mp3",
   "shortcuts.css","js/shortcuts.js","js/turn.js","js/rounds.js","js/reaction.js","replies-v1.json","examples/iterate.wav","examples/neg_mid_sentence.wav",
   "dashboard.css", "js/dashboard.js", "js/links.js", "js/activity.js", "js/take.js", "js/preview.js",
   "styles.css", "studio.css", "js/events.js", "js/recording.js", "js/sessions.js", "js/review.js",
@@ -67,6 +74,32 @@ for (const script of ["free", "words", "commands", "full-suite", "british-t", "c
   const name = "invite/studio-" + script + ".png";
   assets.set("/" + name, name);
 }
+for (const path of ["bootstrap.md","skills/bootstrap-wake-word/SKILL.md","js/lesson.js","js/candidates.js",
+    "js/propose.js","propose.css",...gameWords.slice(1).map(w=>"runs-card-"+w+".png")]) assets.set("/"+path,path);
+for (const {sha256,diagnostics=[]} of candidateHistory.runs)
+  for (const suffix of [".ikww",".json",...diagnostics.map(d=>"-"+d+".json")]) {
+    const path="packs/bootstrap/"+sha256+suffix;
+    assets.set("/"+path,path);
+  }
+for (const suffix of ["-log.json","-speech.json","-selection.json"]) {
+  const path="packs/bootstrap/"+names.sha256+suffix;
+  assets.set("/"+path,path);
+}
+const stages=JSON.parse(await local("packs/bootstrap/"+names.sha256+"-log.json"));
+for (const {weights,pack} of stages.events) {
+  for (const [key,ext] of [[weights,"npz"],[pack,"ikww"]]) if (key) {
+    const path="packs/bootstrap/"+key+"."+ext;
+    assert.equal(digest(await local(path)),key);
+    assets.set("/"+path,path);
+  }
+}
+const decision=JSON.parse(await local("packs/bootstrap/"+names.sha256+"-selection.json"));
+assert.equal(decision.release,names.sha256);
+for (const {sha256} of decision.models)
+  for (const suffix of [".ikww","-dev.json","-stress.json"]) {
+    const path="packs/bootstrap/"+sha256+suffix;
+    assets.set("/"+path,path);
+  }
 for (const p of catalog.packs.filter((item) => item.format === "IKWW2")) {
   assert.equal(digest(await local("packs/" + p.filename)), p.sha256);
   assets.set(new URL(p.url).pathname, "packs/" + p.filename);
@@ -129,7 +162,7 @@ for (const [url, file] of assets) {
   if (file.endsWith(".wasm")) assert.match(response.headers.get("content-type"), /^application\/wasm/);
   console.log("Verified", url, bytes.length, "bytes");
 }
-for (const word of aggregate.models) {
+for (const word of monitored) {
   const r = await (await get("/api/models/" + word + "/checkpoints")).json();
   assert.equal(r.shared_pack, true, word);
   assert.equal(r.promoted_version, "static", word);
@@ -142,7 +175,7 @@ assert.ok(Number.isSafeInteger(ratings.tests) && ratings.tests >= 0);
 assert.ok(Number.isSafeInteger(ratings.ratings) && ratings.ratings >= ratings.tests);
 let votes = 0;
 for (const [word, totals] of Object.entries(ratings.by_word)) {
-  assert.ok(aggregate.models.includes(word));
+  assert.ok(monitored.includes(word));
   for (const field of ["correct", "missed", "incorrect", "quiet"]) {
     assert.ok(Number.isSafeInteger(totals[field]) && totals[field] >= 0);
     votes += totals[field];
@@ -151,7 +184,7 @@ for (const [word, totals] of Object.entries(ratings.by_word)) {
 assert.equal(votes, ratings.ratings);
 console.log("Live release", aggregate.sha256, "at", origin, assets.size, "assets,", aggregate.models.length, "campaigns and ratings");
 
-for(const word of ["computer","iterate","jeeves"]) {
+for(const word of gameWords) {
   const page=await (await get("/runs?word="+word+"&run=1&pack="+aggregate.sha256.slice(0,12))).text();
   const name=word[0].toUpperCase()+word.slice(1);
   assert.ok(page.includes('property="og:title" content="'+name+' · Training run 1"'));
@@ -161,6 +194,7 @@ for(const word of ["computer","iterate","jeeves"]) {
 const chart = await (await get("/api/progress")).json();
 const archive = JSON.parse(await local("packs/history.json"));
 assert.equal(chart.release,aggregate.sha256);
+assert.deepEqual(chart.benchmarksByPack,[candidateHistory]);
 for (const [key,value] of Object.entries(archive)) assert.deepEqual(chart[key],value);
 assert.doesNotMatch(JSON.stringify(chart),/speaker_id|receipt|weights|manifest|private-|participant|transcript|sessionId/);
 assert.ok(["analytics","archive"].includes(chart.source));
@@ -171,7 +205,7 @@ const report = await (await get("/api/dashboard/" + aggregate.sha256)).json();
 assert.equal(report.pack_sha256, aggregate.sha256);
 assert.ok(Array.isArray(report.rows) && Number.isInteger(report.today));
 for (const row of report.rows) {
-  assert.ok(aggregate.models.includes(row.word));
+  assert.ok(monitored.includes(row.word));
   assert.ok(Object.keys(row).every(k => ["day", "source", "mode", "variant", "word", "target", "tp", "tn", "fp", "fn", "wake"].includes(k)));
 }
 console.log("Verified aggregate dashboard", report.rows.length, "groups");
@@ -180,7 +214,7 @@ assert.ok(Array.isArray(report.sessions));
 for (const session of report.sessions) {
   assert.deepEqual(Object.keys(session).sort(), ["day", "mode", "source", "variant", "words"]);
   for (const row of session.words) {
-    assert.ok(aggregate.models.includes(row.word));
+    assert.ok(monitored.includes(row.word));
     assert.ok(Object.keys(row).every(k => ["word", "tp", "tn", "fp", "fn"].includes(k)));
   }
 }
@@ -214,7 +248,7 @@ assert.match(login.headers.get("set-cookie"),/HttpOnly/);
 console.log("Verified owner sign-in entry and anonymous denials");
 const practice=await (await get("/api/phrases")).json();
 assert.equal(practice.release,aggregate.sha256);
-for(const word of aggregate.models) {
+for(const word of monitored) {
   const bank=practice.lines.filter(p=>p.word===word);
   assert.ok(bank.length>=100 && bank.some(p=>p.kind==="negative") && bank.some(p=>p.kind==="positive"));
   const page=await (await get("/api/open/clips/"+word)).json();
@@ -231,17 +265,23 @@ for(const word of aggregate.models) {
     checked.add(build.kind);
   }
 }
-console.log("Verified six practice banks, clips and releases");
+console.log("Verified",monitored.length,"practice banks, clips and releases");
 const method=digest(await local("training.md"));
 assert.equal(digest(Buffer.from(await (await get("/api/open/methods/"+method+".md")).arrayBuffer())),method);
-for(const word of [...aggregate.models,"shared"]) {
+for(const word of [...monitored,"shared"]) {
   const bill=await (await get("/api/open/costs/"+word+"?log=1")).json();
   assert.equal(bill.method,method);
   assert.equal(bill.word,word);
   assert.equal(bill.estimatedNanoUSD,bill.measuredNanoUSD+(bill.initial?.estimatedNanoUSD || 0));
   assert.ok(bill.volunteers.ms>=0 && bill.volunteers.browsers>=0 && bill.practice.ms>=0);
   if (word!=="shared") {
-    assert.equal(bill.initial.history.length,chart.runs.length);
+    const extra=names.models.includes(word);
+    assert.equal(bill.initial.history.length,extra?candidateHistory.runs.length:chart.runs.length);
+    if (extra) {
+      assert.equal(bill.initial.release,names.sha256);
+      assert.ok(bill.initial.fits.some(f=>f.weights && f.pack));
+      assert.ok(bill.initial.units.geminiClips>0);
+    }
     assert.ok(bill.pack.volunteers.browsers>=bill.volunteers.browsers);
     assert.ok(bill.pack.volunteers.ms>=bill.volunteers.ms);
     assert.ok(bill.pack.estimatedNanoUSD>=bill.estimatedNanoUSD);

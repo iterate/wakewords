@@ -37,4 +37,16 @@ int ikww2_step(const struct iterate_kit_ww_bundle_entry *entries, size_t count,
                struct ikww2_state *state, const int16_t samples[ITERATE_KIT_WW_HOP_LEN],
                struct ikww2_score *scores);
 
+/* In the browser game, a competing word is useful feedback. Keep decisions
+ * equivalent to running every single-head file separately while computing
+ * the common features and convolutions only once. Zero gates with state.
+ * The result is a bit mask in bundle order. */
+struct ikww2_gate {
+  uint8_t cooldown, waiting, delay, pending;
+};
+
+uint32_t ikww2_step_all(const struct iterate_kit_ww_bundle_entry *entries, size_t count,
+                        struct ikww2_state *state, const int16_t samples[ITERATE_KIT_WW_HOP_LEN],
+                        struct ikww2_score *scores, struct ikww2_gate *gates);
+
 #endif

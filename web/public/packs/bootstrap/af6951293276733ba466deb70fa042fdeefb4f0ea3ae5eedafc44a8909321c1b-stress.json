@@ -1,0 +1,114 @@
+{
+  "name": "arc",
+  "split": "dev",
+  "sha256": "af6951293276733ba466deb70fa042fdeefb4f0ea3ae5eedafc44a8909321c1b",
+  "microphones": {
+    "gain_36": {
+      "itty": {
+        "reject": 85,
+        "hit": 83,
+        "miss": 12,
+        "late": 1,
+        "false": 11
+      },
+      "bifbof": {
+        "reject": 82,
+        "hit": 94,
+        "false": 14,
+        "miss": 1,
+        "late": 1
+      },
+      "pibler": {
+        "reject": 89,
+        "hit": 226,
+        "miss": 34,
+        "early": 3,
+        "late": 1,
+        "false": 7
+      },
+      "bimpse": {
+        "reject": 82,
+        "hit": 87,
+        "miss": 6,
+        "false": 14,
+        "late": 2,
+        "early": 1
+      },
+      "naptu": {
+        "reject": 84,
+        "hit": 90,
+        "false": 12,
+        "miss": 5,
+        "early": 1
+      },
+      "nooles": {
+        "reject": 89,
+        "hit": 88,
+        "late": 2,
+        "miss": 6,
+        "false": 7
+      },
+      "garple": {
+        "reject": 90,
+        "hit": 87,
+        "miss": 7,
+        "false": 6,
+        "early": 2
+      }
+    },
+    "snr_6": {
+      "itty": {
+        "reject": 92,
+        "miss": 56,
+        "false": 4,
+        "hit": 40
+      },
+      "bifbof": {
+        "reject": 76,
+        "hit": 57,
+        "late": 1,
+        "miss": 37,
+        "false": 20,
+        "early": 1
+      },
+      "pibler": {
+        "reject": 92,
+        "miss": 131,
+        "hit": 130,
+        "early": 2,
+        "false": 4,
+        "wrong": 1
+      },
+      "bimpse": {
+        "reject": 78,
+        "miss": 27,
+        "false": 18,
+        "hit": 68,
+        "early": 1
+      },
+      "naptu": {
+        "reject": 83,
+        "hit": 72,
+        "miss": 23,
+        "false": 13,
+        "early": 1
+      },
+      "nooles": {
+        "reject": 83,
+        "hit": 52,
+        "miss": 43,
+        "early": 1,
+        "false": 13
+      },
+      "garple": {
+        "false": 2,
+        "hit": 37,
+        "reject": 94,
+        "miss": 57,
+        "early": 2
+      }
+    }
+  },
+  "cohort": "14fd8474bfd3be7d2a92a5d7c496b553969234557899ddce32beb00e61cdbad4",
+  "examples": 1512
+}

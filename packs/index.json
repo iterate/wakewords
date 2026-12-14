@@ -25,7 +25,7 @@
       "id": "computer",
       "filename": "computer.ikww",
       "title": "Computer",
-      "description": "Say \u201cComputer\u201d alone or at the start of a command.",
+      "description": "Say “Computer” alone or at the start of a command.",
       "url": "https://wakewords.iterate.com/packs/computer.ikww",
       "bytes": 251888,
       "crc32": "0xc2256d60",
@@ -39,7 +39,7 @@
       "id": "ok_computer",
       "filename": "ok_computer.ikww",
       "title": "OK, Computer",
-      "description": "Say \u201cOK, Computer\u201d alone or at the start of a command.",
+      "description": "Say “OK, Computer” alone or at the start of a command.",
       "url": "https://wakewords.iterate.com/packs/ok_computer.ikww",
       "bytes": 251888,
       "crc32": "0x4ddf35a4",
@@ -53,7 +53,7 @@
       "id": "iterate",
       "filename": "iterate.ikww",
       "title": "Iterate",
-      "description": "Say \u201cIterate\u201d alone or at the start of a command.",
+      "description": "Say “Iterate” alone or at the start of a command.",
       "url": "https://wakewords.iterate.com/packs/iterate.ikww",
       "bytes": 251888,
       "crc32": "0x9bee2b2f",
@@ -67,7 +67,7 @@
       "id": "ok_iterate",
       "filename": "ok_iterate.ikww",
       "title": "OK, Iterate",
-      "description": "Say \u201cOK, Iterate\u201d alone or at the start of a command.",
+      "description": "Say “OK, Iterate” alone or at the start of a command.",
       "url": "https://wakewords.iterate.com/packs/ok_iterate.ikww",
       "bytes": 251888,
       "crc32": "0xd43f6f50",
@@ -81,7 +81,7 @@
       "id": "jeeves",
       "filename": "jeeves.ikww",
       "title": "Jeeves",
-      "description": "Say \u201cJeeves\u201d alone or at the start of a command.",
+      "description": "Say “Jeeves” alone or at the start of a command.",
       "url": "https://wakewords.iterate.com/packs/jeeves.ikww",
       "bytes": 251888,
       "crc32": "0x28a87e07",
@@ -95,7 +95,7 @@
       "id": "ok_jeeves",
       "filename": "ok_jeeves.ikww",
       "title": "OK, Jeeves",
-      "description": "Say \u201cOK, Jeeves\u201d alone or at the start of a command.",
+      "description": "Say “OK, Jeeves” alone or at the start of a command.",
       "url": "https://wakewords.iterate.com/packs/ok_jeeves.ikww",
       "bytes": 251888,
       "crc32": "0x17db1fc8",
@@ -109,7 +109,7 @@
       "id": "ok_tldraw",
       "filename": "ok_tldraw.ikww",
       "title": "OK, tldraw (tee-el-draw)",
-      "description": "Say \"Okay, T-L-draw, ...\" \u2014 routes straight to tldraw whiteboard.",
+      "description": "Say \"Okay, T-L-draw, ...\" — routes straight to tldraw whiteboard.",
       "url": "https://wakewords.iterate.com/packs/ok_tldraw.ikww",
       "bytes": 30484,
       "crc32": "0x95da9989",
@@ -122,7 +122,7 @@
       "id": "biscuit",
       "filename": "biscuit.ikww",
       "title": "Biscuit",
-      "description": "Say \"Biscuit, ...\" \u2014 Robust v5 64ch INT8 (94% clean, 56% noisy/far-field, 0.92 FA/hr).",
+      "description": "Say \"Biscuit, ...\" — Robust v5 64ch INT8 (94% clean, 56% noisy/far-field, 0.92 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/biscuit.ikww",
       "bytes": 30484,
       "crc32": "0xbc30da75",
@@ -135,7 +135,7 @@
       "id": "hey_nova",
       "filename": "hey_nova.ikww",
       "title": "Hey Nova",
-      "description": "Say \"Hey Nova, ...\" \u2014 Robust v5 64ch INT8 (97% clean, 36% noisy/far-field, 0.92 FA/hr).",
+      "description": "Say \"Hey Nova, ...\" — Robust v5 64ch INT8 (97% clean, 36% noisy/far-field, 0.92 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/hey_nova.ikww",
       "bytes": 30484,
       "crc32": "0xf5ec2c16",
@@ -148,7 +148,7 @@
       "id": "jarvis",
       "filename": "jarvis.ikww",
       "title": "Jarvis",
-      "description": "Say \"Jarvis, ...\" \u2014 Robust v5 64ch INT8 (94% clean, 75% noisy/far-field, 0.00 FA/hr).",
+      "description": "Say \"Jarvis, ...\" — Robust v5 64ch INT8 (94% clean, 75% noisy/far-field, 0.00 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/jarvis.ikww",
       "bytes": 30484,
       "crc32": "0x5195dd06",
@@ -161,7 +161,7 @@
       "id": "hey_claude",
       "filename": "hey_claude.ikww",
       "title": "Hey Claude",
-      "description": "Say \"Hey Claude, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 83% noisy/far-field, 0.00 FA/hr).",
+      "description": "Say \"Hey Claude, ...\" — Robust v5 64ch INT8 (100% clean, 83% noisy/far-field, 0.00 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/hey_claude.ikww",
       "bytes": 30484,
       "crc32": "0xadf7d4e9",
@@ -174,7 +174,7 @@
       "id": "alfred",
       "filename": "alfred.ikww",
       "title": "Alfred",
-      "description": "Say \"Alfred, ...\" \u2014 Robust v5 64ch INT8 (92% clean, 31% noisy/far-field, 0.92 FA/hr).",
+      "description": "Say \"Alfred, ...\" — Robust v5 64ch INT8 (92% clean, 31% noisy/far-field, 0.92 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/alfred.ikww",
       "bytes": 30484,
       "crc32": "0x8f361d4e",
@@ -187,7 +187,7 @@
       "id": "friday",
       "filename": "friday.ikww",
       "title": "Friday",
-      "description": "Say \"Friday, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 75% noisy/far-field, 4.60 FA/hr).",
+      "description": "Say \"Friday, ...\" — Robust v5 64ch INT8 (100% clean, 75% noisy/far-field, 4.60 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/friday.ikww",
       "bytes": 30484,
       "crc32": "0xed2afda9",
@@ -200,7 +200,7 @@
       "id": "watson",
       "filename": "watson.ikww",
       "title": "Watson",
-      "description": "Say \"Watson, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 92% noisy/far-field, 2.76 FA/hr).",
+      "description": "Say \"Watson, ...\" — Robust v5 64ch INT8 (100% clean, 92% noisy/far-field, 2.76 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/watson.ikww",
       "bytes": 30484,
       "crc32": "0x6cbc344c",
@@ -213,7 +213,7 @@
       "id": "merlin",
       "filename": "merlin.ikww",
       "title": "Merlin",
-      "description": "Say \"Merlin, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 67% noisy/far-field, 6.44 FA/hr).",
+      "description": "Say \"Merlin, ...\" — Robust v5 64ch INT8 (100% clean, 67% noisy/far-field, 6.44 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/merlin.ikww",
       "bytes": 30484,
       "crc32": "0x0eb64c3a",
@@ -226,7 +226,7 @@
       "id": "hey_atlas",
       "filename": "hey_atlas.ikww",
       "title": "Hey Atlas",
-      "description": "Say \"Hey Atlas, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 78% noisy/far-field, 2.76 FA/hr).",
+      "description": "Say \"Hey Atlas, ...\" — Robust v5 64ch INT8 (100% clean, 78% noisy/far-field, 2.76 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/hey_atlas.ikww",
       "bytes": 30484,
       "crc32": "0x7479169f",
@@ -239,7 +239,7 @@
       "id": "ok_pixel",
       "filename": "ok_pixel.ikww",
       "title": "Okay Pixel",
-      "description": "Say \"Okay Pixel, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 94% noisy/far-field, 0.92 FA/hr).",
+      "description": "Say \"Okay Pixel, ...\" — Robust v5 64ch INT8 (100% clean, 94% noisy/far-field, 0.92 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/ok_pixel.ikww",
       "bytes": 30484,
       "crc32": "0x2e2b33dd",
@@ -252,7 +252,7 @@
       "id": "hey_ember",
       "filename": "hey_ember.ikww",
       "title": "Hey Ember",
-      "description": "Say \"Hey Ember, ...\" \u2014 Robust v5 64ch INT8 (97% clean, 50% noisy/far-field, 2.76 FA/hr).",
+      "description": "Say \"Hey Ember, ...\" — Robust v5 64ch INT8 (97% clean, 50% noisy/far-field, 2.76 FA/hr).",
       "url": "https://wakewords.iterate.com/packs/hey_ember.ikww",
       "bytes": 30484,
       "crc32": "0x05b448e9",
@@ -260,13 +260,131 @@
       "models": [
         "hey_ember"
       ]
+    },
+    {
+      "id": "names",
+      "filename": "names.ikww",
+      "title": "Nicknames",
+      "description": "7 bare names sharing a detector.",
+      "url": "https://wakewords.iterate.com/packs/names.ikww",
+      "bytes": 221232,
+      "crc32": "0x013c8adf",
+      "sha256": "69e7f919a11a900bb01d81418e202fc32ddc1dd92494adc435f7249eb182c06c",
+      "models": [
+        "itty",
+        "bifbof",
+        "pibler",
+        "bimpse",
+        "naptu",
+        "nooles",
+        "garple"
+      ],
+      "format": "IKWW2"
+    },
+    {
+      "id": "itty",
+      "filename": "itty.ikww",
+      "title": "Itty",
+      "description": "Say Itty (IT-ee) alone or at the start of a command.",
+      "url": "https://wakewords.iterate.com/packs/itty.ikww",
+      "bytes": 219408,
+      "crc32": "0xf3cffd20",
+      "sha256": "dc522265f2433c87c94f2ad43a9fd3b6016131f342da06f0fafbb9f6032b12ab",
+      "models": [
+        "itty"
+      ],
+      "format": "IKWW2"
+    },
+    {
+      "id": "bifbof",
+      "filename": "bifbof.ikww",
+      "title": "Bifbof",
+      "description": "Say Bifbof (BIFF-boff) alone or at the start of a command.",
+      "url": "https://wakewords.iterate.com/packs/bifbof.ikww",
+      "bytes": 219408,
+      "crc32": "0x406d7eb1",
+      "sha256": "bd10ec9c26257f00e166715c68c46938cee50a9b0af20c5d02452120525820e2",
+      "models": [
+        "bifbof"
+      ],
+      "format": "IKWW2"
+    },
+    {
+      "id": "pibler",
+      "filename": "pibler.ikww",
+      "title": "Pibler",
+      "description": "Say Pibler (PIB-ler or PIE-bler) alone or at the start of a command.",
+      "url": "https://wakewords.iterate.com/packs/pibler.ikww",
+      "bytes": 219408,
+      "crc32": "0x534ff297",
+      "sha256": "d68b237f82323f86390b0d376de33a4a62f51f0d9943cad60faa176938a42e19",
+      "models": [
+        "pibler"
+      ],
+      "format": "IKWW2"
+    },
+    {
+      "id": "bimpse",
+      "filename": "bimpse.ikww",
+      "title": "Bimpse",
+      "description": "Say Bimpse (BIMPS) alone or at the start of a command.",
+      "url": "https://wakewords.iterate.com/packs/bimpse.ikww",
+      "bytes": 219408,
+      "crc32": "0xbd0410f7",
+      "sha256": "5baad28dbb0da86a1793df5136adf3c0ffd5cbc3242578b93f993ab844cb428c",
+      "models": [
+        "bimpse"
+      ],
+      "format": "IKWW2"
+    },
+    {
+      "id": "naptu",
+      "filename": "naptu.ikww",
+      "title": "Naptu",
+      "description": "Say Naptu (NAP-too) alone or at the start of a command.",
+      "url": "https://wakewords.iterate.com/packs/naptu.ikww",
+      "bytes": 219408,
+      "crc32": "0x86c12bcf",
+      "sha256": "445bd3f90cb031e3b96f99323e5c5646cc97c186fbbcfd301b40fc89e16a421f",
+      "models": [
+        "naptu"
+      ],
+      "format": "IKWW2"
+    },
+    {
+      "id": "nooles",
+      "filename": "nooles.ikww",
+      "title": "Nooles",
+      "description": "Say Nooles (NOOLZ) alone or at the start of a command.",
+      "url": "https://wakewords.iterate.com/packs/nooles.ikww",
+      "bytes": 219408,
+      "crc32": "0x4fea843d",
+      "sha256": "d8ef300e47b48852321b81bfed10ae4d764e8ef2a153c182501fcdb99bfc3293",
+      "models": [
+        "nooles"
+      ],
+      "format": "IKWW2"
+    },
+    {
+      "id": "garple",
+      "filename": "garple.ikww",
+      "title": "Garple",
+      "description": "Say Garple (GAR-puhl) alone or at the start of a command.",
+      "url": "https://wakewords.iterate.com/packs/garple.ikww",
+      "bytes": 219408,
+      "crc32": "0x2b0e1210",
+      "sha256": "7422eb95439ed8e5f42b632571bae3d5169e6dbc3e7f67fe95a6094431891cd5",
+      "models": [
+        "garple"
+      ],
+      "format": "IKWW2"
     }
   ],
   "models": [
     {
       "name": "computer",
       "title": "Computer",
-      "description": "Say \u201cComputer\u201d alone or at the start of a command.",
+      "description": "Say “Computer” alone or at the start of a command.",
       "route_context": "/agents/computer",
       "threshold": 0.6539306640625,
       "window_frames": 5,
@@ -292,7 +410,7 @@
     {
       "name": "ok_computer",
       "title": "OK, Computer",
-      "description": "Say \u201cOK, Computer\u201d alone or at the start of a command.",
+      "description": "Say “OK, Computer” alone or at the start of a command.",
       "route_context": "/agents/computer",
       "threshold": 0.6363525390625,
       "window_frames": 4,
@@ -318,7 +436,7 @@
     {
       "name": "iterate",
       "title": "Iterate",
-      "description": "Say \u201cIterate\u201d alone or at the start of a command.",
+      "description": "Say “Iterate” alone or at the start of a command.",
       "route_context": "/agents/main",
       "threshold": 0.6334228515625,
       "window_frames": 4,
@@ -344,7 +462,7 @@
     {
       "name": "ok_iterate",
       "title": "OK, Iterate",
-      "description": "Say \u201cOK, Iterate\u201d alone or at the start of a command.",
+      "description": "Say “OK, Iterate” alone or at the start of a command.",
       "route_context": "/agents/main",
       "threshold": 0.6099853515625,
       "window_frames": 7,
@@ -370,7 +488,7 @@
     {
       "name": "jeeves",
       "title": "Jeeves",
-      "description": "Say \u201cJeeves\u201d alone or at the start of a command.",
+      "description": "Say “Jeeves” alone or at the start of a command.",
       "route_context": "/agents/butler",
       "threshold": 0.6246337890625,
       "window_frames": 6,
@@ -396,7 +514,7 @@
     {
       "name": "ok_jeeves",
       "title": "OK, Jeeves",
-      "description": "Say \u201cOK, Jeeves\u201d alone or at the start of a command.",
+      "description": "Say “OK, Jeeves” alone or at the start of a command.",
       "route_context": "/agents/butler",
       "threshold": 0.6158447265625,
       "window_frames": 6,
@@ -422,7 +540,7 @@
     {
       "name": "ok_tldraw",
       "title": "OK, tldraw (tee-el-draw)",
-      "description": "Say \"Okay, T-L-draw, ...\" \u2014 routes straight to tldraw whiteboard.",
+      "description": "Say \"Okay, T-L-draw, ...\" — routes straight to tldraw whiteboard.",
       "route_context": "/apps/tldraw",
       "threshold": 0.5,
       "window_frames": 4,
@@ -433,14 +551,14 @@
         "recall_clean": null,
         "recall_noisy": null,
         "fpr_clean": null,
-        "mid_sentence_rejection_clean": 1.0,
+        "mid_sentence_rejection_clean": 1,
         "youtube_fa_per_hr": null
       }
     },
     {
       "name": "biscuit",
       "title": "Biscuit",
-      "description": "Say \"Biscuit, ...\" \u2014 Robust v5 64ch INT8 (94% clean, 56% noisy/far-field, 0.92 FA/hr).",
+      "description": "Say \"Biscuit, ...\" — Robust v5 64ch INT8 (94% clean, 56% noisy/far-field, 0.92 FA/hr).",
       "route_context": "/agents/biscuit",
       "threshold": 0.79,
       "window_frames": 4,
@@ -450,8 +568,8 @@
       "metrics": {
         "recall_clean": 0.944,
         "recall_noisy_farfield": 0.556,
-        "wrong_word_fp": 0.0,
-        "mid_sentence_rejection_clean": 1.0,
+        "wrong_word_fp": 0,
+        "mid_sentence_rejection_clean": 1,
         "confusable_rejection": 0.889,
         "youtube_fa_per_hr": 0.92
       }
@@ -459,7 +577,7 @@
     {
       "name": "hey_nova",
       "title": "Hey Nova",
-      "description": "Say \"Hey Nova, ...\" \u2014 Robust v5 64ch INT8 (97% clean, 36% noisy/far-field, 0.92 FA/hr).",
+      "description": "Say \"Hey Nova, ...\" — Robust v5 64ch INT8 (97% clean, 36% noisy/far-field, 0.92 FA/hr).",
       "route_context": "/agents/nova",
       "threshold": 0.59,
       "window_frames": 4,
@@ -469,8 +587,8 @@
       "metrics": {
         "recall_clean": 0.972,
         "recall_noisy_farfield": 0.361,
-        "wrong_word_fp": 0.0,
-        "mid_sentence_rejection_clean": 1.0,
+        "wrong_word_fp": 0,
+        "mid_sentence_rejection_clean": 1,
         "confusable_rejection": 0.833,
         "youtube_fa_per_hr": 0.92
       }
@@ -478,7 +596,7 @@
     {
       "name": "jarvis",
       "title": "Jarvis",
-      "description": "Say \"Jarvis, ...\" \u2014 Robust v5 64ch INT8 (94% clean, 75% noisy/far-field, 0.00 FA/hr).",
+      "description": "Say \"Jarvis, ...\" — Robust v5 64ch INT8 (94% clean, 75% noisy/far-field, 0.00 FA/hr).",
       "route_context": "/agents/jarvis",
       "threshold": 0.63,
       "window_frames": 4,
@@ -488,16 +606,16 @@
       "metrics": {
         "recall_clean": 0.944,
         "recall_noisy_farfield": 0.75,
-        "wrong_word_fp": 0.0,
-        "mid_sentence_rejection_clean": 1.0,
-        "confusable_rejection": 1.0,
-        "youtube_fa_per_hr": 0.0
+        "wrong_word_fp": 0,
+        "mid_sentence_rejection_clean": 1,
+        "confusable_rejection": 1,
+        "youtube_fa_per_hr": 0
       }
     },
     {
       "name": "hey_claude",
       "title": "Hey Claude",
-      "description": "Say \"Hey Claude, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 83% noisy/far-field, 0.00 FA/hr).",
+      "description": "Say \"Hey Claude, ...\" — Robust v5 64ch INT8 (100% clean, 83% noisy/far-field, 0.00 FA/hr).",
       "route_context": "/agents/claude",
       "threshold": 0.59,
       "window_frames": 4,
@@ -505,18 +623,18 @@
       "pack_sha256": "6780d77fbd4d00f5687236aea5b792e187459b65af1d634abaa6c014eafa17e2",
       "pack_bytes": 30484,
       "metrics": {
-        "recall_clean": 1.0,
+        "recall_clean": 1,
         "recall_noisy_farfield": 0.833,
-        "wrong_word_fp": 0.0,
-        "mid_sentence_rejection_clean": 1.0,
+        "wrong_word_fp": 0,
+        "mid_sentence_rejection_clean": 1,
         "confusable_rejection": 0.778,
-        "youtube_fa_per_hr": 0.0
+        "youtube_fa_per_hr": 0
       }
     },
     {
       "name": "alfred",
       "title": "Alfred",
-      "description": "Say \"Alfred, ...\" \u2014 Robust v5 64ch INT8 (92% clean, 31% noisy/far-field, 0.92 FA/hr).",
+      "description": "Say \"Alfred, ...\" — Robust v5 64ch INT8 (92% clean, 31% noisy/far-field, 0.92 FA/hr).",
       "route_context": "/agents/alfred",
       "threshold": 0.87,
       "window_frames": 4,
@@ -526,16 +644,16 @@
       "metrics": {
         "recall_clean": 0.917,
         "recall_noisy_farfield": 0.306,
-        "wrong_word_fp": 0.0,
-        "mid_sentence_rejection_clean": 1.0,
-        "confusable_rejection": 1.0,
+        "wrong_word_fp": 0,
+        "mid_sentence_rejection_clean": 1,
+        "confusable_rejection": 1,
         "youtube_fa_per_hr": 0.92
       }
     },
     {
       "name": "friday",
       "title": "Friday",
-      "description": "Say \"Friday, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 75% noisy/far-field, 4.60 FA/hr).",
+      "description": "Say \"Friday, ...\" — Robust v5 64ch INT8 (100% clean, 75% noisy/far-field, 4.60 FA/hr).",
       "route_context": "/agents/friday",
       "threshold": 0.59,
       "window_frames": 4,
@@ -543,18 +661,18 @@
       "pack_sha256": "12cf2827bd946c0f5ea2c28c598d1ba6cdf6e200d3619ac71fee38c969cd2fca",
       "pack_bytes": 30484,
       "metrics": {
-        "recall_clean": 1.0,
+        "recall_clean": 1,
         "recall_noisy_farfield": 0.75,
-        "wrong_word_fp": 0.0,
-        "mid_sentence_rejection_clean": 1.0,
-        "confusable_rejection": 1.0,
+        "wrong_word_fp": 0,
+        "mid_sentence_rejection_clean": 1,
+        "confusable_rejection": 1,
         "youtube_fa_per_hr": 4.6
       }
     },
     {
       "name": "watson",
       "title": "Watson",
-      "description": "Say \"Watson, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 92% noisy/far-field, 2.76 FA/hr).",
+      "description": "Say \"Watson, ...\" — Robust v5 64ch INT8 (100% clean, 92% noisy/far-field, 2.76 FA/hr).",
       "route_context": "/agents/watson",
       "threshold": 0.63,
       "window_frames": 4,
@@ -562,18 +680,18 @@
       "pack_sha256": "f276dfeec33670763e84ac0b9004aade5f11f9f6cc0327aff1e00ff50ce8fe7a",
       "pack_bytes": 30484,
       "metrics": {
-        "recall_clean": 1.0,
+        "recall_clean": 1,
         "recall_noisy_farfield": 0.917,
-        "wrong_word_fp": 0.0,
-        "mid_sentence_rejection_clean": 1.0,
-        "confusable_rejection": 1.0,
+        "wrong_word_fp": 0,
+        "mid_sentence_rejection_clean": 1,
+        "confusable_rejection": 1,
         "youtube_fa_per_hr": 2.76
       }
     },
     {
       "name": "merlin",
       "title": "Merlin",
-      "description": "Say \"Merlin, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 67% noisy/far-field, 6.44 FA/hr).",
+      "description": "Say \"Merlin, ...\" — Robust v5 64ch INT8 (100% clean, 67% noisy/far-field, 6.44 FA/hr).",
       "route_context": "/agents/merlin",
       "threshold": 0.75,
       "window_frames": 4,
@@ -581,10 +699,10 @@
       "pack_sha256": "80e287b8a25a4a5d63c4f1ae4be8b7b251c9824ef6d9905a9af258e8cff0ab8a",
       "pack_bytes": 30484,
       "metrics": {
-        "recall_clean": 1.0,
+        "recall_clean": 1,
         "recall_noisy_farfield": 0.667,
-        "wrong_word_fp": 0.0,
-        "mid_sentence_rejection_clean": 1.0,
+        "wrong_word_fp": 0,
+        "mid_sentence_rejection_clean": 1,
         "confusable_rejection": 0.889,
         "youtube_fa_per_hr": 6.44
       }
@@ -592,7 +710,7 @@
     {
       "name": "hey_atlas",
       "title": "Hey Atlas",
-      "description": "Say \"Hey Atlas, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 78% noisy/far-field, 2.76 FA/hr).",
+      "description": "Say \"Hey Atlas, ...\" — Robust v5 64ch INT8 (100% clean, 78% noisy/far-field, 2.76 FA/hr).",
       "route_context": "/agents/atlas",
       "threshold": 0.59,
       "window_frames": 4,
@@ -600,10 +718,10 @@
       "pack_sha256": "c508f713eb67bddc2f74f42b01d75961d7f2c1662ee3531eee9137a6eac32eb9",
       "pack_bytes": 30484,
       "metrics": {
-        "recall_clean": 1.0,
+        "recall_clean": 1,
         "recall_noisy_farfield": 0.778,
-        "wrong_word_fp": 0.0,
-        "mid_sentence_rejection_clean": 1.0,
+        "wrong_word_fp": 0,
+        "mid_sentence_rejection_clean": 1,
         "confusable_rejection": 0.833,
         "youtube_fa_per_hr": 2.76
       }
@@ -611,7 +729,7 @@
     {
       "name": "ok_pixel",
       "title": "Okay Pixel",
-      "description": "Say \"Okay Pixel, ...\" \u2014 Robust v5 64ch INT8 (100% clean, 94% noisy/far-field, 0.92 FA/hr).",
+      "description": "Say \"Okay Pixel, ...\" — Robust v5 64ch INT8 (100% clean, 94% noisy/far-field, 0.92 FA/hr).",
       "route_context": "/agents/pixel",
       "threshold": 0.59,
       "window_frames": 4,
@@ -619,10 +737,10 @@
       "pack_sha256": "4ee32d0e4865b7ec3a15822e32319f4631c4595c623304725a2916a6b3bcdc71",
       "pack_bytes": 30484,
       "metrics": {
-        "recall_clean": 1.0,
+        "recall_clean": 1,
         "recall_noisy_farfield": 0.944,
-        "wrong_word_fp": 0.0,
-        "mid_sentence_rejection_clean": 1.0,
+        "wrong_word_fp": 0,
+        "mid_sentence_rejection_clean": 1,
         "confusable_rejection": 0.778,
         "youtube_fa_per_hr": 0.92
       }
@@ -630,7 +748,7 @@
     {
       "name": "hey_ember",
       "title": "Hey Ember",
-      "description": "Say \"Hey Ember, ...\" \u2014 Robust v5 64ch INT8 (97% clean, 50% noisy/far-field, 2.76 FA/hr).",
+      "description": "Say \"Hey Ember, ...\" — Robust v5 64ch INT8 (97% clean, 50% noisy/far-field, 2.76 FA/hr).",
       "route_context": "/agents/ember",
       "threshold": 0.63,
       "window_frames": 4,
@@ -640,10 +758,199 @@
       "metrics": {
         "recall_clean": 0.972,
         "recall_noisy_farfield": 0.5,
-        "wrong_word_fp": 0.0,
-        "mid_sentence_rejection_clean": 1.0,
+        "wrong_word_fp": 0,
+        "mid_sentence_rejection_clean": 1,
         "confusable_rejection": 0.833,
         "youtube_fa_per_hr": 2.76
+      }
+    },
+    {
+      "name": "itty",
+      "title": "Itty",
+      "description": "Say Itty (IT-ee) alone or at the start of a command.",
+      "route_context": "/agents/itty",
+      "threshold": 0.6067047119140625,
+      "window_frames": 5,
+      "onset_profile": 5,
+      "noise_filter": 1,
+      "verification_group": 0,
+      "network_count": 2,
+      "format": "IKWW2",
+      "pack": "names",
+      "pack_url": "https://wakewords.iterate.com/packs/itty.ikww",
+      "pack_sha256": "dc522265f2433c87c94f2ad43a9fd3b6016131f342da06f0fafbb9f6032b12ab",
+      "pack_bytes": 219408,
+      "metrics": {
+        "synthetic_clean": {
+          "timely": 478,
+          "n": 505
+        },
+        "synthetic_room": {
+          "timely": 447,
+          "n": 505
+        }
+      }
+    },
+    {
+      "name": "bifbof",
+      "title": "Bifbof",
+      "description": "Say Bifbof (BIFF-boff) alone or at the start of a command.",
+      "route_context": "/agents/bifbof",
+      "threshold": 0.5861968994140625,
+      "window_frames": 7,
+      "onset_profile": 5,
+      "noise_filter": 1,
+      "verification_group": 0,
+      "network_count": 2,
+      "format": "IKWW2",
+      "pack": "names",
+      "pack_url": "https://wakewords.iterate.com/packs/bifbof.ikww",
+      "pack_sha256": "bd10ec9c26257f00e166715c68c46938cee50a9b0af20c5d02452120525820e2",
+      "pack_bytes": 219408,
+      "metrics": {
+        "synthetic_clean": {
+          "timely": 510,
+          "n": 536
+        },
+        "synthetic_room": {
+          "timely": 467,
+          "n": 536
+        }
+      }
+    },
+    {
+      "name": "pibler",
+      "title": "Pibler",
+      "description": "Say Pibler (PIB-ler or PIE-bler) alone or at the start of a command.",
+      "route_context": "/agents/pibler",
+      "threshold": 0.6565093994140625,
+      "window_frames": 7,
+      "onset_profile": 5,
+      "noise_filter": 1,
+      "verification_group": 0,
+      "network_count": 2,
+      "format": "IKWW2",
+      "pack": "names",
+      "pack_url": "https://wakewords.iterate.com/packs/pibler.ikww",
+      "pack_sha256": "d68b237f82323f86390b0d376de33a4a62f51f0d9943cad60faa176938a42e19",
+      "pack_bytes": 219408,
+      "metrics": {
+        "synthetic_clean": {
+          "timely": 954,
+          "n": 1012
+        },
+        "synthetic_room": {
+          "timely": 848,
+          "n": 1012
+        }
+      }
+    },
+    {
+      "name": "bimpse",
+      "title": "Bimpse",
+      "description": "Say Bimpse (BIMPS) alone or at the start of a command.",
+      "route_context": "/agents/bimpse",
+      "threshold": 0.6154937744140625,
+      "window_frames": 5,
+      "onset_profile": 5,
+      "noise_filter": 1,
+      "verification_group": 0,
+      "network_count": 2,
+      "format": "IKWW2",
+      "pack": "names",
+      "pack_url": "https://wakewords.iterate.com/packs/bimpse.ikww",
+      "pack_sha256": "5baad28dbb0da86a1793df5136adf3c0ffd5cbc3242578b93f993ab844cb428c",
+      "pack_bytes": 219408,
+      "metrics": {
+        "synthetic_clean": {
+          "timely": 510,
+          "n": 535
+        },
+        "synthetic_room": {
+          "timely": 457,
+          "n": 535
+        }
+      }
+    },
+    {
+      "name": "naptu",
+      "title": "Naptu",
+      "description": "Say Naptu (NAP-too) alone or at the start of a command.",
+      "route_context": "/agents/naptu",
+      "threshold": 0.6506500244140625,
+      "window_frames": 6,
+      "onset_profile": 5,
+      "noise_filter": 1,
+      "verification_group": 0,
+      "network_count": 2,
+      "format": "IKWW2",
+      "pack": "names",
+      "pack_url": "https://wakewords.iterate.com/packs/naptu.ikww",
+      "pack_sha256": "445bd3f90cb031e3b96f99323e5c5646cc97c186fbbcfd301b40fc89e16a421f",
+      "pack_bytes": 219408,
+      "metrics": {
+        "synthetic_clean": {
+          "timely": 510,
+          "n": 536
+        },
+        "synthetic_room": {
+          "timely": 453,
+          "n": 536
+        }
+      }
+    },
+    {
+      "name": "nooles",
+      "title": "Nooles",
+      "description": "Say Nooles (NOOLZ) alone or at the start of a command.",
+      "route_context": "/agents/nooles",
+      "threshold": 0.7385406494140625,
+      "window_frames": 3,
+      "onset_profile": 5,
+      "noise_filter": 1,
+      "verification_group": 0,
+      "network_count": 2,
+      "format": "IKWW2",
+      "pack": "names",
+      "pack_url": "https://wakewords.iterate.com/packs/nooles.ikww",
+      "pack_sha256": "d8ef300e47b48852321b81bfed10ae4d764e8ef2a153c182501fcdb99bfc3293",
+      "pack_bytes": 219408,
+      "metrics": {
+        "synthetic_clean": {
+          "timely": 503,
+          "n": 536
+        },
+        "synthetic_room": {
+          "timely": 452,
+          "n": 536
+        }
+      }
+    },
+    {
+      "name": "garple",
+      "title": "Garple",
+      "description": "Say Garple (GAR-puhl) alone or at the start of a command.",
+      "route_context": "/agents/garple",
+      "threshold": 0.6447906494140625,
+      "window_frames": 7,
+      "onset_profile": 5,
+      "noise_filter": 1,
+      "verification_group": 0,
+      "network_count": 2,
+      "format": "IKWW2",
+      "pack": "names",
+      "pack_url": "https://wakewords.iterate.com/packs/garple.ikww",
+      "pack_sha256": "7422eb95439ed8e5f42b632571bae3d5169e6dbc3e7f67fe95a6094431891cd5",
+      "pack_bytes": 219408,
+      "metrics": {
+        "synthetic_clean": {
+          "timely": 514,
+          "n": 536
+        },
+        "synthetic_room": {
+          "timely": 433,
+          "n": 536
+        }
       }
     }
   ],

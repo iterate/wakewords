@@ -162,7 +162,12 @@ async function inbox(id) {
       button.disabled=true;
       inbox(item.id).catch(e=>{ button.disabled=false; failed(e); });
     };
-    row.append(phrase,button);
+    const details=item.note ? el("small",item.note) : null;
+    if (details) { details.dir="auto"; details.style.whiteSpace="pre-line"; }
+    const copy=el("div");
+    copy.append(phrase);
+    if (details) copy.append(details);
+    row.append(copy,button);
     return row;
   }));
 }

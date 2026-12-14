@@ -1,0 +1,108 @@
+{
+  "name": "orbit",
+  "split": "dev",
+  "sha256": "c8ee91c9e0ed248531fbf71ac11dfe89577873590a13e300d8ab1aa7eccab660",
+  "microphones": {
+    "gain_36": {
+      "itty": {
+        "reject": 79,
+        "hit": 84,
+        "false": 17,
+        "miss": 8,
+        "late": 3,
+        "early": 1
+      },
+      "bifbof": {
+        "reject": 86,
+        "hit": 85,
+        "false": 10,
+        "miss": 11
+      },
+      "pibler": {
+        "reject": 86,
+        "hit": 225,
+        "false": 10,
+        "miss": 39
+      },
+      "bimpse": {
+        "reject": 80,
+        "hit": 88,
+        "false": 16,
+        "late": 3,
+        "miss": 4,
+        "early": 1
+      },
+      "naptu": {
+        "reject": 75,
+        "hit": 92,
+        "false": 21,
+        "miss": 3,
+        "early": 1
+      },
+      "nooles": {
+        "reject": 85,
+        "hit": 85,
+        "false": 11,
+        "miss": 7,
+        "late": 4
+      },
+      "garple": {
+        "reject": 93,
+        "hit": 92,
+        "false": 3,
+        "miss": 3,
+        "early": 1
+      }
+    },
+    "snr_6": {
+      "itty": {
+        "reject": 90,
+        "miss": 40,
+        "false": 6,
+        "hit": 56
+      },
+      "bifbof": {
+        "reject": 92,
+        "miss": 77,
+        "hit": 19,
+        "false": 4
+      },
+      "pibler": {
+        "reject": 91,
+        "miss": 139,
+        "hit": 123,
+        "late": 2,
+        "false": 5
+      },
+      "bimpse": {
+        "reject": 75,
+        "miss": 21,
+        "false": 21,
+        "hit": 75
+      },
+      "naptu": {
+        "false": 35,
+        "hit": 87,
+        "reject": 61,
+        "miss": 7,
+        "early": 2
+      },
+      "nooles": {
+        "reject": 87,
+        "hit": 53,
+        "miss": 42,
+        "early": 1,
+        "false": 9
+      },
+      "garple": {
+        "false": 3,
+        "hit": 36,
+        "reject": 93,
+        "miss": 59,
+        "early": 1
+      }
+    }
+  },
+  "cohort": "14fd8474bfd3be7d2a92a5d7c496b553969234557899ddce32beb00e61cdbad4",
+  "examples": 1512
+}

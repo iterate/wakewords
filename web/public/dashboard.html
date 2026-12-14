@@ -25,7 +25,7 @@
   <title>Wake word feedback</title>
   <link href="/dashboard.css" rel="stylesheet">
   <link rel="modulepreload" href="/js/links.js">
-  <script src="/js/dashboard.js?v=3" type="module"></script>
+  <script src="/js/dashboard.js?v=4" type="module"></script>
   <link rel="stylesheet" href="/rates.css">
   <link rel="stylesheet" href="/words.css">
   <link rel="stylesheet" href="/shortcuts.css">
@@ -33,8 +33,8 @@
 </head>
 <body>
   <header>
-    <a class="brand" href="/">← Play</a>
-    <nav aria-label="Tests"><a id="quick-link" href="/?test=1">Play</a><a href="/studio#sessions">History</a></nav>
+    <a class="brand" href="/">← Home</a>
+    <nav aria-label="Tests"><a href="/runs">Training runs</a><a href="/studio#sessions">History</a></nav>
   </header>
   <main>
     <div class="row heading">
@@ -44,7 +44,7 @@
       </button>
     </div>
     <div id="problem" class="notice" role="alert" hidden></div>
-    <div class="toolbar">
+    <div class="toolbar" id="toolbar">
       <button id="choose-open" aria-haspopup="dialog" aria-label="Choose words and share a link" type="button">Words &amp; links</button>
       <button id="filter-open" aria-haspopup="dialog" type="button">Filters</button>
       <a id="test" class="button ink" href="/?test=1">Play <span aria-hidden="true">↗</span></a>
@@ -57,7 +57,7 @@
       <p>Choose words for the results and test link.</p>
       <div id="chips" role="group" aria-label="Choose wake words"></div>
       <div class="invite">
-        <label><span>Send a test for <strong id="selection">all three</strong></span>
+        <label><span>Send a test for <strong id="selection">starter words</strong></span>
           <select id="script">
             <option value="quick-1" selected>Names</option>
             <option value="quick-mix">Mixed practice</option>

@@ -12,3 +12,5 @@ web/public/examples/
 web/public/js/intro.js
 web/public/js/wake.js
 web/public/home.css
+# Local secrets written by `elevenlabs onboard`
+/.env

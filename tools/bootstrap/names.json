@@ -1,0 +1,49 @@
+{
+  "itty": {
+    "pronunciation": "IT-ee",
+    "phones": ["ˈɪti", "ˈɪɾi", "ˈɪtɪ", "ˈɪʔi", "ˈɪdi"],
+    "near": ["it is", "it isn't", "it'll", "it's", "it did", "is it", "in the", "pretty", "kitty", "city", "Eddie", "eighty", "Edie", "bitty", "fifty", "eat it", "easy", "idiot", "fidgety", "pity", "sitting", "busy", "little", "it even", "IT", "it'll be"],
+    "probe": ["itty-bitty", "it's a", "did he", "did you", "witty", "ditty", "I.T. support", "edit", "idiom", "he did", "if the", "indeed", "petty", "Izzy", "Indy", "Italy"]
+  },
+  "bifbof": {
+    "domain": "bifbof.com",
+    "pronunciation": "BIFF-boff",
+    "phones": ["bˈɪfbɒf", "bˈɪfbɑːf", "bˈɪfbɔːf", "bˌɪfbˈɒf", "bˈɪfbəf"],
+    "near": ["Biff", "boff", "both", "before", "big box", "beat box", "bit by bit", "bingo", "big boss", "if Bob", "bit off", "fifty", "give up", "big Bob", "bishop", "Biff said", "beef broth", "big boy", "big ball", "fist bump", "flip flop", "fish bowl", "pick Bob", "ping pong"],
+    "probe": ["Biff was", "Bob off", "if both", "big buff", "big boat", "bit of", "bit back", "flip flops", "beat Bob", "billboard", "biff bang", "tip off", "lift off", "kick off", "buffalo", "big voice"]
+  },
+  "pibler": {
+    "domain": "pibler.com",
+    "pronunciation": "PIB-ler",
+    "phones": ["pˈɪblɚ", "pˈɪblə", "pˈɪblɐ", "pˈɪbəlɚ", "pˈɪbləɹ"],
+    "near": ["people", "Peter", "picker", "pepper", "nibbler", "pickler", "pebble", "toddler", "bubbler", "paper", "tumbler", "Piper", "puzzle", "pillar", "popular", "pebbles", "picture", "butler", "piglet", "fiddler", "pimple", "sibling", "paper plane", "pickle"],
+    "probe": ["tiddler", "builder", "pilot", "Pinball", "pillow", "purple", "piddling", "bibbity", "pub lunch", "pub life", "peddler", "puzzle piece", "painter", "peanut", "publisher", "padlock"]
+  },
+  "bimpse": {
+    "domain": "bimpse.com",
+    "pronunciation": "BIMPS",
+    "phones": ["bˈɪmps", "bˈɪms", "bˈɪmpəs", "bˈɪmps", "bˈɪmps"],
+    "near": ["glimpse", "blimps", "bumps", "bins", "bits", "beams", "bids", "bibs", "big", "bump", "gym", "limps", "imps", "Bim", "Ben", "pinch", "pimples", "bin bags", "bus", "since", "blip", "lips", "bills", "blimp"],
+    "probe": ["glimpsed", "blips", "bumps up", "bends", "bints", "Bing", "Bing says", "bingo", "biggest", "Benny", "rims", "bean dip", "hips", "gifts", "pips", "mints"]
+  },
+  "naptu": {
+    "domain": "naptu.com",
+    "pronunciation": "NAP-too",
+    "phones": ["nˈæptuː", "nˈæptʊ", "nˈæptə", "nˈaptʉː", "nˌæptˈuː"],
+    "near": ["nap", "napkin", "nap time", "Neptune", "not too", "not true", "map to", "up to", "need to", "happy", "have to", "that too", "next to", "adapt to", "not you", "new tune", "now to", "napkins", "snap", "snapped", "nappy", "natural", "captain", "number two"],
+    "probe": ["a nap too", "no two", "a map to", "not to", "can you", "and two", "snap two", "nap at noon", "not today", "aptly", "new two", "a pet too", "Neptune is blue", "net worth", "that tune", "apt to"]
+  },
+  "nooles": {
+    "domain": "nooles.com",
+    "pronunciation": "NOOLZ",
+    "phones": ["nˈuːlz", "nˈʊlz", "nˈuːls", "nˈuːəlz", "nˈuːlz"],
+    "near": ["news", "noodles", "noodle", "rules", "fools", "nails", "tools", "new", "Neil", "Nils", "schools", "cool", "jewels", "mules", "pools", "kneels", "no", "who's", "moves", "knows", "newly", "Newell", "the news", "new list", "notes", "noisy"],
+    "probe": ["new ones", "new laws", "news today", "New York", "no less", "new rules", "newest", "nurse", "Nell's", "smooth", "duels", "cools", "loose", "Neil's", "snooze", "noon"]
+  },
+  "garple": {
+    "pronunciation": "GAR-puhl",
+    "phones": ["ɡˈɑːɹpəl", "ɡˈɑːpəl", "ɡˈɑɹpəl", "ɡˈɑːɹpl", "ɡˈɑːpl"],
+    "near": ["garble", "garbled", "gargle", "garden", "purple", "Apple", "marble", "gobble", "golf ball", "grapple", "carpool", "car pull", "harp", "parcel", "garlic", "garbage", "Google", "growl", "carpet", "garage", "garb", "car park", "guard", "careful", "garland", "couple"],
+    "probe": ["grappling", "carpal", "garbled speech", "gargled", "garden gate", "got pulled", "card pull", "guard rail", "gavel", "go purple", "car parking", "cobble", "gargoyle", "carpeted", "Karl", "carpooling"]
+  }
+}

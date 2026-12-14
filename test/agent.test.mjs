@@ -8,6 +8,7 @@ import { testWorker } from "./lib/worker.mjs";
 import { checkRelease } from "./lib/community-release.mjs";
 import { access,auth,app } from "./lib/identity.mjs";
 import { draw,phrase,seeds,practice,endingWords,endings } from "../web/public/js/phrases.js";
+import { lesson,shortlist } from "../web/public/js/lesson.js";
 import { allModels } from "../web/public/js/links.js";
 import { publicConsent, recordingType, sha256 } from "../web/public/js/recording.js";
 import { take } from "./lib/contribution.mjs";
@@ -50,7 +51,7 @@ test("A provider outage leaves playable lines and one bounded retry without disc
   assert.equal(bill.stages.find(s=>s.stage==="planner").units.modelCalls,1);
   assert.doesNotMatch(JSON.stringify(bill),/temporary_failure|private provider|local-only/);
 });
-test("Six diverse banks, distinct IDs, bounded lines, no immediate repeats or arbitrary text",()=>{
+test("Diverse banks, distinct IDs, bounded lines, no immediate repeats or arbitrary text",()=>{
   const pool=allModels.flatMap(seeds);
   assert.ok(pool.length>600);
   assert.equal(new Set(pool.map(p=>p.id)).size,pool.length);
@@ -77,6 +78,43 @@ test("The frozen endings exercise is addressable one line at a time, including o
     assert.deepEqual(single.line(0),line);
   }
   assert.equal(phrase("iterate","negative","arbitrary"),undefined);
+});
+
+test("Only a bounded, declarative lesson reaches the game. Retries never trap a player",async t=>{
+  const bank=seeds("computer");
+  const plan={first:"short",returning:"trouble",afterMiss:"call",afterFalseWake:"contrast",focus:[bank[5].id]};
+  assert.equal(lesson({...plan,first:"post /private"}),undefined);
+  assert.equal(lesson({...plan,afterMiss:"start_training"}),undefined);
+  assert.deepEqual(lesson({...plan,secret:"private",focus:[bank[5].id,"private",bank[5].id]}),plan);
+  assert.equal(lesson({...plan,focus:bank.map(p=>p.id)}).focus.length,8);
+  assert.deepEqual(shortlist(bank,plan,"trouble"),[bank[5]]);
+  const short=shortlist(bank,plan,"short");
+  assert.ok(short.length && short.length<bank.length);
+  let request;
+  t.mock.method(globalThis,"fetch",async (url,opts)=>{
+    request={url,opts};
+    return Response.json({release,lines:bank,practice:{computer:plan}});
+  });
+  const d=practice(["computer"]);
+  await d.refresh(release);
+  d.start();
+  d.shown(0);
+  d.judged(0,[["computer","fp"]]);
+  assert.equal(d.line(1).kind,"negative");
+  const original=d.line(2);
+  d.shown(1);
+  d.judged(1,[["computer","fn"]]);
+  assert.equal(d.line(2),original);
+  d.shown(2);
+  d.judged(2,[["computer","tn"],["computer","fn"]]);
+  assert.equal(d.line(3).kind,"positive");
+  const last=d.line(5);
+  d.judged(4,[["computer","fp"]]);
+  assert.equal(d.line(5),last);
+  assert.equal(request.url,"/api/phrases?words=computer");
+  assert.equal(request.opts.credentials,"omit");
+  assert.equal(request.opts.referrerPolicy,"no-referrer");
+  assert.equal(globalThis.fetch.mock.calls.length,1);
 });
 
 test("Revisions replace phrase failures, with no recording or phrase text in the log",async t=>{
@@ -136,6 +174,8 @@ test("The scheduled agent receives aggregate evidence and private answers stay i
     calls.push(body);
     const owner=!!JSON.parse(body.input).conversation;
     const reply={action:"train_release",message:owner?"Here is a possible correction.":"Look for short commands.",effort:"light",
+      practice:{first:"short",returning:"trouble",afterMiss:owner?"continue":"call",afterFalseWake:"contrast",
+        focus:[seeds("computer")[0].id,seeds("computer")[0].id,seeds("iterate")[0].id,"pdeadbeef","private text"]},
       phrases:[{body:owner?"tell me the time?":"is my coffee hot?",kind:"positive"},{body:"go to https://wrong",kind:"negative"}],
       edits:[{sample:1,action:"eject"}]};
     return Response.json({status:"completed",model:body.model,
@@ -238,7 +278,10 @@ test("The scheduled agent receives aggregate evidence and private answers stay i
   assert.equal(await sha256(await downloaded.arrayBuffer()),network.id);
   assert.deepEqual(network.inputs.map(s=>s.id).sort(),state.clips.map(c=>c.id));
   assert.ok(state.clips.every(c=>!c.excluded));
-  const line=(await get("phrases?words=computer")).lines.find(p=>p.suggested);
+  const current=await get("phrases?words=computer");
+  const expected={first:"short",returning:"trouble",afterMiss:"call",afterFalseWake:"contrast",focus:[seeds("computer")[0].id]};
+  assert.deepEqual(current.practice,{computer:expected});
+  const line=current.lines.find(p=>p.suggested);
   assert.equal(line.text,"Computer, is my coffee hot?");
   assert.equal((await get("phrases?words=computer")).runs.computer.added,1);
   assert.equal(state.history.find(e=>e.kind==="agent.replied").added,1);
@@ -265,6 +308,8 @@ test("The scheduled agent receives aggregate evidence and private answers stay i
   assert.deepEqual(logged.log.map(e=>[e.at,e.kind]),state.history.filter(e=>e.run===logged.run).map(e=>[e.at,e.kind]));
   const reply=logged.log.find(e=>e.kind==="agent.replied");
   assert.equal(reply.message,"Look for short commands.");
+  assert.deepEqual(reply.practice,expected);
+  assert.deepEqual((await get("phrases?words=computer")).practice.computer,expected,"private conversations cannot change public practice");
   assert.equal(reply.model,"gpt-6.3-astra");
   assert.equal(logged.log.find(e=>e.kind==="screening.finished").kept,2);
   assert.equal(logged.parts.find(p=>p.stage==="screening").units.modelInput,512);

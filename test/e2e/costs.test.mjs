@@ -1,3 +1,4 @@
+import { gameTitles } from "../lib/roster.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -131,7 +132,7 @@ for (const [engine,width,height] of [[webkit,375,670],[chromium,1200,820]]) {
         assert.equal(await graph.evaluate(el=>el.classList.contains("tied")),true);
         await shot("heldout");
       }
-      assert.deepEqual(await page.locator("#word option").allTextContents(),["Computer","Iterate","Jeeves"]);
+      assert.deepEqual(await page.locator("#word option").allTextContents(),gameTitles);
       for (const word of ["iterate","jeeves","ok_computer","ok_iterate","ok_jeeves"]) {
         // Older cost reports keep their own data and a direct URL.
         if (word.startsWith("ok_")) await page.goto(new URL("/open?word="+word+"#costs",page.url()).href);

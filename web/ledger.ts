@@ -4,6 +4,8 @@ import { allocate,originalSpeech,prices,quote,tariff,type Units } from "./pricin
 import type { Training } from "./dataset.ts";
 import archive from "./initial-usage.json" with {type:"json"};
 import { release } from "./insights.ts";
+import bootstrap from "./bootstrap-usage.json" with {type:"json"};
+import catalog from "./public/packs/index.json" with {type:"json"};
 
 type Stage="context"|"conversation"|"screening"|"planner"|"calibration"|"network"|"evaluation"|"replay"|"feedback"|"synthesis"|"alignment"|"transcription"|"sandbox";
 const day=()=>Math.floor(Date.now()/86400000);
@@ -34,7 +36,20 @@ export function resources(sql:SqlStorage,word:string) {
   return {practice,clips,volunteers};
 }
 
+// The shared activity stream predates the second pack. Keep its ID stable.
+// A synthetic checkpoint and its receipt are anchored to their own file.
+const names=Object.keys(bootstrap.banks);
+const current=catalog.packs.find(p=>p.id==="names")?.sha256;
 export function initial(word:string) {
+  if (names.includes(word) && current===bootstrap.release) {
+    const key=word as keyof typeof bootstrap.banks;
+    const units=bootstrap.banks[key];
+    const fits=bootstrap.fits.filter(f=>f.words.includes(word));
+    return {family:"names",release:current,heads:names.length,units,fits,speakers:bootstrap.speakers,
+      estimatedNanoUSD:units.estimatedNanoUSD,
+      history:bootstrap.captures.map(({model,at,sha256,paid})=>({model,at,sha256,estimatedNanoUSD:paid[key],
+        allocatedMs:Math.round(fits.filter(f=>f.at<=at).reduce((sum,f)=>sum+f.wallMs/f.heads,0))}))};
+  }
   const units=archive.banks[word as keyof typeof archive.banks];
   if (archive.release!==release || !units) return null;
   const heads=Object.keys(archive.banks).length;
@@ -76,10 +91,11 @@ export function contributionTime(rows:Window[],events:Event[]) {
 
 // Count a browser and a recording once across the pack. Labor intervals
 // and provider charges are already apportioned when written.
-const members=Object.keys(archive.banks);
-const packSpeech=members.reduce((sum,w)=>sum+(initial(w)?.estimatedNanoUSD || 0),0);
+const groups=[Object.keys(archive.banks),names];
 function packTotals(sql:SqlStorage,word:string) {
-  if (!members.includes(word) || release!==archive.release) return null;
+  const members=groups.find(words=>words.includes(word));
+  if (!members || !initial(word)) return null;
+  const packSpeech=members.reduce((sum,w)=>sum+(initial(w)?.estimatedNanoUSD || 0),0);
   const words=JSON.stringify(members);
   const volunteers=sql.exec(`SELECT COUNT(DISTINCT donor) AS browsers,COUNT(DISTINCT take) AS recordings,
     COALESCE(SUM(ms),0) AS ms FROM labor WHERE word IN (SELECT value FROM json_each(?))`,words).one();

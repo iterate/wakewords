@@ -254,13 +254,13 @@ static void verify(const struct ikww2_state *s, const uint8_t *p, int group, int
 }
 
 static int verified_hit(const struct iterate_kit_ww_bundle_entry *entries, size_t count,
-                        struct ikww2_state *s, int hit) {
+                        const struct ikww2_state *s, struct ikww2_gate *gate, int hit) {
   int delay = 0;
-  if (s->waiting) {
-    if (--s->waiting) return -1;
-    if (s->pending >= count) return -1;
-    hit = s->pending;
-    delay = s->delay;
+  if (gate->waiting) {
+    if (--gate->waiting) return -1;
+    if (gate->pending >= count) return -1;
+    hit = gate->pending;
+    delay = gate->delay;
   }
   if (hit < 0) return -1;
   const uint8_t *v = entries[hit].verifier;
@@ -274,15 +274,15 @@ static int verified_hit(const struct iterate_kit_ww_bundle_entry *entries, size_
     const int remaining = (v[12+group]-35)*64 - 60*age;
     if (remaining >= 20*64) {
       const int frames = remaining / (20*64);
-      s->waiting = s->delay = (uint8_t)(frames > 5 ? 5 : frames);
-      s->pending = (uint8_t)hit;
+      gate->waiting = gate->delay = (uint8_t)(frames > 5 ? 5 : frames);
+      gate->pending = (uint8_t)hit;
       return -1;
     }
   }
   return risk > i16(v + 6 + 2*group) ? -1 : hit;
 }
 
-int ikww2_step(const struct iterate_kit_ww_bundle_entry *entries, size_t count,
+static int infer(const struct iterate_kit_ww_bundle_entry *entries, size_t count,
                struct ikww2_state *state, const int16_t samples[ITERATE_KIT_WW_HOP_LEN],
                struct ikww2_score *scores) {
   if (!count || count > ITERATE_KIT_WW_BUNDLE_MAX_MODELS || !entries[0].trunk) return -1;
@@ -332,7 +332,6 @@ int ikww2_step(const struct iterate_kit_ww_bundle_entry *entries, size_t count,
   if (state->filled < cap) state->filled++;
   update_level(state, samples);
   unsigned gain[9] = {256};
-  int hit = -1;
   for (size_t i = 0; i < count; ++i) {
     const int win = entries[i].model.default_window_frames;
     const int n = state->filled < win ? state->filled : win;
@@ -354,16 +353,52 @@ int ikww2_step(const struct iterate_kit_ww_bundle_entry *entries, size_t count,
     for (int k = 0; k < n; ++k) total += state->scores[i][(state->pos + cap - k) % cap];
     scores[i].probability = prob;
     scores[i].smooth = (uint16_t)((total + n/2) / n);
-    if (!state->cooldown && n == win &&
-        scores[i].smooth >= entries[i].model.default_threshold * 65536.f &&
-        (hit < 0 || scores[i].smooth > scores[hit].smooth)) {
-      hit = (int)i;
-    }
   }
   state->pos = (uint8_t)((state->pos + 1) % cap);
-  if (state->cooldown) --state->cooldown;
+  return 0;
+}
+
+static bool crossed(const struct iterate_kit_ww_bundle_entry *entry,
+                    const struct ikww2_state *state, const struct ikww2_score *score) {
+  return state->filled >= entry->model.default_window_frames &&
+         score->smooth >= entry->model.default_threshold * 65536.f;
+}
+
+static int decide(const struct iterate_kit_ww_bundle_entry *entries, size_t count,
+                  const struct ikww2_state *state, struct ikww2_gate *gate, int hit) {
+  if (gate->cooldown) --gate->cooldown;
   /* Anchor the 800 ms cooldown to the proposal even if vetoed. This
    * prevents an ending from firing again a frame later. */
-  if (hit >= 0) state->cooldown = 40;
-  return entries[0].verifier ? verified_hit(entries, count, state, hit) : hit;
+  if (hit >= 0) gate->cooldown = 40;
+  return entries[0].verifier ? verified_hit(entries, count, state, gate, hit) : hit;
+}
+
+int ikww2_step(const struct iterate_kit_ww_bundle_entry *entries, size_t count,
+               struct ikww2_state *state, const int16_t samples[ITERATE_KIT_WW_HOP_LEN],
+               struct ikww2_score *scores) {
+  if (infer(entries, count, state, samples, scores)) return -1;
+  int hit = -1;
+  for (size_t i = 0; i < count; ++i) {
+    if (!state->cooldown && crossed(&entries[i], state, &scores[i]) &&
+        (hit < 0 || scores[i].smooth > scores[hit].smooth)) hit = (int)i;
+  }
+  struct ikww2_gate gate = {state->cooldown, state->waiting, state->delay, state->pending};
+  const int result = decide(entries, count, state, &gate, hit);
+  state->cooldown = gate.cooldown;
+  state->waiting = gate.waiting;
+  state->delay = gate.delay;
+  state->pending = gate.pending;
+  return result;
+}
+
+uint32_t ikww2_step_all(const struct iterate_kit_ww_bundle_entry *entries, size_t count,
+                        struct ikww2_state *state, const int16_t samples[ITERATE_KIT_WW_HOP_LEN],
+                        struct ikww2_score *scores, struct ikww2_gate *gates) {
+  if (!gates || infer(entries, count, state, samples, scores)) return 0;
+  uint32_t mask = 0;
+  for (size_t i = 0; i < count; ++i) {
+    const int hit = !gates[i].cooldown && crossed(&entries[i], state, &scores[i]) ? (int)i : -1;
+    if (decide(entries, count, state, &gates[i], hit) >= 0) mask |= 1u << i;
+  }
+  return mask;
 }

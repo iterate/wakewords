@@ -256,7 +256,7 @@ mic.onclick=()=>{
 };
 const query=new URLSearchParams(location.search);
 const requested=selection(query);
-const names=requested.models || ["computer"];
+const names=requested.models || plainWords;
 export const illustrated=(!query.has("test") || query.get("test")==="mix") && !query.has("phrase") &&
   !requested.unknown && names.every(word=>plainWords.includes(word));
 if (illustrated) examples($("saying"),movie,$("pause-examples"),names.map(displayName));

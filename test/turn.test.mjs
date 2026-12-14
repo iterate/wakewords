@@ -6,7 +6,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {speechTurn} from "../web/public/js/turn.js";
 import {draw,seeds,practice} from "../web/public/js/phrases.js";
-import {allModels,plainWords,playableLine,quickPath,selection} from "../web/public/js/links.js";
+import {allModels,legacyModels,defaultWords,plainWords,playableLine,quickPath,selection} from "../web/public/js/links.js";
 
 test("Six lines for any selection and no phrase reused before its word runs out",()=>{
   for (let n=1;n<=6;n++) {
@@ -208,9 +208,42 @@ test("Practice reshuffles exhausted decks and balances subsets across round boun
   }
 });
 
+test("Every nonempty bare selection round-trips, including mixes across packs",()=>{
+  for(let mask=1;mask<2**plainWords.length;mask++) {
+    const words=plainWords.filter((_,i)=>mask & (1<<i));
+    const invite=new URL(quickPath(words,"mix",true),"https://wakewords.iterate.com");
+    assert.deepEqual(selection(invite.searchParams).models ?? plainWords,words);
+    assert.equal(invite.searchParams.has("compare"),words.every(w=>defaultWords.includes(w)));
+  }
+  const deck=practice(plainWords), ordered=[];
+  for(let n=0;n<3;n++){
+    for(let i=0;i<deck.size();i++) {
+      ordered.push(deck.line(i).word);
+      deck.shown(i);
+    }
+    deck.start();
+  }
+  assert.equal(ordered.length,18);
+  for(let i=0;i<=ordered.length-plainWords.length;i++)
+    assert.equal(new Set(ordered.slice(i,i+plainWords.length)).size,plainWords.length);
+});
+
+test("First visits can reach every new name and the next batch completes the deck",()=>{
+  const pool=plainWords.flatMap(seeds);
+  for(const target of plainWords.slice(1)) {
+    let i=0;
+    const first=draw(plainWords,pool,[],"",()=>plainWords[++i]===target ? 0 : .9);
+    assert.equal(first[0].word,plainWords[0]);
+    assert.equal(first[0].kind,"positive");
+    assert.equal(first[1].word,target);
+    const next=draw(plainWords,pool,first.map(p=>p.id));
+    assert.deepEqual(new Set([...first,...next].slice(0,plainWords.length).map(p=>p.word)),new Set(plainWords));
+  }
+});
+
 test("Old links select the bare names once and share only those names",()=>{
-  for (let mask=1;mask<64;mask++) {
-    const names=allModels.filter((_,i)=>mask & (1<<i));
+  for (let mask=1;mask<2**legacyModels.length;mask++) {
+    const names=legacyModels.filter((_,i)=>mask & (1<<i));
     const want=plainWords.filter(w=>names.includes(w) || names.includes("ok_"+w));
     for(const key of ["word","words","models"]){
       const parsed=selection(new URLSearchParams({[key]:names.join(",")}));

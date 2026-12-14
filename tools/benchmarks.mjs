@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync,writeFileSync } from "node:fs";
 import { join } from "node:path";
 import assert from "node:assert/strict";
-import { allModels } from "../web/public/js/links.js";
+import { legacyModels } from "../web/public/js/links.js";
 
 const [lab,...names] = process.argv.slice(2);
 if (!lab || !names.length) throw Error("Expected a lab runs directory and candidates in experiment order.");
@@ -17,7 +17,7 @@ const runs = names.map(name => {
   assert.equal(limit,null);
   assert.equal(createHash("sha256").update(readFileSync(join(path,"candidate.ikww"))).digest("hex"),sha256);
   const counts = {}, failures = {};
-  for (const word of allModels) {
+  for (const word of legacyModels) {
     const rows = ["clean","room"].flatMap(room =>
       ["positive","near","mid"].map(kind => results[[room,kind,word].join("/")]));
     for (const {n,success} of rows) assert.ok(n > 0 && success >= 0 && success <= n);

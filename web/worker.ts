@@ -188,12 +188,25 @@ export default {
       if (request.method!=="POST") return answer({error:"POST only"},405);
       if (request.headers.get("Origin")!==url.origin) return answer({error:"Origin"},403);
       const size=Number(request.headers.get("Content-Length"));
-      if (!(size>0 && size<=160) || request.headers.get("Content-Type")?.split(";")[0]!=="text/plain")
-        return answer({error:"Expected a short phrase"},400);
-      const word=(await request.text()).normalize("NFC").trim().replace(/ +/g," ");
+      const type=request.headers.get("Content-Type")?.split(";")[0];
+      if (!(size>0 && size<=4096) || !["text/plain","application/json"].includes(type || ""))
+        return answer({error:"Expected a proposed word"},400);
+      let word="",note="";
+      try {
+        if (type==="application/json") {
+          const body=await request.json() as {word?:unknown;note?:unknown};
+          word=typeof body.word==="string" ? body.word : "";
+          if (body.note!==undefined && typeof body.note!=="string") return answer({error:"Expected a note"},400);
+          note=body.note || "";
+        } else word=await request.text();
+      } catch { return answer({error:"Expected a proposed word"},400); }
+      word=word.normalize("NFC").trim().replace(/ +/g," ");
+      note=note.normalize("NFC").trim().replace(/\r\n?/g,"\n");
       if (word.length<2 || word.length>40 || !/^[\p{L}][\p{L}\p{M} ’',-]*[\p{L}\p{M}]$/u.test(word))
         return answer({error:"Try a word or short phrase, using letters and spaces."},400);
-      return await env.LAB.getByName("proposals").propose(word) ? answer({ok:true}) :
+      if (note.length>600 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(note))
+        return answer({error:"Use at most 600 characters for your note."},400);
+      return await env.LAB.getByName("proposals").propose(word,note) ? answer({ok:true}) :
         answer({error:"The inbox is full. Please try later."},429);
     }
     // The contributor already holds a random-looking SHA-256 receipt.
@@ -209,7 +222,7 @@ export default {
     if (url.pathname==="/api/phrases") {
       if (request.method!=="GET") return new Response(null,{status:405});
       const requested=url.searchParams.get("words")?.split(",") || [...SHARED_WORDS];
-      const words=registered(env).filter(w=>requested.includes(w)).slice(0,6);
+      const words=registered(env).filter(w=>requested.includes(w)).slice(0,SHARED_WORDS.size);
       if (!words.length) return new Response(null,{status:400});
       return Response.json(await lab().phrases(words,url.searchParams.get("focus") || ""),{headers:{"Cache-Control":"no-store"}});
     }
@@ -620,12 +633,14 @@ export default {
       }
     }
 
-    // 5. Static assets & minimal 3-page routing (/, /c/:word, /c/:word/join)
+    // 5. Static assets & minimal routing (/, /propose, /c/:word, /c/:word/join)
     if (url.pathname === "/models" || url.pathname === "/models/") {
       return Response.redirect(new URL("/", url.origin).toString(), 302);
     }
     let assetReq = request;
-    if (url.pathname === "/forge" || url.pathname === "/forge/") {
+    if (url.pathname === "/propose" || url.pathname === "/propose/") {
+      assetReq = new Request(new URL("/propose.html", url.origin), request);
+    } else if (url.pathname === "/forge" || url.pathname === "/forge/") {
       assetReq = new Request(new URL("/forge", url.origin), request);
     } else if (/^\/c\/[a-z0-9_]{2,24}\/?$/.test(url.pathname)) {
       assetReq = new Request(new URL("/campaign", url.origin), request);

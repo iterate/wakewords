@@ -2,7 +2,9 @@ import { EVENT_SCHEMA_VERSION } from "./public/js/events.js";
 import { isLabel, labelOf, windowsFor, summarize, maxDurationMs, recordingType, consent, publicConsent, sha256 } from "./public/js/recording.js";
 import { testConditions } from "./public/js/conditions.js";
 
-export const SHARED_WORDS = new Set(["computer", "ok_computer", "iterate", "ok_iterate", "jeeves", "ok_jeeves"]);
+import { allModels } from "./public/js/links.js";
+
+export const SHARED_WORDS = new Set<string>(allModels);
 
 import { sharedCohort } from "./public/js/cohort.js";
 export { fnv1a32, sharedCohort } from "./public/js/cohort.js";
@@ -57,7 +59,7 @@ function checkEvents(events: any[], duration: number, allowed: Set<string>) {
   const all = new Set(), voted = new Set(), activations = new Map(), prompts = new Map();
   const held=start.capture==="hold", live=start.capture==="live", bounds=windowsFor(events,duration);
   const time = (n: number) => Number.isInteger(n) && n >= 0 && n <= duration;
-  let active = null, lastDetection = -1, nextPrompt = 0, scriptLength = 0, lastPromptTime = 0, lastPause = 0;
+  let active = null, lastDetection = -1, lastHead = -1, nextPrompt = 0, scriptLength = 0, lastPromptTime = 0, lastPause = 0;
   for (const event of events) {
     const { schema, id, wallIso, tMs, type, model, promptId, activationEventId, anchorMs } = event;
     const has = (keys: string) => fields(event, "schema id wallIso tMs type " + keys);
@@ -100,9 +102,13 @@ function checkEvents(events: any[], duration: number, allowed: Set<string>) {
           !Number.isInteger(event.modelIdx) || !unit(event.score) || !unit(event.threshold) ||
           event.route !== models.get(model).route || event.countdownMs !== 8000 ||
           Math.abs(event.threshold - models.get(model).threshold) > .00051 ||
-          tMs < lastPromptTime || tMs <= lastDetection || (live && tMs<=lastPause) || tMs % 20 || promptId !== active ||
+          tMs < lastPromptTime || tMs < lastDetection ||
+          (tMs===lastDetection && event.modelIdx<=lastHead) || (live && tMs<=lastPause) || tMs % 20 || promptId !== active ||
           (held && (!active || tMs===lastPromptTime))) return false;
+      // Separate networks can both fire on one hop. The engine visits
+      // heads in index order, exactly once each, before reading the next.
       lastDetection = tMs;
+      lastHead = event.modelIdx;
       activations.set(id, event);
     } else if (type === "transcript.segment") {
       if (!has("startMs endMs text model") || !start.transcription || !text(event.text, 500) ||
