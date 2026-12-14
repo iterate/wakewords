@@ -78,7 +78,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     await page.tap("#mic-btn");
     await page.waitForSelector("body.checking #cue");
     await page.waitForFunction(()=>!document.querySelector("#face .crt-case") &&
-      document.querySelector("#face .crt-shell image")?.getAttribute("href")==="/film/desk.webp?v=18");
+      document.querySelector("#face .crt-shell image")?.getAttribute("href")==="/film/desk.webp?v=19");
     await shot("hello");
     assert.equal(await page.isVisible("#home-film"),false);
     assert.equal(await page.evaluate(()=>sessionStorage.getItem("wake.intro.seen")),null);

@@ -5,9 +5,9 @@ export const apple=/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.pl
 let retries=0;
 export function animation(canvas,refresh,failed,ended=()=>{}) {
   let at=0, length=51.5, start=0, frame=0, draw, running=false, closed=false;
-  let ctx, mix, fetching, source, ready, frames, capture, buffering=false, intent=0;
+  let ctx, mix, fetching, source, ready, intent=0;
   const clock=()=>performance.now()/1000;
-  const time=()=>Math.min(length,running && !buffering ? (source ? ctx.currentTime : clock())-start : at);
+  const time=()=>Math.min(length,running ? (source ? ctx.currentTime : clock())-start : at);
   const cancel=new AbortController();
   const stopAudio=()=>{
     if (!source) return;
@@ -18,34 +18,14 @@ export function animation(canvas,refresh,failed,ended=()=>{}) {
   function pause() {
     ++intent;
     at=time();
-    running=buffering=false;
+    running=false;
     stopAudio();
     cancelAnimationFrame(frame);
     if (draw && !closed) refresh();
   }
-  // A seek straight into the game (or a very slow link) can beat
-  // the download. Hold the picture and the soundtrack at the same cue.
-  const needsGame=now=>frames && capture && now>=capture[0] && now<=capture[1];
-  async function waitForGame(now) {
-    const id=intent;
-    at=now;
-    buffering=true;
-    stopAudio();
-    refresh();
-    let timer;
-    const ok=await Promise.race([frames,new Promise(resolve=>{timer=setTimeout(()=>resolve(false),10000);})]);
-    clearTimeout(timer);
-    if (closed || id!==intent) return;
-    if (!ok) { retries++; failed("Couldn’t load the game footage."); return; }
-    buffering=false;
-    start=clock()-at;
-    sync();
-    paint();
-  }
   function paint() {
     if (closed || !draw) return;
     const now=time();
-    if (needsGame(now)) return waitForGame(now);
     try { draw(now); }
     catch { pause(); failed("Couldn’t draw this scene."); return; }
     if (now>=length && running) { pause(); ended(); return; }
@@ -55,7 +35,7 @@ export function animation(canvas,refresh,failed,ended=()=>{}) {
   // The animation may already be moving when a slow soundtrack or an
   // interrupted audio session becomes available. Join its current frame.
   function sync() {
-    if (!running || buffering || closed || !mix || source || document.hidden || ctx.state!=="running") return;
+    if (!running || closed || !mix || source || document.hidden || ctx.state!=="running") return;
     const offset=time();
     if (offset>=mix.duration || offset>=length) return;
     const node=ctx.createBufferSource();
@@ -77,7 +57,7 @@ export function animation(canvas,refresh,failed,ended=()=>{}) {
       }
       ctx.resume().catch(()=>{});
       if (!mix) {
-        fetching??=fetch("/film/score.mp3?v=18",{signal:cancel.signal})
+        fetching??=fetch("/film/score.mp3?v=19",{signal:cancel.signal})
           .then(r=>r.ok ? r.arrayBuffer() : Promise.reject())
           .then(raw=>ctx.decodeAudioData(raw))
           .finally(()=>{fetching=null;});
@@ -90,30 +70,19 @@ export function animation(canvas,refresh,failed,ended=()=>{}) {
   async function load() {
     // A failed import can stay cached until reload. A deliberate retry
     // must re-request the module even in an in-app browser.
-    const file="/film/draw.js?v=18"+(retries ? "&retry="+retries : "");
+    const file="/film/draw.js?v=19"+(retries ? "&retry="+retries : "");
     const desk=new Image();
-    desk.src="/film/desk.webp?v=18";
-    // The opening only needs the illustration and mix. Decode the game
-    // in parallel, at lower priority, and retry a lost response once.
-    const image=new Image();
-    image.fetchPriority="low";
-    image.src="/film/screen.webp?v=18";
-    frames=image.decode().catch(()=>{
-      if (closed) return;
-      image.src+="&retry";
-      return image.decode();
-    }).then(()=>{ frames=null; return true; },()=>false);
+    desk.src="/film/desk.webp?v=19";
     const [art]=await Promise.all([import(file),desk.decode()]);
     if (closed) return;
     length=art.duration;
-    capture=art.capture;
     // The scene and its typography are drawn directly at display density.
     // Reserve some room to rotate the phone without a second asset request.
     const pixels=Math.max(innerWidth,screen.width)*devicePixelRatio;
     const width=Math.min(1440,Math.max(1080,Math.ceil(pixels/8)*8));
     canvas.width=width;
     canvas.height=width*5/4;
-    draw=art.renderer(canvas,image,desk);
+    draw=art.renderer(canvas,desk);
   }
   async function play(edit=false) {
     pause();
@@ -130,7 +99,6 @@ export function animation(canvas,refresh,failed,ended=()=>{}) {
     if (at>=length) at=0;
     start=clock()-at;
     running=!edit;
-    if (needsGame(at)) return waitForGame(at);
     sync();
     paint();
   }
@@ -139,7 +107,7 @@ export function animation(canvas,refresh,failed,ended=()=>{}) {
     get currentTime(){return time();},
     set currentTime(seconds){pause(); at=Math.min(length,Math.max(0,seconds)); paint();},
     get paused(){return !running;},
-    get silent(){return running && !buffering && !source;},
+    get silent(){return running && !source;},
     play,pause,audio,
     close() {
       closed=true;

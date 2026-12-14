@@ -1,10 +1,16 @@
 // A standalone watch page and a cross-origin player card. Native controls
 // and a direct MP4 work without scripts. No application state or telemetry.
-import {animation,apple} from "./player.js?v=26";
+import {animation,apple} from "./player.js?v=27";
 
 const film=document.querySelector("video");
 const cover=document.getElementById("film-toggle");
+function playing(active) {
+  document.body.classList.toggle("playing",active);
+}
+film.addEventListener("play",()=>playing(true));
+film.addEventListener("pause",()=>playing(false));
 function done() {
+  playing(false);
   const link=document.querySelector("a.play");
   if (!link) return;
   link.href="/#mic";
@@ -57,6 +63,7 @@ function illustrate() {
   }
   badge("▶ 0:52");
   function failed() {
+    playing(false);
     clearTimeout(timer);
     reel?.close();
     reel=null;
@@ -66,6 +73,7 @@ function illustrate() {
   function refresh() {
     if (canvas.hidden) { clearTimeout(timer); canvas.hidden=false; }
     if (seek.hidden===reel.paused || label.textContent==="Loading…") {
+      playing(!reel.paused);
       seek.hidden=!reel.paused;
       toggle.classList.toggle("still",reel.paused);
       badge(reel.paused ? "▶" : "");

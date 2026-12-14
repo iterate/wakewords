@@ -83,7 +83,7 @@ test("the intro, cover, social player and subtitles refer to the same edit",asyn
     assert.ok(index>=offset,line);
     offset=index+line.length;
   }
-  assert.doesNotMatch(captions,/works for us|small talk|OK, (Computer|Jeeves|Iterate)/i);
+  assert.doesNotMatch(captions,/free for|for free|free forever|works for us|small talk|OK, (Computer|Jeeves|Iterate)/i);
   const stamps=Array.from(captions.matchAll(/^00:00:([\d.]+) --> 00:00:([\d.]+)/gm),m=>m.slice(1).map(Number));
   assert.equal(stamps.length,lines.length);
   assert.ok(stamps.at(-1)[1]>51);

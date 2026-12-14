@@ -119,7 +119,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
     await shot("notes-desktop");
     await page.tap("#copy-notes");
     const text=await page.evaluate(()=>window.copied);
-    assert.ok(text.startsWith("Wake words · Cut 18"));
+    assert.ok(text.startsWith("Wake words · Cut 19"));
     assert.match(text,/0:04[.]22[0-9]  A little faster <here>/);
     await page.reload();
     await page.waitForSelector("#play-intro:enabled");
@@ -222,6 +222,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   await video.evaluate(v=>{v.muted=true;v.textTracks[0].mode="showing";});
   if(engine===webkit)await page.tap("figure button"); else await page.keyboard.press("Space");
   await page.waitForFunction(()=>document.querySelector("video").currentTime>.15);
+  assert.ok(!await page.isVisible("a.play"));
   const info=await video.evaluate(v=>[v.duration,v.videoWidth,v.videoHeight,v.controls]);
   assert.ok(Math.abs(info[0]-51.5)<.1);
   assert.deepEqual(info.slice(1),[1080,1350,true]);
