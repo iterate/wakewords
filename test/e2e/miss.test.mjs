@@ -42,7 +42,10 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · only an explicit
   await page.tap("#mic-btn:enabled");
   await page.waitForFunction(()=>!!window.feed);
   await fill(5000);
+  const fallback=await button.boundingBox();
+  assert.ok(fallback,"A silent microphone still gets a verdict");
   await speak(60);
+  assert.equal(await button.isVisible(),true,"Starting late must not hide a visible verdict");
   await fill(2000);
   assert.match(await target(),/^Say “Computer,/);
   assert.deepEqual(votes,[]);
@@ -51,6 +54,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · only an explicit
   const position=await button.boundingBox();
   assert.equal(await report.textContent(),"Stayed asleep");
   await speak(800);
+  assert.equal(await button.isVisible(),true,"Continuing the line must not take the buttons away");
   await fill(460);
   await shot("counting",report);
   await speak(300);
@@ -69,12 +73,25 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · only an explicit
   await page.tap("#mute");
   await fill(900);
   await speak(500);
-  await fill(4600);
+  await fill(420);
+  assert.equal(await button.isVisible(),false,"A pause between words must not flash a miss");
+  await speak(260);
+  await fill(720);
+  assert.equal(await button.isVisible(),true,"Show a quiet result within a second");
+  const resting=await button.boundingBox();
+  await speak(300);
+  assert.equal(await button.isVisible(),true);
+  assert.deepEqual(await button.boundingBox(),resting,"The controls stay under the finger");
+  await fill(3160);
   assert.equal(await report.textContent(),"Stayed asleep");
   await shot("manual",button);
   await button.tap();
   assert.match(await target(),/^Say “Jeeves,/);
   await fill(1300);
+  await speak(220);
+  await fill(720);
+  assert.equal(await button.isVisible(),true);
+  const beforeWake=await button.boundingBox();
   // A late wake after the first half of a tap must not inherit the
   // player's "wrong" verdict on the previous, quiet result.
   await button.dispatchEvent("pointerdown",{pointerType:"touch"});
@@ -82,6 +99,8 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · only an explicit
   await page.waitForSelector("#face[data-pose=heard]");
   await button.dispatchEvent("click",{detail:1});
   assert.equal(await report.textContent(),"Jeeves woke up");
+  assert.equal(await button.innerText(),"False alarm");
+  assert.deepEqual(await button.boundingBox(),beforeWake,"A late wake updates the same buttons");
   assert.match(await target(),/^Say “Jeeves,/);
   await page.tap("#correct");
   await page.waitForSelector("#contribute");
@@ -114,7 +133,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · only an explicit
   assert.equal(await report.textContent(),"Stayed asleep");
   await fill(1300);
   await speak(700);
-  await fill(300);
+  await fill(680);
   const second=await target();
   assert.equal(await button.isVisible(),true);
   await button.tap();

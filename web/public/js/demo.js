@@ -83,6 +83,7 @@ let between=false, stayMuted=false, interrupted=false;
 // A new recording after an app switch starts its timeline at zero,
 // even when the player is resuming the third line of a round.
 let firstStep=0, promptStart=0, replyUntil=0;
+let ratingReady=false;
 const series=rounds(shelf,{
   resume() { nextRound(); render(); $("cue").focus({preventScroll:true}); },current:takes.current,
   hold() { if (!running || mic.muted) return false; mute(); return true; },
@@ -247,6 +248,7 @@ function showPrompt() {
   const target = targetWord();
   panel.focus(target);
   promptStart=mic.durationMs();
+  ratingReady=false;
   if (!target) return;
   promptId = bus.emit("prompt.shown", {
     index:step-firstStep, total:promptCount()-firstStep, expectedModel:target,
@@ -609,14 +611,18 @@ function promptPhase() {
   const deck=$("deck");
   let phase="answer";
   if (promptId && !feedback.pending.size && !between && !checking && !missed) {
-    const elapsed=mic.durationMs()-promptStart;
-    const voice=feedback.hasVoice();
-    const quiet=quietSinceSpeech();
-    // A player with a dead mic still needs a way to report a miss.
-    if (mic.muted && !voice) phase="muted";
-    else if (!voice) phase=elapsed<2800 ? "read":"low";
-    else if (voice && quiet<300 && mic.durationMs()-feedback.firstVoice<3500) phase="voice";
-    else if (voice && quiet>=300) phase="quiet";
+    // Give pauses between words some room. Once the buttons appear, keep
+    // them in place for the rest of this prompt, even if speech resumes.
+    const now=mic.durationMs();
+    if (feedback.hasVoice()) {
+      ratingReady ||= mic.muted || quietSinceSpeech()>=640 || now-feedback.firstVoice>=3500;
+      phase=ratingReady ? "quiet" : "voice";
+    } else if (mic.muted) phase="muted";
+    else {
+      // A player with a silent mic can still report a miss.
+      ratingReady ||= now-promptStart>=2800;
+      phase=ratingReady ? "low" : "read";
+    }
   }
   if (deck.dataset.phase===phase && deck.dataset.multi===String(feedback.pending.size>1)) return;
   deck.dataset.phase=phase;

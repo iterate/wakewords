@@ -188,6 +188,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · mic check, hands-
   await speak();
   await page.waitForSelector("#correct");
   await shot("trio-hit","#correct","#incorrect","#cue");
+  await page.tap("#signals summary");
   await say(fixture("jeeves"));
   const row=word=>'.wake-row[data-word="'+word+'"]';
   const choose=(word,label)=>page.tap(row(word)+' [data-rating="'+label+'"]');
@@ -197,6 +198,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · mic check, hands-
   assert.equal(await page.locator(".wake-row").count(),2);
   assert.deepEqual(await page.locator('.wake-row [data-rating="fp"]').allInnerTexts(),["False alarm","False alarm"]);
   assert.ok(await page.locator("#responses").evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await shot("pair-grid","#cue","#pickup","#question","#responses","#word-tiles .word-tile:last-child");
   await choose("computer","tp");
   await choose("computer","fp");
   await choose("computer","tp");

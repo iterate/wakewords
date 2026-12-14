@@ -307,6 +307,16 @@ body.listening .stage { padding-top:clamp(4px,calc(23svh - 146px),106px); }
   .listening:not(.batch) #deck:has(#signals[open] .large) #cue {
     font-size:18px; line-height:1.1; min-height:40px; margin-inline:51px 0; align-content:center;
   }
+  /* When two detectors fire, put the live mic beside the rating hint.
+     Keep both sets of 44px buttons and all four rows of meters in view. */
+  .listening.batch:has(#signals[open] .large) :is(#rule,#hint) { display:none; }
+  .listening.batch:has(#signals[open] .large) #cue { font-size:18px; line-height:1.1; max-width:100%; margin-top:0; }
+  .listening.batch:has(#signals[open] .large) :is(#listening-level,#answer) {
+    display:inline-flex; vertical-align:middle; min-height:23px; margin:2px 3px 0;
+  }
+  .listening.batch:has(#signals[open] .large) #pickup svg:last-child { width:98px; }
+  .listening.batch:has(#signals[open] .large) #responses { margin-top:2px; max-height:100px; }
+  .listening.batch:has(#signals[open] .large) .wake-row { min-height:48px; padding-block:2px; }
   #signals:has(.large) summary { min-height:27px; }
 }
 @media(max-width:345px) {
