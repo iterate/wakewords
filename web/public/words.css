@@ -1,3 +1,5 @@
+:root { color-scheme:only light; background:#faf9f5; }
+
 /* Match the surrounding sentence, including its weight and letter spacing. */
 .wake, #scriptSelect:has(option.wake:checked), #customPromptsInput::placeholder {
   font-style:italic;

@@ -1,7 +1,4 @@
 :root { --fpr:#b34f1c; --fnr:#3869b0; }
-@media(prefers-color-scheme:dark) {
-  :root { --fpr:#ffab72; --fnr:#95bfff; }
-}
 .fpr { color:var(--fpr); }
 .fnr { color:var(--fnr); }
 .rate-key { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }

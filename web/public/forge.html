@@ -2,32 +2,33 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#faf9f5">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
-<meta name="color-scheme" content="dark" />
 <title>Wake-Word Forge — Train &amp; Self-Play a Personal Wake Word in Your Browser</title>
 <style>
   :root {
-    --bg: #080a0f;
-    --surface: #111520;
-    --surface-2: #181e2e;
-    --border: #252e45;
-    --ink: #f1f5fb;
-    --ink-2: #9aa7bf;
-    --ink-3: #6b7891;
-    --accent: #7c5cff;
-    --accent-2: #58a6ff;
-    --ok: #34d399;
-    --warn: #fbbf24;
-    --bad: #f87171;
+    --bg: #faf9f5;
+    --surface: #fffefa;
+    --surface-2: #eeeee6;
+    --border: #deded5;
+    --ink: #202220;
+    --ink-2: #525650;
+    --ink-3: #62645f;
+    --accent: #126442;
+    --accent-2: #285fa2;
+    --ok: #126442;
+    --warn: #8c5110;
+    --bad: #a4362c;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
     min-height: 100vh;
-    background: radial-gradient(circle at 50% -10%, rgba(124, 92, 255, 0.16), transparent 55%), var(--bg);
+    background: var(--bg);
     color: var(--ink);
     font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
     line-height: 1.45;
@@ -41,7 +42,7 @@
   .brand { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
   .pill {
     font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
-    background: rgba(124, 92, 255, 0.18); color: #c4b5fd; border: 1px solid rgba(124, 92, 255, 0.4);
+    background: rgba(18, 100, 66, 0.18); color: var(--accent); border: 1px solid rgba(18, 100, 66, 0.4);
   }
   .pill.ok { background: rgba(52, 211, 153, 0.14); color: var(--ok); border-color: rgba(52, 211, 153, 0.35); }
   .pill.bad { background: rgba(248, 113, 113, 0.14); color: var(--bad); border-color: rgba(248, 113, 113, 0.35); }
@@ -49,7 +50,7 @@
   main { max-width: 740px; margin: 10px auto 64px; padding: 0 20px; }
   .stage {
     background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
-    padding: 26px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    padding: 26px; box-shadow: 0 24px 60px rgb(34 44 37/.07);
   }
   .stage[hidden] { display: none; }
   h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.03em; }
@@ -76,8 +77,8 @@
   button.btn:hover { filter: brightness(1.1); }
   button.btn:active { transform: scale(0.98); }
   button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  button.btn.ok { background: #10b981; color: #041d15; }
-  button.btn.bad { background: #ef4444; color: #fff; }
+  button.btn.ok { background: var(--ok); color: #fff; }
+  button.btn.bad { background: var(--bad); color: #fff; }
   button.btn.ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--ink); }
   button.btn.sm { padding: 8px 13px; font-size: 13px; }
 
@@ -90,12 +91,12 @@
     text-align: center; padding: 24px 16px; background: var(--bg);
     border: 1px solid var(--border); border-radius: 16px; margin-bottom: 16px;
   }
-  .take-style { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #c4b5fd; }
+  .take-style { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); }
   .take-phrase { font-size: 26px; font-weight: 800; margin: 8px 0 18px; letter-spacing: -0.02em; }
   .mic-ring {
     width: 108px; height: 108px; border-radius: 999px; margin: 0 auto 14px;
     display: grid; place-items: center; cursor: pointer; border: 3px solid var(--accent);
-    background: radial-gradient(circle, rgba(124, 92, 255, 0.28), rgba(124, 92, 255, 0.06));
+    background: radial-gradient(circle, rgba(18, 100, 66, 0.28), rgba(18, 100, 66, 0.06));
     font-size: 32px; transition: transform .08s, box-shadow .1s, border-color .15s;
   }
   .mic-ring.rec {
@@ -123,17 +124,17 @@
   .hud-pill { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 5px 11px; font-size: 12.5px; font-weight: 700; }
   .boss-card {
     border-radius: 18px; padding: 22px; text-align: center; border: 2px solid var(--ok);
-    background: linear-gradient(160deg, rgba(16, 185, 129, 0.11), rgba(17, 21, 32, 0.96));
+    background: linear-gradient(160deg, rgba(16, 185, 129, 0.11), var(--surface));
     margin-bottom: 14px; transition: border-color .2s, background .2s, box-shadow .2s;
     display: flex; flex-direction: column; justify-content: space-between; min-height: 365px;
   }
   .boss-card.trap {
     border-color: var(--bad);
-    background: linear-gradient(160deg, rgba(239, 68, 68, 0.11), rgba(17, 21, 32, 0.96));
+    background: linear-gradient(160deg, rgba(239, 68, 68, 0.11), var(--surface));
   }
   .boss-card.hit {
     box-shadow: 0 0 34px rgba(52, 211, 153, 0.52);
-    border-color: #6ee7b7;
+    border-color: var(--ok);
   }
   .boss-prompt {
     font-size: 22px; font-weight: 800; margin: 12px 0 8px; letter-spacing: -0.02em;
@@ -143,9 +144,9 @@
     min-height: 36px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
     gap: 5px; margin: 6px 0; font-size: 14px; color: var(--ink-2);
   }
-  .w-tok { padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,0.04); }
-  .w-tok.good { background: rgba(52, 211, 153, 0.25); color: #6ee7b7; font-weight: 800; border: 1px solid rgba(52,211,153,0.5); }
-  .w-tok.wrong { background: rgba(248, 113, 113, 0.28); color: #fca5a5; font-weight: 800; border: 1px solid rgba(248,113,113,0.55); }
+  .w-tok { padding: 2px 6px; border-radius: 6px; background: var(--surface-2); }
+  .w-tok.good { background: rgba(52, 211, 153, 0.25); color: var(--ok); font-weight: 800; border: 1px solid rgba(52,211,153,0.5); }
+  .w-tok.wrong { background: rgba(248, 113, 113, 0.28); color: var(--bad); font-weight: 800; border: 1px solid rgba(248,113,113,0.55); }
   .meter-wrap { max-width: 380px; width: 100%; margin: 6px auto; }
   .meter-track { position: relative; height: 10px; background: var(--bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
   .meter-fill { height: 100%; width: 0%; background: var(--accent-2); transition: width .05s linear; }
@@ -223,7 +224,7 @@
       <div class="hud-stats">
         <span class="hud-pill" id="hudScore">🏆 0 pts</span>
         <span class="hud-pill" id="hudStreak">🔥 0</span>
-        <span class="hud-pill" id="hudLevel" style="color:#c4b5fd">Lv. 1</span>
+        <span class="hud-pill" id="hudLevel" style="color:var(--accent)">Lv. 1</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn sm" id="selfPlayBtn" type="button">🤖 Self-Play Boost (12 Voices)</button>
@@ -250,7 +251,7 @@
       </div>
       <div class="r-box">
         <div class="r-lbl">On time</div>
-        <div class="r-val" id="mTiming" style="color:#c4b5fd">—</div>
+        <div class="r-val" id="mTiming" style="color:var(--accent)">—</div>
       </div>
     </div>
 

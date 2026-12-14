@@ -4,12 +4,6 @@
   --bg:#faf9f5; --paper:#fffefa; --ink:#21221e; --muted:#696860; --line:#dcdad0; --wash:#ebe8df;
   --brand:#176143; --soft:#e0ecdf; --tp:#207247; --tn:#68a27f; --fp:var(--fpr); --fn:var(--fnr);
 }
-@media (prefers-color-scheme:dark) {
-  :root {
-    --bg:#161715; --paper:#21221e; --ink:#f4f3ea; --muted:#b6b3a9; --line:#3c3e35; --wash:#30312c;
-    --brand:#9bd9b6; --soft:#203d2d; --tp:#7dca9c; --tn:#4b946c; --fp:var(--fpr); --fn:var(--fnr);
-  }
-}
 body { max-width:1000px; margin:auto; padding:0 clamp(14px,4vw,40px) max(28px,env(safe-area-inset-bottom));
   background:var(--bg); color:var(--ink); font:15px/1.4 ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif;
   -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums; }

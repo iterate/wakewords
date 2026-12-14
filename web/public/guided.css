@@ -8,9 +8,6 @@ html:not(.guided) :is(#studioFace,.guided-privacy) { display:none; }
 html.guided { scroll-padding-top:0; }
 html.guided body { padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px,env(safe-area-inset-left)); }
 html.guided body:has(#view-listen:not([hidden])) { background:#faf9f5; }
-@media(prefers-color-scheme:dark) {
-  html.guided body:has(#view-listen:not([hidden])) { background:#161715; }
-}
 html.guided .topbar { position:static; background:none; border:0; backdrop-filter:none; -webkit-backdrop-filter:none;
   height:clamp(52px,10svh,90px); font-family:var(--ui); }
 html.guided .topbar-inner { max-width:1000px; padding:0; }

@@ -220,10 +220,6 @@ body.interrupted #live #mic-btn { margin-top:clamp(12px,3svh,24px); }
   content:""; position:absolute; background:var(--balloon); top:calc(100% - 3px); left:33%;
   width:.78em; height:.56em; clip-path:polygon(0 0,100% 0,0 100%);
 }
-@media (prefers-color-scheme:dark) {
-  #saying { --balloon:#253f34; }
-  #film-entry img { filter:drop-shadow(0 0 1px #fff5ce99); }
-}
 #saying .wake { font-size:1.04em; line-height:1; }
 #saying .request { font-size:.83em; letter-spacing:-.033em; }
 #saying .short { font-size:1em; letter-spacing:-.04em; }

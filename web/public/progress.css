@@ -36,11 +36,6 @@ body:not(.finished) main { padding-bottom:8px; }
 .point-card:nth-child(6) { --score:#147982; }
 .point-card:nth-child(7) { --score:#9254a5; }
 .point-card:nth-child(9) { --score:#8c6815; }
-@media(prefers-color-scheme:dark) {
-  .point-card { --score:#6dd7aa; background:color-mix(in srgb,var(--score) 14%,var(--paper)); }
-  .point-card[data-model$="iterate"] { --score:#c6acff; }
-  .point-card[data-model$="jeeves"] { --score:#ffad6b; }
-}
 .card-top { font-size:21px; grid-area:1/1/2/3; line-height:1.15; white-space:nowrap; }
 .point-card .expand { grid-area:1/2; justify-self:end; color:var(--score); }
 .card-score { grid-area:2/1; }
