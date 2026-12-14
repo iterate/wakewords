@@ -1,6 +1,8 @@
 export const types={
   installed:"wakewords/installed",
   vote:"wakewords/feedback-submitted",
+  card:"wakewords/scorecard-submitted",
+  promoted:"wakewords/checkpoint-selected",
   upload:"wakewords/recording-accepted",
   indexed:"wakewords/samples-indexed",
   proposal:"wakewords/word-proposed",

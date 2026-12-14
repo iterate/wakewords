@@ -21,6 +21,11 @@ export function startStaticServer(root, port = 8788, onApi) {
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, "http://x");
     if (url.pathname.startsWith("/api/")) {
+      // Like other static-only reads, exercise the offline fallback for
+      // EventSource. Forward any write or unexpected body to the test.
+      if (req.method==="GET" && req.url==="/api/progress/live" &&
+          req.headers.accept?.includes("text/event-stream") && !req.headers["transfer-encoding"] &&
+          !Number(req.headers["content-length"])) return res.writeHead(503).end();
       if (onApi) return onApi(req, res);
       res.writeHead(503).end();
       return;

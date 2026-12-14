@@ -1,5 +1,8 @@
 // The word agent. The log is its program counter. Reducing events never calls
 // a model, reads SQL or trains. An effect can run only at the head of its log.
+export const configured="events.iterate.com/agent/configured";
+export const started="events.iterate.com/llm-request/attempt-started";
+export const boot={type:configured,idempotencyKey:"wakewords:planner-v1",payload:{kind:"agent",config:{}}};
 export const requested="events.iterate.com/llm-request/requested";
 export const settled="events.iterate.com/llm-request/settled";
 export const review="wakewords/review-requested";
@@ -13,7 +16,7 @@ export const outcomes={
   fit:"wakewords/network-checked",
   finish:done,
 };
-export const consumes=[review,requested,settled,failed,...Object.values(outcomes)];
+export const consumes=[review,configured,started,requested,settled,failed,...Object.values(outcomes)];
 export type Step=keyof typeof outcomes;
 export type Job={word:string; id:string; kind:"schedule"|"owner"; run:number; started:number};
 export type Turn={job:Job; step:Step|"request"|"waiting"; input:any; since:number};
@@ -30,9 +33,17 @@ export function advance(turn:Turn|null,fact:Fact):Turn|null {
   const {job,step,input}=turn;
   const next=(step:Turn["step"],input:any={})=>({job,step,input,since});
   if (type===requested) {
-    return step==="request" && fact.idempotencyKey===keyFor(job,"request")
-      ? next("waiting",{offset:fact.offset}) : turn;
+    return step==="request" && fact.idempotencyKey===requestKey(turn)
+      ? next("waiting",{offset:fact.offset,request:p}) : turn;
   }
+  if (type===started && step==="waiting" && p.llmRequestOffset===input.offset)
+    return next("waiting",{offset:input.offset,attempted:true});
+  // LlmApiFacet ignores requests that predate its first configuration.
+  // Only the first installation marker can resume one, and only before
+  // an attempt. Keep the same reservation, evidence and cost receipt.
+  if (type===configured && fact.idempotencyKey===boot.idempotencyKey && step==="waiting" &&
+      input.request && !input.attempted && input.request.triggerOffset===undefined)
+    return next("request",{...input.request,triggerOffset:input.offset,expiresAtMs:since+85000});
   if (type===settled) {
     if (step!=="waiting" || p.llmRequestOffset!==input.offset) return turn;
     // Omit provider history, hidden reasoning and error details.
@@ -53,12 +64,13 @@ export function advance(turn:Turn|null,fact:Fact):Turn|null {
     case "finish": return null;
   }
 }
+const requestKey=({job,input}:Turn)=>keyFor(job,"request"+(input.triggerOffset?"/"+input.triggerOffset:""));
 export type Execute=(turn:Turn)=>Promise<object>;
 export async function effect(turn:Turn,invoke:Execute):Promise<Fact> {
   const {step,job}=turn;
   const idempotencyKey=keyFor(job,step);
   if(step==="waiting") throw Error("Waiting for settlement");
-  if(step==="request") return {type:requested,idempotencyKey,payload:turn.input};
+  if(step==="request") return {type:requested,idempotencyKey:requestKey(turn),payload:turn.input};
   try {
     const result=await invoke(turn);
     return {type:outcomes[step],idempotencyKey,payload:{id:job.id,result}};

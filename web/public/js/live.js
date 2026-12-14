@@ -43,7 +43,9 @@ export function liveQuery(views, read) {
         void refresh();
       };
       stream.onmessage = e => { if (stream===source && views.includes(e.data)) schedule(); };
-      stream.onerror = () => { if (stream===source) offline(); };
+      // EventSource reconnects itself after a live stream closes. Fall back
+      // to periodic reads only if this browser cannot establish the stream.
+      stream.onerror = () => { if (stream===source && stream.readyState===EventSource.CLOSED) offline(); };
     } catch { offline(); }
   }
   document.addEventListener("visibilitychange",connect);

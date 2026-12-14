@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {advance, effect, failed, keyFor, requested, review, settled, done, outcomes} from "../mind/loop.ts";
+import {advance, boot, started, effect, failed, keyFor, requested, review, settled, done, outcomes} from "../mind/loop.ts";
 import {prompt, decision} from "../web/agent.ts";
 import {testWorker} from "./lib/worker.mjs";
 import {release} from "../web/insights.ts";
@@ -50,6 +50,31 @@ test("A word's log alone resumes every stage, with one stable key per effect",as
   assert.deepEqual(calls,["screen","evaluate","decide","calibrate","fit","finish"]);
   assert.equal(replay(log),null);
   assert.equal(log.at(-1).type,done);
+});
+
+test("First installation can recover a pre-configuration request only before a provider attempt",async()=>{
+  const reserved={type:outcomes.evaluate,payload:{id:job.id,result:{request:prompt(job.word,{samples:0},job.started)}}};
+  const initial=[start,{type:outcomes.screen,payload:{id:job.id}},reserved];
+  const noReplay=()=>{throw Error("must reuse existing evidence and reservation");};
+  const request=await effect(replay(initial),noReplay);
+  const log=[...initial,request],waiting=replay(log);
+  const attempt={type:started,payload:{llmRequestOffset:waiting.input.offset}};
+  assert.equal(waiting.step,"waiting");
+  assert.deepEqual(replay([...log,{...boot,idempotencyKey:"other"}]),waiting);
+  assert.deepEqual(replay([...log,attempt,boot]),replay([...log,attempt]));
+  const first=[...log,boot];
+  const again=await effect(replay(first),noReplay);
+  assert.equal(again.idempotencyKey,request.idempotencyKey+"/"+waiting.input.offset);
+  assert.equal(again.payload.triggerOffset,waiting.input.offset);
+  assert.equal(again.payload.model,request.payload.model);
+  assert.deepEqual(await effect(replay(first),noReplay),again);
+  const active=replay([...first,again]);
+  assert.equal(active.step,"waiting");
+  assert.deepEqual(replay([...first,again,boot,attempt]),active);
+  const result={status:"succeeded",text:"{}"};
+  const finish=offset=>({type:settled,payload:{llmRequestOffset:offset,result}});
+  assert.deepEqual(replay([...first,again,finish(waiting.input.offset)]),active);
+  assert.equal(replay([...first,again,finish(active.input.offset),boot]).step,"decide");
 });
 
 test("Failure ends the lease without exposing raw errors or resubmitting a paid request",async()=>{

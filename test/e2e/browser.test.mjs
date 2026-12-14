@@ -50,8 +50,12 @@ for (const legacy of [false,true]) test("Chromium · "+(legacy?"older six-name i
   assert.deepEqual(r.packs.sort(),gameFiles);
   assert.equal(r.activeCards,gameWords.length);
   assert.equal(r.constraints.channelCount, 1);
-  assert.equal(r.settings.echoCancellation, false);
-  assert.equal(r.settings.noiseSuppression, false);
+  assert.equal(r.constraints.echoCancellation,false);
+  assert.equal(r.constraints.noiseSuppression,false);
+  if (!r.webAudio) {
+    assert.equal(r.settings.echoCancellation, false);
+    assert.equal(r.settings.noiseSuppression, false);
+  } else assert.equal(r.settings.sampleRate,r.contextRate);
   assert.equal(r.stopped, true);
   assert.deepEqual(r.activations.map((a) => a.model), expected);
 });

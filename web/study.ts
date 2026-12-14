@@ -55,11 +55,6 @@ export class Study {
     ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS job(key TEXT PRIMARY KEY,state TEXT DEFAULT 'pending');
       CREATE TABLE IF NOT EXISTS proposal(id INTEGER PRIMARY KEY,name TEXT UNIQUE,phrase TEXT,at INTEGER,archived INTEGER DEFAULT 0);`);
   }
-  reload() {
-    this.activity=new Activity(this.ctx.storage);
-    this.ledger=new Ledger(this.ctx.storage.sql);
-    this.chart=undefined;
-  }
   private get kv(){ return this.ctx.storage.kv; }
   private get sql(){ return this.ctx.storage.sql; }
   // Browsers subscribe to invalidations only. Reconnecting clients always
@@ -75,10 +70,13 @@ export class Study {
     if (pack!==release) return commit();
     await this.ledger.measure(vote.target||vote.word,"feedback",commit,{workerRequests:1,objectRequests:1});
   }
-  async upload(key:string) {
+  async upload(key:string,index=true) {
     // Neither the receipt (a bearer capability) nor an R2 path belongs in an event.
     const id=await digest("index/"+key);
-    this.kv.put("receipt/"+id,key);
+    if(index) {
+      if(this.sql.exec("SELECT 1 FROM job WHERE key=?",key).toArray().length) return;
+      this.kv.put("receipt/"+id,key);
+    }
     await this.env.emit({type:types.upload,payload:{id},idempotencyKey:"upload/"+id});
   }
   async propose(phrase:string,note="") {
@@ -146,6 +144,7 @@ export class Study {
           }
           break;
         }
+        case types.promoted: this.changed("models");break;
         case types.indexed:
           for(const {word,count} of p.items) {
             this.agenda.append(word,"samples.received",{count});
@@ -566,7 +565,7 @@ export class Study {
             controller.enqueue(encoder.encode(line));
           } catch {disconnect();}
         };
-        const keepAlive=setInterval(()=>send(": keepalive\n\n"),20000);
+        const keepAlive=setInterval(()=>send(": keepalive\n\n"),8000);
         disconnect=()=>{clearInterval(keepAlive);listeners.delete(send);};
         listeners.add(send);
         send(": subscribed\n\n");

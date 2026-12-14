@@ -1,3 +1,4 @@
+import { types } from "../mind/events";
 import { registered,slug } from "./registry";
 import { clipConsent, publicClipConsent, testConditions } from "./public/js/conditions.js";
 import { countSessionRatings, fnv1a32, receiveRecording, SHARED_WORDS, sharedCohort } from "./recordings";
@@ -222,9 +223,7 @@ export default {
         : dashboard(request,pack,exclude=>lab.ratings(exclude,true,pack));
     }
     if (url.pathname === "/api/recordings") {
-      return receiveRecording(request, env.SESSIONS_R2,async(key,pack)=>{
-        if (pack===release) await lab.upload(key);
-      });
+      return receiveRecording(request,env.SESSIONS_R2,(key,pack)=>lab.upload(key,pack===release));
     }
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -246,7 +245,11 @@ export default {
       }
       if (request.method !== "POST") return jsonResponse({ error: "Expected GET or POST" }, 405);
       const saved = await submitRatings(request, env.SESSIONS_R2, prefix);
-      return saved ? jsonResponse(saved) : jsonResponse({ error: "Invalid ratings" }, 400);
+      if (!saved) return jsonResponse({ error: "Invalid ratings" },400);
+      const pack=feedback[1];
+      await env.emit({type:types.card,idempotencyKey:"scorecard/"+pack+"/"+saved.id,
+        payload:{pack,count:saved.count}});
+      return jsonResponse(saved);
     }
 
     // 1. Live transcription proxy via OpenAI gpt-4o-mini-transcribe
@@ -466,7 +469,7 @@ export default {
           ...(record.pack_sha256 ? { pack_sha256: record.pack_sha256 } : {}),
         },
       });
-      if (open) await lab.upload(`clips/${word}/${clipId}.json`);
+      await lab.upload(`clips/${word}/${clipId}.json`,open);
       const stats = await getClipStats(env.SESSIONS_R2, word);
       return jsonResponse({ ok: true, id: clipId, split, stats });
     }
@@ -568,6 +571,7 @@ export default {
       }
       manifest.promoted_version = ver;
       await saveManifest(env.SESSIONS_R2, word, manifest);
+      await env.emit({type:types.promoted,payload:{word,version:ver}});
       return jsonResponse({ ok: true, word, promoted_version: ver });
     }
 

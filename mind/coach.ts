@@ -5,7 +5,7 @@ import { advance, consumes, effect, failed, keyFor, outcomes, requested, review,
 
 type State={turn:Turn|null};
 export const coachContract=defineProcessorContract({
-  slug:"wakewords-coach",version:"1",description:"Review samples, plan the next prompts and check the resulting detector.",
+  slug:"wakewords-coach",version:"2",description:"Review samples, plan the next prompts and check the resulting detector.",
   stateSchema:v.object({turn:v.optional(v.nullable(v.any()),null)}),
   events:Object.fromEntries(consumes.map(type=>[type,{description:type,payloadSchema:v.looseObject({})}])),
   consumes,emits:[requested,failed,...Object.values(outcomes)],

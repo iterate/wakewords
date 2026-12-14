@@ -9,8 +9,7 @@ import { loadDetector } from "../web/engine.js";
 import { registered } from "../web/registry.ts";
 import { release } from "../web/insights.ts";
 import { asset, bucket, history, origin, read } from "./files.ts";
-import { transfer } from "./transfer.ts";
-import { consumes, done, keyFor, requested, review, settled, type Fact, type Job, type Turn } from "./loop.ts";
+import { boot, consumes, done, keyFor, requested, review, settled, type Fact, type Job, type Turn } from "./loop.ts";
 import { events, types, outbound } from "./events.ts";
 export { Coach } from "./coach.ts";
 
@@ -34,7 +33,8 @@ class Game extends StreamProcessor<State> {
   contract=contract;
   constructor(private study:Study,private ready:()=>boolean) { super(); }
   reduce({state,event}:ReduceArgs<State>) {
-    return {revision:event.offset,feedback:state.feedback+Number(event.type===types.vote),
+    const answers=event.type===types.card ? Number(event.payload?.count) : Number(event.type===types.vote);
+    return {revision:event.offset,feedback:state.feedback+(Number.isSafeInteger(answers)?answers:0),
       uploads:state.uploads+Number(event.type===types.upload),proposals:state.proposals+Number(event.type===types.proposal)};
   }
   #running=false;
@@ -89,7 +89,7 @@ export class WakeWords extends StreamProcessorTarget<State> {
       },
     };
     this.#study=new Study(caps,this.#runtime);
-    this.processor=new Game(this.#study,()=>!!caps.kv.get("active"));
+    this.processor=new Game(this.#study,()=>!!caps.kv.get("coach"));
   }
   async #emit(fact:Fact) {
     using itx=this.getItx();
@@ -108,6 +108,7 @@ export class WakeWords extends StreamProcessorTarget<State> {
       if(!await ctx.rewriteRules.get("itx.fetch")) await ctx.append(outbound);
       await ctx.processors.enable("llm-api",maker as FacetSpec);
       await ctx.processors.enable("coach",{...spec,consumes});
+      await ctx.append(boot);
       this.caps.kv.put("coach/"+word,spec.cacheKey);
     }
   }
@@ -123,21 +124,9 @@ export class WakeWords extends StreamProcessorTarget<State> {
     return result;
   }
   configure(coach:FacetSpec) {this.caps.kv.put("coach",coach);}
-  async stage(pause=false) {
-    const copy=await transfer(this.caps.storage,pause);
-    this.#study.reload();
-    return copy;
-  }
-  async activate() {
-    const {kv}=this.caps;
-    if (!kv.get("coach") || !kv.get("frozen-source")) throw Error("Handover incomplete");
-    kv.put("active",true);
-    await this.#emit({type:types.installed,payload:{name:"mind",release},idempotencyKey:"wakewords:live-v1"});
-    return await this.status();
-  }
   async status(){
     const {kv,sql}=this.caps;
-    return {active:!!kv.get("active"),staged:!!kv.get("staged"),release,trainer:TRAINER_ID,
+    return {active:!!kv.get("coach"),release,trainer:TRAINER_ID,
       pending:sql.exec("SELECT count(*) n FROM agenda").one().n,
       next:kv.get("next-run"),live:await this.liveSnapshot()};
   }
@@ -148,22 +137,11 @@ export class WakeWords extends StreamProcessorTarget<State> {
   async health() {
     return await (await this.#runtime.trainer!(new Request("https://trainer/health"))).json();
   }
-  async preview(pathname:string) {
-    if (!/^\/api\/(progress|open|dashboard|phrases)([/?]|$)/.test(pathname)) throw Error("Read only");
-    const response=await api.fetch(new Request(new URL(pathname,origin)),{...this.#runtime,study:this.#study});
-    if (!response.ok || !response.headers.get("Content-Type")?.startsWith("application/json")) return {status:response.status};
-    return await response.json();
-  }
   async fetch(request:Request) {
     const url=new URL(request.url);
     if (url.origin!==origin) return new Response(null,{status:404});
-    if(url.pathname==="/api/system") return Response.json({runtime:"iterate",ready:!!this.caps.kv.get("active")},
+    if(url.pathname==="/api/system") return Response.json({runtime:"iterate",ready:!!this.caps.kv.get("coach")},
       {headers:{"Cache-Control":"no-store"}});
-    if(!this.caps.kv.get("active") && (!this.caps.kv.get("staged") || request.method!=="GET")) {
-      using itx=this.getItx();
-      try { await itx.waitForEvent({type:types.installed,timeoutMs:12000}); }
-      catch { return new Response(null,{status:503,headers:{"Retry-After":"2"}}); }
-    }
     if(url.pathname.startsWith("/api/owner/") || /\/(train|evaluate|promote|health)$/.test(url.pathname))
       this.#runtime.WAKEWORD_OWNERS=JSON.stringify(await read("grants"));
     return await api.fetch(request,{...this.#runtime,study:this.#study});

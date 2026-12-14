@@ -1,7 +1,7 @@
 /** The real landing page, microphone permission path, AudioWorklet, and shipped WASM. */
 import { chromium } from "playwright-core";
 import path from "node:path";
-import { existsSync } from "node:fs";
+import { existsSync,readFileSync } from "node:fs";
 import { ROOT } from "./shipped-path.mjs";
 import { startStaticServer } from "./static-server.mjs";
 
@@ -24,6 +24,18 @@ export async function runBrowser(wavPath, { seconds, legacy=false, url = process
       ],
     });
     const page = await browser.newPage();
+    // Opt in on machines whose operating-system audio service blocks
+    // Chromium’s fake capture device. Use a generated stream, never a mic.
+    const webAudio=process.env.WAKEWORDS_TAPE==="webaudio";
+    if(webAudio) await page.addInitScript(encoded=>{
+      navigator.mediaDevices.getUserMedia=async()=>{
+        const ctx=window.testContext,source=ctx.createBufferSource(),sink=ctx.createMediaStreamDestination();
+        source.buffer=await ctx.decodeAudioData(Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)).buffer);
+        source.connect(sink);
+        source.start();
+        return sink.stream;
+      };
+    },readFileSync(wavPath).toString("base64"));
     const errors = [], posts = [], packs = [];
     page.on("pageerror", (error) => errors.push(error.message));
     // Never inject synthetic ratings into the public dashboard.
@@ -76,9 +88,14 @@ export async function runBrowser(wavPath, { seconds, legacy=false, url = process
     });
     await page.click("#mic-btn");
     try {
-      await page.waitForSelector("#live.on", { timeout: 15000 });
+      // The empty #live form has zero height once its button moves to the toolbar.
+      await page.waitForSelector("#live.on", { state:"attached", timeout:15000 });
+      await page.waitForSelector("body.listening #stop-slot #mic-btn:enabled", {timeout:5000});
     } catch {
-      throw new Error([await page.textContent("#live-note"), ...errors].join(" "));
+      const state=await page.evaluate(()=>[document.body.className,
+        document.querySelector("#mic-label")?.textContent,document.querySelector("#live-note")?.textContent,
+        window.testTrack?.readyState,window.testContext?.state]);
+      throw new Error(["Microphone did not start", ...state, ...errors].join(" "));
     }
     await page.waitForTimeout(seconds * 1000);
     const info = await page.evaluate(() => ({
@@ -91,7 +108,7 @@ export async function runBrowser(wavPath, { seconds, legacy=false, url = process
     await page.click("#mic-btn");
     const stopped = await page.evaluate(() => window.testTrack.readyState === "ended" &&
       !document.querySelector("#live.on") && document.querySelector("#mic-label").textContent === "Wake up");
-    return { ...info, stopped, errors, posts, packs };
+    return { ...info, stopped, errors, posts, packs, webAudio };
   } finally {
     await browser?.close();
     server?.close();

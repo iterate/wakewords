@@ -17,6 +17,7 @@ test("private bindings are closed to visitors and preserve create-only uploads",
     assert.equal((await call({op,key},null,randomUUID())).status,404);
   }
   assert.equal((await mf.dispatchFetch(url)).status,404);
+  assert.equal((await call({op:"transfer",key:"release"})).status,403);
   assert.equal((await call({op:"list",key:""})).status,403);
   assert.equal((await call({op:"get",key:"sessions/a.wav"})).status,403);
   assert.equal((await call({op:"get",key:"clips/../sessions/a.wav"})).status,403);
