@@ -1,0 +1,108 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { chromium, webkit } from "playwright-core";
+import { testWorker } from "../lib/worker.mjs";
+import { findChromium } from "../lib/browser-e2e.mjs";
+import { fakeInput } from "../lib/fake-input.mjs";
+import { waitForFilmTime } from "../lib/film.mjs";
+
+// Gate particular responses instead of hoping a timing race happens on CI.
+function gate() {
+  let open;
+  const wait=new Promise(resolve=>{open=resolve;});
+  return {open,wait};
+}
+
+for (const engine of [webkit,chromium]) test(engine.name()+" · constrained mobile connection",{timeout:45000},async t=>{
+  const executablePath=engine===webkit ? process.env.WEBKIT_PATH || webkit.executablePath() : findChromium();
+  if (!executablePath || !existsSync(executablePath)) return t.skip("Install "+engine.name());
+  const worker=await testWorker();
+  t.after(()=>worker.dispose());
+  const root=(await worker.ready).origin;
+  const browser=await engine.launch({executablePath,headless:true,args:engine===chromium?
+    ["--mute-audio","--disable-gpu","--num-raster-threads=1","--renderer-process-limit=1"]:[]});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:375,height:650}});
+  page.setDefaultTimeout(8000);
+  await fakeInput(page,{checked:true,firstVisit:true});
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,"connection",{value:{effectiveType:"3g",downlink:.4,rtt:400}});
+    // Inspect scheduled audio without playing it on the host.
+    window.lines=[];
+    const start=AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start=function(when,offset,duration) {
+      if (this.buffer?.duration>3.9) {
+        this.disconnect();
+        window.lines.push([when,offset,duration]);
+      }
+      return start.apply(this,arguments);
+    };
+  });
+  const first=gate(), second=gate(), pack=gate(), requests=[], errors=[];
+  t.after(()=>{first.open();second.open();pack.open();});
+  let offline=false, breakOnce=true;
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.route("**/*",async route=>{
+    const path=new URL(route.request().url()).pathname;
+    requests.push(path);
+    if (offline) return route.abort();
+    if (path==="/film/line-0.mp3") await first.wait;
+    if (path==="/film/line-1.mp3") await second.wait;
+    if (path==="/packs/names.ikww" && breakOnce) {
+      breakOnce=false;
+      await pack.wait;
+      return route.fulfill({status:503,body:"offline"});
+    }
+    return route.continue();
+  });
+  await page.goto(root+"/",{waitUntil:"domcontentloaded"});
+  await page.tap("#play-intro");
+  await page.waitForSelector("#film-wait");
+  assert.ok(!requests.some(p=>p.endsWith(".mp4") || p.endsWith(".ikww")));
+  assert.equal(await page.isVisible("#motion-film"),false);
+  first.open();
+  await waitForFilmTime(page,.15);
+  assert.equal(await page.evaluate(()=>window.lines.length),1);
+  // Stop at a natural break, then resume picture and voice together.
+  await page.waitForSelector("#motion-film:visible");
+  await page.waitForSelector("#film-wait:visible");
+  const time=()=>page.evaluate(async()=>{
+    const film=await import(document.querySelector('link[rel="modulepreload"][href^="/js/intro.js"]').href);
+    return film.playback().currentTime;
+  });
+  const held=await time();
+  assert.ok(Math.abs(held-4.03)<.02);
+  await page.waitForTimeout(180);
+  assert.equal(await time(),held);
+  second.open();
+  await waitForFilmTime(page,4.25);
+  await page.waitForFunction(()=>window.lines.length===5);
+  assert.ok(await page.evaluate(()=>window.lines.every(([,offset])=>offset<.025)));
+  const packs=()=>requests.filter(p=>p.endsWith(".ikww"));
+  for(let i=0;i<100 && packs().length<3;i++) await page.waitForTimeout(40);
+  assert.equal(packs().length,3);
+  await page.tap("#skip-film");
+  await page.waitForSelector(".setup #mic-btn[aria-busy]");
+  assert.match(await page.innerText("#preflight p"),/Loading wake words/);
+  assert.equal(packs().length,3,"Skip joins the active download");
+  pack.open();
+  await page.waitForSelector("#mic-btn.retry:enabled");
+  assert.equal(await page.isVisible("#mic-help"),false);
+  await page.tap("#mic-btn");
+  await page.waitForSelector("body.setup #mic-btn:enabled:not(.retry)");
+  assert.equal(await page.evaluate(()=>!!window.testTrack),false,"Retry cannot grant mic access");
+  assert.equal(requests.filter(p=>p==="/wakeword.wasm").length,2,"one wasm per attempt");
+  await page.tap("#mic-btn");
+  await page.waitForSelector("body.listening:not(.checking) #cue");
+  const prompt=await page.innerText("#cue");
+  offline=true;
+  await page.evaluate(()=>{window.speak();return window.finishedSpeaking;});
+  await page.waitForSelector("#correct");
+  assert.match(await page.innerText("#outcome"),/Computer/);
+  await page.tap("#correct");
+  await page.waitForFunction(text=>document.getElementById("cue").innerText!==text,prompt);
+  await page.tap("#mic-btn");
+  await page.waitForFunction(()=>window.testTrack.readyState==="ended");
+  assert.deepEqual(errors,[]);
+});

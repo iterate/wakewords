@@ -65,7 +65,7 @@ for (const name of [
   "runs.css","js/runs.js","js/run-log.js","runs-card.png","runs-card-iterate.png","runs-card-jeeves.png",
   "words.css","js/words.js","js/examples.js",
   "progress.css","rates.css","js/live.js","js/plot.js","js/rates.js","js/progress.js","packs/history.json","packs/replay.json",
-  "about.css","js/about.js","film-card.png","film-hero.webp","film/hero-480.webp","film/hero-810.webp","cinema.css","js/film-notes.js","js/film.js","inline.mp4","film/standalone.js","film/desk.webp","film/controls.css","film/player.js","film/draw.js","film/score.mp3","film.jpg","wakewords.vtt","wakewords.mp4",
+  "about.css","js/about.js","film-card.png","film-hero.webp","film/hero-480.webp","film/hero-810.webp","film/hero-1200.webp","cinema.css","js/film-notes.js","js/film.js","inline.mp4","film/standalone.js","film/desk.webp","film/controls.css","film/player.js","film/draw.js","film/score.mp3","film/desk-compact.webp",...[0,1,2,3,4].map(i=>"film/line-"+i+".mp3"),"film.jpg","wakewords.vtt","wakewords.mp4",
   "js/coach.js","guide/guide.mp3","guide/judge.mp3","guide/multiple.mp3","guide/prompt.mp3",
   "shortcuts.css","js/shortcuts.js","js/turn.js","js/rounds.js","js/reaction.js","replies-v1.json","examples/iterate.wav","examples/neg_mid_sentence.wav",
   "dashboard.css", "js/dashboard.js", "js/links.js", "js/activity.js", "js/take.js", "js/preview.js",
@@ -139,7 +139,7 @@ for (const [url, file] of assets) {
     assert.ok(!response.headers.has("x-frame-options"));
     assert.ok(!/frame-ancestors/i.test(response.headers.get("content-security-policy") || ""));
     assert.ok(bytes.includes('controls playsinline'));
-    assert.deepEqual(bytes.toString().match(/<script[^>]*>/g),['<script type="module" src="/film/standalone.js?v=28">']);
+    assert.deepEqual(bytes.toString().match(/<script[^>]*>/g),['<script type="module" src="/film/standalone.js?v=29">']);
     assert.ok(bytes.includes('src="/inline.mp4?v=19"'));
   } else if (file==="previews.html") {
     assert.ok(bytes.includes('name="robots" content="noindex"'));

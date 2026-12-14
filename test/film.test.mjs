@@ -48,7 +48,7 @@ test("the intro, cover, social player and subtitles refer to the same edit",asyn
   }
   const sources=home.match(/imagesrcset="([^"]+)"/)[1];
   assert.ok(home.includes(' srcset="'+sources+'"'));
-  assert.ok(sources.includes("/film-hero.webp?v="+cut+" 3x"));
+  assert.ok(sources.includes("/film/hero-1200.webp?v="+cut+" 3x"));
   assert.deepEqual(sources.split(", ").map(s=>s.split(" ")[1]),["1x","2x","3x"]);
   const transcript=captions.replace(/<\/?i>/g,"").replace(/\s+/g," ");
   const lines=[

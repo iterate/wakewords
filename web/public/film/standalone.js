@@ -1,6 +1,6 @@
 // A standalone watch page and a cross-origin player card. Native controls
 // and a direct MP4 work without scripts. No application state or telemetry.
-import {animation,apple,preload} from "./player.js?v=28";
+import {animation,illustratedFilm,preload} from "./player.js?v=29";
 
 const film=document.querySelector("video");
 const cover=document.getElementById("film-toggle");
@@ -18,7 +18,7 @@ function done() {
 }
 film.addEventListener("ended",done);
 if (cover) preload(film);
-if (apple) illustrate();
+if (illustratedFilm) illustrate();
 else {
   film.addEventListener("error",illustrate,{once:true});
   if (cover) {
@@ -73,6 +73,7 @@ function illustrate() {
   }
   function refresh() {
     if (canvas.hidden) { clearTimeout(timer); canvas.hidden=false; }
+    if (reel.waiting) return badge("Loading…");
     if (seek.hidden===reel.paused || label.textContent==="Loading…") {
       playing(!reel.paused);
       seek.hidden=!reel.paused;
@@ -85,7 +86,7 @@ function illustrate() {
   toggle.onclick=()=>{
     if (!reel) {
       badge("Loading…");
-      timer=setTimeout(failed,10000);
+      timer=setTimeout(failed,45000);
       reel=animation(canvas,refresh,failed,done);
     } else if (canvas.hidden) { failed(); return; }
     if (reel.paused) reel.play().catch(failed);

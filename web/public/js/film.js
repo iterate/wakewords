@@ -1,6 +1,7 @@
 import {examples} from "./examples.js";
 import {displayName,plainWords,selection} from "./links.js";
-import {animation,apple,preload} from "../film/player.js?v=28";
+import {animation,illustratedFilm,limited,preload,downshift} from "../film/player.js?v=29";
+export {deskURL,limited} from "../film/player.js?v=29";
 // The player runs before the training app. A slow model or a blocked
 // microphone must never cost us the tap that authorizes playback.
 const $=id=>document.getElementById(id);
@@ -11,7 +12,7 @@ const master="/wakewords.mp4?v=19", stream=$("film-error").querySelector("a").hr
 const canvas=$("motion-film"), seek=$("motion-position");
 // The artwork labels the same play button.
 const entry=$("play-intro"), skip=$("skip-film");
-if (!apple) movie.src=stream;
+if (!illustratedFilm) movie.src=stream;
 let reel;
 export const playback=()=>reel || movie;
 const mic=$("mic-btn"), screen=document.body.classList;
@@ -23,11 +24,49 @@ function warm() {
 }
 if (document.hidden) document.addEventListener("visibilitychange",warm,{once:true});
 else warm();
-let connect, appTimer, greeting=false;
-export function trainingReady(start) {
+// The game can wait for the compact film to finish downloading. A Skip
+// or a tap on a menu must release it immediately, even on a failed film.
+let requestGame;
+export const gamePriority=limited && !watched && !navigator.connection?.saveData ?
+  new Promise(resolve=>{
+    requestGame=resolve;
+    $("more-open").addEventListener("click",resolve,{once:true});
+    setTimeout(()=>{ if (movie.hidden) resolve(); },6000);
+  }) : null;
+let connect, prepare, retryApp, retrySetup, greeting=false, buffered=false;
+export function setupStatus(message,{busy=false,retry}={}) {
+  retrySetup=retry;
+  mic.disabled=busy;
+  if (busy) mic.setAttribute("aria-busy","true");
+  else mic.removeAttribute("aria-busy");
+  mic.classList.toggle("retry",!!retry);
+  mic.setAttribute("aria-label",retry ? "Retry download" : busy ? "Loading" : "Turn on mic");
+  const hint=$("preflight").querySelector("p");
+  if (hint.textContent!==message) hint.textContent=message;
+}
+export function trainingFailed(retry=()=>location.reload()) {
+  retryApp=retry;
+  if (!watched) return;
+  screen.add("setup","watched");
+  $("preflight").hidden=false;
+  setupStatus("Game unavailable. Tap to retry.",{retry:()=>{
+    setupStatus("Loading game…",{busy:true});
+    retryApp=null;
+    retry();
+  }});
+}
+function readyForGame() {
+  if (!limited || navigator.connection?.saveData) return;
+  requestGame?.();
+  buffered=true;
+  prepare?.();
+}
+export function trainingReady(start,load) {
+  prepare=load;
+  if (buffered) prepare();
   connect=start;
-  clearTimeout(appTimer);
-  mic.disabled=false;
+  if (screen.contains("setup")) setupStatus("Loading game…");
+  else mic.disabled=false;
   if (watched) screen.add("watched");
   $("startup-error").hidden=true;
   if (screen.contains("setup")) connect(false,greeting);
@@ -41,23 +80,27 @@ function cueMic() {
   mic.setAttribute("aria-label",available ? "Turn on mic" : $("mic-label").textContent);
   mic.title=available ? "Turn on mic" : "";
 }
+function checkLink() {
+  if (downshift() && movie.hasAttribute("src")) {
+    movie.removeAttribute("src");
+    movie.load();
+  }
+}
 function complete() {
   if (movie.hidden || !notes.hidden) return;
+  requestGame?.();
   watched=true;
   greeting=screen.contains("handoff");
   stopFilm();
+  checkLink();
   screen.add("setup","watched");
   $("preflight").hidden=false;
   mic.title="";
   $("mic-label").textContent="Turn on mic";
   mic.setAttribute("aria-label","Turn on mic");
   if (connect) connect(false,greeting);
-  else {
-    // A visitor can skip before the game bundle arrives. Don't show a
-    // failure or let a tap carry over into a later permission request.
-    mic.disabled=true;
-    appTimer=setTimeout(()=>{ $("startup-error").hidden=false; },8000);
-  }
+  else if (retryApp) trainingFailed(retryApp);
+  else setupStatus("Loading game…",{busy:true});
   if (!document.hidden && !mic.hidden) mic.focus({preventScroll:true});
 }
 export function leaveSetup() {
@@ -70,6 +113,11 @@ movie.addEventListener("timeupdate",cueMic);
 function motionControls() {
   if (!reel || movie.hidden) return;
   cueMic();
+  if (reel.waiting) {
+    if (wait.hidden) timer=setTimeout(()=>problem("Still waiting for the soundtrack."),30000);
+    wait.hidden=false;
+    return;
+  }
   if (!wait.hidden) clearStatus();
   if (canvas.hidden) canvas.hidden=false;
   if (pause.hidden || pause.classList.contains("resume")!==reel.paused) {
@@ -89,8 +137,13 @@ function drawFilm(edit) {
   clearStatus();
   pause.hidden=seek.hidden=sound.hidden=true;
   wait.hidden=false;
-  timer=setTimeout(()=>problem("Still waiting for the animation."),10000);
-  reel??=animation(canvas,motionControls,problem,complete);
+  if (limited && !edit && screen.contains("home") && !screen.contains("setup")) {
+    screen.add("priming");
+    cover.hidden=false;
+    cover.inert=true;
+  }
+  timer=setTimeout(()=>problem("Still waiting for the animation."),45000);
+  reel??=animation(canvas,motionControls,problem,complete,readyForGame);
   reel.play(edit).catch(()=>problem("Couldn’t start the animation."));
 }
 function leaveMotion() {
@@ -113,11 +166,17 @@ function release() {
 }
 
 function clearStatus() {
+  if (screen.contains("priming")) {
+    screen.remove("priming");
+    cover.hidden=!movie.hidden;
+    cover.inert=false;
+  }
   clearTimeout(timer);
   wait.hidden=error.hidden=true;
 }
 function problem(message) {
   if (movie.hidden) return;
+  requestGame?.();
   leaveMotion();
   clearStatus();
   pause.hidden=sound.hidden=true;
@@ -142,7 +201,7 @@ export function showFilm(edit=false) {
   movie.hidden=false;
   // Notes refer to the original edit. The illustrated player can draw
   // individual frames. Native playback switches to the 60 fps master.
-  if (edit && (apple || reel)) {
+  if (edit && (illustratedFilm || reel)) {
     if (reel) reel.pause(); else drawFilm(true);
     return true;
   }
@@ -162,6 +221,7 @@ export function showFilm(edit=false) {
 }
 export function stopFilm() {
   if (movie.hidden) return;
+  requestGame?.();
   release();
   movie.pause();
   if (!notes.hidden) $("notes-back").click();
@@ -174,8 +234,8 @@ export function stopFilm() {
   mic.title="";
   mic.setAttribute("aria-label",$("mic-label").textContent);
   if (mutedFallback) movie.muted=mutedFallback=false;
-  if (apple) return;
-  if (movie.src!==stream || movie.error || (!movie.readyState && movie.networkState===movie.NETWORK_LOADING)) {
+  if (illustratedFilm) return;
+  if (movie.src!==stream || movie.error || movie.networkState===movie.NETWORK_LOADING) {
     movie.preload="none";
     movie.src=stream;
     movie.load();
@@ -186,7 +246,7 @@ export function stopFilm() {
 // partial response. If a browser cannot decode the full file either,
 // use the same illustrated player as iPhone.
 async function recover() {
-  if (apple || movie.hidden || download || reel) return;
+  if (illustratedFilm || movie.hidden || download || reel) return;
   if (!notes.hidden || movie.getAttribute("src")===master) return problem("Couldn’t load the film.");
   if (local) return drawFilm(false);
   const id=++attempt, at=movie.currentTime;
@@ -214,7 +274,8 @@ async function recover() {
 function play(event) {
   event.preventDefault();
   if (!showFilm()) return;
-  if (apple) {
+  if (!reel && movie.readyState<3) checkLink();
+  if (illustratedFilm) {
     if (!error.hidden) leaveMotion();
     drawFilm(false);
     return;
@@ -253,11 +314,12 @@ $("startup-error").hidden=true;
 mic.onclick=()=>{
   if (screen.contains("handoff")) {
     complete();
-    if (mic.hidden) return;
+    if (mic.hidden || mic.disabled) return;
   }
-  if (!watched) return;
+  if (!watched || mic.disabled) return;
+  if (retrySetup) return retrySetup();
+  checkLink();
   if (connect) connect(true);
-  else $("startup-error").hidden=false;
 };
 const query=new URLSearchParams(location.search);
 const requested=selection(query);
@@ -282,7 +344,7 @@ function controls() {
   movie.controls=!active && notes.hidden && wait.hidden && error.hidden;
 }
 movie.onplay=()=>{
-  if (apple || movie.hidden || $("film-menu").hidden) return movie.pause();
+  if (illustratedFilm || movie.hidden || $("film-menu").hidden) return movie.pause();
   if (movie.readyState<3) loading();
 };
 movie.onwaiting=()=>{ if (!movie.paused) loading(); };

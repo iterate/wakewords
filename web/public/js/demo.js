@@ -20,7 +20,7 @@ import { rounds } from "./rounds.js";
 import { recorder, contribution } from "./take.js";
 
 // Both entry points share the same player, including after a failed preload.
-const film = await import("./intro.js?v=33").catch(() => import("./intro.js?v=33&retry"));
+const film = await import("./intro.js?v=34").catch(() => import("./intro.js?v=34&retry"));
 const {playback, showFilm, stopFilm, illustrated, trainingReady, leaveSetup}=film;
 const $ = (id) => document.getElementById(id);
 const cards = new Map();
@@ -31,7 +31,7 @@ const shelf = new SessionShelf();
 const takes = recorder(bus,mic,shelf);
 let promptId = null;
 const feedback = new FeedbackStateMachine(bus, () => ({promptId}), {eachWake:true});
-const face = listener($("face"));
+const face = listener($("face"),film.limited && film.watched ? null : film.deskURL);
 const sounds = soundSwitch($("sound"),reply,farewell);
 const panel = signals(bus,$("word-tiles"),$("pickup"),$("focus-track"));
 const startLabel = "Wake up";
@@ -1028,9 +1028,39 @@ function micHelp(denied=false) {
     note("");
   } else note(denied ? "Allow microphone access to play." : "The mic isn’t available here.");
 }
+// On a slow link, use the rest of the film to get the detectors ready.
+// A Skip joins that exact promise. Never open or queue the mic for it.
+let preparing, progress=0;
+const invite=()=>checkedMic ? "Tap the mic to play" : "Tap the mic, then say “hello”";
+function loadingWords(value) {
+  progress=value;
+  if ($("preflight").hidden || starting) return;
+  film.setupStatus(value===100 ? "Checking wake words…" :
+    "Loading wake words"+(value ? " · "+value+"%" : "…"),{busy:true});
+}
+function prepareWords() {
+  if (mainEngine || !starter || !canCapture()) return;
+  loadingWords(progress);
+  if (preparing) return;
+  preparing=loadSelection(listening.map(word=>cards.get(word).model),starter,loadingWords)
+    .then(engine=>{mainEngine=engine;})
+    .catch(()=>{ /* A failed background fetch can be retried at mic check. */ })
+    .finally(()=>{
+      preparing=null;
+      progress=0;
+      if ($("preflight").hidden || starting) return;
+      if (!mainEngine) return film.setupStatus("Download failed. Tap to retry.",{retry:prepareWords});
+      film.setupStatus(invite());
+      showScores();
+    });
+}
+function showScores() {
+  try { scores ??= home(requested.models || plainWords,starter.sha256,benchmarkHistory); }
+  catch { /* A missing chart must never disable the mic. */ }
+}
 async function start(mode) {
   $("more").close();
-  if (running || starting || !starter) return;
+  if (running || starting || preparing || !starter) return;
   if (!film.watched) return $("play-intro").click();
   if (ending || donate.busy()) return note("Finishing the previous test…",1500);
   if (shelf.unsaved.size >= 3) return note("Storage unavailable. Save your recordings before starting another test.");
@@ -1065,7 +1095,7 @@ async function start(mode) {
   $("guide-toggle").disabled = true;
   note("");
   const recovery=setTimeout(()=>{
-    if (starting && id===session) {
+    if (starting && id===session && !mic.stream) {
       $("mic-help").hidden=false;
       $("mic-instructions").textContent="No mic prompt? Open this link in "+
         (/Android/i.test(navigator.userAgent)?"Chrome.":"Safari.");
@@ -1073,7 +1103,12 @@ async function start(mode) {
   },6500);
   try {
     if (!canCapture()) throw new Error("Microphone access unavailable.");
-    const loadMain = mainEngine || loadSelection(listening.map(word => cards.get(word).model), starter);
+    const began=performance.now();
+    const loadMain=mainEngine || loadSelection(listening.map(word=>cards.get(word).model),starter,value=>{
+      // Timing estimates can miss a slowdown after permission was tapped.
+      if (id===session && starting && performance.now()-began>750)
+        $("preflight").querySelector("p").textContent="Loading wake words · "+value+"%";
+    });
     const compare = guide && $("compare").checked;
     const reference = compare ? previousEngine || loadPreviousDetector(words).catch(() => null) : null;
     const ready = Promise.all([loadMain,reference]);
@@ -1128,6 +1163,7 @@ async function start(mode) {
     else note("Couldn’t start listening. "+err.message);
   } finally {
     clearTimeout(recovery);
+    if (!$("preflight").hidden && !preparing) $("preflight").querySelector("p").textContent=invite();
     if (id === session) $("mic-btn").disabled = false;
   }
 }
@@ -1139,18 +1175,19 @@ function activate(tap,greeting=false) {
     // reuse this tab’s successful check, but still needs a tap to listen.
     if (greeting) checkedMic=false;
     $("preflight").querySelector("h2").textContent=checkedMic ? "Your turn" : "Mic check";
-    $("preflight").querySelector("p").textContent=checkedMic ? "Tap the mic to play" : "Tap the mic, then say “hello”";
+    film.setupStatus(invite());
     face.pose("listen");
     // The scorecards are below the mic check. Keep their chart library
     // and live subscription out of the cover and the opening frames.
-    try { scores ??= home(requested.models || plainWords,starter.sha256,benchmarkHistory); }
-    catch { /* A missing chart must never disable the mic. */ }
+    if (film.limited && canCapture() && !mainEngine) return prepareWords();
+    showScores();
     if (!canCapture()) {
       $("mic-btn").hidden=true;
       micHelp();
     }
     return;
   }
+  if (film.limited && !mainEngine && canCapture()) return prepareWords();
   void start();
 }
 // WebKit can suspend the audio context before it hides the document,
@@ -1270,9 +1307,9 @@ async function boot(idx) {
     guideLabel();
     $("mic-btn").setAttribute("aria-label","Turn on mic");
   }
-  trainingReady(activate);
+  trainingReady(activate,prepareWords);
 }
 boot(catalog).catch(() => {
   starter = null;
-  $("startup-error").hidden=false;
+  film.trainingFailed();
 });

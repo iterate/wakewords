@@ -2,18 +2,41 @@ import { assemble, unpackSelection } from "./bundle.js";
 import { sha256 as fingerprint } from "./recording.js";
 import { groupByPack, groupNames, selectionHash } from "./groups.js";
 
-async function download(url) {
-  const response = await fetch(url, { cache: "no-cache", signal: AbortSignal.timeout?.(15000) });
-  if (!response.ok) throw new Error("The wake-word pack could not be downloaded.");
-  return new Uint8Array(await response.arrayBuffer());
+// Bound time without progress. Three packs can share a slow connection
+// for much longer than 15 seconds while every request is still healthy.
+async function download(url,report,controller=new AbortController()) {
+  let timer;
+  function progress() {
+    clearTimeout(timer);
+    timer=setTimeout(()=>controller.abort(),20000);
+  }
+  try {
+    progress();
+    const response=await fetch(url,{cache:"no-cache",signal:controller.signal});
+    if (!response.ok) throw new Error("The wake-word pack could not be downloaded.");
+    if (!response.body) return new Uint8Array(await response.arrayBuffer());
+    const reader=response.body.getReader(), chunks=[];
+    let loaded=0;
+    const size=Number(response.headers.get("content-length"));
+    for (;;) {
+      const {done,value}=await reader.read();
+      if (done) break;
+      progress();
+      chunks.push(value);
+      loaded+=value.byteLength;
+      if (size) report?.(Math.min(.99,loaded/size));
+    }
+    report?.(1);
+    return new Uint8Array(await new Blob(chunks).arrayBuffer());
+  } finally { clearTimeout(timer); }
 }
 
-async function groupPack(id, models, release, routes) {
+async function groupPack(id, models, release, routes, report, controller) {
   const names = models.map(m => m.name);
   const single = names.length === 1;
   const name = single ? names[0] : id;
   const file = single && models[0].pack_url ? new URL(models[0].pack_url).pathname : "/packs/" + encodeURIComponent(name) + ".ikww";
-  const bytes = await download(file);
+  const bytes = await download(file, report, controller);
   const starter = id === release.id || id === "iterate-pack";
   if (!single && starter && await fingerprint(bytes) !== release.sha256)
     throw new Error("The pack has changed. Refresh to retry.");
@@ -26,8 +49,18 @@ async function groupPack(id, models, release, routes) {
   return {...result, name, names, sha256:await fingerprint(result.bytes)};
 }
 
-export function downloadGroups(models, release, routes = {}) {
-  return Promise.all(groupByPack(models).map(([id, group]) => groupPack(id, group, release, routes)));
+export async function downloadGroups(models, release, routes = {}, report) {
+  const groups=groupByPack(models), controller=new AbortController();
+  const done=groups.map(()=>0);
+  try {
+    return await Promise.all(groups.map(([id,group],i)=>groupPack(id,group,release,routes,fraction=>{
+      done[i]=fraction;
+      report?.(Math.floor(done.reduce((sum,n)=>sum+n,0)*100/groups.length));
+    },controller)));
+  } catch (error) {
+    controller.abort();
+    throw error;
+  }
 }
 
 export async function selectedPack(models, release, routes) {
@@ -36,9 +69,14 @@ export async function selectedPack(models, release, routes) {
   return groups[0];
 }
 
-export async function loadSelection(models, release) {
-  const files = await downloadGroups(models, release);
-  const engines = await Promise.all(files.map(f => createDetector(f.bytes, f.names, undefined, files.length > 1)));
+export async function loadSelection(models, release, report) {
+  // Share the download and compiled code. Each network still owns all of
+  // its mutable state, including its WebAssembly memory.
+  const [files,code]=await Promise.all([
+    downloadGroups(models,release,{},report),
+    download("/wakeword.wasm?v=3").then(bytes=>WebAssembly.compile(bytes)),
+  ]);
+  const engines=await Promise.all(files.map(f=>createDetector(f.bytes,f.names,undefined,files.length>1,code)));
   if (engines.length === 1) return engines[0];
   const names = models.map(m => m.name);
   const byName = new Map(engines.flatMap(e => e.names.map((name,i) => [name, {e,i}])));
@@ -73,10 +111,12 @@ export function loadDetector(url, expectedNames, expectedHash) {
 }
 
 /** Own one WASM instance and reuse its input buffer for a complete stream. */
-async function createDetector(pack, expectedNames, expectedHash, independent=false) {
+async function createDetector(pack, expectedNames, expectedHash, independent=false, code) {
   const [bytes, mod] = await Promise.all([
     pack,
-    createWakeWordModule({ locateFile: (file) => "/" + file + "?v=3" }),
+    createWakeWordModule(code ? {
+      instantiateWasm(imports,ready) { ready(new WebAssembly.Instance(code,imports)); },
+    } : { locateFile: (file) => "/" + file + "?v=3" }),
   ]);
   const sha256 = await fingerprint(bytes);
   if (expectedHash && expectedHash !== sha256) throw new Error("The pack has changed. Refresh to try again.");

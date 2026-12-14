@@ -39,7 +39,11 @@ function receipts(shelf,active) {
     if (stopped) {
       if (!active()) return;
       after.hidden=!sending && !received && !failed;
-      after.textContent=failed ? partial+" · History" : sending ? "Uploading…" : "Stopped · "+uploaded;
+      // Following a link in this tab would cancel its pending uploads.
+      if (sending) after.removeAttribute("href");
+      else after.href=after.dataset.history;
+      after.textContent=sending ? "Uploading "+lines(sending)+"… Keep this tab open." :
+        failed ? partial+" · History" : "Stopped · "+uploaded;
       return;
     }
     status.dataset.state=failed?"failed":sending?"sending":enabled?"on":"local";
@@ -72,7 +76,7 @@ function receipts(shelf,active) {
         if (rec.receipt) return;
         pending=rec.events.filter(e=>e.type==="prompt.completed").length;
         if (!pending) return;
-        ++sending;
+        sending+=pending;
         paint();
         rec.consent=publicConsent;
         await donate(rec,shelf,permitted);
@@ -84,7 +88,7 @@ function receipts(shelf,active) {
         if (pending) failed+=pending;
         else temporary=true;
       } finally {
-        if (pending) --sending;
+        sending-=pending;
         --writing;
         paint(added);
       }

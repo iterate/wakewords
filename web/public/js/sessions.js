@@ -131,10 +131,14 @@ export function recordingBody(rec) {
 
 export async function shareRecording(rec) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 60000);
+  const body = recordingBody(rec);
+  // The first six lines can exceed 700 kB. Allow a minute for overhead
+  // plus transfer time at 4 kB/s, bounded even for a long studio session.
+  const budget=60000+Math.min(540000,Math.ceil(body.size/4));
+  const timeout = setTimeout(() => controller.abort(), budget);
   try {
     const response = await fetch("/api/recordings", {
-      method: "POST", signal: controller.signal, body: recordingBody(rec), redirect: "error",
+      method: "POST", signal: controller.signal, body, redirect: "error",
       referrerPolicy: "no-referrer", credentials: "omit",
     });
     if (response.status === 409) throw new Error("A different version of this session was already received.");

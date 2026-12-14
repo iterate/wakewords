@@ -20,7 +20,8 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · upload confirmat
   await turnInput(page,{checked:true});
   const errors=[];
   page.on("pageerror",e=>errors.push(e.message));
-  let deliver, sent=0;
+  let deliver, finish, sent=0;
+  const last=new Promise(r=>finish=r);
   const gate=new Promise(r=>deliver=r);
   await page.route("**/api/recordings",async route=>{
     if (++sent===1) {
@@ -28,6 +29,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · upload confirmat
       return route.fulfill({json:{receipt:"a".repeat(64)}});
     }
     if (sent===2) return route.fulfill({status:503,body:"offline"});
+    if (sent===4) { await last; return route.fulfill({json:{receipt:"c".repeat(64)}}); }
     return route.fulfill({json:{receipt:"b".repeat(64)}});
   });
   await page.route("**/api/contribution-status",route=>route.fulfill({json:{state:"complete",shared:0,reviewing:1}}));
@@ -64,10 +66,21 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · upload confirmat
   await rate();
   await status.filter({hasText:"2 uploaded"}).waitFor();
   assert.equal(await status.locator("i").innerText(),"+1");
+  // Stopping the microphone must neither end the upload nor point the
+  // visitor at another page while following that link would cancel it.
+  const fourth=page.waitForRequest(r=>r.url().endsWith("/api/recordings"));
+  await rate();
+  await status.filter({hasText:"Uploading…"}).waitFor();
+  await fourth;
   await page.tap("#mic-btn");
   assert.equal(await page.isVisible("#contribute"),false);
   assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended");
-  assert.match(await page.innerText("#last-upload"),/2 uploaded.*1 unconfirmed/);
-  assert.equal(sent,3);
+  const after=page.locator("#last-upload");
+  assert.match(await after.innerText(),/Uploading 1 line.*Keep this tab open/);
+  assert.equal(await after.getAttribute("href"),null);
+  finish();
+  await after.filter({hasText:/3 uploaded.*1 unconfirmed/}).waitFor();
+  assert.equal(await after.getAttribute("href"),"/studio#sessions");
+  assert.equal(sent,4);
   assert.deepEqual(errors,[]);
 });

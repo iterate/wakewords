@@ -28,7 +28,7 @@ const styles=["character","quick","signals","progress","cinema","rates","words",
 await build({
   stdin:{contents:styles.map(name=>'@import "./'+name+'.css";').join("\n"),
     resolveDir:new URL("../web/public/",import.meta.url).pathname,loader:"css"},
-  bundle:true,external:["/fonts/*"],minify:true,outfile:"web/public/home.css",
+  bundle:true,loader:{".webp":"dataurl"},external:["/fonts/*"],minify:true,outfile:"web/public/home.css",
 });
 
 // A single request can start the film on a cold phone. Keep the detector,

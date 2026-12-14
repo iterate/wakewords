@@ -29,7 +29,7 @@ export function icon(name) {
 }
 for (const el of document.querySelectorAll("[data-icon]")) el.innerHTML = icon(el.dataset.icon);
 
-export function listener(node) {
+export function listener(node,desk="/film/desk.webp?v=19") {
   node.innerHTML = art;
   const image=node.querySelector(".crt-shell image"), movie=document.getElementById("home-film");
   // A quick Skip can land on the mic check while WebKit is still painting
@@ -40,10 +40,10 @@ export function listener(node) {
     requestAnimationFrame(()=>requestAnimationFrame(()=>node.querySelector(".crt-case")?.remove()));
   };
   function load() {
-    if (!image.hasAttribute("href")) image.setAttribute("href","/film/desk.webp?v=19");
+    if (desk && !image.hasAttribute("href")) image.setAttribute("href",desk);
   }
-  if (!movie?.hidden) load();
-  else {
+  if (desk && !movie?.hidden) load();
+  else if (desk) {
     const once=new MutationObserver(()=>{ once.disconnect(); load(); });
     once.observe(movie,{attributes:true,attributeFilter:["hidden"]});
   }

@@ -40,6 +40,8 @@ body.home:not(.listening,.finished) #face, #cinema:has(video:not([hidden])) ~ #f
 #film-error a { text-decoration:underline; color:var(--green); }
 #film-unmute { align-self:end; background:var(--ink); color:var(--paper); padding:12px 18px; border-radius:24px; margin-bottom:6px; }
 #film-entry > svg { pointer-events:none; position:absolute; inset:0; width:100%; height:100%; }
+/* A tiny copy ships with the first paint, underneath the full poster. */
+#film-entry img:not(.loaded) { background:center/contain no-repeat url("./film/hero-144.webp"); filter:blur(1px); }
 #film-entry img { display:block; height:100%; width:100%; object-fit:contain; }
 /* The poster and play target share their footprint with inline playback. */
 body:not(.listening,.finished) main { padding-bottom:clamp(18px,4svh,40px); }
@@ -71,7 +73,7 @@ body.home:not(.listening,.finished) #live { grid-area:3/1; width:var(--hero); }
 .ic-mic { display:flex; }
 /* Centre the cover in the same frame as the film. Keep the play
    control over the desk so it leaves the mouse and both faces clear. */
-.home:not(.setup,.screening,.blocked,.interrupted,.listening,.finished) :is(#welcome,#film-entry) {
+.home:not(.setup,.screening:not(.priming),.blocked,.interrupted,.listening,.finished) :is(#welcome,#film-entry) {
   position:relative; top:calc(var(--frame)*.082);
 }
 /* One play action. The poster is its label, including with JS disabled. */
@@ -98,6 +100,17 @@ body:not(.watched,.screening) .brand { visibility:hidden; }
   content:""; width:36%; aspect-ratio:1; border:3px solid currentColor; border-right-color:transparent;
   border-radius:50%; animation:film-spin .72s linear infinite;
 }
+/* Keep the poster while the opening line arrives, and the last drawn
+   frame during a stall. Neither state offers a second Play action. */
+.priming #home-film { display:none; }
+.priming #cinema #film-wait,
+#motion-film:not([hidden]) ~ #film-wait {
+  align-self:end; width:auto; height:auto; padding:9px 14px; margin-bottom:4px;
+  background:var(--paper); color:var(--green); border-radius:24px; gap:8px;
+}
+.priming #film-wait::before, #motion-film:not([hidden]) ~ #film-wait::before {
+  width:12px; height:12px; border-width:2px;
+}
 /* Keep Skip available on the first frame, during buffering and on error. */
 #skip-film {
   min-height:44px; display:inline-flex; align-items:center; gap:5px; padding:0 13px;
@@ -117,7 +130,7 @@ body:not(.watched,.screening) .brand { visibility:hidden; }
 /* Keep benchmarks one scroll away from mic setup, outside the film frame. */
 body.setup:not(.screening,.blocked) main { min-height:calc(100svh - clamp(46px,6svh,54px)); display:flow-root; }
 body.screening #bench,
-body:is(.screening,.setup) #welcome,
+body:is(.screening:not(.priming),.setup) #welcome,
 .screening:not(.handoff) #live, .screening #preflight,
 body.setup:not(.screening) #cinema { display:none; }
 .screening #cinema { position:relative; }
@@ -136,6 +149,16 @@ body:is(.setup,.handoff) #live #mic-btn {
 body.setup:not(.listening,.finished,.screening) .stage #face {
   position:absolute; display:block; grid-area:1/1/4/2; top:30.81%; left:50%;
   transform:translate(-50%,-50%); width:calc(var(--frame)*.53);
+}
+body.setup #live #mic-btn.retry .ic-mic,
+body.setup #live #mic-btn[aria-busy] .ic-mic { display:none; }
+body.setup #live #mic-btn.retry::before { content:"↻"; font-size:calc(var(--diameter)*.6); }
+body.setup #live #mic-btn[aria-busy]::before {
+  content:""; width:34%; aspect-ratio:1; border-radius:50%;
+  border:3px solid #ffffff52; border-top-color:#fff;
+}
+@media (prefers-reduced-motion:no-preference) {
+  body.setup #live #mic-btn[aria-busy]::before { animation:film-spin .8s linear infinite; }
 }
 #preflight { position:absolute; inset:0; grid-area:1/1/4/2; }
 #preflight > * { position:absolute; width:100%; transform:translateY(-50%); line-height:1.1; letter-spacing:-.045em; }
