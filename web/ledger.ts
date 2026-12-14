@@ -205,7 +205,8 @@ export class Ledger {
   }
 
   private summary(word:string,activeRun=0) {
-    return this.sql.exec(`SELECT COALESCE(SUM(nano),0) AS measuredNanoUSD,
+    return this.sql.exec<{measuredNanoUSD:number;failed:number;missing:number;fitMs:number}>(
+      `SELECT COALESCE(SUM(nano),0) AS measuredNanoUSD,
       COUNT(*) FILTER(WHERE status='failed') AS failed,
       COUNT(*) FILTER(WHERE status='pending' OR json_extract(units,'$.unpriced')>0) AS missing,
       COALESCE(SUM(json_extract(units,'$.fitMs')),0) AS fitMs

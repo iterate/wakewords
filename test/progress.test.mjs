@@ -4,7 +4,8 @@ import { randomUUID } from "node:crypto";
 import { setTimeout as pause } from "node:timers/promises";
 import { testWorker } from "./lib/worker.mjs";
 import { readPack } from "./lib/shipped-path.mjs";
-import { benchmarks,publishBenchmarks } from "../web/insights.ts";
+import { Analytics,columns,publish } from "../mind/metrics.ts";
+import { benchmarks } from "../web/insights.ts";
 import { fit, measure, recipe } from "../web/readout.ts";
 import { sha256, recordingType } from "../web/public/js/recording.js";
 import { reproduce } from "../tools/checkpoint.mjs";
@@ -40,30 +41,35 @@ const observe = async (mf,t) => {
 
 test("The fixed Analytics SQL query can replay trials, but never accepts an inflated or partial series",async()=>{
   const points=[];
-  publishBenchmarks({writeDataPoint:p=>points.push(p)});
-  const {benchmarksByPack}=await benchmarks();
-  const total=66+benchmarksByPack.flatMap(g=>g.runs).reduce((n,r)=>n+Object.keys(r.counts).length,0);
-  assert.equal(points.length,total);
-  assert.equal(new Set(points.map(p=>p.indexes[0])).size,total);
-  const data=points.map(({blobs:[protocol,phrase,model],doubles})=>{
-    assert.equal(protocol,"timely-synthetic-v1");
-    return {phrase,model,...Object.fromEntries(doubles.map((n,i)=>["n"+i,String(n)]))};
-  }).reverse();
-  const sql={query:async({query,params})=>{
-    assert.match(query,/FROM events.analyticsEngine."wakewords_progress_v1"/);
-    assert.deepEqual(Object.keys(params).sort(),["end","protocol","start"]);
-    assert.doesNotMatch(query,/receipt|speaker|session|window|audio|max\(|\*/i);
-    return {data};
-  }};
   const expected=await benchmarks();
-  const result=await benchmarks(sql);
+  const total=66+expected.benchmarksByPack.flatMap(g=>g.runs).reduce((n,r)=>n+Object.keys(r.counts).length,0);
+  const kv=new Map();
+  let damaged=false,partial=false;
+  const replay=()=>benchmarks(new Analytics({get:k=>kv.get(k),put:(k,v)=>kv.set(k,v)},
+    batch=>assert.ok(publish({writeDataPoint:p=>points.push(p)},batch)),async sql=>{
+      assert.match(sql,/FROM metrics WHERE blob1 = 'wakewords.v1.trials'/);
+      assert.doesNotMatch(sql,/receipt|speaker|session|window|audio|\*/i);
+      const rows=points.map(({blobs,doubles})=>{
+        assert.equal(blobs[1],"/wakewords");
+        return {blob4:blobs[3],...Object.fromEntries(columns.trials.map((_,i)=>["n"+i,String(doubles[i+1])]))};
+      }).reverse();
+      if(damaged) rows[0].n3=50000;
+      if(partial) rows.shift();
+      return {rows};
+    }));
+  const result=await replay();
+  assert.equal(points.length,total);
+  assert.equal(new Set(points.map(p=>p.blobs[3])).size,total);
+  assert.equal(new Set(points.map(p=>p.indexes[0])).size,total);
+  assert.ok(points.every(p=>p.indexes[0].length<=96));
   assert.equal(result.source,"analytics");
   assert.deepEqual(result.runs,expected.runs);
   assert.deepEqual(result.benchmarksByPack,expected.benchmarksByPack);
-  data[0].n3=50000;
-  assert.deepEqual(await benchmarks(sql),expected);
-  data.shift();
-  assert.deepEqual(await benchmarks(sql),expected);
+  damaged=true;
+  assert.deepEqual(await replay(),expected);
+  damaged=false;
+  partial=true;
+  assert.deepEqual(await replay(),expected);
 });
 
 test("The public query sees revisions once and live notifications contain no payload",async t=>{

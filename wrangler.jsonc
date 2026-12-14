@@ -12,9 +12,7 @@
     "run_worker_first": ["/", "/runs", "/open", "/studio", "/dashboard", "/wakewords.mp4", "/inline.mp4"]
   },
   "services": [{ "binding":"MIND", "service":"iterate-iterate-boundary" }],
-  "analytics": { "binding": "ANALYTICS" },
   "analytics_engine_datasets": [
-    { "binding": "METRICS", "dataset": "wakewords_progress_v1" },
     { "binding": "WAKE_METRICS", "dataset": "iterate_iterate_metrics" }
   ],
   "r2_buckets": [

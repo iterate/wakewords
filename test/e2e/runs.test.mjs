@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { chromium,webkit } from "playwright-core";
 import { findChromium } from "../lib/browser-e2e.mjs";
 import { testWorker } from "../lib/worker.mjs";
+import { charts } from "../../web/insights.ts";
 import trial from "../../web/public/packs/replay.json" with { type:"json" };
 
 for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
@@ -47,10 +48,12 @@ for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
       {kind:"trainer.finished",at:started+8121},
       {kind:"run.finished",at:started+8173},
     ];
-    await page.route("**/api/open/costs/computer*",route=>{
+    await page.route("**/api/open/costs/computer*",async route=>{
       const before=Number(new URL(route.request().url()).searchParams.get("runBefore") || Number.MAX_SAFE_INTEGER);
       const runs=receipts.filter(r=>r.run<before);
-      return route.fulfill({json:{...bill,runs}});
+      // Rebuild the server-side comparison when a test publishes a model.
+      const series=(await charts({...bill,runs},runs)).series;
+      return route.fulfill({json:{...bill,runs,series}});
     });
     await page.addInitScript(()=>Object.defineProperty(navigator,"share",{value:async({url})=>{window.sharedURL=url;}}));
     await page.goto(root+"/runs");

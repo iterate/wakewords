@@ -5,7 +5,6 @@ import { files,filesPath } from "../../web/files";
 import { site } from "../../web/site";
 import { Study } from "../../web/study";
 import api from "../../web/api";
-import { benchmarks } from "../../web/insights";
 import { types } from "../../mind/events";
 import { advance, effect, review, requested, settled } from "../../mind/loop";
 
@@ -18,7 +17,7 @@ export default {
 export class WordLab extends DurableObject {
   constructor(ctx,env) {
     super(ctx,env);
-    this.rt={...env,history:()=>benchmarks(),
+    this.rt={...env,
       trainer:env.TRAIN?r=>env.TRAIN.fetch(r):undefined,
       emit:e=>this.emit(e), launch:job=>this.review(job),arm:at=>ctx.storage.setAlarm(at)};
     this.study=new Study(ctx,this.rt);

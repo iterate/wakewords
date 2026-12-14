@@ -61,7 +61,7 @@ for (const name of [
   "wakeword_train.js", "wakeword_train.wasm", "js/mic-worklet.js", "js/demo.js", "js/intro.js", "js/wake.js",
   "js/feedback.js", "js/detector.js", "js/capture.js", "js/bundle.js", "js/forge-worker.js",
   "voice.svg", "favicon.ico", "favicon.svg", "apple-touch-icon.png", "wake-card.png", "character.css", "js/character.js","js/crt.js", "quick.css", "home.css", "guided.css", "signals.css","js/signals.js",
-  "training.md","js/costs.js","costs.css","js/open.js","js/phrases.js","js/lab-ui.js","js/manage.js","js/cohort.js","lab.css","packs/models.json",
+  "training.md","js/costs.js","js/cohorts.js","costs.css","js/open.js","js/phrases.js","js/lab-ui.js","js/manage.js","js/cohort.js","lab.css","packs/models.json",
   "runs.css","js/runs.js","js/run-log.js","runs-card.png","runs-card-iterate.png","runs-card-jeeves.png",
   "words.css","js/words.js","js/examples.js",
   "progress.css","rates.css","js/live.js","js/plot.js","js/rates.js","js/progress.js","packs/history.json","packs/replay.json",

@@ -8,7 +8,8 @@ import api from "../web/api.ts";
 import { loadDetector } from "../web/engine.js";
 import { registered } from "../web/registry.ts";
 import { release } from "../web/insights.ts";
-import { asset, bucket, history, origin, read } from "./files.ts";
+import { asset, bucket, writeMetrics, origin, read } from "./files.ts";
+import { Analytics } from "./metrics.ts";
 import { boot, consumes, done, keyFor, requested, review, settled, type Fact, type Job, type Turn } from "./loop.ts";
 import { events, types, outbound } from "./events.ts";
 export { Coach } from "./coach.ts";
@@ -39,8 +40,18 @@ class Game extends StreamProcessor<State> {
   }
   #running=false;
   #again=false;
+  #measure=new Set<string>();
   processEvent({event,delivery,runInBackground}:ProcessEventArgs<State>):undefined {
-    if(event) this.study.project(event);
+    if(event) {
+      this.study.project(event);
+      const {type,payload:p}=event as Fact;
+      if(type===types.vote && p.pack===release) {
+        this.#measure.add("");
+        this.#measure.add(p.vote.target || p.vote.word);
+      }
+      if (type===types.finished || type===types.edited) this.#measure.add(p.word);
+      if (type===types.indexed) for(const item of p.items) this.#measure.add(item.word);
+    }
     if (!delivery.caughtUp || !this.ready()) return;
     if(this.#running) {this.#again=true; return;}
     this.#running=true;
@@ -50,6 +61,16 @@ class Game extends StreamProcessor<State> {
           this.#again=false;
           await this.study.drive();
           await this.study.replay();
+          // Coalesce a delivered batch. Charts also recover on demand after
+          // eviction. Analytics downtime never rolls back the original event.
+          const changed=this.#measure;
+          this.#measure=new Set();
+          for(const key of changed) {
+            try {
+              if(!key) await this.study.ratings("",false);
+              else await this.study.costs(key);
+            } catch { console.warn("Wake Words chart refresh deferred"); }
+          }
         } while(this.#again);
       } finally { this.#running=false; }
     });
@@ -65,7 +86,11 @@ export class WakeWords extends StreamProcessorTarget<State> {
   constructor(caps:StatefulCapabilities) {
     super(caps);
     this.#runtime={
-      OPENAI_API_KEY:'getSecret("/secrets/openai")',SESSIONS_R2:bucket,ASSETS:asset,history,
+      OPENAI_API_KEY:'getSecret("/secrets/openai")',SESSIONS_R2:bucket,ASSETS:asset,
+      analytics:new Analytics(caps.kv,writeMetrics,async sql=>{
+        using itx=this.getItx();
+        return await itx.cd("/").telemetry.query(sql,{hours:48});
+      }),
       emit:fact=>this.#emit(fact),
       arm:async at=>{
         using itx=this.getItx();
@@ -124,6 +149,7 @@ export class WakeWords extends StreamProcessorTarget<State> {
     return result;
   }
   configure(coach:FacetSpec) {this.caps.kv.put("coach",coach);}
+  analytics() { return this.#runtime.analytics?.status(); }
   async status(){
     const {kv,sql}=this.caps;
     return {active:!!kv.get("coach"),release,trainer:TRAINER_ID,

@@ -16,7 +16,7 @@ const fixtures=()=>{
     }
     const after=query.match(/blob4 > '([^']+)'/)?.[1]||"";
     return {rows:[...latest.keys()].sort().filter(k=>k>after).slice(0,800).map(point=>({
-      point,...Object.fromEntries(latest.get(point).slice(1).map((x,i)=>["n"+i,String(x)])),
+      blob4:point,...Object.fromEntries(latest.get(point).slice(1).map((x,i)=>["n"+i,String(x)])),
     }))};
   };
   const store={get:k=>kv.get(k),put:(k,v)=>kv.set(k,v)};
@@ -50,6 +50,8 @@ test("A hundred simultaneous readers share one query. Corrections, expiry, and e
   const correction=[{word:"computer",tp:3,fn:2},rows[1]];
   assert.deepEqual((await q(table,correction)).rows,correction);
   assert.equal(points.length,3);
+  assert.equal(points[0].indexes[0],points[2].indexes[0]);
+  assert.notEqual(points[0].indexes[0],points[1].indexes[0]);
   assert.deepEqual((await q(start(),correction)).rows,correction);
   assert.equal(points.length,3);
   assert.deepEqual((await q(table,[rows[1]])).rows,[rows[1]]);

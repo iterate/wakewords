@@ -1,6 +1,6 @@
-// Only binary storage, the historical account's analytics and private grants
+// Only binary storage, aggregate metric writes and private grants
 // cross this link. All routing, validation, training and projection happen here.
-import type { benchmarks } from "../web/insights";
+import type { Batch } from "./metrics.ts";
 export const origin="https://wakewords.iterate.com";
 export const asset={fetch:(url:string|Request)=>files("pack",new URL(typeof url==="string"?url:url.url).pathname)} as Fetcher;
 const utf8=new TextEncoder();
@@ -39,4 +39,7 @@ export const bucket={
     return {...dates(decode(metadata)),body:r.body,arrayBuffer:()=>r.arrayBuffer(),json:()=>r.json()};
   },
 } as unknown as R2Bucket;
-export const history=(at:number,publish:boolean)=>read<Awaited<ReturnType<typeof benchmarks>>>("benchmarks","",{at,publish});
+export async function writeMetrics(batch:Batch) {
+  const r=await files("metrics","",{},JSON.stringify(batch));
+  if (!await r.json()) throw Error("Measurement not acknowledged");
+}

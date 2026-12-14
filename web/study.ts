@@ -12,7 +12,8 @@ import { loadDetector } from "./engine.js";
 import { registered,shipped } from "./registry";
 import { examples,standalone } from "./features.js";
 import { Curriculum } from "./curriculum";
-import { benchmarkVersion,type benchmarks,release } from "./insights";
+import { benchmarks,charts,release } from "./insights";
+import type { Analytics } from "../mind/metrics";
 import { sha256 } from "./public/js/recording.js";
 import { types } from "../mind/events.ts";
 
@@ -26,7 +27,7 @@ export type Runtime={
   ASSETS:Fetcher;
   SESSIONS_R2:R2Bucket;
   trainer?:(req:Request)=>Promise<Response>;
-  history:(at:number,publish:boolean)=>ReturnType<typeof benchmarks>;
+  analytics?:Analytics;
   emit:(event:Fact)=>Promise<void>;
   arm:(at:number)=>Promise<void>;
   wait?:(job:Job)=>Promise<void>;
@@ -43,8 +44,6 @@ export class Study {
   private curriculum:Curriculum;
   private activity:Activity;
   private agenda:Agenda;
-  private chart?:ReturnType<typeof benchmarks>;
-  private expires=0;
   constructor(private ctx:Host,private env:Runtime) {
     const store=ctx.storage;
     this.data=new Dataset(store);
@@ -203,8 +202,11 @@ export class Study {
       if (await this.restoring) this.kv.put("timing-ready",true);
     }
     const report=this.ledger.report(word,this.kv.get<Training>("training")?.[word],before,runBefore);
-    return {...report,review:this.review(word),
-      ...(log ? publicLogs(this.sql,word,report.runs,!report.runBefore) : {})};
+    const journal=publicLogs(this.sql,word,report.runs,!report.runBefore);
+    // Historic pages are slices of an old ledger. Never let a page cursor
+    // replace today's complete chart or trigger writes for arbitrary URLs.
+    const source=before || runBefore ? undefined : this.env.analytics;
+    return {...report,...await charts(report,journal.runs,source),review:this.review(word),...(log ? journal : {})};
   }
   method(id:string) { return this.ledger.method(id); }
 
@@ -522,33 +524,24 @@ export class Study {
     this.kv.delete("receipt/"+token);
   }
 
-  private async history() {
-    if (this.chart && this.expires>Date.now()) return this.chart;
-    const kv=this.kv;
-    let at=kv.get("benchmark-version")===benchmarkVersion?kv.get<number>("published-per-model")||0:0;
-    const publish=at<Date.now()-day;
-    if(publish) at=Date.now();
-    this.chart=this.env.history(at,publish).catch(()=>{
-      this.expires=0;
-      throw Error("Benchmarks unavailable");
-    });
-    this.expires=Date.now()+15000;
-    const result=await this.chart;
-    if(publish) {kv.put("published-per-model",at);kv.put("benchmark-version",benchmarkVersion);}
-    if(result.source==="analytics") this.expires=Date.now()+300000;
-    return result;
-  }
-  ratings(exclude="",withSessions=true,pack=release) {
+  async ratings(exclude="",withSessions=true,pack=release) {
     const activity=pack===release ? this.activity : new Activity(this.ctx.storage,pack);
-    return activity.read(this.env.SESSIONS_R2,pack,exclude,withSessions);
+    const result=await activity.read(this.env.SESSIONS_R2,pack,exclude,withSessions);
+    // Individual session summaries and comparisons excluding the caller
+    // stay in the transaction store. Only complete, anonymous buckets leave.
+    if(exclude || pack!==release || !this.env.analytics) return result;
+    const readings=await this.env.analytics.read("feedback",release,result.rows,row=>
+      [row.day,row.source,row.mode,row.variant,row.word,row.target].join("|"));
+    return {...result,...readings};
   }
 
   async progress() {
-    const [history,feedback] = await Promise.all([this.history(),this.ratings("",false)]);
+    const [history,feedback] = await Promise.all([benchmarks(this.env.analytics),this.ratings("",false)]);
     const training=this.kv.get<Training>("training") || {};
     const queue=this.agenda.queue();
     const reviews=new Map(queue.map(({word,due})=>[word,{at:Math.ceil(due/60000)*60000}]));
     return { ...history, release, today:feedback.today, truncated:feedback.truncated, ratings:feedback.rows,
+      ratingsSource:"source" in feedback ? feedback.source : "projection",
       training:Object.fromEntries(Object.entries(training).filter(([word])=>this.announced(word))
         .map(([word,state])=>[word,{...state,review:reviews.get(word)}])) };
   }

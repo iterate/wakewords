@@ -287,7 +287,8 @@ let history,replay,previous;
 $("status").textContent="Loading runs…";
 liveQuery(["models"],async()=>{
   try {
-    const [data,archive,trial]=await Promise.all([get(url),
+    const data=await get(url);
+    const [archive,trial]=data.series ? [] : await Promise.all([
       history || get("/api/progress").catch(()=>get("/packs/history.json")).catch(()=>null),
       replay || get("/packs/replay.json").catch(()=>null)]);
     history=archive;
@@ -301,7 +302,7 @@ liveQuery(["models"],async()=>{
       $("share").disabled=$("activity").hidden=$("progress").hidden=true;
       return;
     }
-    const groups=cohorts(data,history,replay);
+    const groups=data.series ? new Map(Object.entries(data.series)) : cohorts(data,history,replay);
     // A shared run gets only comparisons that include its exact weights.
     const ids=new Set(data.models.filter(m=>m.run===requested).map(m=>m.id));
     if (pinned) for (const [key,points] of groups) {

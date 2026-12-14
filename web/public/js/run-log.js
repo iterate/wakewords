@@ -58,7 +58,7 @@ export function runPath(word,number,release) {
 
 // Report provider counts. Cached input and reasoning output are subsets.
 // A missing measurement must not become zero, including on partial failures.
-export function tokenUsage(parts) {
+export function tokenCounts(parts) {
   const calls=parts.filter(p=>["screening","planner"].includes(p.stage));
   if (!calls.length) return;
   const sum=(...keys)=>{
@@ -71,6 +71,12 @@ export function tokenUsage(parts) {
     return total;
   };
   const input=sum("modelInput"),output=sum("modelOutput");
+  return {input,output,sum};
+}
+export function tokenUsage(parts) {
+  const use=tokenCounts(parts);
+  if (!use) return;
+  const {input,output,sum}=use;
   const total=input!=null && output!=null ? input+output : undefined;
   const short=sum("astraWrite30m","longWrite30m","unpricedWrite30m");
   const long=sum("astraWrite12h","longWrite12h","unpricedWrite12h");

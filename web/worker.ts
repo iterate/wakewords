@@ -7,8 +7,6 @@ export interface Env {
   ASSETS: Fetcher;
   MIND: Fetcher;
   WAKE_FILES?: string;
-  ANALYTICS: AnalyticsSQLBinding;
-  METRICS: AnalyticsEngineDataset;
   WAKE_METRICS: AnalyticsEngineDataset;
   SESSIONS_R2: R2Bucket;
   WAKEWORD_OWNERS?: string;

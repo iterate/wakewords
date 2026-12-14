@@ -1,52 +1,75 @@
-// SQL reads immutable, comparable trials only. No event IDs, voice data,
-// training features or per-participant dimensions cross this boundary.
-import archive from "./public/packs/history.json" with { type:"json" };
+// Public chart inputs only. SQL gets numeric observations under public
+// dimensions. Corrected votes, money, training eligibility and publication
+// still have exact, transactional records in the processor.
+import archive from "./public/packs/history.json" with {type:"json"};
+import trial from "./public/packs/replay.json" with {type:"json"};
 import { benchmarksByPack } from "./public/js/candidates.js";
+import { cohorts } from "./public/js/cohorts.js";
+import { balanced, errors } from "./public/js/rates.js";
+import { tokenCounts } from "./public/js/run-log.js";
+import { columns,type Analytics,type Source } from "../mind/metrics.ts";
+import type { Ledger } from "./ledger.ts";
+import type { publicLogs } from "./journal.ts";
 
-export const release = archive.runs.at(-1)!.sha256;
-// Keep the original release key for existing activity and agent contexts.
-// Every synthetic cohort has its own denominators, model IDs and stream hours.
-type Point = {sha256:string,counts:Record<string,number[]>};
-const points = (source:{runs:Point[],benchmarksByPack:{runs:Point[]}[]}) =>
-  [...source.runs, ...source.benchmarksByPack.flatMap(g=>g.runs)];
+export const release=archive.runs.at(-1)!.sha256;
 const snapshot={...archive,benchmarksByPack};
-export const benchmarkVersion=points(snapshot).map(run=>run.sha256.slice(0,12)).join("-");
+type Model={sha256:string;counts:Record<string,number[]>};
+const runs=(s:{runs:Model[];benchmarksByPack:{runs:Model[]}[]})=>[...s.runs,...s.benchmarksByPack.flatMap(g=>g.runs)];
+const keys=columns.trials;
+const tests=runs(snapshot).flatMap(r=>Object.entries(r.counts).map(([word,counts])=>({
+  key:word+"|"+r.sha256,...Object.fromEntries(keys.map((k,i)=>[k,counts[i]])),
+})));
 
-// Each point describes a complete test, never an increment. Replaying the
-// archive after a deploy or a retention window cannot double the denominator.
-export function publishBenchmarks(metrics: AnalyticsEngineDataset) {
-  for (const run of points(snapshot)) for (const [word, counts] of Object.entries(run.counts)) {
-    metrics.writeDataPoint({
-      // The index is the sampling key. Each trial set has its own stream.
-      indexes: [word+"/"+run.sha256], blobs:[archive.protocol, word, run.sha256], doubles:counts,
-    });
+export async function benchmarks(analytics?:Analytics) {
+  const points=await analytics?.read("trials","catalog",tests,r=>r.key);
+  if (points?.source!=="analytics") return {...snapshot,source:"archive"};
+  const result=structuredClone(snapshot);
+  let i=0;
+  for(const run of runs(result)) for(const word of Object.keys(run.counts)) {
+    const row=points.rows[i++] as Record<string,unknown>;
+    run.counts[word]=keys.map(k=>Number(row[k]));
   }
+  return {...result,source:"analytics"};
 }
 
-const columns = Array.from({length:6}, (_,i) => "double"+(i+1));
-const query = `SELECT blob2 AS phrase, blob3 AS model, ${columns.map((c,i)=>c+" AS n"+i).join(", ")}
-  FROM events.analyticsEngine."wakewords_progress_v1"
-  WHERE timestamp >= $start AND timestamp < $end AND blob1 = $protocol
-  GROUP BY blob2, blob3, ${columns.join(", ")} LIMIT 500`;
+type Receipt=ReturnType<Ledger["report"]>;
+type Log=ReturnType<typeof publicLogs>["runs"];
+export function observations(data:Receipt,logs:Log) {
+  const {practice,volunteers,clips,estimatedNanoUSD,measuredNanoUSD,fitMs}=data;
+  const effort={estimatedNanoUSD,measuredNanoUSD,fitMs,prompts:practice.prompts,practiceMs:practice.ms,
+    ...volunteers,train:clips.train,validation:clips.validation,test:clips.test,pending:clips.pending};
+  const reviews=logs.flatMap(({run,log,parts},i)=>{
+    if(!log?.length) return [];
+    const last=log.at(-1)!;
+    const {day,estimatedNanoUSD,pending,failed,unpriced}=data.runs[i];
+    const tokens=tokenCounts(parts);
+    return [{run,day,estimatedNanoUSD,pending,failed,unpriced,
+      inputTokens:tokens?.input,outputTokens:tokens?.output,
+      started:log[0].at,finished:["run.finished","run.failed"].includes(last.kind)?last.at:undefined,
+      phrases:log.find(e=>e.kind==="agent.replied")?.added,
+      model:log.find(e=>e.model)?.model,
+      action:log.find(e=>e.kind==="agent.replied")?.action,
+      released:log.some(e=>e.kind==="release.published")}];
+  });
+  // Study and publication keep each protocol and validation cohort separate.
+  const results=[...cohorts(data,snapshot,trial)].flatMap(([group,points])=>
+    points.map((p:any,i:number)=>({group,order:i,...p})));
+  return {effort,reviews,results};
+}
 
-export async function benchmarks(sql?: AnalyticsSQLBinding, published=Date.now()) {
-  const fallback = { ...snapshot, source:"archive" };
-  if (!sql) return fallback;
-  try {
-    const { data } = await sql.query({ query,
-      params: { start:new Date(published-30000).toISOString(), end:new Date(published+30000).toISOString(), protocol:archive.protocol } });
-    const byRun = new Map(data.map(row => [row.model+"/"+row.phrase,columns.map((_,i)=>Number(row["n"+i]))]));
-    if (byRun.size!==data.length) return fallback;
-    // A partial ingestion or sampled query cannot create a record score.
-    const result = structuredClone(snapshot);
-    for (const run of points(result)) for (const word of Object.keys(run.counts)) {
-      const counts = byRun.get(run.sha256+"/"+word);
-      if (!counts || counts.some((n,i) => n !== run.counts[word][i])) return fallback;
-      run.counts[word] = counts;
-    }
-    return { ...result, source:"analytics" };
-  } catch {
-    console.warn("Benchmark query unavailable");
-    return fallback;
-  }
+export async function charts(data:Receipt,logs:Log,analytics?:Analytics) {
+  const {word}=data,{effort,reviews,results}=observations(data,logs);
+  const [a,b,c,d,e]=await Promise.all([
+    analytics?.read("results",word,results,p=>[p.group.replace(" · ","|"),p.id,p.order].join("|")),
+    analytics?.read("days",word,data.days,d=>String(d.day)),
+    analytics?.read("runs",word,reviews,r=>String(r.run)),
+    analytics?.read("effort",word,[effort],()=>"total"),
+    analytics?.read("stages",word,data.stages,r=>r.stage+"|"+r.tariff),
+  ]);
+  const series:Record<string,any[]>={};
+  for(const {group,order,...p} of a?.rows??results)
+    (series[group]??=[]).push({...p,...errors(p),score:balanced(p)});
+  const source:Source=[a,b,c,d,e].every(s=>s?.source==="analytics")?"analytics":"projection";
+  return {source,series,days:b?.rows??data.days,reviews:c?.rows??reviews,effort:d?.rows[0]??effort,
+    stages:e?.rows??data.stages};
 }

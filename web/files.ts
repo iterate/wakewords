@@ -1,7 +1,6 @@
-// The original account owns an unlisted bucket, immutable audio and Analytics
-// SQL. The Iterate app requests this small fixed set of operations. No SQL,
+// The edge holds the bucket and a write-only Analytics Engine binding.
+// The app requests this small fixed set of operations. No SQL,
 // user-supplied request URL, redirects, delete operation or general proxy.
-import { benchmarks, publishBenchmarks } from "./insights";
 import { publish,type Batch } from "../mind/metrics.ts";
 import type { Env } from "./worker";
 const encode=(x:unknown)=>btoa(unescape(encodeURIComponent(JSON.stringify(x))));
@@ -25,10 +24,6 @@ export async function files(req:Request,env:Env) {
     if (!size || size>160000 || req.headers.has("Content-Encoding")) return new Response(null,{status:400});
     const batch=await req.json<Batch>().catch(()=>null);
     return batch && publish(env.WAKE_METRICS,batch) ? json(true) : new Response(null,{status:400});
-  }
-  if (op==="benchmarks") {
-    if (options.publish) publishBenchmarks(env.METRICS);
-    return json(await benchmarks(env.ANALYTICS,options.at));
   }
   if(typeof key!=="string") return new Response(null,{status:404});
   const r2=env.SESSIONS_R2;

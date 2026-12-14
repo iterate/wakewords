@@ -1,3 +1,5 @@
+import { fnv1a32 } from "../web/public/js/cohort.js";
+
 // The entire public measurement schema. A point is a full reading, never
 // an increment. No participant, event ID, prompt or arbitrary JSON field.
 export const columns={
@@ -26,7 +28,10 @@ export function publish(dataset:AnalyticsEngineDataset,batch:Batch) {
         !publicKey.test(p.key) || !Array.isArray(p.values) || p.values.length!==columns[chart].length ||
         p.values.some(n=>!Number.isFinite(n) || n< -1))) return false;
   for (const {key,values} of points) dataset.writeDataPoint({
-    indexes:[metric(chart)+"/"+scope], blobs:[metric(chart),path,scope,key], doubles:[at,...values],
+    // Analytics Engine samples per index. Every independent trial or
+    // bucket has its own stable stream across all revisions of that point.
+    indexes:[metric(chart)+"/"+scope.slice(0,16)+"/"+fnv1a32(key).toString(16)],
+    blobs:[metric(chart),path,scope,key], doubles:[at,...values],
   });
   return true;
 }
@@ -36,14 +41,14 @@ export function publish(dataset:AnalyticsEngineDataset,batch:Batch) {
 export function select(chart:Chart,scope:string,after="") {
   if (!Object.hasOwn(columns,chart) || !scopePattern.test(scope) || (after && !publicKey.test(after)))
     throw Error("Unknown chart");
-  return `SELECT blob4 AS point, ${columns[chart].map((_,i)=>`argMax(double${i+2}, double1) AS n${i}`).join(", ")}
+  return `SELECT blob4, ${columns[chart].map((_,i)=>`argMax(double${i+2}, double1) AS n${i}`).join(", ")}
 FROM metrics WHERE blob1 = '${metric(chart)}' AND blob2 = '${path}' AND blob3 = '${scope}'${after ? ` AND blob4 > '${after}'` : ""}
 GROUP BY blob4 ORDER BY blob4 LIMIT 800`;
 }
 
 type Reader=(sql:string)=>Promise<{rows:Record<string,unknown>[];notice?:string}>;
 type RecordSet=Record<string,number[]>;
-type Cache={mark:string;expires:number;read:Promise<Map<string,number[]>>};
+type Cache={status?:string;mark:string;expires:number;read:Promise<Map<string,number[]>>};
 type Snapshot={at:number;renew:number;rows:RecordSet};
 export type Source="analytics"|"projection";
 
@@ -60,8 +65,14 @@ export class Analytics {
     this.query=query;
   }
 
+  status() {
+    return Object.fromEntries([...this.cache].map(([key,entry])=>{
+      const table=this.kv.get<Snapshot>(key);
+      return [key,{stored:table && Object.keys(table.rows).length,source:entry.status||"reading"}];
+    }));
+  }
   async read<T extends object>(chart:Chart,scope:string,rows:T[],key:(row:T,index:number)=>string) {
-    const fields=columns[chart],id=metric(chart)+"/"+scope;
+    const fields=columns[chart],id="series/"+metric(chart)+"/"+scope;
     const fallback={source:"projection" as Source,rows};
     const points:RecordSet=Object.fromEntries(rows.map((r,i)=>[key(r,i),fields.map(f=>
       Number((r as any)[f]??-1))]));
@@ -84,8 +95,12 @@ export class Analytics {
         fields.forEach((f,j)=>{if(values[j]!==-1) (copy as any)[f]=values[j];});
         return copy;
       });
+      held.status="analytics";
       return {source:"analytics" as Source,rows:result};
-    } catch {
+    } catch (cause) {
+      const message=cause instanceof Error ? cause.message : "";
+      held.status=message==="Analytics pending" ? "pending" :
+        message.startsWith("File service metrics failed") ? message : "query unavailable";
       held.expires=Math.min(held.expires,Date.now()+5000);
       return fallback;
     }
@@ -110,12 +125,12 @@ export class Analytics {
       const page=await this.query(select(chart,scope,after));
       if(page.notice) throw Error("Analytics unavailable");
       for(const r of page.rows) {
-        const tag=String(r.point);
+        const tag=String(r.blob4);
         if (result.has(tag)) throw Error("Duplicate measurement");
         result.set(tag,columns[chart].map((_,i)=>Number(r["n"+i])));
       }
       if(page.rows.length<800) break;
-      const next=String(page.rows.at(-1)!.point);
+      const next=String(page.rows.at(-1)!.blob4);
       if(next<=after) throw Error("Unordered measurements");
       after=next;
     }
