@@ -10,6 +10,7 @@ for (const name of ["inline.mp4","wakewords.mp4"]) test(name+" supports WebKit p
   const url=new URL("/"+name,await mf.ready);
   const head=await fetch(url,{method:"HEAD"});
   assert.equal(head.status,200);
+  assert.match(head.headers.get("cache-control"),/no-transform/);
   assert.equal(Number(head.headers.get("content-length")),file.length);
   assert.equal((await head.arrayBuffer()).byteLength,0);
   const parts=[["0-1",0,2],["50201-120478",50201,120479],["-101",file.length-101,file.length],

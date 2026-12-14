@@ -3,26 +3,16 @@
 const controls="button,a[href],summary,input,textarea,select,audio[controls],video[controls],[role=slider],[role=button]";
 const native="textarea,select,input,audio,video,[role=slider],[role=textbox]";
 const keys="1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-const help=document.createElement("button");
-help.type="button";
-help.id="keyboard-help";
-help.title="Keyboard shortcuts (?)";
-help.setAttribute("aria-label","Show keyboard shortcuts");
-help.setAttribute("aria-keyshortcuts","?");
-help.textContent="Shortcuts";
 const layer=document.createElement("div");
 layer.id="key-hints";
 layer.setAttribute("aria-hidden","true");
-const quick=document.getElementById("controls");
-if (quick && document.querySelector(".brand")) quick.append(help);
-
 let hints=new Map(), prefix="", pending=0;
 const scope=()=>document.activeElement?.closest("dialog[open]") ||
   [...document.querySelectorAll("dialog[open]")].at(-1) ||
   document.querySelector(".drawer-open #drawer:not([inert])") || document.body;
 
 function hit(node) {
-  if (node===help || node.matches(":disabled,[aria-disabled=true]") || node.closest("[inert],[hidden]")) return;
+  if (node.matches(":disabled,[aria-disabled=true]") || node.closest("[inert],[hidden]")) return;
   for (const r of node.getClientRects()) {
     const left=Math.max(0,r.left), right=Math.min(innerWidth,r.right);
     const top=Math.max(0,r.top), bottom=Math.min(innerHeight,r.bottom);
@@ -41,7 +31,6 @@ function hide() {
   prefix="";
   hints.clear();
   layer.remove();
-  help.setAttribute("aria-pressed","false");
 }
 function show() {
   hide();
@@ -72,15 +61,13 @@ function show() {
     layer.append(badge);
   }
   root.append(layer);
-  help.setAttribute("aria-pressed","true");
   observer.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","disabled","open","inert"]});
 }
 function toggle() { if (layer.isConnected) hide(); else show(); }
-help.onclick=()=>{ help.blur(); toggle(); };
 addEventListener("scroll",refresh,true);
 addEventListener("resize",refresh);
 addEventListener("blur",hide);
-addEventListener("pointerdown",e=>{ if(e.target!==help) hide(); },true);
+addEventListener("pointerdown",hide,true);
 addEventListener("keydown",e=>{
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || document.hidden) return;
   const target=e.target;

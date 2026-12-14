@@ -46,7 +46,6 @@ body:not(.listening,.finished) main { padding-bottom:clamp(18px,4svh,40px); }
 .home:not(.listening,.finished) .brand { max-width:870px; }
 .home:not(.listening,.finished) #controls { margin-right:0; }
 .home:not(.listening) #controls #sound { display:none; }
-.home:not(.listening,.finished) #controls #keyboard-help { font-size:0; width:44px; padding:0; gap:0; }
 #more #sound::before { content:"Training sounds"; }
 #more #sound::after { content:none; }
 #more #pause-examples::after { content:"Ⅱ"; }
@@ -70,21 +69,29 @@ body:is(.home,.setup,.screening):not(.listening,.finished) #cinema:has(+ #film-n
 body.home:not(.listening,.finished) #live { grid-area:3/1; width:var(--hero); }
 .home #live #mic-btn { min-height:clamp(44px,calc(var(--frame)*.115),58px); margin-top:0; }
 .ic-mic { display:flex; }
-/* Play and the microphone are separate buttons. Only one can be visible.
-   The cover illustration labels Play, so it shares the same tap target. */
-#play-intro {
-  --play:clamp(46px,calc(var(--frame)*.144),80px);
-  width:var(--play); height:var(--play); min-height:0; padding:0; position:relative;
-  border-radius:50%; transition:transform .17s ease,box-shadow .17s ease;
+/* Centre the cover in the same frame as the film. Keep the play
+   control over the desk so it leaves the mouse and both faces clear. */
+.home:not(.setup,.screening,.blocked,.interrupted,.listening,.finished) :is(#welcome,#film-entry) {
+  position:relative; top:calc(var(--frame)*.082);
 }
-#play-intro .ic-play { display:block; width:47%; height:auto; }
+/* One play action. The poster is its label, including with JS disabled. */
+#play-intro {
+  --play:clamp(62px,calc(var(--frame)*.157),88px);
+  position:absolute; z-index:1; inset:57% 0 0; margin:auto; padding:0;
+  width:var(--play); height:min(32%,calc(var(--play)*.71)); min-height:0;
+  color:#fff; border:1px solid #ffffff45; border-radius:26% / 34%;
+  background:#171b19eb; box-shadow:0 2px 8px #111b1633;
+  transition:transform .17s ease,background .17s ease;
+}
+#live #play-intro { position:relative; inset:auto; height:calc(var(--play)*.71); margin:15px auto 0; }
+#play-intro .ic-play { display:block; width:41%; height:auto; }
 body:is(.screening,.setup,.blocked,.interrupted,.listening,.finished) #play-intro,
 body.watched:not(.home) #play-intro,
 body:is(.home,:not(.watched)):not(.setup,.handoff,.blocked,.interrupted,.listening,.finished) #live #mic-btn,
 body:not(.watched,.screening) #controls, body:not(.watched) #bench { display:none; }
 body:not(.watched,.screening) .brand { visibility:hidden; }
 @media(hover:hover) {
-  #play-intro:hover { box-shadow:0 0 0 6px var(--soft); }
+  #film-entry:hover #play-intro { background:var(--green); transform:scale(1.045); opacity:1; }
 }
 #play-intro[aria-busy=true] .ic-play { display:none; }
 #play-intro[aria-busy=true]::before {

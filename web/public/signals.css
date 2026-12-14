@@ -18,7 +18,8 @@
 #save-status { position:absolute; left:39px; bottom:0; font-size:12px; white-space:nowrap; font-weight:530;
   font-variant-numeric:tabular-nums; color:var(--muted); pointer-events:none; }
 #save-status[data-state=on],#last-upload { color:var(--green); }
-#last-upload { margin:5px auto 0; text-decoration:underline; }
+#last-upload { margin:0 auto 16px; min-height:44px; padding:0 15px; border-radius:24px;
+  display:inline-flex; align-items:center; background:var(--good); font-weight:600; }
 #save-status[data-state=failed] { color:var(--bad); left:0; }
 .screening #last-upload,.setup #last-upload,.interrupted #last-upload { display:none; }
 #save-status i { display:inline-block; position:absolute; margin-left:5px; font:700 14px/1 var(--ui); color:var(--green); }
@@ -137,12 +138,13 @@ body.listening .stage { padding-top:clamp(4px,calc(23svh - 146px),106px); }
 #word-tiles.many { width:100%; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin:1px auto 0; }
 .word-tile { position:relative; display:flex; flex-direction:column; gap:7px; justify-content:center; padding:9px 8px;
   min-height:43px; background:var(--surface); color:var(--muted); border:1px solid var(--rule); border-radius:12px; }
-.word-tile[data-focus] { border-color:color-mix(in srgb,var(--green) 33%,var(--rule)); background:var(--good); }
-.word-tile .track b { background:var(--green); }
+/* Green means a detector actually fired. A prompt is only a cue. */
+#cue .wake { color:inherit; }
+.word-tile:not([data-hit]) .track b { background:var(--muted); }
+.word-tile:not([data-hit]) .track::before { background:var(--muted); }
 .tile-top { width:100%; display:flex; align-items:center; gap:2px; justify-content:center;
   font-size:clamp(12px,3.25vw,15px); line-height:1.1; letter-spacing:-.02em; }
 #word-tiles .tile-top strong { color:inherit; }
-.word-tile[data-focus] .tile-top strong { color:var(--green); }
 .tile-top strong { font-weight:600; text-align:left; }
 .tile-top i { color:var(--green); font:700 .9em var(--ui); white-space:nowrap; }
 #focus-track::before,.word-tile .track::before { content:""; position:absolute; inset:0; background:var(--green); opacity:.25;
@@ -264,4 +266,14 @@ body.listening .stage { padding-top:clamp(4px,calc(23svh - 146px),106px); }
   #judge { margin-top:7px; }
   .word-tile { min-height:36px; padding-block:5px; }
   #signals { margin-top:2px; }
+}
+/* Leave room for the answer and the live meters in short in-app views,
+   including a three-line sentence. Keep the buttons at least 44px tall. */
+@media(max-height:440px) {
+  .listening #cue[data-long=true] { font-size:18px; line-height:1.1; }
+  #signals summary { min-height:32px; padding-inline:12px; }
+  #signals summary::after { right:0; }
+  #judge { margin-top:4px; }
+  #judge .btn { min-height:44px; }
+  .word-tile { min-height:29px; padding-block:3px; gap:4px; }
 }

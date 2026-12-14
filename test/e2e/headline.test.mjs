@@ -61,7 +61,8 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · headline, motion
       const initial=fixed();
       const illustration=document.querySelector("#film-entry").getBoundingClientRect();
       if (bubble.getBoundingClientRect().bottom>illustration.top) bad.push("bubble overlaps illustration");
-      if (illustration.bottom>initial[9]+1) bad.push("illustration overlaps play button");
+      if (initial[9]<illustration.top+illustration.height*.62 || initial[9]+initial[11]>illustration.bottom)
+        bad.push("play should sit over the desk");
       if (initial[9]+initial[11]>innerHeight) bad.push("CTA below fold");
       if (document.documentElement.scrollWidth>innerWidth) bad.push("side scroll");
       if (new Set(requests).size<36) bad.push("too few examples");

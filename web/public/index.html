@@ -5,7 +5,7 @@
   <meta name="color-scheme" content="only light">
   <meta name="theme-color" content="#faf9f5">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <link rel="stylesheet" href="/home.css?v=27" onerror="this.onerror=null; this.href+='&amp;retry'">
+  <link rel="stylesheet" href="/home.css?v=28" onerror="this.onerror=null; this.href+='&amp;retry'">
   <link rel="preload" as="image" imagesrcset="/film/hero-480.webp?v=19 1x, /film/hero-810.webp?v=19 2x, /film-hero.webp?v=19 3x" fetchpriority="high">
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any">
@@ -57,7 +57,7 @@
     }
   </script>
   <link rel="modulepreload" href="/js/intro.js?v=32">
-  <link rel="modulepreload" href="/js/wake.js?v=35">
+  <link rel="modulepreload" href="/js/wake.js?v=36">
   <script type="module">
     // Optional read-only WebMCP surface. No permission or application state.
     if (document.modelContext?.registerTool) {
@@ -110,6 +110,9 @@
             srcset="/film/hero-480.webp?v=19 1x, /film/hero-810.webp?v=19 2x, /film-hero.webp?v=19 3x"
             onerror="this.onerror=null; this.src+='&amp;retry'; this.removeAttribute('srcset')"
             fetchpriority="high" width="1200" height="800">
+          <button id="play-intro" form="live" type="submit" class="btn primary" aria-label="Play introduction" title="Play introduction (Enter)" aria-controls="home-film" aria-keyshortcuts="Enter">
+            <svg class="ic-play" aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path fill="currentColor" d="M8 5.7c0-2.22 2.34-3.43 4.25-2.26l16.17 10.3c1.69 1.05 1.69 3.47 0 4.52l-16.17 10.3C10.34 29.73 8 28.52 8 26.3Z"/></svg>
+          </button>
         </label>
         <video id="home-film" hidden controls playsinline webkit-playsinline disablepictureinpicture preload="none" aria-label="Wake words film" aria-keyshortcuts="Space" width="1080" height="1350">
           <track label="English" kind="captions" srclang="en" src="/wakewords.vtt?v=19">
@@ -200,9 +203,6 @@
       </div>
       <h2 id="paused-title" tabindex="-1" role="status" hidden>Mic paused</h2>
       <form id="live" class="live" action="/watch">
-        <button id="play-intro" type="submit" class="btn primary" aria-label="Play introduction" title="Play introduction (Enter)" aria-controls="home-film" aria-keyshortcuts="Enter">
-          <svg class="ic-play" aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path fill="currentColor" d="M8 5.7c0-2.22 2.34-3.43 4.25-2.26l16.17 10.3c1.69 1.05 1.69 3.47 0 4.52l-16.17 10.3C10.34 29.73 8 28.52 8 26.3Z"/></svg>
-        </button>
         <button id="mic-btn" type="button" class="btn primary" aria-keyshortcuts="Enter">
           <span class="ic-mic"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4"/></svg></span><span class="ic-stop"></span>
           <span id="mic-label">Turn on mic</span>
@@ -414,7 +414,7 @@
         if (!document.hidden) play.click();
       },failed);
       // The film has its own recovery UI if the mic app is unavailable.
-      load("/js/wake.js?v=35").catch(()=>{});
+      load("/js/wake.js?v=36").catch(()=>{});
     }
   </script>
 </body>

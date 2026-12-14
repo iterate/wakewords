@@ -54,8 +54,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · Space toggles mut
       return style.display!=="none" && style.content!=="none";
     }));
   };
-  assert.ok(await page.isVisible("#keyboard-help"));
-  assert.equal(await page.innerText("#keyboard-help"),"Shortcuts");
+  assert.equal(await page.locator("#keyboard-help").count(),0);
   assert.equal(await page.getAttribute("#mic-btn","aria-keyshortcuts"),"Enter");
   await page.keyboard.press("Enter");
   await page.waitForSelector("#live.on");

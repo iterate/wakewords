@@ -82,6 +82,14 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · mic check, hands-
   assert.equal(await page.getAttribute(".brand #progress","aria-valuetext"),"Phrase 1 of 2");
   assert.equal(await page.locator("#progress i").count(),2);
   assert.equal(await page.isVisible("#word-tiles"),true);
+  const tileColours=()=>page.locator("#word-tiles .word-tile").evaluateAll(tiles=>tiles.map(el=>{
+    const {backgroundColor,borderColor}=getComputedStyle(el);
+    return [backgroundColor,borderColor,getComputedStyle(el.querySelector("strong")).color];
+  }));
+  const idle=await tileColours();
+  assert.deepEqual(idle[0],idle[1],"The prompt must not light up its detector");
+  assert.ok(await page.locator("#cue .wake").first().evaluate(el=>
+    getComputedStyle(el).color===getComputedStyle(el.closest("#cue")).color));
   await shot("ready","#mute","#cue","#pickup");
   assert.equal(votes.length,0,"mic check should not produce activity");
   await page.waitForTimeout(550);
@@ -103,6 +111,9 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · mic check, hands-
   await page.evaluate(()=>{window.speak();});
   await page.waitForFunction(()=>+document.querySelector('.word-tile[data-word=computer]').getAttribute("aria-valuenow")>5);
   await page.waitForSelector('.word-tile[data-word=computer][data-hit="1"]');
+  const heard=await tileColours();
+  assert.notDeepEqual(heard[0],idle[0]);
+  assert.deepEqual(heard[1],idle[1]);
   assert.equal(await enabled(),true);
   assert.ok(await page.isVisible('#face[data-pose=heard]'));
   assert.deepEqual(await page.evaluate(()=>window.tones.map(t=>[t.enabled,t.hz])),[[true,523.25],[true,659.25]]);

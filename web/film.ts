@@ -1,6 +1,8 @@
 // The static binding can return the entire asset even for the two-byte
 // probe that WebKit sends before playback. Stream just the requested span.
 export async function serveFilm(request: Request, asset: Response, headers: Headers) {
+  // Keep the CDN from changing the encoding or size of the byte ranges.
+  headers.append("Cache-Control", "no-transform");
   headers.set("Accept-Ranges", "bytes");
   headers.set("Content-Type", "video/mp4");
   const range = /^bytes=(\d*)-(\d*)$/i.exec(request.headers.get("Range") || "");

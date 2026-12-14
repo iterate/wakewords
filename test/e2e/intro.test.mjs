@@ -204,7 +204,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     release();
     await cold.waitForSelector("#word-grid .word-name",{state:"attached"});
     assert.deepEqual(recovered,new Set(lost));
-    assert.equal(await cold.locator("#film-entry svg").count(),1);
+    assert.equal(await cold.locator("#film-entry > svg").count(),1);
     await waitForFilmTime(cold,.15,true);
     await cold.evaluate(async()=>{
       const film=(await import(document.querySelector(`link[rel=modulepreload][href^="/js/intro.js"]`).href+"&retry")).playback();

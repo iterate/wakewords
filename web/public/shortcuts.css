@@ -1,9 +1,8 @@
-#controls #keyboard-help, #film-entry kbd { display:none; }
 /* Let the same shortcut that handles a key draw its hint. The full map
    is available with ? for the other controls, including dynamic ones. */
 @media (hover:hover) and (pointer:fine) {
   :is(#live #mic-btn,#begin,#judge button,#play-local-only)[aria-keyshortcuts]:enabled::after,
-  a.play[aria-keyshortcuts]::after, #film-entry kbd, #controls #keyboard-help::before,
+  a.play[aria-keyshortcuts]::after,
   #more .studio-links [aria-keyshortcuts]::after,
   :is(#mute,#stop-slot #mic-btn,#listenBtn,.wake-row button,#nextPromptBtn,.ww-card .ww-btn)[aria-keyshortcuts]::after {
     content:attr(aria-keyshortcuts) / ""; display:inline-grid; place-items:center; box-sizing:border-box;
@@ -14,17 +13,12 @@
   @container (max-width:230px) {
     .ww-card .ww-btn[aria-keyshortcuts]::after { display:none; }
   }
-  #film-entry kbd { content:normal; margin-left:4px; }
-  #controls #keyboard-help { display:flex; justify-content:center; border-radius:22px; font-size:0; }
-  #controls #keyboard-help::before { font-size:14px; opacity:1; }
-  #controls #keyboard-help:hover { color:var(--ink); }
   @media (min-width:600px) {
-    body:not(.listening) #controls #keyboard-help { width:auto; gap:6px; padding:0 12px; font-size:14px; font-weight:540; }
     #responses { width:min(100%,438px); }
     .wake-row button { min-width:115px; gap:6px; }
   }
   @media (max-width:739px) {
-    .listening #controls #keyboard-help, #stop-slot :is(#mute,#mic-btn)[aria-keyshortcuts]::after,
+    #stop-slot :is(#mute,#mic-btn)[aria-keyshortcuts]::after,
     body #listenBtn[aria-keyshortcuts]::after { display:none; }
   }
   @media (max-width:599px) {

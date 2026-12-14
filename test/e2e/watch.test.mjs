@@ -63,7 +63,9 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
     assert.ok(action.y+action.height<=height);
     {
       assert.ok(bubble.y+bubble.height<=film.y);
-      assert.ok(film.y+film.height<=action.y+1);
+      assert.ok(action.y>film.y && action.y+action.height<film.y+film.height);
+      assert.ok(Math.abs(action.x+action.width/2-film.x-film.width/2)<1);
+      assert.ok(Math.abs((action.y+action.height/2-film.y)/film.height-.785)<.025);
     }
   }
   assert.equal(await page.isVisible("#more-open"),false);

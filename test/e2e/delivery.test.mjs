@@ -33,7 +33,10 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · upload confirmat
   await page.route("**/api/contribution-status",route=>route.fulfill({json:{state:"complete",shared:0,reviewing:1}}));
   const status=page.locator("#save-status");
   const rate=async()=>{
+    // The audio clock is simulated. Separate gestures in real time so
+    // Chromium doesn't turn two different lines into a double tap.
     await page.evaluate(()=>window.readLine());
+    await page.waitForTimeout(390);
     await page.tap("#incorrect");
   };
   await page.goto(root+"/?test=mix&words=iterate");

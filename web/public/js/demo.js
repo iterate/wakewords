@@ -40,6 +40,8 @@ const query = args.get("test");
 const requested = selection(args);
 const onHomepage=!query && !requested.models && !args.has("phrase");
 document.body.classList.toggle("home",illustrated);
+// A focused test can replace the illustration with its own instructions.
+if (!illustrated) $("live").prepend($("play-intro"));
 const saying=$("saying");
 const paired=query==="endings";
 // Invites focus the prompts only. Every game runs the same set of bare
