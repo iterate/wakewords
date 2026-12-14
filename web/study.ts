@@ -32,7 +32,7 @@ export type Runtime={
   wait?:(job:Job)=>Promise<void>;
   launch:(job:Job)=>Promise<void>;
 };
-type Host=Pick<DurableObjectState,"storage"|"getWebSockets"|"acceptWebSocket">;
+type Host=Pick<DurableObjectState,"storage">;
 type Flight={job:Job; receipt:number; units:Units; after?:string; message?:string; planner?:number; sampleIds?:(string|null)[];launched?:boolean};
 
 // One materialized view per installation. All HTTP writes go through the
@@ -62,10 +62,11 @@ export class Study {
   }
   private get kv(){ return this.ctx.storage.kv; }
   private get sql(){ return this.ctx.storage.sql; }
+  // Browsers subscribe to invalidations only. Reconnecting clients always
+  // query the current projection, so no per-visitor stream history is needed.
+  private readonly listeners=new Set<(line:string)=>void>();
   private changed(view:"ratings"|"models") {
-    for (const ws of this.ctx.getWebSockets()) {
-      try { ws.send(view); } catch { ws.close(1011); }
-    }
+    for(const send of this.listeners) send("data: "+view+"\n\n");
   }
 
   async vote(pack:string,{key,vote}:Rating) {
@@ -554,8 +555,24 @@ export class Study {
   }
 
   live() {
-    const [client,server] = Object.values(new WebSocketPair());
-    this.ctx.acceptWebSocket(server);
-    return new Response(null,{ status:101, webSocket:client });
+    const listeners=this.listeners,encoder=new TextEncoder();
+    let disconnect:()=>void;
+    const body=new ReadableStream({
+      start(controller) {
+        const send=(line:string)=>{
+          // A slow or disconnected viewer can never block a vote.
+          try {
+            if((controller.desiredSize??0)<-16) {disconnect();controller.close();return;}
+            controller.enqueue(encoder.encode(line));
+          } catch {disconnect();}
+        };
+        const keepAlive=setInterval(()=>send(": keepalive\n\n"),20000);
+        disconnect=()=>{clearInterval(keepAlive);listeners.delete(send);};
+        listeners.add(send);
+        send(": subscribed\n\n");
+      },
+      cancel(){disconnect();},
+    });
+    return new Response(body,{headers:{"Content-Type":"text/event-stream","Cache-Control":"no-store, no-transform"}});
   }
 }

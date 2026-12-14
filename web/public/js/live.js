@@ -1,7 +1,7 @@
 // Subscribe before the first read. Re-read on open, including reconnects
 // after a backgrounded tab. A burst during a query costs one trailing read.
 export function liveQuery(views, read) {
-  let ws, retry, fallback, queued, reading, again, paused = false;
+  let source, retry, fallback, queued, reading, again, paused = false;
   const active = () => !document.hidden && !paused;
   async function refresh() {
     if (!active()) return;
@@ -21,29 +21,29 @@ export function liveQuery(views, read) {
     clearTimeout(fallback);
     clearTimeout(queued);
     queued = null;
-    ws?.close();
-    ws = null;
+    source?.close();
+    source = null;
   }
   function connect() {
     disconnect();
     if (!active()) return;
     function offline() {
+      source?.close();
+      source=null;
       clearTimeout(fallback);
       void refresh();
       retry = setTimeout(connect,30000);
     }
     try {
-      const url = new URL("/api/progress/live",location.href);
-      url.protocol = url.protocol==="https:" ? "wss:" : "ws:";
-      const socket = ws = new WebSocket(url);
-      fallback = setTimeout(()=>socket.close(),2400);
-      socket.onopen = () => {
-        if (socket!==ws) return;
+      const stream = source = new EventSource("/api/progress/live");
+      fallback=setTimeout(()=>{ if(stream===source) offline(); },2400);
+      stream.onopen = () => {
+        if (stream!==source) return;
         clearTimeout(fallback);
         void refresh();
       };
-      socket.onmessage = e => { if (socket===ws && views.includes(e.data)) schedule(); };
-      socket.onclose = () => { if (socket===ws) offline(); };
+      stream.onmessage = e => { if (stream===source && views.includes(e.data)) schedule(); };
+      stream.onerror = () => { if (stream===source) offline(); };
     } catch { offline(); }
   }
   document.addEventListener("visibilitychange",connect);

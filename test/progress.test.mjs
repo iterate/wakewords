@@ -17,13 +17,24 @@ const release = await sha256(readPack());
 const today = Math.floor(Date.now()/86400000);
 const progress = async mf => (await mf.dispatchFetch(api+"progress")).json();
 const observe = async (mf,t) => {
-  const response = await mf.dispatchFetch(api+"progress/live",{headers:{Upgrade:"websocket",Origin:site}});
-  assert.equal(response.status,101);
-  const ws = response.webSocket;
-  ws.accept();
-  t.after(()=>ws.close());
-  const events = [];
-  ws.addEventListener("message",e=>events.push(e.data));
+  const response = await mf.dispatchFetch(api+"progress/live",{headers:{Accept:"text/event-stream",Origin:site}});
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get("Content-Type"),"text/event-stream");
+  const reader=response.body.pipeThrough(new TextDecoderStream()).getReader();
+  assert.equal((await reader.read()).value,": subscribed\n\n");
+  const events=[];
+  const read=async()=>{
+    let buffer="";
+    for(;;) {
+      const next=await reader.read();
+      if(next.done)return;
+      const parts=(buffer+next.value).split("\n\n");
+      buffer=parts.pop();
+      for(const line of parts) if(!line.startsWith(":")) events.push(line.replace(/^data: /,""));
+    }
+  };
+  read().catch(()=>{});
+  t.after(()=>reader.cancel().catch(()=>{}));
   return events;
 };
 
@@ -60,8 +71,8 @@ test("The public query sees revisions once and live notifications contain no pay
   t.after(()=>mf.dispose());
   const events = await observe(mf,t);
   assert.equal((await mf.dispatchFetch(api+"progress",{method:"POST"})).status,405);
-  assert.equal((await mf.dispatchFetch(api+"progress/live")).status,426);
-  assert.equal((await mf.dispatchFetch(api+"progress/live",{headers:{Upgrade:"websocket",Origin:"https://elsewhere.test"}})).status,403);
+  assert.equal((await mf.dispatchFetch(api+"progress/live")).status,406);
+  assert.equal((await mf.dispatchFetch(api+"progress/live",{headers:{Accept:"text/event-stream",Origin:"https://elsewhere.test"}})).status,403);
   const initial = await progress(mf);
   assert.equal(initial.release,release);
   assert.equal(initial.source,"archive");

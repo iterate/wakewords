@@ -213,6 +213,22 @@ for(const word of gameWords) {
   assert.ok(page.includes('name="twitter:card" content="summary_large_image"'));
   assert.ok(page.includes('property="og:image" content="https://wakewords.iterate.com/runs-card'+(word==="computer"?"":"-"+word)+'.png"'));
 }
+assert.deepEqual(await (await get("/api/system")).json(),{runtime:"iterate",ready:true});
+const live=await fetch(origin+"/api/progress/live",{headers:{Accept:"text/event-stream",Origin:origin},
+  signal:AbortSignal.timeout(12000)});
+assert.equal(live.status,200);
+assert.match(live.headers.get("Content-Type"),/^text\/event-stream/);
+const changes=live.body.pipeThrough(new TextDecoderStream()).getReader();
+try {
+  let greeting="";
+  while(!greeting.includes("\n\n")) {
+    const chunk=await changes.read();
+    assert.equal(chunk.done,false);
+    greeting+=chunk.value;
+  }
+  assert.ok(greeting.startsWith(": subscribed\n\n"));
+} finally {await changes.cancel();}
+console.log("Verified the live userspace app and score stream");
 const chart = await (await get("/api/progress")).json();
 const archive = JSON.parse(await local("packs/history.json"));
 assert.equal(chart.release,aggregate.sha256);

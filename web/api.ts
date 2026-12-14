@@ -207,7 +207,7 @@ export default {
       if (url.pathname.endsWith("/live")) {
         const origin = request.headers.get("Origin");
         if (origin && origin!==url.origin) return new Response(null,{status:403});
-        if (request.headers.get("Upgrade")?.toLowerCase()!=="websocket") return new Response(null,{status:426});
+        if (!request.headers.get("Accept")?.includes("text/event-stream")) return new Response(null,{status:406});
         return lab.live();
       }
       return Response.json(await lab.progress(),{headers:{"Cache-Control":"no-store"}});

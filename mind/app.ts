@@ -168,6 +168,4 @@ export class WakeWords extends StreamProcessorTarget<State> {
       this.#runtime.WAKEWORD_OWNERS=JSON.stringify(await read("grants"));
     return await api.fetch(request,{...this.#runtime,study:this.#study});
   }
-  webSocketClose(ws:WebSocket) { ws.close(); }
-  webSocketMessage(ws:WebSocket) { ws.close(1008,"Read only"); }
 }

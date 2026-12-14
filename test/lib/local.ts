@@ -63,6 +63,4 @@ export class WordLab extends DurableObject {
     await this.study.drive();
   }
   fetch(request) {return api.fetch(request,{...this.rt,study:this.study});}
-  webSocketClose(ws){ws.close();}
-  webSocketMessage(ws){ws.close(1008,"Read only");}
 }

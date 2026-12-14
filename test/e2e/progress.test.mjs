@@ -1,6 +1,6 @@
 import { gameTitles } from "../lib/roster.mjs";
 import { afterFilm } from "../lib/film.mjs";
-// Use a real browser, disposable Worker and hibernatable WebSocket. Never
+// Use a real browser, disposable Worker and a server-sent event stream. Never
 // write test events to production, even when other tests use WAKEWORDS_URL.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -26,7 +26,15 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
       const failures=[], messages=[];
       page.setDefaultTimeout(6000);
       page.on("pageerror",err=>failures.push(err.message));
-      page.on("websocket",ws=>ws.on("framereceived",e=>messages.push(e.payload)));
+      await page.exposeFunction("observeInvalidation",msg=>messages.push(msg));
+      await page.addInitScript(()=>{
+        window.EventSource=class extends EventSource {
+          constructor(...args) {
+            super(...args);
+            this.addEventListener("message",e=>window.observeInvalidation(e.data));
+          }
+        };
+      });
       await afterFilm(page);
       await page.goto(root);
       await page.waitForFunction(()=>document.querySelectorAll("#scores .picture svg").length>=3);
