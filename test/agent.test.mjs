@@ -30,6 +30,10 @@ test("A provider outage leaves playable lines and one bounded retry without disc
   const deck=async()=>(await mf.dispatchFetch(api+"phrases?words=iterate")).json();
   assert.equal((await mf.dispatchFetch(api+"phrases?words=unregistered")).status,400);
   let current=await deck();
+  assert.equal(requests,0);
+  const queued=await mf.dispatchFetch(api+"events/"+release,{method:"POST",headers,
+    body:JSON.stringify(vote("iterate",current.lines[0]))});
+  assert.equal(queued.status,200);
   for(let i=0;i<70 && !current.runs.iterate;i++) { await pause(50); current=await deck(); }
   assert.equal(current.runs.iterate.state,"unavailable");
   assert.ok(current.lines.length>100);
@@ -47,7 +51,9 @@ test("A provider outage leaves playable lines and one bounded retry without disc
   assert.equal(bill.runs.length,1);
   assert.equal(bill.runs[0].failed,1);
   assert.equal(bill.runs[0].unpriced,1);
-  assert.equal(bill.runs[0].estimatedNanoUSD,bill.measuredNanoUSD);
+  const feedback=bill.stages.find(s=>s.stage==="feedback");
+  assert.ok(feedback.estimatedNanoUSD>0);
+  assert.equal(bill.runs[0].estimatedNanoUSD+feedback.estimatedNanoUSD,bill.measuredNanoUSD);
   assert.equal(bill.stages.find(s=>s.stage==="planner").units.modelCalls,1);
   assert.doesNotMatch(JSON.stringify(bill),/temporary_failure|private provider|local-only/);
 });

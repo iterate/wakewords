@@ -2,7 +2,6 @@
 // training features or per-participant dimensions cross this boundary.
 import archive from "./public/packs/history.json" with { type:"json" };
 import { benchmarksByPack } from "./public/js/candidates.js";
-import type { Env } from "./worker";
 
 export const release = archive.runs.at(-1)!.sha256;
 // Keep the original release key for existing activity and agent contexts.
@@ -30,7 +29,7 @@ const query = `SELECT blob2 AS phrase, blob3 AS model, ${columns.map((c,i)=>c+" 
   WHERE timestamp >= $start AND timestamp < $end AND blob1 = $protocol
   GROUP BY blob2, blob3, ${columns.join(", ")} LIMIT 500`;
 
-export async function benchmarks(sql?: Env["ANALYTICS"], published=Date.now()) {
+export async function benchmarks(sql?: AnalyticsSQLBinding, published=Date.now()) {
   const fallback = { ...snapshot, source:"archive" };
   if (!sql) return fallback;
   try {

@@ -1,6 +1,5 @@
-import type { Env } from "./worker.ts";
+import type { Env } from "./api.ts";
 import { shipped } from "./registry.ts";
-import { release } from "./insights.ts";
 import { type Units,wavMs } from "./pricing.ts";
 
 type Tool="synthesis"|"alignment"|"transcription"|"sandbox";
@@ -10,7 +9,7 @@ type Tool="synthesis"|"alignment"|"transcription"|"sandbox";
 // in the cost event. Only known detector names can get a public dimension.
 export async function provider(env:Env,stage:Tool,target:unknown,invoke:()=>Promise<Response>,units:Units={}) {
   const word=typeof target==="string" && shipped.includes(target) ? target : "shared";
-  const lab=env.LAB.getByName(release);
+  const lab=env.study;
   const n=await lab.beginTool(word,stage);
   const start=Date.now();
   let ok=false, priced=false;

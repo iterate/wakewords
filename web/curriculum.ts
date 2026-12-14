@@ -42,7 +42,7 @@ export class Curriculum {
     const day=Math.floor(Date.now()/86400000);
     return this.sql.exec<{target:string,triggered:string,phrases:number}>(`
       SELECT target,word AS triggered,count(*) AS phrases FROM (
-        SELECT target,word FROM verdict WHERE label='fp' AND target!=word
+        SELECT target,word FROM verdict WHERE archive='' AND label='fp' AND target!=word
         AND (target=? OR word=?) AND phrase IS NOT NULL AND day BETWEEN ? AND ?
         GROUP BY day,run,phrase,target,word
       ) GROUP BY target,word ORDER BY phrases DESC,target,word LIMIT 12`,word,word,day-29,day).toArray();
@@ -54,7 +54,7 @@ export class Curriculum {
       `SELECT phrase AS id,count(*) AS trials,sum(miss OR falseWake) AS failures,
        sum(miss) AS misses,sum(falseWake) AS falseWakes FROM (
        SELECT phrase,max(label='fn') AS miss,max(label='fp' OR (label='tp' AND word!=target)) AS falseWake
-       FROM verdict WHERE target=? AND phrase IS NOT NULL AND label IN ('tp','fp','fn','tn')
+       FROM verdict WHERE archive='' AND target=? AND phrase IS NOT NULL AND label IN ('tp','fp','fn','tn')
        AND day BETWEEN ? AND ? GROUP BY day,run,phrase) GROUP BY phrase`,word,Math.floor(Date.now()/86400000)-29,Math.floor(Date.now()/86400000)).toArray();
     const stats=new Map(counts.map(c=>[c.id,c]));
     const suggested=this.sql.exec<Line>("SELECT id,word,kind,text FROM phrase WHERE word=? ORDER BY at DESC,rowid DESC LIMIT 256",word).toArray();
@@ -62,7 +62,7 @@ export class Curriculum {
     // Earlier difficult prompts remain attributable even after a long run.
     const known=new Set(lines.map(p=>p.id));
     if (counts.some(c=>!known.has(c.id))) lines.push(...this.sql.exec<Line>(
-      "SELECT id,word,kind,text FROM phrase WHERE word=? AND id IN (SELECT DISTINCT phrase FROM verdict WHERE target=?)",
+      "SELECT id,word,kind,text FROM phrase WHERE word=? AND id IN (SELECT DISTINCT phrase FROM verdict WHERE archive='' AND target=?)",
       word,word).toArray().filter(p=>!known.has(p.id)));
     return lines.map(p=>{
       const {trials,misses,falseWakes,failures}=stats.get(p.id) || {trials:0,misses:0,falseWakes:0,failures:0};

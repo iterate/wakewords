@@ -36,7 +36,7 @@ function valid(v: Input, today: number) {
     LABELS.includes(v.label) && !(v.label === "removed" && v.revision === 0);
 }
 
-export async function submitEvent(request: Request, r2: R2Bucket, pack: string, committed?:(entry:Rating)=>Promise<void>, known?:(word:string,id:string)=>Promise<boolean>) {
+export async function submitEvent(request: Request, r2: R2Bucket|null, pack: string, committed?:(entry:Rating)=>Promise<void>, known?:(word:string,id:string)=>Promise<boolean>) {
   if (request.method !== "POST") return response({ error: "POST only" }, 405);
   const origin = request.headers.get("Origin");
   if (origin && origin !== new URL(request.url).origin) return response({ error: "Origin" }, 403);
@@ -52,6 +52,14 @@ export async function submitEvent(request: Request, r2: R2Bucket, pack: string, 
   const { id, revision, round, ...vote } = raw;
   const [run, opaque] = await Promise.all([digest(pack + round), digest(id)]);
   const suffix = `${datePrefix(vote.day)}/${run}/${opaque}/${String(revision).padStart(4, "0")}`;
+  if (!r2) {
+    try { await committed!({key:suffix,vote,updated:0}); }
+    catch (error) {
+      if ((error as {code?:string}).code==="IDEMPOTENCY_CONFLICT") return response({error:"Conflicting revision"},409);
+      throw error;
+    }
+    return response({ok:true});
+  }
   const key = "activity/v1/"+pack+"/"+suffix;
   const encoded = JSON.stringify(vote);
   // Distinct keys for revisions, so racing network requests cannot resurrect
@@ -87,7 +95,9 @@ export class Activity {
   private cache?:ReturnType<Activity["totals"]>;
   private sessions?:ReturnType<Activity["rounds"]>;
 
-  constructor(store:DurableObjectStorage) {
+  private archive:string;
+  constructor(store:DurableObjectStorage,archive="") {
+    this.archive=archive;
     this.store = store;
     store.sql.exec(`CREATE TABLE IF NOT EXISTS verdict(
       day INTEGER, run TEXT, id TEXT, rev INTEGER, updated INTEGER,
@@ -98,34 +108,35 @@ export class Activity {
       CREATE INDEX IF NOT EXISTS effort_by_word ON effort(word,day)`);
     if (!store.sql.exec("PRAGMA table_info(verdict)").toArray().some(c=>c.name==="phrase"))
       store.sql.exec("ALTER TABLE verdict ADD COLUMN phrase TEXT");
+    if (!store.sql.exec("PRAGMA table_info(verdict)").toArray().some(c=>c.name==="archive"))
+      store.sql.exec("ALTER TABLE verdict ADD COLUMN archive TEXT DEFAULT ''");
   }
 
   add({key,vote:v,updated}:Rating) {
     const [,run,id,revision] = key.split("/");
     // Corrections can arrive before the original. Credit the prompt once,
     // regardless of arrival order, later edits or replay of an R2 page.
-    if (v.workMs) this.store.sql.exec("INSERT OR IGNORE INTO effort VALUES(?,?,?,?,?)",
+    if (!this.archive && v.workMs) this.store.sql.exec("INSERT OR IGNORE INTO effort VALUES(?,?,?,?,?)",
       run,v.position!,v.target || v.word,v.day,v.workMs);
-    const changed = this.store.sql.exec(`INSERT INTO verdict VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+    const changed = this.store.sql.exec(`INSERT INTO verdict VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(day,run,id) DO UPDATE SET rev=excluded.rev, updated=excluded.updated,
       source=excluded.source, mode=excluded.mode, variant=excluded.variant,
       word=excluded.word, target=excluded.target, label=excluded.label, phrase=excluded.phrase
       WHERE excluded.rev>verdict.rev`,
-      v.day,run,id,Number(revision),updated,v.source,v.mode,v.variant,v.word,v.target,v.label,v.phrase || null).rowsWritten>0;
+      v.day,run,id,Number(revision),updated,v.source,v.mode,v.variant,v.word,v.target,v.label,v.phrase || null,this.archive).rowsWritten>0;
     if (changed) { this.cache=undefined; this.sessions=undefined; }
     return changed;
   }
 
-  // Replay immutable log pages once on upgrade and daily for missed
-  // notifications. New live events may overtake replay without changing totals.
+  // Retired packs only. Current votes arrive via the Iterate context.
   private async restore(bucket:R2Bucket,pack:string,today:number) {
     const {sql,kv} = this.store;
-    if (kv.get<number>("activityDay")===today) return true;
+    if (kv.get<number>("activityDay:"+pack)===today) return true;
     sql.exec("DELETE FROM verdict WHERE day<?",today-29);
     const prefix = "activity/v1/"+pack+"/";
     const cutoff = datePrefix(today-29);
     for (let page=0;page<4;page++) {
-      const batch = await bucket.list({prefix,limit:500,include:["customMetadata"],cursor:kv.get<string>("activityCursor")});
+      const batch = await bucket.list({prefix,limit:500,include:["customMetadata"],cursor:kv.get<string>("activityCursor:"+pack)});
       let done = !batch.truncated;
       for (const obj of batch.objects) {
         const key = obj.key.slice(prefix.length);
@@ -133,10 +144,10 @@ export class Activity {
         const raw = obj.customMetadata?.vote;
         if (raw) this.add({key, vote:JSON.parse(raw), updated:obj.uploaded.getTime()});
       }
-      if (batch.truncated && !done) kv.put("activityCursor",batch.cursor);
+      if (batch.truncated && !done) kv.put("activityCursor:"+pack,batch.cursor);
       else {
-        kv.delete("activityCursor");
-        kv.put("activityDay",today);
+        kv.delete("activityCursor:"+pack);
+        kv.put("activityDay:"+pack,today);
         return true;
       }
     }
@@ -147,9 +158,9 @@ export class Activity {
     const rows = this.store.sql.exec<Group>(`SELECT day,source,mode,variant,word,target,
       json_group_object(label,n) AS counts FROM (
         SELECT day,source,mode,variant,word,target,label,count(*) AS n FROM verdict
-        WHERE day BETWEEN ? AND ? AND run!=? AND label!='removed'
+        WHERE day BETWEEN ? AND ? AND run!=? AND archive=? AND label!='removed'
         GROUP BY day,source,mode,variant,word,target,label)
-      GROUP BY day,source,mode,variant,word,target ORDER BY day DESC,word`,today-29,today,exclude)
+      GROUP BY day,source,mode,variant,word,target ORDER BY day DESC,word`,today-29,today,exclude,this.archive)
       .toArray().map(({counts,...tags})=>({...tags,...JSON.parse(counts)}));
     return {today,rows};
   }
@@ -161,11 +172,11 @@ export class Activity {
     const query = this.store.sql.exec<Group & {run:string}>(`SELECT day,run,source,mode,variant,word,
       json_group_object(label,n) AS counts FROM (
         SELECT day,run,source,mode,variant,word,label,count(*) AS n,max(updated) AS stamp
-        FROM verdict WHERE day BETWEEN ? AND ? AND run!=? AND label NOT IN ('removed','wake')
+        FROM verdict WHERE day BETWEEN ? AND ? AND run!=? AND archive=? AND label NOT IN ('removed','wake')
         GROUP BY day,run,source,mode,variant,word,label)
       GROUP BY day,run,source,mode,variant,word
       ORDER BY day DESC,max(max(stamp)) OVER (PARTITION BY day,run,source,mode,variant) DESC,
-        run,source,mode,variant,word`,today-29,today,exclude);
+        run,source,mode,variant,word`,today-29,today,exclude,this.archive);
     for (const {day,run,word,source,mode,variant,counts} of query) {
       const id = [day,run,source,mode,variant].join("/");
       if (!groups.has(id) && groups.size>=5000) return {sessions:[...groups.values()],truncated:true};
@@ -178,8 +189,8 @@ export class Activity {
 
   async read(bucket:R2Bucket,pack:string,exclude="",withSessions=true) {
     const today=day();
-    this.scan ??= this.restore(bucket,pack,today).finally(()=>{this.scan=undefined;});
-    const ready = await this.scan;
+    if (this.archive) this.scan ??= this.restore(bucket,pack,today).finally(()=>{this.scan=undefined;});
+    const ready = this.archive ? await this.scan : true;
     if (this.cache?.today!==today) { this.cache=undefined; this.sessions=undefined; }
     const totals = exclude ? this.totals(today,exclude) : this.cache ??= this.totals(today,"");
     const recent = !withSessions ? {sessions:[],truncated:false}

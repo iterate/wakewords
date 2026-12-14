@@ -13,7 +13,7 @@ test("private bindings are closed to visitors and preserve create-only uploads",
     "Authorization":"Bearer "+credential,"X-Wake-Files":btoa(JSON.stringify(data)),
   }});
   const key="private-recordings/v2/"+"e".repeat(64)+".iwr";
-  for (const op of ["get","list","put","head","grants","transfer","benchmarks"]) {
+  for (const op of ["get","list","put","head","pack","grants","transfer","benchmarks"]) {
     assert.equal((await call({op,key},null,randomUUID())).status,404);
   }
   assert.equal((await mf.dispatchFetch(url)).status,404);
@@ -21,6 +21,8 @@ test("private bindings are closed to visitors and preserve create-only uploads",
   assert.equal((await call({op:"get",key:"sessions/a.wav"})).status,403);
   assert.equal((await call({op:"get",key:"clips/../sessions/a.wav"})).status,403);
   assert.equal((await call({op:"put",key:"open/networks/test"},"abcd")).status,404);
+  assert.equal((await call({op:"pack",key:"/packs/../sessions/a.wav"})).status,403);
+  assert.equal((await call({op:"pack",key:"/packs/iterate-pack.ikww"})).status,200);
   const options={customMetadata:{digest:"safelocal"}};
   assert.equal((await (await call({op:"put",key,options},"first")).json()).size,5);
   assert.equal(await (await call({op:"put",key,options},"again")).json(),null);

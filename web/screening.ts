@@ -1,7 +1,7 @@
 import { array, choice, model, object, respond } from "./agent.ts";
 import { clipKey, type Dataset } from "./dataset.ts";
 import instructions from "./generated/instructions.mjs";
-import { count } from "./meter.ts";
+import { Meter } from "./meter.ts";
 import { sha256, clipWav } from "./public/js/recording.js";
 
 const reasons=["no_speech","cut_off","overlap","distortion","privacy","uncertain"];
@@ -36,7 +36,7 @@ function valid(v:Verdict,i:number,length:number) {
     (v.action==="discard" && reasons.includes(v.reason)));
 }
 
-export async function screen(key:string,word:string,batch:Candidate[],data:Dataset,bucket:R2Bucket) {
+export async function screen(key:string,word:string,batch:Candidate[],data:Dataset,bucket:R2Bucket,bill=new Meter()) {
   const content:object[]=[];
   const sounds:Int16Array[]=[];
   for (const {hash} of batch) {
@@ -53,12 +53,12 @@ export async function screen(key:string,word:string,batch:Candidate[],data:Datas
     sounds.push(pcm);
   }
   if (!data.current(word,batch)) throw Error("Samples changed");
-  count({audioClips:sounds.length,audioMs:sounds.reduce((ms,s)=>ms+s.length/16,0)});
+  bill.add({audioClips:sounds.length,audioMs:sounds.reduce((ms,s)=>ms+s.length/16,0)});
   const {value,used}=await respond(key,{
     model,store:false,reasoning:{effort:"low"},max_output_tokens:1800,
     instructions:instructions.screen,input:[{role:"user",content}],
     text:{format:{type:"json_schema",name:"clip_review",strict:true,schema}},
-  });
+  },bill);
   const verdicts:Verdict[]=value?.clips;
   if (!Array.isArray(verdicts) || verdicts.length!==batch.length ||
       !verdicts.every((v,i)=>valid(v,i,sounds[i].length/16))) throw Error("Invalid clip review");
@@ -83,6 +83,6 @@ export async function screen(key:string,word:string,batch:Candidate[],data:Datas
     decisions.push(d);
   }
   const result=data.accept(word,decisions,used);
-  count({clipsKept:result.kept,clipsTrimmed:result.trimmed,clipsDiscarded:result.discarded,confirmedMisses:result.confirmed});
+  bill.add({clipsKept:result.kept,clipsTrimmed:result.trimmed,clipsDiscarded:result.discarded,confirmedMisses:result.confirmed});
   return {...result,model:used};
 }

@@ -1,8 +1,7 @@
 import { clipKey } from "./dataset.ts";
 import inventory from "./public/packs/models.json" with {type:"json"};
 import { slug,shipped } from "./registry";
-import type { Env } from "./worker";
-import { release } from "./insights";
+import type { Env } from "./api";
 
 const files = new Map(Object.entries({...inventory.files, [inventory.archive.name]:inventory.archive})
   .map(([path,asset])=>[asset.sha256+"."+path.split(".").pop(),path.split("/").join("-")]));
@@ -32,7 +31,7 @@ export async function audio(request:Request,bucket:R2Bucket,id:string,headers:Re
 export async function openData(request:Request,env:Env) {
   const url=new URL(request.url);
   if (request.method!=="GET" && request.method!=="HEAD") return new Response(null,{status:405});
-  const lab=env.LAB.getByName(release);
+  const lab=env.study;
   if (url.pathname==="/api/open") return json({ ...inventory, words:shipped });
   const method=url.pathname.match(/^\/api\/open\/methods\/([a-f0-9]{64})\.md$/);
   if (method) {

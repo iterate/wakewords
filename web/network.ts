@@ -1,5 +1,5 @@
 import { limits,measure,neuralRecipe } from "./readout.ts";
-import { count,sandbox } from "./meter.ts";
+import { Meter,sandbox } from "./meter.ts";
 import type { Units } from "./pricing.ts";
 import type { Dataset,Row } from "./dataset";
 import { sha256 } from "./public/js/recording.js";
@@ -27,7 +27,7 @@ export function scoredClips(validation:Row[],results:unknown) {
 // This trainer is the single-head C99 network. It has a different file
 // format from the serving detector. Do not feed it a multi-head pack.
 export async function trainNetwork(data:Dataset,bucket:R2Bucket,word:string,light:boolean,
-  invoke:(request:Request)=>Promise<Response>) {
+  invoke:(request:Request)=>Promise<Response>,bill=new Meter()) {
   const train=selectAudio(data.fold(word,"train"),limits.trainPerClass);
   if (!train.some(positive) || train.every(positive)) return "Needs public examples of both classes";
   const validation=selectAudio(data.fold(word,"validation"),limits.validationPerClass);
@@ -53,12 +53,12 @@ export async function trainNetwork(data:Dataset,bucket:R2Bucket,word:string,ligh
   const stillCurrent=()=>JSON.stringify(examplesOf(selectAudio(data.fold(word,"train"),limits.trainPerClass)))===JSON.stringify(inputs) &&
     JSON.stringify(examplesOf(selectAudio(data.fold(word,"validation"),limits.validationPerClass)))===JSON.stringify(examplesOf(validation));
   if (!stillCurrent()) throw Error("Dataset changed");
-  count({trainingClips:train.length,validationClips:validation.length,requestBytes:body.length});
-  const response=await sandbox(()=>invoke(new Request("http://container/train",{method:"POST",body,
+  bill.add({trainingClips:train.length,validationClips:validation.length,requestBytes:body.length});
+  const response=await sandbox(bill,()=>invoke(new Request("http://container/train",{method:"POST",body,
     headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(90000)})));
   if (!response.ok) throw Error("Trainer HTTP "+response.status);
   const result=await response.json<any>();
-  if (Number.isSafeInteger(result.train_ms) && result.train_ms>=0) count({fitMs:result.train_ms});
+  if (Number.isSafeInteger(result.train_ms) && result.train_ms>=0) bill.add({fitMs:result.train_ms});
   // The trainer checks the originals before creating extra examples.
   // A capacity drop can be an original or an augmentation, so in that
   // case we cannot infer how many original recordings reached the fit.
@@ -68,7 +68,7 @@ export async function trainNetwork(data:Dataset,bucket:R2Bucket,word:string,ligh
     if (typeof n==="number" && Number.isSafeInteger(n) && n>=0) sampleCounts[name]=n;
   if (sampleCounts.droppedExamples===0 && sampleCounts.rejectedClips<=train.length)
     sampleCounts.acceptedClips=train.length-sampleCounts.rejectedClips;
-  count(sampleCounts);
+  bill.add(sampleCounts);
   const bytes=Uint8Array.from(atob(result.ikww_b64),c=>c.charCodeAt(0));
   if (bytes.length!==30484 || bytes[8]!==1 || await sha256(bytes)!==result.sha256) throw Error("Invalid detector");
   assemble([{name:word,bytes}]); // validates model name, version, length and CRC

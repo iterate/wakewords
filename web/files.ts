@@ -16,6 +16,8 @@ export async function files(req:Request,env:Env) {
   const h={"Cache-Control":"private, no-store"};
   const json=(value:unknown)=>Response.json(value,{headers:h});
   const {op,key,options={}}=decode(req.headers.get("X-Wake-Files")||"");
+  if (op==="pack" && /^\/packs\/[\w-]+\.ikww$/.test(key))
+    return env.ASSETS.fetch(new URL(key,req.url).href);
   if (op==="ready") return json({release});
   if (op==="transfer") return json(await env.LAB.getByName(key==="proposals" ? "proposals" : release).transfer(options));
   if (op==="grants") return json(JSON.parse(env.WAKEWORD_OWNERS || "{}"));

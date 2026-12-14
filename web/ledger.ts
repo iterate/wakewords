@@ -1,5 +1,5 @@
 import { markdown,method } from "./generated/instructions.mjs";
-import { Meter,scope } from "./meter.ts";
+import { Meter } from "./meter.ts";
 import { allocate,originalSpeech,prices,quote,tariff,type Units } from "./pricing.ts";
 import type { Training } from "./dataset.ts";
 import archive from "./initial-usage.json" with {type:"json"};
@@ -175,8 +175,8 @@ export class Ledger {
     }
   }
 
-  async measure<T>(word:string,stage:Stage,run:(meter:Meter)=>Promise<T>,base:Units={}) {
-    const bill=new Meter(), start=Date.now(), parent=scope.getStore();
+  async measure<T>(word:string,stage:Stage,run:(meter:Meter)=>Promise<T>,base:Units={},parent?:Meter) {
+    const bill=new Meter(), start=Date.now();
     // The context owns the work between stages. Concurrent requests
     // for this word cannot inherit the current run or its elapsed time.
     bill.run=stage==="context" ? this.sql.exec<{next:number}>(
@@ -184,7 +184,7 @@ export class Ledger {
     bill.add(base);
     const n=this.begin(word,stage,bill.run);
     try {
-      return await scope.run(bill,()=>run(bill));
+      return await run(bill);
     } catch(error) {
       bill.failed=true;
       throw error;

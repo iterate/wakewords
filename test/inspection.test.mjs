@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
-import {WordContexts} from "../web/agent.ts";
+import {Agenda} from "../web/agent.ts";
 import {Dataset,clipKey,selectAudio} from "../web/dataset.ts";
 import {publicLogs} from "../web/journal.ts";
 import {quietCrop,screen} from "../web/screening.ts";
@@ -24,7 +24,7 @@ function store(t) {
 test("One durable training queue for all words, including retries, admin requests and restarts",t=>{
   const s=store(t), start=Date.UTC(2026,11,14), wait=1800000;
   t.mock.timers.enable({apis:["Date"],now:start});
-  let c=new WordContexts(s);
+  let c=new Agenda(s);
   const claim=word=>c.start({word,kind:"schedule"});
   c.schedule("computer",0);
   c.schedule("iterate",0);
@@ -32,7 +32,7 @@ test("One durable training queue for all words, including retries, admin request
   assert.ok(claim("computer"));
   c.finishScheduled("computer",true);
   c.done("computer");
-  c=new WordContexts(s);
+  c=new Agenda(s);
   c.schedule("iterate",0);
   assert.deepEqual(c.queue(),[{word:"iterate",due:start+wait},{word:"computer",due:start+2*wait}]);
   t.mock.timers.tick(wait-1);
@@ -51,13 +51,13 @@ test("One durable training queue for all words, including retries, admin request
   c.append("computer","run.started",{source:"schedule"});
   c.schedule("jeeves",6*3600000);
   s.kv.delete("next-run");
-  c=new WordContexts(s);
+  c=new Agenda(s);
   assert.equal(c.next().due,start+3*wait);
   assert.equal(claim("jeeves"),false);
 });
 
 test("Legacy scheduled replies keep their exact time and number, without owner turns or provider errors",t=>{
-  const s=store(t),c=new WordContexts(s);
+  const s=store(t),c=new Agenda(s);
   const now=Date.UTC(2026,11,14,1,2,3,456);
   t.mock.timers.enable({apis:["Date"],now});
   const say=(kind,body)=>c.append("computer",kind,body);

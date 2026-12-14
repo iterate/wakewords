@@ -1,0 +1,95 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {advance, effect, failed, keyFor, requested, review, settled, done, outcomes} from "../mind/loop.ts";
+import {prompt, decision} from "../web/agent.ts";
+import {testWorker} from "./lib/worker.mjs";
+import {release} from "../web/insights.ts";
+
+const job={word:"computer",kind:"schedule",id:"slot-77",run:9,started:10000};
+const start={type:review,payload:job};
+const event=(fact,index)=>({...fact,createdAt:new Date(job.started+index*100).toISOString(),offset:index+101});
+const replay=log=>log.map(event).reduce(advance,null);
+
+test("A word's log alone resumes every stage, with one stable key per effect",async()=>{
+  const log=[start],stages=[],calls=[];
+  const answer={text:"{}",status:"succeeded",usage:{inputTokens:300,outputTokens:52},
+    providerItems:["must not forward"],thinking:"must not forward"};
+  const invoke=async turn=>{
+    calls.push(turn.step);
+    if (turn.step==="evaluate") return {request:prompt(job.word,{samples:14},job.started)};
+    if (turn.step==="decide") return {train:true,network:true};
+    return {};
+  };
+  while(log.length<15) {
+    const state=replay(log);
+    if(!state) break;
+    assert.deepEqual(replay(JSON.parse(JSON.stringify(log))),state);
+    stages.push(state.step);
+    assert.equal(advance(state,event(start,99)),state);
+    assert.equal(advance(state,event({type:done,payload:{id:"other"}},99)),state);
+    if (state.step==="waiting") {
+      const payload={llmRequestOffset:state.input.offset,attempt:0,result:answer};
+      assert.equal(advance(state,event({type:settled,payload:{...payload,llmRequestOffset:1}},99)),state);
+      await assert.rejects(effect(state,invoke),/Waiting/);
+      log.push({type:settled,payload});
+      assert.equal(replay(log).input.usage.outputTokens,52);
+      assert.doesNotMatch(JSON.stringify(replay(log)),/must not forward/);
+      continue;
+    }
+    const next=await effect(state,invoke);
+    assert.equal(next.idempotencyKey,keyFor(job,state.step));
+    if(next.type===requested) {
+      assert.equal(next.payload.model,"openai/gpt-6.3-astra");
+      assert.equal(next.payload.native,false);
+      assert.deepEqual(await effect(replay(log),invoke),next);
+      assert.equal(advance(state,event({...next,idempotencyKey:"unrelated"},9)),state);
+    }
+    log.push(next);
+  }
+  assert.deepEqual(stages,["screen","evaluate","request","waiting","decide","calibrate","fit","finish"]);
+  assert.deepEqual(calls,["screen","evaluate","decide","calibrate","fit","finish"]);
+  assert.equal(replay(log),null);
+  assert.equal(log.at(-1).type,done);
+});
+
+test("Failure ends the lease without exposing raw errors or resubmitting a paid request",async()=>{
+  const broken=async()=>{throw Error("sensitive provider body");};
+  const failure=await effect(replay([start]),broken);
+  assert.deepEqual(failure,{type:failed,payload:{id:job.id,step:"screen"},idempotencyKey:keyFor(job,"screen")});
+  const end=replay([start,failure]);
+  assert.equal(end.step,"finish");
+  assert.equal(end.input.failed,true);
+  await assert.rejects(effect(end,broken),/sensitive/);
+  const newer={type:review,payload:{...job,id:"slot-78",started:10001}};
+  assert.equal(replay([start,failure,newer,failure,start]).job.id,"slot-78");
+});
+
+test("An owner's turn skips screening and generated instructions cannot run arbitrary tools",()=>{
+  const own={type:review,payload:{...job,kind:"owner",id:"chat"}};
+  assert.equal(replay([own]).step,"evaluate");
+  assert.equal(replay([own,{type:outcomes.evaluate,payload:{id:"chat",result:{needsFit:false}}}]).step,"finish");
+  assert.throws(()=>decision('{"action":"exec","command":"malformed"}'),/Invalid plan/);
+});
+
+test("100 first visits, proposals and ratings share a single app, and browsing queues no agent",async t=>{
+  let calls=0;
+  const mf=await testWorker({bindings:{OPENAI_API_KEY:"local-only"},outboundService:()=>{calls++;return new Response(null,{status:503});}});
+  t.after(()=>mf.dispose());
+  const api="https://wakewords.iterate.com/api/";
+  for(let i=0;i<100;i++) {
+    const view=await mf.dispatchFetch(api+"phrases?words=computer",{headers:{cookie:"anon="+i}});
+    assert.equal(view.status,200);
+    assert.deepEqual((await view.json()).runs,{computer:null});
+  }
+  const post=(path,body)=>mf.dispatchFetch(api+path,{method:"POST",headers:{
+    "Content-Type":"application/json", Origin:"https://wakewords.iterate.com"},body:JSON.stringify(body)});
+  assert.equal((await post("proposals",{word:"Squiggle"})).status,200);
+  const value={id:crypto.randomUUID(),round:crypto.randomUUID(),label:"tp",word:"computer",target:"computer",
+    revision:0,mode:"mix",source:"quick",variant:"subset",day:Math.floor(Date.now()/86400000)};
+  for(const vote of [value,value,{...value,label:"fp"}]) {
+    const response=await post("events/"+release,vote);
+    assert.equal(response.status,vote.label==="fp"?409:200);
+  }
+  assert.equal(calls,0);
+  assert.equal((await mf.listDurableObjectIds("WordLab")).length,1);
+});

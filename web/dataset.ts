@@ -1,7 +1,7 @@
 import { fit, measure, recipe, limits, neuralRecipe, type Sample, type Partition } from "./readout.ts";
 import { sha256 } from "./public/js/recording.js";
 import { method } from "./generated/instructions.mjs";
-import { count,scope } from "./meter.ts";
+import { Meter } from "./meter.ts";
 import { release } from "./insights.ts";
 import type { Candidate, Decision } from "./screening.ts";
 
@@ -31,8 +31,11 @@ export async function describe(word:string,train:Row[],settings=recipe) {
 export class Dataset {
   private sql:SqlStorage;
   private edits=new Map<string,number>();
-  constructor(store:DurableObjectStorage) {
+  private bill:Meter;
+  constructor(store:DurableObjectStorage,bill=new Meter(),parent?:Dataset) {
+    this.bill=bill;
     this.sql = store.sql;
+    if (parent) { this.edits=parent.edits; return; }
     this.sql.exec(`CREATE TABLE IF NOT EXISTS sample(
       hash TEXT, word TEXT, fold TEXT, donor TEXT, body TEXT, PRIMARY KEY(hash,word));
       CREATE INDEX IF NOT EXISTS by_word ON sample(word,fold,donor);
@@ -210,8 +213,7 @@ export class Dataset {
       if ((this.edits.get(word)||0)!==revision) throw Error("Dataset changed");
       const body={word,kind,id,release,method,created:Date.now(),url:"/api/open/releases/"+name,bytes:bytes.byteLength,...details};
       const saved=this.sql.exec("INSERT OR IGNORE INTO publication VALUES(?,?,?,?)",word,id,ext,JSON.stringify(body));
-      const bill=scope.getStore();
-      if (bill && saved.rowsWritten) bill.build=id;
+      if (saved.rowsWritten) this.bill.build=id;
     }
     return id;
   }
@@ -245,7 +247,7 @@ export class Dataset {
     const needsCalibration=bothClasses(train) && !this.sql.exec(
       "SELECT 1 FROM model WHERE word=? AND digest=?",word,digest).toArray().length;
     if (trainNow && needsCalibration) {
-      count({calibrations:1,trainingClips:train.length,epochs:recipe.epochs});
+      this.bill.add({calibrations:1,trainingClips:train.length,epochs:recipe.epochs});
       const weights = fit(train);
       if (weights) {
         // Immutable private checkpoint, independent of validation or test.
@@ -267,7 +269,7 @@ export class Dataset {
       `SELECT 1 FROM publication WHERE word=? AND json_extract(body,'$.inputs')=?
        AND json_extract(body,'$.recipe') IN (?,?) LIMIT 1`,
       word,JSON.stringify(examplesOf(examples)),JSON.stringify(neuralRecipe(word,true)),JSON.stringify(neuralRecipe(word,false))).toArray().length;
-    count({scoringPasses:1,scoringClips:validation.length});
+    this.bill.add({scoringPasses:1,scoringClips:validation.length});
     const baseline = measure(validation);
     // Score all recent checkpoints again on precisely the same validation
     // cohort. A blind test is counted but never used by this view.

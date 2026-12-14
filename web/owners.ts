@@ -1,5 +1,4 @@
-import type { Env } from "./worker";
-import { release } from "./insights";
+import type { Env } from "./api";
 import { audio } from "./open";
 import { registered,slug } from "./registry";
 
@@ -96,7 +95,7 @@ export async function manage(request:Request,env:Env,user:Owner) {
   if (!user.words.includes(word)) return answer({error:"Owner only"},403);
   const after=url.searchParams.get("after") || "";
   if (after && !/^[a-f0-9]{64}$/.test(after)) return answer({error:"Invalid page"},400);
-  const lab=env.LAB.getByName(release);
+  const lab=env.study;
   if (request.method==="GET" && !operation) return answer(await lab.manager(word,after));
   if (request.method==="GET" && operation.endsWith(".wav")) {
     const id=operation.slice(0,-4);
