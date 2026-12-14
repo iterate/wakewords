@@ -2,6 +2,7 @@
 // SQL. The Iterate app requests this small fixed set of operations. No SQL,
 // user-supplied request URL, redirects, delete operation or general proxy.
 import { benchmarks, publishBenchmarks } from "./insights";
+import { publish,type Batch } from "../mind/metrics.ts";
 import type { Env } from "./worker";
 const encode=(x:unknown)=>btoa(unescape(encodeURIComponent(JSON.stringify(x))));
 const decode=(s:string)=>JSON.parse(decodeURIComponent(escape(atob(s))));
@@ -19,6 +20,12 @@ export async function files(req:Request,env:Env) {
   if (op==="pack" && /^\/packs\/[\w-]+\.ikww$/.test(key))
     return env.ASSETS.fetch(new URL(key,req.url).href);
   if (op==="grants") return json(JSON.parse(env.WAKEWORD_OWNERS || "{}"));
+  if (op==="metrics") {
+    const size=Number(req.headers.get("Content-Length"));
+    if (!size || size>160000 || req.headers.has("Content-Encoding")) return new Response(null,{status:400});
+    const batch=await req.json<Batch>().catch(()=>null);
+    return batch && publish(env.WAKE_METRICS,batch) ? json(true) : new Response(null,{status:400});
+  }
   if (op==="benchmarks") {
     if (options.publish) publishBenchmarks(env.METRICS);
     return json(await benchmarks(env.ANALYTICS,options.at));
