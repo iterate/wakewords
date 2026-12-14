@@ -1,3 +1,4 @@
+import { files,filesPath } from "./files";
 import { Container, getContainer } from "@cloudflare/containers";
 import { registered,slug } from "./registry";
 import { clipConsent, publicClipConsent, testConditions } from "./public/js/conditions.js";
@@ -20,6 +21,8 @@ export class TrainerContainer extends Container {
 
 export interface Env {
   ASSETS: Fetcher;
+  MIND?: Fetcher;
+  WAKE_FILES?: string;
   LAB: DurableObjectNamespace<WordLab>;
   ANALYTICS: AnalyticsSQLBinding;
   METRICS: AnalyticsEngineDataset;
@@ -166,6 +169,8 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
+    if (url.pathname===filesPath) return files(request,env);
+    if (url.pathname==="/api/wakewords-pilot" && env.MIND) return env.MIND.fetch(request);
     if (url.pathname==="/.well-known/iterate-app") {
       return Response.json({name:"Wake words",icon:"/voice.svg",for:"members",signIn:["passkey"]},
         {headers:{"Cache-Control":"no-store"}});

@@ -1,3 +1,4 @@
+import { dump, type Page } from "./move";
 import { DurableObject } from "cloudflare:workers";
 import { getContainer } from "@cloudflare/containers";
 import { publicLogs } from "./journal";
@@ -55,6 +56,18 @@ export class WordLab extends DurableObject<Env> {
       "CREATE TABLE IF NOT EXISTS proposal(id INTEGER PRIMARY KEY, name TEXT UNIQUE, phrase TEXT, at INTEGER, archived INTEGER DEFAULT 0)");
   }
 
+  async transfer(query:Page) {
+    const {storage}=this.ctx;
+    if (query.op==="pause") {
+      if (Array.from(storage.kv.list({prefix:"busy/"})).some(([,until])=>Number(until)>Date.now())) throw Error("Agent still running");
+      storage.kv.put("handover",true);
+      await storage.deleteAlarm();
+    } else if (query.op==="resume") {
+      storage.kv.delete("handover");
+      await this.schedule();
+    }
+    return dump(storage,this.ctx.id.name==="proposals",query);
+  }
   private changed(view:"ratings"|"models") {
     for (const ws of this.ctx.getWebSockets()) {
       try { ws.send(view); } catch { ws.close(1011); }
@@ -184,6 +197,7 @@ export class WordLab extends DurableObject<Env> {
   }
 
   private async schedule() {
+    if (this.ctx.storage.kv.get("handover")) return;
     const due=this.next() ? Date.now()+250 : this.contexts.next()?.due;
     if (!due) return;
     const alarm=await this.ctx.storage.getAlarm();
@@ -358,6 +372,7 @@ export class WordLab extends DurableObject<Env> {
   }
 
   async alarm(info:AlarmInvocationInfo) {
+    if (this.ctx.storage.kv.get("handover")) return;
     const task = this.next();
     if (!task) {
       const next=this.contexts.next();
