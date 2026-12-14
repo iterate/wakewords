@@ -47,7 +47,7 @@ for (const [engine,width,height] of [[webkit,350,780],[chromium,1280,860]]) {
     const sample={word:"iterate",started:1796425200123,finished:1796425200800,run:4,model:"gpt-6.3-astra",
       estimatedNanoUSD:25400000,inputTokens:1700,outputTokens:320,phrases:12};
     await page.route("**/api/charts/runs*",route=>route.fulfill({json:{panel:"runs",source:"analytics",word:"",release,
-      rows:[sample,{...sample,word:"mom",released:true},{...sample,word:"garple",phrases:0,action:"wait"}]}}));
+      rows:[sample,{...sample,word:"mom",released:true},{...sample,word:"oi",calibrated:true},{...sample,word:"garple",phrases:0,action:"wait"}]}}));
     await page.goto(root+"/charts");
     await page.waitForSelector(".cards svg");
     await page.waitForSelector(".feed a");
@@ -55,6 +55,8 @@ for (const [engine,width,height] of [[webkit,350,780],[chromium,1280,860]]) {
     await page.waitForSelector("[data-panel=training] .graph svg");
     assert.equal(await page.locator(".cards .point-card").count(),gameWords.length);
     assert.match(await page.innerText(".feed"),/1,700 in · 320 out/);
+    assert.match(await page.innerText(".feed"),/Calibration updated/);
+    assert.match(await page.innerText(".feed"),/Weights published/);
     assert.match(await page.locator(".receipt").first().getAttribute("href"),/\/runs\?word=iterate&run=4&pack=/);
     await shot(page,"board");
     const scores=page.locator("[data-panel=scores]");
@@ -97,12 +99,16 @@ for (const [engine,width,height] of [[webkit,350,780],[chromium,1280,860]]) {
       await p.addInitScript(data=>{
         window.ui={data,path:"/wakewords",key:"wakewords-feedback",onData:fn=>fn(data),
           callFacet:window.readChart,append:window.addChart,open:window.openLink,
-          liveState:(path,facet,fn)=>{ window.signal=fn; window.source=[path,facet]; }};
+          liveState:(path,facet,fn,opts)=>{
+            window.signal=delta=>{ if(delta.key===opts.key) fn(delta.state); };
+            window.source=[path,facet,opts.key];
+            fn({revision:76});
+          }};
       },await read("feedback"));
       await p.route("**/embed",r=>r.fulfill({contentType:"text/html",body:html}));
       await p.goto(root+"/embed");
       await p.waitForSelector(".bars");
-      assert.deepEqual(await p.evaluate(()=>window.source),["/wakewords","app"]);
+      assert.deepEqual(await p.evaluate(()=>window.source),["/wakewords","app","wakewords"]);
       return p;
     }
     const a=await canvas(),b=await canvas();
@@ -111,7 +117,7 @@ for (const [engine,width,height] of [[webkit,350,780],[chromium,1280,860]]) {
     assert.equal(await a.inputValue("select"),"");
     await rate(2,"tp");
     for(const p of [a,b]) {
-      await p.evaluate(()=>window.signal({revision:77}));
+      await p.evaluate(()=>window.signal({key:"wakewords",state:{revision:77}}));
       await p.waitForFunction(()=>document.querySelector(".fnr b")?.textContent==="0.00%");
     }
     await shot(b,"widget");

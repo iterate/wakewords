@@ -1,5 +1,7 @@
 import { plainWords,displayName } from "./links.js";
 
+// Live deltas use the processor contract slug, shared by every viewer.
+export const streamKey="wakewords";
 export const panels={
   scores:{title:"Model scores",width:736,height:536,place:"center"},
   feedback:{title:"Player feedback",width:576,height:392,place:"right"},

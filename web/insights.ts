@@ -5,7 +5,7 @@ import archive from "./public/packs/history.json" with {type:"json"};
 import trial from "./public/packs/replay.json" with {type:"json"};
 import { benchmarksByPack } from "./public/js/candidates.js";
 import { cohorts } from "./public/js/cohorts.js";
-import { balanced, errors } from "./public/js/rates.js";
+import { balanced, errors, pooled } from "./public/js/rates.js";
 import { tokenCounts } from "./public/js/run-log.js";
 import { columns,type Analytics,type Source } from "../mind/metrics.ts";
 import type { Ledger } from "./ledger.ts";
@@ -32,6 +32,19 @@ export async function benchmarks(analytics?:Analytics) {
   return {...result,source:"analytics"};
 }
 
+// The canvas needs a day and a word, never a device, room or variant.
+// Pool trial counts before computing rates, including sparse zero counts.
+export function dailyFeedback(rows:{day:number,word:string}[],words:string[]) {
+  const sets=new Map<string,typeof rows>();
+  for(const r of rows) {
+    if(!words.includes(r.word)) continue;
+    const key=r.day+"|"+r.word;
+    const group=sets.get(key);
+    if(group) group.push(r); else sets.set(key,[r]);
+  }
+  return Array.from(sets.values(),group=>({day:group[0].day,word:group[0].word,...pooled(group)}));
+}
+
 type Receipt=ReturnType<Ledger["report"]>;
 type Log=ReturnType<typeof publicLogs>["runs"];
 export function reviewRows(runs:Receipt["runs"],logs:Log) {
@@ -46,7 +59,8 @@ export function reviewRows(runs:Receipt["runs"],logs:Log) {
       phrases:log.find(e=>e.kind==="agent.replied")?.added,
       model:log.find(e=>e.model)?.model,
       action:log.find(e=>e.kind==="agent.replied")?.action,
-      released:log.some(e=>e.kind==="release.published")}];
+      released:log.some(e=>e.kind==="trainer.finished" && e.build),
+      calibrated:log.some(e=>e.kind==="release.published")}];
   });
 }
 

@@ -7,7 +7,7 @@ import { Study, type Runtime } from "../web/study.ts";
 import api from "../web/api.ts";
 import { loadDetector } from "../web/engine.js";
 import { registered } from "../web/registry.ts";
-import { panels, heading } from "../web/public/js/panels.js";
+import { panels, heading, streamKey } from "../web/public/js/panels.js";
 import { release } from "../web/insights.ts";
 import { asset, bucket, writeMetrics, origin, read } from "./files.ts";
 import { Analytics } from "./metrics.ts";
@@ -25,7 +25,7 @@ declare const TRAINER_ID:string;
 declare const WIDGET_HTML:string;
 type State={revision:number;feedback:number;uploads:number;proposals:number};
 export const contract=defineProcessorContract({
-  slug:"wakewords",version:"1",description:"Wake Words game, dataset and training queue",
+  slug:streamKey,version:"1",description:"Wake Words game, dataset and training queue",
   stateSchema:v.object({revision:v.optional(v.number(),0),feedback:v.optional(v.number(),0),
     uploads:v.optional(v.number(),0),proposals:v.optional(v.number(),0)}),
   events:Object.fromEntries(events.map(type=>[type,{description:type,payloadSchema:v.looseObject({})}])),
@@ -51,6 +51,7 @@ class Game extends StreamProcessor<State> {
         this.#measure.add("");
         this.#measure.add(p.vote.target || p.vote.word);
       }
+      if (type===types.finished) this.#measure.add("@runs");
       if (type===types.finished || type===types.edited) this.#measure.add(p.word);
       if (type===types.indexed) for(const item of p.items) this.#measure.add(item.word);
     }
@@ -70,6 +71,7 @@ class Game extends StreamProcessor<State> {
           for(const key of changed) {
             try {
               if(!key) await this.study.ratings("",false);
+              else if(key==="@runs") await this.study.panel("runs");
               else await this.study.costs(key);
             } catch { console.warn("Wake Words chart refresh deferred"); }
           }

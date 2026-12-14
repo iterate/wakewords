@@ -15,7 +15,7 @@ import { Curriculum } from "./curriculum";
 import { selectionOf } from "./public/js/panels.js";
 import { plainWords } from "./public/js/links.js";
 import { series } from "./public/js/rates.js";
-import { benchmarks,charts,reviewRows,release } from "./insights";
+import { benchmarks,charts,reviewRows,release,dailyFeedback } from "./insights";
 import type { Analytics } from "../mind/metrics";
 import { sha256 } from "./public/js/recording.js";
 import { types } from "../mind/events.ts";
@@ -63,6 +63,8 @@ export class Study {
   // query the current projection, so no per-visitor stream history is needed.
   private readonly listeners=new Set<(line:string)=>void>();
   private changed(view:"ratings"|"models") {
+    for(const k of this.panels.keys()) if(k.startsWith("training/") ||
+      (view==="ratings" ? k.startsWith("feedback/") : k.startsWith("runs/"))) this.panels.delete(k);
     for(const send of this.listeners) send("data: "+view+"\n\n");
   }
 
@@ -143,6 +145,7 @@ export class Study {
             this.agenda.append(p.word,"sample.changed",{id:p.id,action:p.action,actor:p.actor});
             this.agenda.schedule(p.word);
             kv.put("edit/"+p.change,true);
+            this.changed("models");
           }
           break;
         }
@@ -211,11 +214,27 @@ export class Study {
     const source=before || runBefore ? undefined : this.env.analytics;
     return {...report,...await charts(report,journal.runs,source),review:this.review(word),...(log ? journal : {})};
   }
+  // Share the join as well as the Analytics query. A gallery with a hundred
+  // viewers should still assemble the public journals only once per change.
+  private readonly panels=new Map<string,{at:number,result:ReturnType<Study["snapshot"]>}>();
   // Each panel is a narrow read, shared by the public route and signed-in
   // widgets. Take no SQL, context name or callback URL from either surface.
   async panel(name:string,target="") {
     const choice=selectionOf(name,target);
     if (!choice) return null;
+    const key=choice.panel+"/"+choice.word,at=Date.now();
+    let entry=this.panels.get(key);
+    if(!entry || entry.at+5000<=at || Math.floor(entry.at/day)!==Math.floor(at/day)) {
+      entry={at,result:this.snapshot(choice)};
+      this.panels.set(key,entry);
+    }
+    try { return await entry.result; }
+    catch(error) {
+      if(this.panels.get(key)===entry) this.panels.delete(key);
+      throw error;
+    }
+  }
+  private async snapshot(choice:{panel:string,word:string}) {
     const {panel,word}=choice;
     const words=word?[word]:plainWords;
     switch(panel) {
@@ -226,8 +245,7 @@ export class Study {
       case "feedback": {
         const result=await this.ratings("",false);
         return {...choice,source:"source" in result?result.source:"projection",today:result.today,
-          rows:result.rows.filter(r=>words.includes(r.word)).map(({day,word,tp,tn,fp,fn,wake}:any)=>
-            ({day,word,tp,tn,fp,fn,wake}))};
+          rows:dailyFeedback(result.rows,words)};
       }
       case "runs": {
         const rows=plainWords.flatMap(word=>{

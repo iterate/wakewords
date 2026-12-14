@@ -1,6 +1,6 @@
 import { el, link } from "./lab-ui.js";
 import { displayName, plainWords } from "./links.js";
-import { panels, snippet, selectionOf } from "./panels.js";
+import { panels, snippet, selectionOf, streamKey } from "./panels.js";
 import { scoreGrid } from "./scoreboard.js";
 import { trend, summarize } from "./feedback-chart.js";
 import { showRates, percent } from "./rates.js";
@@ -55,12 +55,14 @@ function scores(body,{word,words},state,select) {
   }
 }
 function feedback(body,{rows,today},state) {
-  const start=today-29,groups=rows.filter(r=>r.day>=start && r.day<=today);
+  // Keep a week of context around sparse new series, extending to a month.
+  const start=Math.max(today-29,rows.reduce((first,row)=>Math.min(first,row.day),today-6));
+  const groups=rows.filter(r=>r.day>=start && r.day<=today);
   const all=summarize(groups);
   if(!all.rated) return body.append(el("p","No ratings in the last 30 days."));
   const rates=div("error-rates"),chart=div("bars"),dates=div("ends"),detail=div("daily");
   const info=el("p",number(all.rated)+(all.rated===1?" rating":" ratings")+
-    " in 30 days · "+number(all.fp)+(all.fp===1?" false positive":" false positives")+
+    " in "+(today-start+1)+" days · "+number(all.fp)+(all.fp===1?" false positive":" false positives")+
     " · "+number(all.fn)+(all.fn===1?" false negative":" false negatives"));
   showRates(rates,all);
   body.append(rates,chart,dates,detail,info);
@@ -93,7 +95,7 @@ function runs(body,{rows,release}) {
   const feed=div("feed");
   for(const r of rows) {
     const row=link("",runPath(r.word,r.run,release),"receipt");
-    const result=r.failed?"Failed":r.pending?"In progress":r.released?"Weights published":
+    const result=r.failed?"Failed":r.pending?"In progress":r.released?"Weights published":r.calibrated?"Calibration updated":
       r.phrases?"+"+number(r.phrases)+" prompts":r.action==="wait"?"Waiting for data":"Reviewed";
     const name=el("span"),decision=el("span"),cost=el("span");
     name.append(el("b",displayName(r.word)),el("small",when(r.started)));
@@ -179,7 +181,9 @@ export function mount(root,{panel,word},read,ui) {
     state.day=null;
     if(!ui && document.querySelectorAll(".panel").length===1) history.replaceState(null,"",pathFor(panel,word));
     if(last?.words?.[word]) {
+      const keyboard=body.contains(document.activeElement) && document.activeElement.matches(":focus-visible");
       paint({...last,word,words:{[word]:last.words[word]}});
+      if(keyboard) body.querySelector(".graph")?.focus({preventScroll:true});
     } else {
       notice.textContent="Loading…";
       body.hidden=true;
@@ -248,7 +252,6 @@ export function attach(ui,root) {
     if(revision===state?.revision) return;
     revision=state?.revision;
     timer??=setTimeout(()=>{ timer=null; void chart.update(); },450);
-  },{key:ui.key,onError:()=>void chart.update()});
-  void chart.update();
+  },{key:streamKey,onError:()=>void chart.update()});
   window.addEventListener("pagehide",e=>{ if(!e.persisted) { clearTimeout(timer); stop?.(); unsubscribe?.(); } });
 }

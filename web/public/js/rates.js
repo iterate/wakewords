@@ -59,6 +59,13 @@ export function checkpointRates(metrics={}) {
   return {fpr,fnr:fraction(recall) ? 100*(1-recall) : null};
 }
 
+export function pooled(groups) {
+  const counts={tp:0,tn:0,fp:0,fn:0,wake:0};
+  for(const row of groups)
+    for(const key of Object.keys(counts)) counts[key]+=row[key]??0;
+  return counts;
+}
+
 export function ratings({tp=0,fn=0,fp=0,tn=0}) {
   return errors({correct:tp,signals:tp+fn,quiet:tn,negatives:tn+fp});
 }

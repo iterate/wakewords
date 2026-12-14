@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { testWorker } from "./lib/worker.mjs";
 import { gameWords } from "./lib/roster.mjs";
 import { select as sql } from "../mind/metrics.ts";
+import { reviewRows } from "../web/insights.ts";
 import { snippet,selectionOf } from "../web/public/js/panels.js";
 
 test("Canvas panels expose only the public catalog, never raw sessions or a query runner",async t=>{
@@ -82,4 +83,40 @@ test("Canvas installation respects existing views, manually closed widgets and l
   await page.append({type:"events.iterate.com/view/cleared",payload:{}});
   assert.deepEqual(await board(root),{preserved:true});
   assert.equal(history.length,7);
+});
+
+test("A calibration and a skipped fit are not a new set of network weights",()=>{
+  const events=[
+    [{kind:"release.published",version:1},{kind:"trainer.finished",result:"Already released"}],
+    [{kind:"trainer.finished",build:"f".repeat(64)}],
+    [{kind:"agent.replied",added:5}],
+  ];
+  const data=events.map((log,run)=>({run,log,parts:[]}));
+  assert.deepEqual(reviewRows(data,data).map(r=>[r.released,r.calibrated]),[[false,true],[true,false],[false,false]]);
+});
+
+test("100 concurrent readers see a vote exactly once, then its correction",async t=>{
+  const mf=await testWorker();
+  t.after(()=>mf.dispose());
+  const api="https://wakewords.iterate.com/api/";
+  const {release}=await (await mf.dispatchFetch(api+"progress")).json();
+  const test={id:crypto.randomUUID(),round:crypto.randomUUID(),word:"computer",target:"computer",mode:"mix",
+    source:"quick",variant:"default",day:Math.floor(Date.now()/86400000)};
+  async function read(n) {
+    const res=await mf.dispatchFetch(api+"charts/feedback"+(n%2?"?word=computer":""),{headers:{cookie:"reader="+n}});
+    assert.equal(res.status,200);
+    return (await res.json()).rows;
+  }
+  assert.deepEqual(await read(0),[]);
+  for(const [revision,label] of ["tp","fp"].entries()) {
+    const rate=await mf.dispatchFetch(api+"events/"+release,{method:"POST",
+      headers:{"content-type":"application/json"},body:JSON.stringify({...test,revision,label})});
+    assert.equal(rate.status,200);
+    const sets=await Promise.all(Array.from({length:100},(_,i)=>read(i)));
+    for(const rows of sets) {
+      assert.equal(rows.length,1);
+      assert.equal(rows[0][label],1);
+      assert.equal(rows[0].tp+rows[0].fp,1);
+    }
+  }
 });

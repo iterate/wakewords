@@ -1,13 +1,10 @@
-import { ratings, describeRates } from "./rates.js";
+import { pooled, ratings, describeRates } from "./rates.js";
 import { el } from "./lab-ui.js";
 const fmt = n => n.toLocaleString("en");
 const dayLabel = n => new Date(n * 86400000).toLocaleDateString("en-GB", { timeZone: "UTC", month: "short", day: "numeric" });
 
 export function summarize(groups) {
-  const counts = { tp: 0, tn: 0, fn: 0, fp: 0, wake: 0 };
-  for (const row of groups) {
-    for (const key of Object.keys(counts)) counts[key] += row[key] || 0;
-  }
+  const counts=pooled(groups);
   const pass = counts.tp + counts.tn, fail = counts.fn + counts.fp;
   const rated = pass + fail;
   return { ...counts, ...ratings(counts), pass, fail, rated };
