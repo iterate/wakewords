@@ -107,7 +107,7 @@ function runs(body,{rows,release}) {
     row.title="Run "+r.run+" · "+new Date(r.started).toISOString()+" · "+result;
     feed.append(row);
   }
-  body.append(feed,el("p","Estimated USD and tokens in / out. Select a run for its log."+ (rows.some(r=>r.unpriced)?" * Partial cost.":"")));
+  body.append(feed,el("p","Estimated USD and reported tokens. Select a run for its log."+ (rows.some(r=>r.unpriced)?" * Partial cost.":"")));
 }
 
 const renderers={scores,feedback,training,runs};

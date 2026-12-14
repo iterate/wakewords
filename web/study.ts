@@ -4,7 +4,7 @@ import { model,prompt,decision,Agenda } from "./agent";
 import { trainNetwork } from "./network";
 import { screen } from "./screening";
 import { Ledger } from "./ledger";
-import { Meter,trackedStorage,trackedBucket,responseUsage } from "./meter";
+import { Meter,trackedStorage,trackedBucket,planMeter } from "./meter";
 import type { Units } from "./pricing";
 import { Activity, type Rating } from "./activity";
 import { Dataset, clipKey, type Training } from "./dataset";
@@ -149,6 +149,10 @@ export class Study {
           }
           break;
         }
+        case types.estimate:
+          this.ledger.noteEstimate(p);
+          this.changed("models");
+          break;
         case types.promoted: this.changed("models");break;
         case types.indexed:
           for(const {word,count} of p.items) {
@@ -466,14 +470,7 @@ export class Study {
         return {request:prompt(word,evidence,Date.now(),conversation)};
       }
       case "decide": {
-        const planner=new Meter(),u=input.usage;
-        planner.add({modelCalls:1+Math.max(0,input.attempt||0)});
-        if (u) responseUsage(planner,{model,usage:{
-          input_tokens:u.inputTokens,output_tokens:u.outputTokens,
-          input_tokens_details:{cached_tokens:u.cachedInputTokens??0,cache_write_tokens:u.cacheWriteInputTokens??0},
-          output_tokens_details:{reasoning_tokens:u.reasoningOutputTokens??0},
-        }});
-        if (!u || input.attempt>0 || u.estimated) planner.add({unpriced:1});
+        const planner=planMeter(input.usage,input.attempt,model);
         const training=state()!;
         try {
           if (!input.ok) throw Error("No plan");

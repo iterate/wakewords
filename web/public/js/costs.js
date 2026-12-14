@@ -32,6 +32,7 @@ function charge(s) {
   if (s.unpriced) counts.push(s.unpriced+" with missing charges");
   if (u.modelInput!=null) counts.push(number(u.modelInput)+" tokens in");
   if (u.modelOutput!=null) counts.push(number(u.modelOutput)+" out");
+  if (u.estimatedInput!=null) counts.push(number(u.estimatedInput+u.estimatedOutput)+" estimated tokens excluded from cost");
   const cached=(u.astraCached||0)+(u.longCached||0)+(u.unpricedCached||0);
   if (cached) counts.push(number(cached)+" cached");
   if (u.reasoning) counts.push(number(u.reasoning)+" reasoning tokens");

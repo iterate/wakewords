@@ -12,6 +12,7 @@ export const types={
   tick:"wakewords/clock",
   finished:"wakewords/review-completed",
   question:"wakewords/owner-asked",
+  estimate:"wakewords/usage-estimate-identified",
 };
 export const events=Object.values(types);
 export const outbound={

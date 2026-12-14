@@ -2,7 +2,13 @@
 // a model, reads SQL or trains. An effect can run only at the head of its log.
 export const configured="events.iterate.com/agent/configured";
 export const started="events.iterate.com/llm-request/attempt-started";
-export const boot={type:configured,idempotencyKey:"wakewords:planner-v1",payload:{kind:"agent",config:{}}};
+// The planner and clip reviewer use the same mind-managed OpenAI account.
+// Only the egress service resolves the placeholder. No key enters a log.
+export const openAIKey='getSecret("/secrets/openai")';
+export const boot={type:configured,idempotencyKey:"wakewords:planner-v2",payload:{kind:"agent",config:{
+  llmProviders:{openai:{api:"openai-responses",baseUrl:"https://api.openai.com/v1",
+    headers:{authorization:"Bearer "+openAIKey}}},
+}}};
 export const requested="events.iterate.com/llm-request/requested";
 export const settled="events.iterate.com/llm-request/settled";
 export const review="wakewords/review-requested";
@@ -41,7 +47,7 @@ export function advance(turn:Turn|null,fact:Fact):Turn|null {
   // LlmApiFacet ignores requests that predate its first configuration.
   // Only the first installation marker can resume one, and only before
   // an attempt. Keep the same reservation, evidence and cost receipt.
-  if (type===configured && fact.idempotencyKey===boot.idempotencyKey && step==="waiting" &&
+  if (type===configured && fact.idempotencyKey==="wakewords:planner-v1" && step==="waiting" &&
       input.request && !input.attempted && input.request.triggerOffset===undefined)
     return next("request",{...input.request,triggerOffset:input.offset,expiresAtMs:since+85000});
   if (type===settled) {

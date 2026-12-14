@@ -1,5 +1,5 @@
 import { markdown,method } from "./generated/instructions.mjs";
-import { Meter } from "./meter.ts";
+import { Meter, planMeter } from "./meter.ts";
 import { allocate,originalSpeech,prices,quote,tariff,type Units } from "./pricing.ts";
 import type { Training } from "./dataset.ts";
 import archive from "./initial-usage.json" with {type:"json"};
@@ -156,6 +156,17 @@ export class Ledger {
       if (object) this.labor(take,new Uint8Array(await object.arrayBuffer()));
     }
     return keys.length<20;
+  }
+
+  // Reconcile a legacy estimate only against its exact failed attempt.
+  // The word log retains the settlement and the app log retains the correction.
+  noteEstimate({word,run,started,inputTokens,outputTokens}:{word:string;run:number;started:number;inputTokens:number;outputTokens:number}) {
+    const units=planMeter({estimated:true,inputTokens,outputTokens}).close();
+    this.sql.exec(`UPDATE expense SET units=?,nano=? WHERE word=? AND run=? AND stage='planner' AND status='failed'
+      AND json_extract(units,'$.unpriced')=1 AND json_extract(units,'$.modelCalls')=1
+      AND json_extract(units,'$.modelInput')=? AND json_extract(units,'$.modelOutput')=?
+      AND EXISTS (SELECT 1 FROM journal WHERE word=? AND kind='run.started' AND at=? AND json_extract(body,'$.run')=?)`,
+      JSON.stringify(units),quote(units),word,run,inputTokens,outputTokens,word,started,run);
   }
 
   // Reserve the attempt before sending an expensive request. A killed

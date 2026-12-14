@@ -24,6 +24,22 @@ export function responseUsage(bill:Meter,reply:any) {
   bill.add({...modelUsage(reply),responses:1});
 }
 
+// A broken stream can settle with a character-based estimate. Retain
+// that evidence separately. Only reported usage can contribute a charge.
+export function planMeter(u:{estimated?:boolean; inputTokens:number; outputTokens:number; cachedInputTokens?:number;
+  cacheWriteInputTokens?:number; reasoningOutputTokens?:number}|null,attempt=0,model="gpt-6.3-astra") {
+  const bill=new Meter();
+  bill.add({modelCalls:1+Math.max(0,attempt)});
+  if (u?.estimated) bill.add({estimatedInput:u.inputTokens,estimatedOutput:u.outputTokens});
+  else if (u) responseUsage(bill,{model,usage:{
+    input_tokens:u.inputTokens,output_tokens:u.outputTokens,
+    input_tokens_details:{cached_tokens:u.cachedInputTokens??0,cache_write_tokens:u.cacheWriteInputTokens??0},
+    output_tokens_details:{reasoning_tokens:u.reasoningOutputTokens},
+  }});
+  if (!u || attempt>0 || u.estimated) bill.add({unpriced:1});
+  return bill;
+}
+
 export async function sandbox(bill:Meter,invoke:()=>Promise<Response>) {
   const start=Date.now();
   bill.add({containerCalls:1});

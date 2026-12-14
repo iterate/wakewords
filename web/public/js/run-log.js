@@ -81,6 +81,9 @@ export function tokenUsage(parts) {
   const short=sum("astraWrite30m","longWrite30m","unpricedWrite30m");
   const long=sum("astraWrite12h","longWrite12h","unpricedWrite12h");
   const fmt=(n,label)=>n==null ? "" : n.toLocaleString("en-US")+" "+label;
+  const projected=sum("estimatedInput"),generated=sum("estimatedOutput");
+  if (projected!=null && generated!=null) return {total:"Usage unreported",
+    detail:join("Text estimate",fmt(projected,"in"),fmt(generated,"out"),"Excluded from cost")};
   return {total:fmt(total,"tokens"),detail:join(fmt(input,"in"),fmt(output,"out"),
     fmt(sum("astraCached","longCached","unpricedCached"),"cached"),
     short>0 && fmt(short,"30 min cache writes"),long>0 && fmt(long,"12 h cache writes"),

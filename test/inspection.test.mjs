@@ -7,6 +7,10 @@ import {publicLogs} from "../web/journal.ts";
 import {quietCrop,screen} from "../web/screening.ts";
 import {sha256,clipWav} from "../web/public/js/recording.js";
 import {tokenUsage} from "../web/public/js/run-log.js";
+import {planMeter} from "../web/meter.ts";
+import {Ledger} from "../web/ledger.ts";
+import {quote} from "../web/pricing.ts";
+import {reviewRows} from "../web/insights.ts";
 
 function store(t) {
   const db=new DatabaseSync(":memory:");
@@ -20,6 +24,40 @@ function store(t) {
   }};
   return {kv,sql};
 }
+
+test("Only provider counts enter token totals and charges, including after replaying a correction",t=>{
+  const s=store(t), agenda=new Agenda(s), ledger=new Ledger(s.sql);
+  const word="clippy",run=1,started=Date.now(),settlement={word,run,started,inputTokens:1875,outputTokens:0};
+  t.mock.timers.enable({apis:["Date"],now:started});
+  const actual=planMeter(settlement).close(),estimate=planMeter({...settlement,estimated:true}).close();
+  assert.equal(quote(actual),15000000);
+  assert.equal(quote(estimate),0);
+  assert.equal(estimate.unpriced,1);
+  assert.equal(estimate.modelInput,undefined);
+  assert.equal(estimate.estimatedInput,1875);
+  assert.equal(planMeter(null).close().modelInput,undefined);
+  assert.equal(planMeter(settlement,1).close().unpriced,1);
+  agenda.append(word,"run.started",{source:"schedule",run});
+  agenda.append(word,"agent.failed",{run});
+  agenda.append(word,"run.failed",{run});
+  ledger.finish(ledger.begin(word,"planner",run),word,{...actual,unpriced:1},true);
+  const receipt=()=>ledger.receipts(word).runs[0];
+  for(const patch of [{run:2},{started:started-1},{inputTokens:1874},{word:"other"}]) ledger.noteEstimate({...settlement,...patch});
+  assert.equal(receipt().estimatedNanoUSD,15000000);
+  ledger.noteEstimate(settlement);
+  ledger.noteEstimate(settlement);
+  const corrected=receipt();
+  assert.equal(corrected.estimatedNanoUSD,0);
+  assert.equal(corrected.failed,1);
+  assert.equal(corrected.unpriced,1);
+  assert.deepEqual(corrected.parts[0].units,estimate);
+  assert.deepEqual(tokenUsage(corrected.parts),{total:"Usage unreported",detail:"Text estimate · 1,875 in · 0 out · Excluded from cost"});
+  const {runs}=publicLogs(s.sql,word,[corrected],false);
+  const [row]=reviewRows([corrected],runs);
+  assert.equal(row.started,started);
+  assert.equal(row.inputTokens,undefined);
+  assert.equal(row.outputTokens,undefined);
+});
 
 test("One durable training queue for all words, including retries, admin requests and restarts",t=>{
   const s=store(t), start=Date.UTC(2026,11,14), wait=1800000;

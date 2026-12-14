@@ -52,6 +52,14 @@ test("A word's log alone resumes every stage, with one stable key per effect",as
   assert.equal(log.at(-1).type,done);
 });
 
+test("The planner uses the same scoped egress credential as screening",()=>{
+  assert.equal(boot.payload.kind,"agent");
+  const {openai}=boot.payload.config.llmProviders;
+  assert.equal(openai.api,"openai-responses");
+  assert.equal(openai.baseUrl,"https://api.openai.com/v1");
+  assert.deepEqual(openai.headers,{authorization:'Bearer getSecret("/secrets/openai")'});
+});
+
 test("First installation can recover a pre-configuration request only before a provider attempt",async()=>{
   const reserved={type:outcomes.evaluate,payload:{id:job.id,result:{request:prompt(job.word,{samples:0},job.started)}}};
   const initial=[start,{type:outcomes.screen,payload:{id:job.id}},reserved];
@@ -60,9 +68,11 @@ test("First installation can recover a pre-configuration request only before a p
   const log=[...initial,request],waiting=replay(log);
   const attempt={type:started,payload:{llmRequestOffset:waiting.input.offset}};
   assert.equal(waiting.step,"waiting");
-  assert.deepEqual(replay([...log,{...boot,idempotencyKey:"other"}]),waiting);
+  const initialBoot={...boot,idempotencyKey:"wakewords:planner-v1",payload:{kind:"agent",config:{}}};
+  assert.deepEqual(replay([...log,boot]),waiting); // changing providers cannot replay requests
+  assert.deepEqual(replay([...log,attempt,initialBoot]),replay([...log,attempt]));
   assert.deepEqual(replay([...log,attempt,boot]),replay([...log,attempt]));
-  const first=[...log,boot];
+  const first=[...log,initialBoot];
   const again=await effect(replay(first),noReplay);
   assert.equal(again.idempotencyKey,request.idempotencyKey+"/"+waiting.input.offset);
   assert.equal(again.payload.triggerOffset,waiting.input.offset);

@@ -11,7 +11,7 @@ import { panels, heading, streamKey } from "../web/public/js/panels.js";
 import { release } from "../web/insights.ts";
 import { asset, bucket, writeMetrics, origin, read } from "./files.ts";
 import { Analytics } from "./metrics.ts";
-import { boot, consumes, done, keyFor, requested, review, settled, type Fact, type Job, type Turn } from "./loop.ts";
+import { boot, openAIKey, consumes, done, keyFor, requested, review, settled, type Fact, type Job, type Turn } from "./loop.ts";
 import { events, types, outbound } from "./events.ts";
 export { Coach } from "./coach.ts";
 
@@ -51,8 +51,8 @@ class Game extends StreamProcessor<State> {
         this.#measure.add("");
         this.#measure.add(p.vote.target || p.vote.word);
       }
-      if (type===types.finished) this.#measure.add("@runs");
-      if (type===types.finished || type===types.edited) this.#measure.add(p.word);
+      if (type===types.finished || type===types.estimate) this.#measure.add("@runs");
+      if (type===types.finished || type===types.estimate || type===types.edited) this.#measure.add(p.word);
       if (type===types.indexed) for(const item of p.items) this.#measure.add(item.word);
     }
     if (!delivery.caughtUp || !this.ready()) return;
@@ -90,7 +90,7 @@ export class WakeWords extends StreamProcessorTarget<State> {
   constructor(caps:StatefulCapabilities) {
     super(caps);
     this.#runtime={
-      OPENAI_API_KEY:'getSecret("/secrets/openai")',SESSIONS_R2:bucket,ASSETS:asset,
+      OPENAI_API_KEY:openAIKey,SESSIONS_R2:bucket,ASSETS:asset,
       analytics:new Analytics(caps.kv,writeMetrics,async sql=>{
         using itx=this.getItx();
         return await itx.cd("/").telemetry.query(sql,{hours:48});
