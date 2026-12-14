@@ -1,5 +1,5 @@
 :root {
-  color-scheme:light; --paper:#faf9f5; --ink:#202620; --muted:#636962; --surface:#fffefa;
+  color-scheme:only light; --paper:#faf9f5; --ink:#202620; --muted:#636962; --surface:#fffefa;
   --rule:#e5e5da; --soft:#f1f1ea; --green:#146344;
   --chart-font:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
   font:500 14px/1.38 var(--chart-font);
