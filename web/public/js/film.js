@@ -34,13 +34,20 @@ export const gamePriority=limited && !watched && !navigator.connection?.saveData
     setTimeout(()=>{ if (movie.hidden) resolve(); },6000);
   }) : null;
 let connect, prepare, retryApp, retrySetup, greeting=false, buffered=false;
-export function setupStatus(message,{busy=false,retry}={}) {
+export function setupStatus(message,{busy=false,retry,percent=0}={}) {
   retrySetup=retry;
   mic.disabled=busy;
   if (busy) mic.setAttribute("aria-busy","true");
   else mic.removeAttribute("aria-busy");
   mic.classList.toggle("retry",!!retry);
-  mic.setAttribute("aria-label",retry ? "Retry download" : busy ? "Loading" : "Turn on mic");
+  // Keep the live caption stable. The same button shows either a spinner,
+  // real download progress, or the mic. None of these moves the tap target.
+  if (percent) {
+    mic.dataset.percent=percent+"%";
+    mic.style.setProperty("--loaded",mic.dataset.percent);
+  } else delete mic.dataset.percent;
+  mic.setAttribute("aria-label",retry ? "Retry download" : busy ?
+    message+(percent ? " "+mic.dataset.percent : "") : "Turn on mic");
   const hint=$("preflight").querySelector("p");
   if (hint.textContent!==message) hint.textContent=message;
 }
@@ -106,6 +113,7 @@ function complete() {
 export function leaveSetup() {
   screen.remove("setup");
   $("preflight").hidden=true;
+  setupStatus("");
 }
 movie.addEventListener("ended",complete);
 movie.addEventListener("timeupdate",cueMic);

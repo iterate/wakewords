@@ -20,7 +20,7 @@ import { rounds } from "./rounds.js";
 import { recorder, contribution } from "./take.js";
 
 // Both entry points share the same player, including after a failed preload.
-const film = await import("./intro.js?v=34").catch(() => import("./intro.js?v=34&retry"));
+const film = await import("./intro.js?v=35").catch(() => import("./intro.js?v=35&retry"));
 const {playback, showFilm, stopFilm, illustrated, trainingReady, leaveSetup}=film;
 const $ = (id) => document.getElementById(id);
 const cards = new Map();
@@ -984,6 +984,7 @@ function stop(reason = "stopped") {
   }
   series.end();
   between=false;
+  if (starting) film.setupStatus(invite());
   starting = running = false;
   checking=false;
   mainEngine?.reset();
@@ -1034,9 +1035,9 @@ let preparing, progress=0;
 const invite=()=>checkedMic ? "Tap the mic to play" : "Tap the mic, then say “hello”";
 function loadingWords(value) {
   progress=value;
-  if ($("preflight").hidden || starting) return;
-  film.setupStatus(value===100 ? "Checking wake words…" :
-    "Loading wake words"+(value ? " · "+value+"%" : "…"),{busy:true});
+  if ($("preflight").hidden) return;
+  film.setupStatus(value===100 ? "Checking wake words…" : "Loading wake words…",
+    {busy:true,percent:value<100 ? value : 0});
 }
 function prepareWords() {
   if (mainEngine || !starter || !canCapture()) return;
@@ -1090,7 +1091,7 @@ async function start(mode) {
   $("copy-test").textContent = "Copy test link";
   render();
   $("mic-label").textContent = "Getting ready…";
-  $("mic-btn").disabled = true;
+  film.setupStatus("Starting mic…",{busy:true});
   $("compare").disabled = true;
   $("guide-toggle").disabled = true;
   note("");
@@ -1106,8 +1107,7 @@ async function start(mode) {
     const began=performance.now();
     const loadMain=mainEngine || loadSelection(listening.map(word=>cards.get(word).model),starter,value=>{
       // Timing estimates can miss a slowdown after permission was tapped.
-      if (id===session && starting && performance.now()-began>750)
-        $("preflight").querySelector("p").textContent="Loading wake words · "+value+"%";
+      if (id===session && starting && performance.now()-began>750) loadingWords(value);
     });
     const compare = guide && $("compare").checked;
     const reference = compare ? previousEngine || loadPreviousDetector(words).catch(() => null) : null;
@@ -1163,7 +1163,6 @@ async function start(mode) {
     else note("Couldn’t start listening. "+err.message);
   } finally {
     clearTimeout(recovery);
-    if (!$("preflight").hidden && !preparing) $("preflight").querySelector("p").textContent=invite();
     if (id === session) $("mic-btn").disabled = false;
   }
 }

@@ -5,7 +5,7 @@
   <meta name="color-scheme" content="only light">
   <meta name="theme-color" content="#faf9f5">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <link rel="stylesheet" href="/home.css?v=31" onerror="this.onerror=null; this.href+='&amp;retry'">
+  <link rel="stylesheet" href="/home.css?v=32" onerror="this.onerror=null; this.href+='&amp;retry'">
   <link rel="preload" as="image" imagesrcset="/film/hero-480.webp?v=19 1x, /film/hero-810.webp?v=19 2x, /film/hero-1200.webp?v=19 3x" fetchpriority="high">
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any">
@@ -56,7 +56,7 @@
       location.replace("/studio" + location.search + location.hash);
     }
   </script>
-  <link rel="modulepreload" href="/js/intro.js?v=34">
+  <link rel="modulepreload" href="/js/intro.js?v=35">
   <script type="module">
     // Optional read-only WebMCP surface. No permission or application state.
     if (document.modelContext?.registerTool) {
@@ -407,7 +407,7 @@
       // A failed import stays failed at that URL for this document.
       // Retry each file once, without reloading a playing film.
       const load=url=>import(url).catch(()=>import(url+"&retry"));
-      const intro=load("/js/intro.js?v=34");
+      const intro=load("/js/intro.js?v=35");
       intro.then(()=>{
         if (!pending) return;
         finish();
@@ -420,7 +420,7 @@
         function game() {
           const suffix=attempt ? "&attempt="+attempt : "";
           ++attempt;
-          load("/js/wake.js?v=41"+suffix).catch(()=>film.trainingFailed(game));
+          load("/js/wake.js?v=42"+suffix).catch(()=>film.trainingFailed(game));
         }
         game();
       },()=>{});

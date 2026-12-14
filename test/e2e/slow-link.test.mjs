@@ -84,17 +84,37 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · constrained mobi
   assert.equal(packs().length,3);
   await page.tap("#skip-film");
   await page.waitForSelector(".setup #mic-btn[aria-busy]");
+  const ring=page.locator("#mic-btn[data-percent]");
+  await ring.waitFor();
+  const percent=parseInt(await ring.getAttribute("data-percent"));
+  assert.ok(percent>0 && percent<100);
+  assert.match(await ring.getAttribute("aria-label"),new RegExp(percent+"%"));
   assert.match(await page.innerText("#preflight p"),/Loading wake words/);
   assert.equal(packs().length,3,"Skip joins the active download");
   pack.open();
   await page.waitForSelector("#mic-btn.retry:enabled");
+  assert.equal(await ring.count(),0);
   assert.equal(await page.isVisible("#mic-help"),false);
   await page.tap("#mic-btn");
   await page.waitForSelector("body.setup #mic-btn:enabled:not(.retry)");
   assert.equal(await page.evaluate(()=>!!window.testTrack),false,"Retry cannot grant mic access");
   assert.equal(requests.filter(p=>p==="/wakeword.wasm").length,2,"one wasm per attempt");
+  // A slow permission sheet must never leave "Tap the mic" on screen.
+  await page.evaluate(()=>{
+    const capture=navigator.mediaDevices.getUserMedia;
+    navigator.mediaDevices.getUserMedia=(...args)=>new Promise(resolve=>{
+      window.allowInput=()=>resolve(capture(...args));
+    });
+  });
   await page.tap("#mic-btn");
+  await page.waitForFunction(()=>!!window.allowInput);
+  assert.equal(await page.innerText("#preflight p"),"Starting mic…");
+  assert.equal(await page.getAttribute("#mic-btn","aria-busy"),"true");
+  assert.equal(await ring.count(),0);
+  await page.evaluate(()=>window.allowInput());
   await page.waitForSelector("body.listening:not(.checking) #cue");
+  assert.equal(await page.getAttribute("#mic-btn","aria-busy"),null);
+  assert.equal(await page.getAttribute("#mic-btn","aria-label"),"Stop");
   const prompt=await page.innerText("#cue");
   offline=true;
   await page.evaluate(()=>{window.speak();return window.finishedSpeaking;});

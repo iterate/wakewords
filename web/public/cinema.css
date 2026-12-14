@@ -98,7 +98,10 @@ body:not(.watched,.screening) .brand { visibility:hidden; }
 #play-intro[aria-busy=true] .ic-play { display:none; }
 #play-intro[aria-busy=true]::before {
   content:""; width:36%; aspect-ratio:1; border:3px solid currentColor; border-right-color:transparent;
-  border-radius:50%; animation:film-spin .72s linear infinite;
+  border-radius:50%;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #play-intro[aria-busy=true]::before { animation:film-spin .72s linear infinite; }
 }
 /* Keep the poster while the opening line arrives, and the last drawn
    frame during a stall. Neither state offers a second Play action. */
@@ -153,12 +156,20 @@ body.setup:not(.listening,.finished,.screening) .stage #face {
 body.setup #live #mic-btn.retry .ic-mic,
 body.setup #live #mic-btn[aria-busy] .ic-mic { display:none; }
 body.setup #live #mic-btn.retry::before { content:"↻"; font-size:calc(var(--diameter)*.6); }
-body.setup #live #mic-btn[aria-busy]::before {
+body.setup #live #mic-btn[aria-busy] { background:var(--good); color:var(--green); opacity:1; }
+body.setup #live #mic-btn[aria-busy]:not([data-percent])::before {
   content:""; width:34%; aspect-ratio:1; border-radius:50%;
-  border:3px solid #ffffff52; border-top-color:#fff;
+  border:3px solid #1165482b; border-top-color:currentColor;
+}
+body.setup #live #mic-btn[data-percent] {
+  background:radial-gradient(closest-side,var(--paper) 84%,transparent 87%),
+    conic-gradient(var(--green) var(--loaded),var(--good) 0);
+}
+body.setup #live #mic-btn[data-percent]::before {
+  content:attr(data-percent); font-size:calc(var(--diameter)*.272); font-variant-numeric:tabular-nums;
 }
 @media (prefers-reduced-motion:no-preference) {
-  body.setup #live #mic-btn[aria-busy]::before { animation:film-spin .8s linear infinite; }
+  body.setup #live #mic-btn[aria-busy]:not([data-percent])::before { animation:film-spin .8s linear infinite; }
 }
 #preflight { position:absolute; inset:0; grid-area:1/1/4/2; }
 #preflight > * { position:absolute; width:100%; transform:translateY(-50%); line-height:1.1; letter-spacing:-.045em; }

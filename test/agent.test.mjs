@@ -118,6 +118,33 @@ test("Only a bounded, declarative lesson reaches the game. Retries never trap a 
   assert.equal(globalThis.fetch.mock.calls.length,1);
 });
 
+test("Anonymous sessions share the release lab and count as independent votes",async t=>{
+  const outbound=[];
+  const mf=await testWorker({outboundService:req=>{
+    outbound.push(new URL(req.url).origin);
+    return new Response(null,{status:503});
+  }});
+  t.after(()=>mf.dispose());
+  const line=seeds("computer")[0];
+  const batch=fn=>Promise.all(Array.from({length:100},fn));
+  await batch(async()=>{
+    const deck=await mf.dispatchFetch(api+"phrases?words=computer");
+    assert.equal((await deck.json()).release,release);
+  });
+  const labs=await mf.listDurableObjectIds("WordLab");
+  assert.equal(labs.length,1);
+  assert.equal((await (await mf.getR2Bucket("SESSIONS_R2")).list()).objects.length,0);
+  await batch(async()=>{
+    const res=await mf.dispatchFetch(api+"events/"+release,{method:"POST",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify(vote("computer",line))});
+    assert.equal((await res.json()).ok,true);
+  });
+  const stats=await (await mf.dispatchFetch(api+"dashboard/"+release)).json();
+  assert.equal(stats.rows[0].fn,100);
+  assert.deepEqual(await mf.listDurableObjectIds("WordLab"),labs);
+  assert.deepEqual(outbound,[]);
+});
+
 test("Revisions replace phrase failures, with no recording or phrase text in the log",async t=>{
   const mf=await testWorker();
   t.after(()=>mf.dispose());

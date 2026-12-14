@@ -51,12 +51,15 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · upload confirmat
   await page.tap("#allow-rounds");
   await rate();
   await status.filter({hasText:"Uploading…"}).waitFor();
+  const hasSpinner=el=>el.evaluate(node=>getComputedStyle(node,"::before").content==='""');
+  assert.ok(await hasSpinner(status));
   assert.equal(await status.locator("i").count(),0);
   assert.match(await page.innerText("#rule"),/Name last/);
   assert.equal(await page.getAttribute("#share-rounds","aria-checked"),"true");
   deliver();
   await status.filter({hasText:"1 line uploaded"}).waitFor();
   assert.equal(await status.locator("i").innerText(),"+1");
+  assert.ok(!await hasSpinner(status));
   await page.locator("#points b").filter({hasText:"1"}).waitFor();
   assert.doesNotMatch(await page.innerText("body"),/saved for review|check clip status/i);
   await rate();
@@ -66,6 +69,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · upload confirmat
   await rate();
   await status.filter({hasText:"2 uploaded"}).waitFor();
   assert.equal(await status.locator("i").innerText(),"+1");
+  assert.ok(!await hasSpinner(status));
   // Stopping the microphone must neither end the upload nor point the
   // visitor at another page while following that link would cancel it.
   const fourth=page.waitForRequest(r=>r.url().endsWith("/api/recordings"));
@@ -78,9 +82,11 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · upload confirmat
   const after=page.locator("#last-upload");
   assert.match(await after.innerText(),/Uploading 1 line.*Keep this tab open/);
   assert.equal(await after.getAttribute("href"),null);
+  assert.ok(await hasSpinner(after));
   finish();
   await after.filter({hasText:/3 uploaded.*1 unconfirmed/}).waitFor();
   assert.equal(await after.getAttribute("href"),"/studio#sessions");
+  assert.ok(!await hasSpinner(after));
   assert.equal(sent,4);
   assert.deepEqual(errors,[]);
 });
