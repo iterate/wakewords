@@ -195,6 +195,14 @@ test("The scheduled agent receives aggregate evidence and private answers stay i
   assert.deepEqual(runReceipt.parts.filter(p=>p.build).map(p=>p.build),bill.models.map(m=>m.id).reverse());
   assert.equal(runReceipt.estimatedNanoUSD,runReceipt.parts.reduce((total,p)=>total+p.charge,0));
   assert.equal(runReceipt.method,bill.models[0].method);
+  const decision=runReceipt.parts.find(p=>p.stage==="context").units;
+  assert.equal(decision.planTrain,1);
+  assert.equal(decision.planWait,0);
+  assert.equal(decision.planRefresh,0);
+  assert.equal(decision.linesAdded,1);
+  assert.equal(decision.wakeExamples,1);
+  assert.equal(decision.quietExamples,1);
+  assert.doesNotMatch(JSON.stringify(runReceipt),/Look for short commands|coffee hot|"eject"/);
   assert.equal(bill.models[0].run,runReceipt.run);
   assert.equal(bill.models[0].missing,0);
   assert.equal((await get("open/costs/computer?runBefore=1")).runs.length,0);
@@ -228,6 +236,9 @@ test("The scheduled agent receives aggregate evidence and private answers stay i
   assert.ok(updated.clips.every(c=>!c.excluded));
   assert.doesNotMatch(JSON.stringify(await get("owner/iterate")),/Private note 124/);
   assert.doesNotMatch(JSON.stringify(await get("phrases?words=computer")),/Private note|tell me the time|https:|wrong/);
+  const publicBill=await get("open/costs/computer");
+  assert.equal(publicBill.runs[0].parts.find(p=>p.stage==="context").units.planWait,undefined);
+  assert.doesNotMatch(JSON.stringify(publicBill),/Private note|possible correction|sample 1|tell me the time|"eject"/);
   const id=updated.clips[0].id;
   const edit=async(action,word="computer")=>mf.dispatchFetch(api+"owner/"+word+"/edit",{method:"POST",headers,body:JSON.stringify({id,action})});
   assert.equal((await edit("eject","jeeves")).status,403);

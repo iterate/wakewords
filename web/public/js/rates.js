@@ -86,3 +86,23 @@ export function showRates(node,p,digits=2) {
     return column;
   }));
 }
+
+// One pointer/keyboard model for both the card and its larger view. Touch
+// can scrub horizontally while the page stays scrollable vertically.
+export function explore(node,rows,select,clear) {
+  const peek = e => {
+    const box = node.querySelector(".picture").getBoundingClientRect();
+    if (clear && (e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom || e.pointerType==="touch")) return clear();
+    const x = (e.clientX-box.left-5)/Math.max(1,box.width-10);
+    select(Math.round(Math.max(0,Math.min(1,x))*(rows.length-1)));
+  };
+  node.onpointermove = peek;
+  node.onpointerdown = e => { if (!clear) peek(e); };
+  node.onpointerleave = node.onblur = clear || null;
+  node.onkeydown = e => {
+    const i = Number(node.dataset.index);
+    const next = {ArrowLeft:i-1,ArrowRight:i+1,ArrowDown:i-1,ArrowUp:i+1,Home:0,End:rows.length-1}[e.key];
+    if (Number.isInteger(next)) { e.preventDefault(); select(Math.max(0,Math.min(rows.length-1,next))); }
+    if (e.key==="Escape") clear?.();
+  };
+}

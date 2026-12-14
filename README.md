@@ -137,11 +137,19 @@ One test emits audio frames and dated events locally. [The recorder](web/public/
 
 [Analytics SQL](web/insights.ts) reads complete per-model counts from `wakewords_progress_v1`. The public endpoint exposes no SQL input. Immutable snapshots can be re-emitted after a deploy without changing the score. During ingestion or incomplete results the chart uses the verified archive. The Worker supplies fresh rating totals and training state alongside the series. Audio, prompts and browser IDs never enter Analytics Engine.
 
+## Public training runs
+
+[Training runs](https://wakewords.iterate.com/runs) shows one word at a time. Select a word and use **Link to run** inside any entry to share its steps, costs, weights and exact instructions. Run numbers are scoped to the word and the current pack. Links include the pack prefix so a new pack cannot silently reuse an old run link.
+
+The page listens for model changes and reads the public cost receipts. Reviews, unfinished work and failed steps stay visible. Scheduled reviews record their decision and the number of prompts added. Earlier receipts only show the work actually measured. The log never reads the private agent journal.
+
+The original joint training runs have wall times and weights. Model history compares detector builds on the same synthetic trials. Select a separate comparison for published experiments. A result requires the exact tested model. Scores on volunteer recordings are grouped by validation set and kept separate from synthetic tests. Publishing a candidate leaves the live model in place.
+
 ## Measuring cost and volunteer time
 
 [The first comparison](COMMUNITY.md) covers the released detectors, their training costs and what went wrong. In [Costs](https://wakewords.iterate.com/open?word=computer#costs), **History** tracks the original builds. **Detectors** compares six experimental networks running together with the live pack. **Clips** tests the calibrations on the same short audio windows as the live model. Each comparison has its own metric and uses the exact hashes in [the replay](web/public/packs/replay.json). A newer release cannot inherit a previous score.
 
-Open [costs for “Computer”](https://wakewords.iterate.com/open?word=computer#costs) or select a chart below the mic check and follow **Training costs**. Compare false positive and false negative rates against date, fit minutes, estimated spend or volunteer minutes. Keep the synthetic benchmark, each neural validation cohort and the calibration replay separate. A series needs the same evaluation set. The volunteer chart waits for ten wake examples, ten quiet examples and three browser IDs in validation.
+Open [costs for “Computer”](https://wakewords.iterate.com/open?word=computer#costs) or select a chart below the mic check and follow **Costs**. Compare false positive and false negative rates against date, fit minutes, estimated spend or volunteer minutes. Keep the synthetic benchmark, each neural validation cohort and the calibration replay separate. A series needs the same evaluation set. The volunteer chart waits for ten wake examples, ten quiet examples and three browser IDs in validation.
 
 [The training instructions](https://wakewords.iterate.com/training.md) contain the agent prompts, training parameters, checks and accounting method. The build validates the settings. Every new run records the file digest and a dated rate table. A release links to its archived instructions at `GET /api/open/methods/<sha256>.md`. Changing the current settings leaves existing weights, manifests and instructions intact.
 

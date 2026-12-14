@@ -1,4 +1,4 @@
-import { errors, series, percent, describeRates, ceiling, markers, showRates } from "./rates.js";
+import { errors, series, percent, describeRates, ceiling, markers, showRates, explore } from "./rates.js";
 import { spoken } from "./words.js";
 import { displayName,quickPath } from "./links.js";
 import { liveQuery,reviewTime } from "./live.js";
@@ -6,26 +6,6 @@ import { liveQuery,reviewTime } from "./live.js";
 const $ = id => document.getElementById(id);
 const describe = (r,i) => "Model "+(i+1)+" · "+describeRates(r);
 let graphic;
-
-// One pointer/keyboard model for both the card and its larger view. Touch
-// can scrub horizontally while the page stays scrollable vertically.
-function explore(node,rows,select,clear) {
-  const peek = e => {
-    const box = node.querySelector(".picture").getBoundingClientRect();
-    if (clear && (e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom || e.pointerType==="touch")) return clear();
-    const x = (e.clientX-box.left-5)/Math.max(1,box.width-10);
-    select(Math.round(Math.max(0,Math.min(1,x))*(rows.length-1)));
-  };
-  node.onpointermove = peek;
-  node.onpointerdown = e => { if (!clear) peek(e); };
-  node.onpointerleave = node.onblur = clear || null;
-  node.onkeydown = e => {
-    const i = Number(node.dataset.index);
-    const next = {ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:rows.length-1}[e.key];
-    if (Number.isInteger(next)) { e.preventDefault(); select(Math.max(0,Math.min(rows.length-1,next))); }
-    if (e.key==="Escape") clear?.();
-  };
-}
 
 function focus(node,rows,i) {
   const tip = node.querySelector(".bubble");
@@ -91,6 +71,7 @@ function details(model,initial) {
   $("try-one").href = quickPath([word],"mix");
   $("difficult").href="/open?word="+word+"#practice";
   $("word-release").href="/open?word="+word;
+  $("word-runs").href="/runs?word="+word;
   $("word-costs").href="/open?word="+word+"#costs";
   $("ratings-link").href = "/dashboard?words="+word;
   $("contribute-quiet").href = quickPath([word],"quiet");

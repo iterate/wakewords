@@ -58,7 +58,7 @@
     }
   </script>
   <link rel="modulepreload" href="/js/intro.js?v=23">
-  <link rel="modulepreload" href="/js/wake.js?v=24">
+  <link rel="modulepreload" href="/js/wake.js?v=25">
   <script type="module">
     // Optional read-only WebMCP surface. No permission or application state.
     if (document.modelContext?.registerTool) {
@@ -280,7 +280,7 @@
       </div>
       <p id="samples"></p>
       <div id="challengers"></div>
-      <div id="word-resources"><a id="difficult">Tricky lines</a> · <a id="word-release">Weights &amp; clips</a> · <a id="word-costs">Training costs</a></div>
+      <div id="word-resources"><a id="word-runs">Training runs</a> · <a id="word-costs">Costs</a> · <a id="word-release">Weights &amp; clips</a> · <a id="difficult">Tricky lines</a></div>
       <details><summary>How recordings help</summary>
         Only contributed, rated clips count. A browser stays in one group across words.
         Training fits new models. Validation compares them on the same clips.
@@ -323,6 +323,7 @@
       <button type="button" id="film-feedback" aria-keyshortcuts="N" aria-controls="film-notes">Film notes</button>
       <a href="/studio#share">Make a custom test</a>
       <a class="stats-link" href="/dashboard">Feedback dashboard</a>
+      <a href="/runs">Training runs</a>
       <a href="/open">Models &amp; training data</a>
       <a href="/about#propose">Propose a wake word</a>
       <a href="/studio#sessions" id="history-link" aria-keyshortcuts="H">My recordings</a>
@@ -412,7 +413,7 @@
         if (!document.hidden) play.click();
       },failed);
       // The film has its own recovery UI if the mic app is unavailable.
-      load("/js/wake.js?v=24").catch(()=>{});
+      load("/js/wake.js?v=25").catch(()=>{});
     }
   </script>
 </body>

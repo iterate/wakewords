@@ -1,0 +1,53 @@
+// Project only known stages, public artifacts and numeric counters from the
+// receipt. Never display agent replies, owner requests or sample metadata.
+const digest=id=>typeof id==="string" && /^[a-f0-9]{64}$/.test(id);
+const count=(n,unit)=>Number.isSafeInteger(n) && n>=0 ? n+" "+unit+(n===1?"":"s") : "";
+const join=(...pieces)=>pieces.filter(Boolean).join(" · ");
+
+export function logEntry(run) {
+  const context=run.parts.find(p=>p.stage==="context")?.units || {};
+  const plan=context.planTrain ? "Proposed training" : context.planRefresh ? "Proposed new prompts" :
+    context.planWait ? "Chose to wait" : "";
+  const steps=[];
+  for (const {stage,status,charge,units:u={},build} of run.parts) {
+    const done=status==="done", failed=status==="failed";
+    let name,info="";
+    const artifact=done && (stage==="network" || stage==="calibration") && digest(build) ? build : null;
+    switch (stage) {
+      case "evaluation":
+        name="Validation check";
+        info=u.scoringClips===0 ? "No validation clips scored" : count(u.scoringClips,"clip");
+        break;
+      case "planner":
+        name=done && plan ? plan : "Agent review";
+        info=join(count(context.wakeExamples,"wake example"),count(context.quietExamples,"quiet example"),
+          done && context.linesAdded && count(context.linesAdded,"new prompt")) || count(u.modelCalls,"model request");
+        break;
+      case "calibration":
+        name="Detector calibration";
+        info=join(count(u.trainingClips,"training clip"),count(u.epochs,"epoch"));
+        break;
+      case "network":
+        name="Neural network training";
+        info=join(count(u.trainingClips,"training clip"),count(u.positiveExamples,"positive example"),
+          count(u.negativeExamples,"negative example"));
+        break;
+      default: continue;
+    }
+    steps.push({name,info,charge,artifact,state:done ? "done" : failed ? "failed" : "unfinished"});
+  }
+  const trained=steps.some(s=>s.artifact);
+  const fit=run.parts.some(p=>p.stage==="network" || p.stage==="calibration");
+  const title=trained ? "Published new weights" : run.pending ? "Awaiting completion" :
+    run.failed ? "Run interrupted" : fit ? "No new weights" : plan ||
+    (steps.some(s=>s.name==="Agent review") ? "Reviewed examples" : "Run complete");
+  const note=join(run.pending && "Unfinished",run.failed && "Failed step",run.unpriced && "Partial cost");
+  return {steps,title,trained,fit,note,method:digest(run.method) ? run.method : null};
+}
+
+// Run numbers are local to a detector pack and word. A link from an
+// earlier pack must never silently open a different training run.
+export const runNumber=value=>/^[1-9][0-9]{0,14}$/.test(value) ? Number(value) : 0;
+export function runPath(word,number,release) {
+  return "/runs?word="+word+"&run="+number+"&pack="+release.slice(0,12);
+}

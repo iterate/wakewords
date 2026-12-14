@@ -66,6 +66,8 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
         const box=await page.locator("#try-one").boundingBox();
         assert.ok(box.y>=0 && box.y+box.height<=size.height-10,"Training action fits "+size.height+"px");
       }
+      assert.equal(await page.getAttribute("#word-runs","href"),"/runs?word=iterate");
+      assert.equal(await page.getAttribute("#word-costs","href"),"/open?word=iterate#costs");
       assert.match(await page.innerText("#which"),/Model 11.*In use/);
       assert.deepEqual(await page.locator("#trace .rate-key").allTextContents(),["False positives","False negatives"]);
       assert.deepEqual(await page.locator("#trace .error-rates b").allTextContents(),["0.94%","7.92%"]);

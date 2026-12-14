@@ -18,6 +18,7 @@ const assets = new Map([
   ["/?test=mix&words=computer,iterate","index.html"],
   ["/?test=mix&words=computer,ok_computer","index.html"],
   ["/?test=endings","index.html"],["/?test=endings&words=iterate","index.html"],
+  ["/runs","runs.html"],
   ["/open","open.html"],["/manage","manage.html"],
   ["/about","about.html"],["/faq","faq.html"],["/watch","watch.html"],
   ["/?test=1", "index.html"],
@@ -45,6 +46,7 @@ for (const name of [
   "js/feedback.js", "js/detector.js", "js/capture.js", "js/bundle.js", "js/forge-worker.js",
   "voice.svg", "favicon.ico", "favicon.svg", "apple-touch-icon.png", "wake-card.png", "character.css", "js/character.js","js/crt.js", "quick.css", "home.css", "guided.css", "signals.css","js/signals.js",
   "training.md","js/costs.js","costs.css","js/open.js","js/phrases.js","js/lab-ui.js","js/manage.js","js/cohort.js","lab.css","packs/models.json",
+  "runs.css","js/runs.js","js/run-log.js","runs-card.png","runs-card-iterate.png","runs-card-jeeves.png",
   "words.css","js/words.js","js/examples.js",
   "progress.css","rates.css","js/live.js","js/plot.js","js/rates.js","js/progress.js","packs/history.json","packs/replay.json",
   "about.css","js/about.js","film-card.png","film-hero.webp","film/hero-480.webp","film/hero-810.webp","cinema.css","js/film-notes.js","js/film.js","inline.mp4","film/standalone.js","film/desk.webp","film/controls.css","film/player.js","film/draw.js","film/screen.webp","film/score.mp3","film.jpg","wakewords.vtt","wakewords.mp4",
@@ -104,7 +106,7 @@ for (const [url, file] of assets) {
   }
   if (file.endsWith(".vtt")) assert.match(response.headers.get("content-type"), /^text\/vtt/);
   if (file.endsWith(".svg")) assert.match(response.headers.get("content-type"), /^image\/svg\+xml/);
-  if (["apple-touch-icon.png","wake-card.png","film-card.png"].includes(file)) {
+  if (file.startsWith("runs-card") || ["apple-touch-icon.png","wake-card.png","film-card.png"].includes(file)) {
     assert.match(response.headers.get("content-type"), /^image\/png/);
     assert.equal(bytes.readUInt32BE(16),file === "apple-touch-icon.png" ? 180 : 1200);
     assert.equal(bytes.readUInt32BE(20),file === "apple-touch-icon.png" ? 180 : 630);
@@ -149,6 +151,13 @@ for (const [word, totals] of Object.entries(ratings.by_word)) {
 assert.equal(votes, ratings.ratings);
 console.log("Live release", aggregate.sha256, "at", origin, assets.size, "assets,", aggregate.models.length, "campaigns and ratings");
 
+for(const word of ["computer","iterate","jeeves"]) {
+  const page=await (await get("/runs?word="+word+"&run=1&pack="+aggregate.sha256.slice(0,12))).text();
+  const name=word[0].toUpperCase()+word.slice(1);
+  assert.ok(page.includes('property="og:title" content="'+name+' · Training run 1"'));
+  assert.ok(page.includes('name="twitter:card" content="summary_large_image"'));
+  assert.ok(page.includes('property="og:image" content="https://wakewords.iterate.com/runs-card'+(word==="computer"?"":"-"+word)+'.png"'));
+}
 const chart = await (await get("/api/progress")).json();
 const archive = JSON.parse(await local("packs/history.json"));
 assert.equal(chart.release,aggregate.sha256);

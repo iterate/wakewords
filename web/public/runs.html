@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en" class="quick">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>Training runs · Wake words</title>
+  <meta name="description" content="Follow the open wake words we train together. Compare model versions, read each agent run and download the weights.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://wakewords.iterate.com/runs">
+  <meta property="og:site_name" content="Wake words">
+  <meta property="og:title" content="Are our wake words getting better?">
+  <meta property="og:description" content="See the tests, training runs and published weights behind each open wake word.">
+  <meta property="og:image" content="https://wakewords.iterate.com/runs-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A smiling desktop computer and false positive and false negative rates for Computer on synthetic tests.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/character.css">
+  <link rel="stylesheet" href="/lab.css">
+  <link rel="stylesheet" href="/rates.css">
+  <link rel="stylesheet" href="/words.css">
+  <link rel="stylesheet" href="/runs.css">
+  <link rel="stylesheet" href="/shortcuts.css">
+  <script type="module" src="/js/shortcuts.js"></script>
+  <script type="module" src="/js/runs.js"></script>
+</head>
+<body>
+  <header>
+    <a href="/" id="play">← Play</a>
+    <button class="link" id="share"><span data-icon="share"></span><span id="share-label" role="status">Share</span></button>
+  </header>
+  <input id="copy" hidden readonly aria-label="Link to copy">
+  <main>
+    <div class="row heading">
+      <div><h1>Training runs</h1><p>Follow the wake words we train together.</p></div>
+      <div id="monitor" class="listener" data-pose="listen" aria-hidden="true"></div>
+    </div>
+    <nav id="words" aria-label="Wake word">
+      <a href="/runs?word=computer">Computer</a>
+      <a href="/runs?word=iterate">Iterate</a>
+      <a href="/runs?word=jeeves">Jeeves</a>
+    </nav>
+    <noscript><p>Enable JavaScript to explore the charts and logs. You can also read the <a href="/packs/history.json">benchmark data</a> and <a href="/training.md">training instructions</a>.</p></noscript>
+    <p id="status" role="status"></p>
+    <section id="progress" class="box" aria-label="Model progress" hidden>
+      <div class="row">
+        <select id="comparison" aria-label="Compare models"></select>
+        <a id="model"></a>
+      </div>
+      <div class="error-rates" id="metrics"></div>
+      <div id="chart" role="slider" aria-label="Inspect model results" tabindex="0" aria-valuemin="1">
+        <small id="top"></small><small id="bottom">0%</small>
+        <div id="plot" class="picture" aria-hidden="true"></div>
+        <div class="rate-cursor"></div>
+      </div>
+      <div class="row" id="axis"><small id="first"></small><small id="last"></small></div>
+      <div id="protocol"></div>
+      <details id="measurements">
+        <summary>All results</summary>
+        <p>A false positive wakes the device by mistake. A false negative misses the word you said.</p>
+        <div id="scores"></div>
+      </details>
+    </section>
+    <section id="activity" aria-label="Agent activity" hidden>
+      <div class="row">
+        <h2>Agent log</h2>
+        <select id="filter" aria-label="Filter runs"><option value="all">All runs</option><option value="training">Training only</option></select>
+      </div>
+      <p id="next"></p>
+      <div id="runs"></div>
+      <p id="empty" hidden></p>
+      <div id="pages" class="controls"></div>
+      <p id="coverage"></p>
+    </section>
+    <details id="original" hidden>
+      <summary>Original training runs</summary>
+      <p id="fit-note"></p>
+      <div id="fits"></div>
+    </details>
+    <footer><a id="costs">Costs &amp; volunteer time</a><a id="models">Weights</a><a href="/faq">FAQ</a></footer>
+  </main>
+</body>
+</html>

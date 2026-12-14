@@ -1,12 +1,14 @@
 import { errors, series, balanced, timed, percent, describeRates, markers, ceiling, showRates } from "./rates.js";
 import { $,el,get,link } from "./lab-ui.js";
+import { runPath } from "./run-log.js";
+import { plainWords } from "./links.js";
 import { reviewTime } from "./live.js";
 
 const number=(n,digits=1)=>Number.isFinite(n) ?
   Number(n.toFixed(digits)).toLocaleString("en-US",{maximumFractionDigits:digits}) : "Unknown";
-const money=n=>n==null ? "Unknown" : n===0 ? "$0" : n<100 ? "<$0.0000001" :
+export const money=n=>n==null ? "Unknown" : n===0 ? "$0" : n<100 ? "<$0.0000001" :
   "$"+(n/1e9).toFixed(n<1e6 ? 7 : n<1e7 ? 5 : n<1e9 ? 3 : 2);
-const minutes=ms=>ms<6000 ? number(ms/1000)+" s" : number(ms/60000,2)+" min";
+export const minutes=ms=>ms<6000 ? number(ms/1000)+" s" : number(ms/60000,2)+" min";
 const when=at=>new Date(at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"UTC"})+" UTC";
 const plural=(n,label)=>number(n)+" "+label+(n===1?"":"s");
 const methods=id=>"/api/open/methods/"+id+".md";
@@ -46,7 +48,7 @@ function charge(s) {
   return bill(stages[s.stage],s.estimatedNanoUSD,counts.join(" · ")+". Rates dated "+s.tariff+".");
 }
 
-function runItem(run) {
+function runItem(run,release) {
   const day=new Date(run.day*86400000).toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"});
   const state=run.pending ? " · unfinished" : run.failed ? " · failed step" : run.unpriced ? " · partial" : "";
   const group=el("details",null,"item"), title=el("summary");
@@ -58,6 +60,7 @@ function runItem(run) {
     row.append(p.build ? link(name,build(p.build)) : el("span",name),el("b",money(p.charge)));
     group.append(row);
   }
+  if (plainWords.includes(word)) group.append(link("Agent log",runPath(word,run.run,release)));
   group.append(link("Run instructions",methods(run.method)));
   return group;
 }
@@ -110,7 +113,7 @@ function summary(data) {
   $("experiments").hidden=!list.some(s=>s.extra);
   $("other-costs").replaceChildren(el("p","Optional tools, excluded from model costs."),...list.filter(s=>s.extra).map(charge));
   $("run-ledger").hidden=!data.runs.length;
-  replaceItems($("runs"),data.runs.map(runItem));
+  replaceItems($("runs"),data.runs.map(run=>runItem(run,data.release)));
   for (const [id,key] of [["older-runs","runBefore"],["older-builds","before"]]) {
     $(id).hidden=!data[key];
     if (data[key]) $(id).href=$("cost-data").href+"?"+key+"="+data[key];

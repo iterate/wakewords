@@ -248,7 +248,14 @@ export class WordLab extends DurableObject<Env> {
             return sample && sample.split!=="test" && !sample.pending && Number.isInteger(e.sample) ? [{id:sample.id,action:e.action}] : [];
           }) : [];
           record("agent.replied",{message:turn.message.slice(0,1600),action,inserted:added,edits,model:turn.model});
-          if (!owner) this.contexts.summarize(word,"complete",added);
+          if (!owner) {
+            this.contexts.summarize(word,"complete",added);
+            // Public receipts get counters for scheduled decisions only.
+            // The prompt, reply and any owner requests stay in the journal.
+            meter.add({wakeExamples:training.signals,quietExamples:training.negatives,
+              linesAdded:added,planTrain:Number(action==="train_release"),
+              planRefresh:Number(action==="refresh"),planWait:Number(action==="wait")});
+          }
           if (added) this.changed("models");
           if (owner && action==="refresh") this.contexts.schedule(word);
         } catch(e) {

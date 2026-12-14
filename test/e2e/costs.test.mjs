@@ -113,6 +113,8 @@ for (const [engine,width,height] of [[webkit,375,670],[chromium,1200,820]]) {
       await page.locator("#runs summary").first().click();
       await page.locator("#runs a").filter({hasText:"Calibration"}).waitFor();
       assert.match(await page.locator("#runs a").last().getAttribute("href"),/^\/api\/open\/methods\/[a-f0-9]{64}\.md$/);
+      assert.match(await page.locator("#runs a").filter({hasText:"Agent log"}).first().getAttribute("href"),
+        /^\/runs\?word=computer&run=\d+&pack=[a-f0-9]{12}$/);
       await shot("run");
       await page.locator("#run-ledger > summary").click();
       if (engine===webkit) {

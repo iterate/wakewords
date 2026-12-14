@@ -2,6 +2,7 @@
 // OAuth, upload or microphone access is needed to answer these requests.
 import archive from "./public/packs/history.json" with {type:"json"};
 import { plainWords, displayName, quickPath } from "./public/js/links.js";
+import { runNumber } from "./public/js/run-log.js";
 import { series, percent, describeRates } from "./public/js/rates.js";
 
 const site="https://wakewords.iterate.com";
@@ -16,6 +17,7 @@ const pages=[
   ["/faq","Wake words FAQ","Who made the game, why different voices help, what gets shared and how much it costs to train the models."],
   ["/watch","Introduction","What if your computer listened when you said its name? See how voices help train the models. English captions are available."],
   ["/open","Model weights and public data","Download published model releases and public training, validation and test clips. Review volunteer time and costs."],
+  ["/runs","Training runs","Follow training and reviews for each word. Compare false positives and false negatives, see agent steps, costs and published weights."],
   ["/dashboard","Listener feedback","Explore aggregate ratings, false positives and false negatives from practice sessions."],
 ];
 const entries=[
@@ -79,12 +81,30 @@ const apiPaths={
   "/api/progress":"Read release benchmarks and aggregate feedback",
   "/api/open/releases/{word}":"List published model releases for one word",
   "/api/open/clips/{word}":"List public clips and their dataset splits for one word",
-  "/api/open/costs/{word}":"Read estimated costs and volunteer time for one word",
+  "/api/open/costs/{word}":"Read agent run logs, estimated costs and volunteer time for one word",
 };
 const paths=Object.fromEntries(Object.entries(apiPaths).map(([path,summary])=>[path,{get:{
   summary,parameters:path.includes("{word}") ? [{name:"word",in:"path",required:true,schema:{type:"string"},example:"computer"}] : [],
   responses:{"200":{description:summary,content:{"application/json":{schema:{type:"object"}}}}},
 }}]));
+// Card crawlers don't run JavaScript. Only public slugs and positive run
+// numbers can enter the metadata. A shared link never starts a lab job.
+export function runPreview(html:string,url:URL) {
+  const params=url.searchParams, word=params.get("word");
+  if (!word || !plainWords.includes(word)) return html;
+  const name=displayName(word), id=runNumber(params.get("run")), pack=params.get("pack");
+  const pinned=id && (pack===null || /^[a-f0-9]{12}$/.test(pack));
+  const label=name+(pinned ? " · Training run "+id : " · Training runs");
+  const address=site+"/runs?word="+word+(pinned ? "&amp;run="+id+(pack ? "&amp;pack="+pack : "") : "");
+  const card=word==="computer" ? "runs-card.png" : "runs-card-"+word+".png";
+  return html.replace("<title>Training runs","<title>"+label)
+    .replace('content="'+site+'/runs"','content="'+address+'"')
+    .replace('content="Are our wake words getting better?"','content="'+label+'"')
+    .replace('content="See the tests, training runs and published weights behind each open wake word."',
+      'content="Read the agent log, see the costs and compare published models for '+name+'."')
+    .replace("runs-card.png",card).replace("for Computer on synthetic tests.","for "+name+" on synthetic tests.");
+}
+
 function wantsMarkdown(accept:string) {
   const q=(type:string)=>Math.max(0,...accept.toLowerCase().split(",").map(part=>{
     const [mime,...options]=part.trim().split(";");

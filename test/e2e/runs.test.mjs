@@ -1,0 +1,117 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { chromium,webkit } from "playwright-core";
+import { findChromium } from "../lib/browser-e2e.mjs";
+import { testWorker } from "../lib/worker.mjs";
+import trial from "../../web/public/packs/replay.json" with { type:"json" };
+
+for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
+  test(engine.name()+" · public runs, matched scores and durable links",{timeout:45000},async t=>{
+    const executablePath=engine===webkit ? process.env.WEBKIT_PATH || webkit.executablePath() : findChromium();
+    if (!executablePath || !existsSync(executablePath)) return t.skip("Install "+engine.name());
+    const mf=await testWorker();
+    t.after(()=>mf.dispose());
+    const root=(await mf.ready).origin;
+    const browser=await engine.launch({executablePath,headless:true,args:engine===chromium?
+      ["--renderer-process-limit=1","--num-raster-threads=1","--disable-gpu","--mute-audio"]:[]});
+    t.after(()=>browser.close());
+    const page=await browser.newPage({viewport:{width,height},isMobile:width<500,hasTouch:width<500,
+      reducedMotion:"reduce",colorScheme:width<500?"dark":"light"});
+    page.setDefaultTimeout(7000);
+    const errors=[],requests=[];
+    page.on("pageerror",e=>errors.push(e.message));
+    page.on("request",r=>requests.push(r.method()+" "+new URL(r.url()).pathname));
+    const shot=async state=>{
+      if (process.env.WAKEWORDS_SCREENSHOTS) await page.screenshot({path:process.env.WAKEWORDS_SCREENSHOTS+"/"+engine.name()+"-runs-"+state+".png",fullPage:true});
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,state);
+    };
+    const bill=await (await mf.dispatchFetch(root+"/api/open/costs/computer")).json();
+    const first=trial.words.computer.network;
+    const part=(stage,units={},build=null)=>({stage,units,charge:1000,build,status:"done"});
+    const record=(run,parts)=>({run,day:20799,method:bill.method,parts,estimatedNanoUSD:1000*parts.length});
+    bill.models=[{id:first,kind:"ikww1",run:1,fitMs:100,measuredNanoUSD:5000,volunteers:{ms:1000}}];
+    const receipts=[
+      record(3,[part("context",{planWait:1}),part("planner",{modelCalls:1})]),
+      record(2,[part("context"),part("network",{trainingClips:15},"1".repeat(64))]),
+      record(1,[part("context",{planTrain:1}),part("planner",{modelCalls:1}),part("network",{trainingClips:16},first)]),
+    ];
+    await page.route("**/api/open/costs/computer*",route=>{
+      const before=Number(new URL(route.request().url()).searchParams.get("runBefore") || Number.MAX_SAFE_INTEGER);
+      const runs=receipts.filter(r=>r.run<before);
+      return route.fulfill({json:{...bill,runs}});
+    });
+    await page.addInitScript(()=>Object.defineProperty(navigator,"share",{value:async({url})=>{window.sharedURL=url;}}));
+    await page.goto(root+"/runs");
+    await page.waitForSelector("#plot svg path");
+    assert.equal(await page.locator("#runs .run").count(),3);
+    assert.match(await page.innerText("#metrics"),/65 → 31 of 1,270/);
+    assert.match(await page.innerText("#metrics"),/91 → 130 of 1,654/);
+    assert.equal(await page.locator("#scores .line").count(),11);
+    assert.match(await page.innerText("#run-3 summary"),/Chose to wait/);
+    assert.equal(await page.locator("#fits .line").count(),bill.initial.fits.length);
+    assert.equal(await page.locator("#fits a").first().getAttribute("href"),"/open?word=computer&build="+bill.initial.fits.at(-1).fit+"#models");
+    await shot("list");
+    await page.locator("#chart").press("Home");
+    assert.match(await page.innerText("#model"),/Model 1 ↗/);
+    await page.locator("#chart").press("ArrowRight");
+    assert.match(await page.innerText("#model"),/Model 2 ↗/);
+    await page.selectOption("#comparison","Detectors");
+    assert.match(await page.innerText("#metrics"),/40\.47%/);
+    assert.equal(await page.locator("#scores .line").count(),2);
+    await page.selectOption("#filter","training");
+    assert.equal(await page.isVisible("#run-3"),false);
+    await page.click("#run-2 summary");
+    assert.match(await page.innerText("#run-2"),/No comparable score/);
+    await page.click("#run-1 summary");
+    assert.match(await page.innerText("#run-1"),/16 training clips/);
+    receipts.unshift(record(4,[part("context"),part("planner",{modelCalls:1})]));
+    await page.evaluate(()=>window.dispatchEvent(new Event("online")));
+    await page.waitForSelector("#run-4",{state:"attached"});
+    assert.equal(await page.isVisible("#run-4"),false);
+    assert.equal(await page.isVisible("#run-1 ol"),true);
+    assert.equal(await page.inputValue("#comparison"),"Detectors");
+    const pin=await page.getAttribute("#run-1 .meta a","href");
+    assert.equal(pin,"/runs?word=computer&run=1&pack="+bill.release.slice(0,12));
+    await page.click("#run-1 .meta a");
+    await page.waitForSelector("#run-1[open] ol");
+    assert.equal(await page.locator("#runs .run").count(),1);
+    assert.equal(await page.inputValue("#comparison"),"Detectors");
+    assert.equal(await page.evaluate(()=>scrollY),0);
+    await page.click("#share");
+    assert.equal(await page.evaluate(()=>window.sharedURL),root+pin);
+    assert.equal(await page.getAttribute("#run-1 ol a","href"),"/open?word=computer&build="+first+"#models");
+    assert.equal(await page.getAttribute("#run-1 .meta a","href"),"/api/open/methods/"+bill.method+".md");
+    await shot("run");
+    await page.goto(root+"/runs?word=computer&before=3");
+    await page.waitForSelector("#run-2 summary");
+    assert.equal(await page.locator("#runs .run").count(),2);
+    assert.equal(await page.getAttribute("#pages a","href"),"/runs?word=computer");
+    await page.goto(root+pin.replace(bill.release.slice(0,12),"000000000000"));
+    await page.waitForSelector("#status a");
+    assert.match(await page.innerText("#status"),/isn’t available/);
+    assert.equal(await page.isVisible("#runs"),false);
+    // Pin the earlier of two results that use the same validation clips.
+    // The receipt query can be paged independently of the score history.
+    for (const run of [5,6]) {
+      const id=String(run).repeat(64);
+      bill.models.unshift({run,id,kind:"ikww1",cohort:"fixed",validationBrowsers:3,volunteers:{ms:500},
+        metrics:{protocol:"one-wake-v1",signals:10,negatives:10,correct:run,quiet:9}});
+      receipts.unshift(record(run,[part("network",{trainingClips:24},id)]));
+    }
+    await page.goto(root+"/runs?word=computer&run=5");
+    await page.waitForSelector("#run-5[open] ol");
+    assert.equal(await page.getAttribute("#chart","aria-valuenow"),"1");
+    assert.equal(await page.getAttribute("#model","href"),"/open?word=computer&build="+"5".repeat(64)+"#models");
+    await page.goto(root+"/runs?word=computer&run=2");
+    await page.waitForSelector("#run-2[open] ol");
+    assert.equal(await page.isVisible("#progress"),false);
+    await page.click("#play");
+    await page.click('#words a[href$="jeeves"]');
+    await page.waitForSelector("#empty");
+    assert.equal(await page.innerText("#words [aria-current]"),"Jeeves");
+    assert.match(await page.innerText("#empty"),/No runs/);
+    assert.deepEqual(requests.filter(r=>!r.startsWith("GET ") || /owner|sessions|clips|phrases|recordings/.test(r)),[]);
+    assert.deepEqual(errors,[]);
+  });
+}

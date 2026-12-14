@@ -9,7 +9,7 @@ import { owner, login, manage, answer } from "./owners";
 import { openData } from "./open";
 import { audioUnits,provider } from "./provider";
 import { serveFilm } from "./film";
-import { discover, discoveryLinks } from "./discovery";
+import { discover, discoveryLinks, runPreview } from "./discovery";
 export { WordLab };
 import { countRatings, submitRatings } from "./ratings";
 
@@ -631,6 +631,13 @@ export default {
       assetReq = new Request(new URL("/campaign", url.origin), request);
     } else if (/^\/c\/[a-z0-9_]{2,24}\/join\/?$/.test(url.pathname)) {
       assetReq = new Request(new URL("/join", url.origin), request);
+    }
+    if (url.pathname==="/runs" && url.searchParams.has("word") && (request.method==="GET" || request.method==="HEAD")) {
+      const page=await env.ASSETS.fetch(new URL("/runs",url.origin));
+      if (!page.ok) return page;
+      return new Response(request.method==="HEAD" ? null : runPreview(await page.text(),url),{
+        headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-cache","Access-Control-Allow-Origin":"*"},
+      });
     }
     const res = await env.ASSETS.fetch(assetReq);
     const headers = new Headers(res.headers);

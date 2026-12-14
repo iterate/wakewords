@@ -9,6 +9,8 @@ const listed=new Set(plainWords);
 const custom=query.get("word");
 if (/^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(custom || "") && custom.length>=2 && custom.length<=24) listed.add(custom);
 const word=choose([...listed]),name=displayName(word);
+if (plainWords.includes(word)) $("run-log").href="/runs?word="+word;
+else $("run-log").hidden=true;
 const shared=allModels.includes(word);
 const optional=index.models.find(m=>m.name===word);
 $("manage").href="/manage?word="+word;
