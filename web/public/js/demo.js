@@ -6,6 +6,7 @@ import {home} from "./progress.js";
 import { coach } from "./coach.js";
 import { listener, soundSwitch } from "./character.js";
 import reply from "../jeeves-yes.wav";
+import farewell from "../jeeves-bye.wav";
 import { compareSessions } from "./activity.js";
 import { promptLeadSamples } from "./capture.js";
 import { plainWords, wordCandidate, canCompare, displayName, unquote, selection, quickPath, spokenName } from "./links.js";
@@ -31,7 +32,7 @@ const takes = recorder(bus,mic,shelf);
 let promptId = null;
 const feedback = new FeedbackStateMachine(bus, () => ({promptId}), {eachWake:true});
 const face = listener($("face"));
-const sounds = soundSwitch($("sound"),reply);
+const sounds = soundSwitch($("sound"),reply,farewell);
 const panel = signals(bus,$("word-tiles"),$("pickup"),$("focus-track"));
 const startLabel = "Wake up";
 const say = line => "Say “"+unquote(line)+"”";
@@ -478,9 +479,10 @@ function render() {
   guideLabel();
   const completed=guide && Boolean(resultsText);
   if (running && completed && !between) {
-    if (looping()) void checkpoint();
-    else stop("finished");
-    sounds.finish();
+    if (looping()) {
+      void checkpoint();
+      sounds.finish();
+    } else endGame("finished");
     return;
   }
   const visible=running && !leadRemaining && !between;
@@ -956,6 +958,11 @@ async function finish(reason) {
   finally { ending = false; }
 }
 
+function endGame(reason) {
+  stop(reason);
+  sounds.goodbye();
+}
+
 function stop(reason = "stopped") {
   ++session;
   hints.cancel();
@@ -1118,7 +1125,7 @@ async function start(mode) {
 }
 
 function activate(tap,greeting=false) {
-  if (running) return stop();
+  if (running) return endGame("stopped");
   if (!tap) {
     // Match the spoken mic check in the last frames. An early Skip can
     // reuse this tab’s successful check, but still needs a tap to listen.
@@ -1153,7 +1160,9 @@ function interrupt() {
   if (interrupted && !document.hidden) $("paused-title").focus({preventScroll:true});
 }
 $("end-pause").onclick=()=>{
+  if (!interrupted) return;
   interrupted=false;
+  sounds.goodbye();
   note("");
   render();
   $(illustrated ? "play-intro" : "mic-btn").focus({preventScroll:true});

@@ -142,6 +142,9 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · mic check, hands-
   await page.tap("#incorrect");
   await page.waitForSelector("body.finished #preview-take");
   assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended");
+  const goodbye=()=>page.evaluate(()=>window.replies.filter(r=>Math.abs(r.duration-5903/16000)<.00001)
+    .map(r=>[r.track,r.context,r.offset,r.when]));
+  assert.deepEqual(await goodbye(),[["ended","output",0,0]],"The farewell starts once, outside the finished recording");
   assert.deepEqual(votes.map(v=>v.label).sort(),["fn","tp","wake"]);
   assert.ok(votes.every(v=>v.source==="quick"));
   await page.tap("#preview-take");
@@ -205,6 +208,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · mic check, hands-
   assert.equal(await page.innerText("#cue"),"Say “Iterate”");
   await page.tap("#mic-btn");
   await page.tap("#contribute");
+  assert.deepEqual(await goodbye(),[],"Stopping with sound off stays silent");
   const pair=await submit();
   const labels=reviewRows(pair.events);
   assert.equal(labels.length,2);

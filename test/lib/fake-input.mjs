@@ -27,6 +27,7 @@ export async function fakeInput(page,{checked=false,firstVisit=false}={}) {
         node.start=(...args)=>{
           if (output) window.replies.push({
             duration:node.buffer.duration,enabled:window.testTrack?.enabled,
+            track:window.testTrack?.readyState,context:this===window.testContext?"mic":"output",
             when:args[0]??0,offset:args[1]??0,rate:node.playbackRate.value,
             pose:document.getElementById("face")?.dataset.pose,
           });

@@ -57,7 +57,7 @@
     }
   </script>
   <link rel="modulepreload" href="/js/intro.js?v=32">
-  <link rel="modulepreload" href="/js/wake.js?v=36">
+  <link rel="modulepreload" href="/js/wake.js?v=37">
   <script type="module">
     // Optional read-only WebMCP surface. No permission or application state.
     if (document.modelContext?.registerTool) {
@@ -414,7 +414,7 @@
         if (!document.hidden) play.click();
       },failed);
       // The film has its own recovery UI if the mic app is unavailable.
-      load("/js/wake.js?v=36").catch(()=>{});
+      load("/js/wake.js?v=37").catch(()=>{});
     }
   </script>
 </body>

@@ -72,8 +72,8 @@ export function listener(node) {
 
 // Soft major intervals share a timbre. Live cues use the already running
 // capture context so no permission, network or timer delays a wake.
-export function soundSwitch(button, reply) {
-  let ctx, yes, speaking, enabled = true;
+export function soundSwitch(button, reply, farewell) {
+  let ctx, yes, bye, speaking, enabled = true;
   try { enabled = localStorage.getItem("wake.sound") !== "off"; } catch {}
   const ringing = new Set();
   function update() {
@@ -85,36 +85,52 @@ export function soundSwitch(button, reply) {
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); }
     catch { /* Live feedback can still use the mic context. */ }
   }
-  // The packaged film and the game have independent audio. This PCM16 WAV
-  // is the board's decoded 16 kHz mono prompt, checked at build/test time.
-  function prepareVoice(audio) {
-    if (!audio || yes || !reply) return;
+  // Both WAVs contain the board's exact decoded 16 kHz mono prompts.
+  function decode(audio, wav) {
+    if (!audio || !wav) return;
     try {
-      const samples=new DataView(reply.buffer,reply.byteOffset+44,reply.byteLength-44);
+      const samples=new DataView(wav.buffer,wav.byteOffset+44,wav.byteLength-44);
       const buffer=audio.createBuffer(1,samples.byteLength/2,16000);
       const data=buffer.getChannelData(0);
       for (let i=0;i<data.length;i++) data[i]=samples.getInt16(i*2,true)/32768;
-      yes=buffer;
-    } catch { /* Fall back to the two notes on unsupported contexts. */ }
+      return buffer;
+    } catch { /* Use tones on older audio implementations. */ }
+  }
+  function speak(audio, buffer, offset=0) {
+    if (!buffer || audio.state==="closed") return false;
+    try {
+      const voice=audio.createBufferSource();
+      voice.buffer=buffer;
+      const volume=audio.createGain();
+      volume.gain.value=.75;
+      voice.connect(volume).connect(audio.destination);
+      voice.onended=()=>{
+        if (speaking!==voice) return;
+        speaking=null;
+        if (buffer===bye) release();
+      };
+      voice.start(0,offset);
+      speaking=voice;
+      return true;
+    } catch { return false; }
   }
   function wake(audio) {
     if (!enabled || !audio || speaking) return false;
-    prepareVoice(audio);
-    if (yes && audio.state==="running") {
-      try {
-        const voice=audio.createBufferSource();
-        voice.buffer=yes;
-        const volume=audio.createGain();
-        volume.gain.value=.75;
-        voice.connect(volume).connect(audio.destination);
-        voice.onended=()=>{ if (speaking===voice) speaking=null; };
-        // First quiet zero crossing immediately before the word (16 ms).
-        voice.start(0,258/16000);
-        speaking=voice;
-        return "yes";
-      } catch { /* Use the two-note cue on older audio implementations. */ }
-    }
+    yes ??= decode(audio,reply);
+    // First quiet zero crossing immediately before the word (16 ms).
+    if (audio.state==="running" && speak(audio,yes,258/16000)) return "yes";
     return chime([783.99,1174.66],audio,.058,.058);
+  }
+  function goodbye() {
+    if (!enabled || document.hidden) return;
+    // Capture has already stopped. Use the separate output context, which
+    // can be interrupted by mute or an immediate new game via silence().
+    silence();
+    prepare();
+    if (!ctx) return;
+    if (ctx.state!=="running") ctx.resume().catch(()=>{});
+    bye ??= decode(ctx,farewell);
+    if (!speak(ctx,bye)) chime([659.25,523.25]);
   }
   function chime(notes, audio=ctx, gain=.042, gap=.085) {
     if (!enabled || !audio || audio.state === "closed") return false;
@@ -158,23 +174,27 @@ export function soundSwitch(button, reply) {
     try { localStorage.setItem("wake.sound",enabled ? "on" : "off"); } catch {}
     if (enabled) {
       prepare();
-      prepareVoice(ctx);
+      yes ??= decode(ctx,reply);
       if (!document.body.classList.contains("listening")) chime([659.25,880]);
     } else release();
     update();
   };
   update();
   window.addEventListener("pagehide",release);
+  document.addEventListener("visibilitychange",()=>{
+    if (document.hidden && speaking?.buffer===bye && bye) release();
+  });
   return {
     get enabled() { return enabled; },
     silence,
     prepare() {
       silence();
       prepare();
-      prepareVoice(ctx);
+      yes ??= decode(ctx,reply);
     },
     ready(audio) { return chime([523.25,659.25],audio,.032,.055); },
     wake,
+    goodbye,
     finish() { chime([523.25,659.25,880]); },
   };
 }

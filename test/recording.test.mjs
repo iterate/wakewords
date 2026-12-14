@@ -679,17 +679,19 @@ test("Authenticated Quick Test export only offers consented live clips and verif
   assert.deepEqual(JSON.parse(await readFile(path.join(destination,"feedback","iterate-" + id + ".json"))),original);
 });
 
-test("the instant reply is the exact decoded HAVPE Yes prompt",async()=>{
-  // gadgets 8421e87, firmware/assets/prompts/prompts_generated.inc.
-  // Decode prompt_hello_adpcm with iterate_kit_ima_adpcm_decode from
-  // initial silence, with 5859 samples as declared by ANNOUNCEMENT_HELLO.
-  const wav=await readFile("web/public/jeeves-yes.wav");
+// gadgets 8421e87, firmware/assets/prompts/prompts_generated.inc.
+// Decode prompt_hello_adpcm and prompt_call_ended_adpcm from initial
+// silence with iterate_kit_ima_adpcm_decode and the declared sample counts.
+for (const [name,length,sha] of [
+  ["yes",5859,"4349aecf07fda7542a5467962eada961c36a341a36c4e02486ee20fa43db4082"],
+  ["bye",5903,"99313dacc0110f0b432c84339cbd760906df503bdee053f5669ca8d28b5fcab5"],
+]) test(`The ${name} sound is the exact decoded HAVPE prompt`,async()=>{
+  const wav=await readFile(`web/public/jeeves-${name}.wav`);
   assert.equal(wav.readUInt16LE(20),1);
   assert.equal(wav.readUInt16LE(22),1);
   assert.equal(wav.readUInt32LE(24),16000);
   assert.equal(wav.readUInt16LE(34),16);
-  assert.equal(wav.length,44+2*5859);
-  assert.equal(wav.readInt16LE(44+2*258),0);
-  assert.equal(createHash("sha256").update(wav.subarray(44)).digest("hex"),
-    "4349aecf07fda7542a5467962eada961c36a341a36c4e02486ee20fa43db4082");
+  assert.equal(wav.length,44+2*length);
+  if (name==="yes") assert.equal(wav.readInt16LE(44+2*258),0);
+  assert.equal(createHash("sha256").update(wav.subarray(44)).digest("hex"),sha);
 });

@@ -23,7 +23,9 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · switching apps p
   const issues=[],uploads=[];
   page.on("pageerror",e=>issues.push(e.message));
   page.on("request",r=>{if (r.url().endsWith("/api/recordings")) uploads.push(r.url());});
+  const goodbyes=()=>page.evaluate(()=>window.replies.filter(r=>Math.abs(r.duration-5903/16000)<.00001).map(r=>r.track));
   const pause=async ended=>{
+    const prior=await goodbyes();
     const before=uploads.length;
     await page.evaluate(ended=>{
       window.oldTrack=window.testTrack;
@@ -40,6 +42,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · switching apps p
     assert.equal(await page.locator("#notice").textContent(),"");
     assert.equal(await page.isVisible("#film-entry"),false);
     assert.equal(await page.evaluate(()=>window.testTrack===window.oldTrack && window.oldTrack.readyState==="ended"),true);
+    assert.deepEqual(await goodbyes(),prior,"Backgrounding does not end the game");
     assert.equal(uploads.length,before,"Interrupting cannot send the partial recording");
   };
   const layout=async tag=>{
@@ -96,6 +99,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · switching apps p
     await page.tap("#correct");
     await page.waitForTimeout(500);
     await page.tap("#mic-btn");
+    assert.deepEqual(await goodbyes(),["ended"],"Tap Stop to hear one Bye after the track ends");
     await page.tap("#contribute");
     const uploaded=page.waitForResponse(r=>r.url().endsWith("/api/recordings"));
     await page.tap("#give");
@@ -113,6 +117,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · switching apps p
     uploads.length=0;
     await pause(false);
     await page.tap("#end-pause");
+    assert.deepEqual(await goodbyes(),["ended","ended"],"Ending a paused session says Bye");
     await visible("#film-entry");
     assert.equal(await page.isVisible("#mic-btn"),false);
     assert.equal(await page.evaluate(()=>document.activeElement.id),"play-intro");
