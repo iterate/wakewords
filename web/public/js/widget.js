@@ -61,10 +61,10 @@ function feedback(body,{rows,today},state) {
   const all=summarize(groups);
   if(!all.rated) return body.append(el("p","No ratings in the last 30 days."));
   const rates=div("error-rates"),chart=div("bars"),dates=div("ends"),detail=div("daily");
-  const info=el("p",number(all.rated)+(all.rated===1?" rating":" ratings")+
-    " in "+(today-start+1)+" days · "+number(all.fp)+(all.fp===1?" false positive":" false positives")+
-    " · "+number(all.fn)+(all.fn===1?" false negative":" false negatives"));
+  const info=el("p",number(all.rated)+(all.rated===1?" rating":" ratings")+" in "+(today-start+1)+" days");
   showRates(rates,all);
+  for(const [rate,misses,total] of [["fpr",all.fp,all.tn+all.fp],["fnr",all.fn,all.tp+all.fn]])
+    rates.querySelector("."+rate).append(el("small",total?number(misses)+" of "+number(total):"No trials"));
   body.append(rates,chart,dates,detail,info);
   trend({chart,dates,detail},groups,start,today,state.day??Math.max(...groups.map(g=>g.day)),day=>{state.day=day;});
 }
@@ -173,7 +173,8 @@ export function mount(root,{panel,word},read,ui) {
   if(!ui) footer.append(standalone);
   footer.hidden=true;
   root.replaceChildren(header,notice,body,footer);
-  let last,mark,pending,again;
+  let last,mark,pending,again,recheck,retries=0;
+  window.addEventListener("pagehide",()=>clearTimeout(recheck));
   function select(next,index) {
     word=filter.value=next;
     insert.open=false;
@@ -207,6 +208,14 @@ export function mount(root,{panel,word},read,ui) {
     if(!data || data.panel!==panel || data.word!==word) return;
     const {source,...series}=data;
     const key=JSON.stringify(series);
+    // Show the current counts immediately. After ingestion just update
+    // the source label without losing a selection or redrawing the chart.
+    if (mark!==key) retries=0;
+    clearTimeout(recheck);
+    if(source!=="analytics" && retries<2) recheck=setTimeout(()=>{
+      retries++;
+      if(root.isConnected && !document.hidden) void update();
+    },70000);
     root.dataset.source=source;
     status.textContent=source==="analytics"?"Analytics SQL":source==="archive"?"Archived tests":"Live totals";
     status.title=source==="analytics"?"Verified against the event totals":"Showing the latest verified totals while Analytics catches up.";

@@ -75,14 +75,14 @@ export function observations(data:Receipt,logs:Log) {
   return {effort,reviews,results};
 }
 
-export async function charts(data:Receipt,logs:Log,analytics?:Analytics) {
+export async function charts(data:Receipt,logs:Log,analytics?:Analytics,mode:"full"|"page"="full") {
   const {word}=data,{effort,reviews,results}=observations(data,logs);
   const [a,b,c,d,e]=await Promise.all([
-    analytics?.read("results",word,results,p=>[p.group.replace(" · ","|"),p.id,p.order].join("|")),
-    analytics?.read("days",word,data.days,d=>String(d.day)),
-    analytics?.read("runs",word,reviews,r=>String(r.run)),
-    analytics?.read("effort",word,[effort],()=>"total"),
-    analytics?.read("stages",word,data.stages,r=>r.stage+"|"+r.tariff),
+    analytics?.read("results",word,results,p=>[p.group.replace(" · ","|"),p.id,p.order].join("|"),mode),
+    analytics?.read("days",word,data.days,d=>String(d.day),mode),
+    analytics?.read("runs",word,reviews,r=>String(r.run),mode),
+    analytics?.read("effort",word,[effort],()=>"total",mode),
+    analytics?.read("stages",word,data.stages,r=>r.stage+"|"+r.tariff,mode),
   ]);
   const series:Record<string,any[]>={};
   for(const {group,order,...p} of a?.rows??results)

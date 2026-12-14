@@ -58,6 +58,11 @@ for (const [engine,width,height] of [[webkit,350,780],[chromium,1280,860]]) {
     assert.match(await page.innerText(".feed"),/Calibration updated/);
     assert.match(await page.innerText(".feed"),/Weights published/);
     assert.match(await page.locator(".receipt").first().getAttribute("href"),/\/runs\?word=iterate&run=4&pack=/);
+    const feedback=page.locator("[data-panel=feedback]");
+    assert.equal(await feedback.locator(".fpr small").innerText(),"No trials");
+    assert.equal(await feedback.locator(".fnr small").innerText(),"0 of 1");
+    await feedback.locator(".bars button").first().focus();
+    assert.match(await feedback.locator(".daily").innerText(),/No ratings/);
     await shot(page,"board");
     const scores=page.locator("[data-panel=scores]");
     await scores.locator("[data-model=computer]").click();
@@ -73,6 +78,8 @@ for (const [engine,width,height] of [[webkit,350,780],[chromium,1280,860]]) {
     await rate(1,"fp");
     await page.waitForFunction(()=>document.querySelector("[data-panel=feedback] .fpr b")?.textContent==="100.00%");
     assert.match(await scores.locator(".inspect").innerText(),/Model 1 ·/);
+    assert.equal(await feedback.locator(".fpr small").innerText(),"1 of 1");
+    assert.equal(await feedback.locator(".fnr small").innerText(),"No trials");
     await shot(page,"drill");
     await page.goto(root+"/charts?panel=scores&word=jeeves");
     await page.waitForSelector(".graph svg");
@@ -88,15 +95,23 @@ for (const [engine,width,height] of [[webkit,350,780],[chromium,1280,860]]) {
     // Run the actual inline HTML, including its bundled charts, with a host
     // providing only the normal bridge capabilities. Never contact a real mind.
     const access=[],links=[],appends=[];
+    let ingested=false;
     async function canvas() {
       const p=await open(544,392);
       await p.exposeFunction("readChart",async(facet,method,panel,word)=>{
         access.push([facet,method,panel,word]);
-        return method==="widget"?{type:"events.iterate.com/agent-ui/widget-shown",payload:{panel,word}}:read(panel,word);
+        if (method==="widget") return {type:"events.iterate.com/agent-ui/widget-shown",payload:{panel,word}};
+        const value=await read(panel,word);
+        return ingested ? {...value,source:"analytics"} : value;
       });
       await p.exposeFunction("addChart",(path,event)=>appends.push({path,event}));
       await p.exposeFunction("openLink",url=>links.push(url));
       await p.addInitScript(data=>{
+        const wait=window.setTimeout;
+        window.setTimeout=(fn,ms,...args)=>{
+          if(ms===70000) window.catchup=fn;
+          return wait(fn,ms,...args);
+        };
         window.ui={data,path:"/wakewords",key:"wakewords-feedback",onData:fn=>fn(data),
           callFacet:window.readChart,append:window.addChart,open:window.openLink,
           liveState:(path,facet,fn,opts)=>{
@@ -120,6 +135,12 @@ for (const [engine,width,height] of [[webkit,350,780],[chromium,1280,860]]) {
       await p.evaluate(()=>window.signal({key:"wakewords",state:{revision:77}}));
       await p.waitForFunction(()=>document.querySelector(".fnr b")?.textContent==="0.00%");
     }
+    ingested=true;
+    assert.equal(await b.locator(".panel").getAttribute("data-source"),"projection");
+    await b.evaluate(()=>{window.before=document.querySelector(".bars"); window.catchup();});
+    await b.waitForFunction(()=>document.querySelector(".panel").dataset.source==="analytics");
+    assert.ok(await b.evaluate(()=>window.before===document.querySelector(".bars")));
+    assert.equal(await b.inputValue("select"),"iterate");
     await shot(b,"widget");
     await b.locator(".foot>a").first().click();
     await b.locator("summary").click();

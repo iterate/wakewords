@@ -30,7 +30,7 @@ h1 { margin:24px 0 22px; font-size:clamp(28px,4vw,43px); }
 body:not(.web) .panel { min-height:100svh; font:500 14px/1.38 var(--chart-font); color:var(--ink);
   gap:11px; padding:13px 16px; }
 body:not(.web) .bars { height:clamp(84px,calc(100svh - 295px),140px); }
-body:not(.web) .feed { max-height:clamp(110px,calc(100svh - 178px),70svh); }
+body:not(.web) .feed { max-height:clamp(110px,calc(100svh - 154px),70svh); }
 .top { flex-wrap:wrap; }
 .top select { color:var(--green); }
 h2 { font-size:21px; }

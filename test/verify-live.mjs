@@ -253,6 +253,7 @@ for(const panel of ["scores","feedback","training","runs"]) {
 }
 const report = await (await get("/api/dashboard/" + aggregate.sha256)).json();
 assert.equal(report.pack_sha256, aggregate.sha256);
+if (process.env.REQUIRE_ANALYTICS) assert.equal(report.source,"analytics");
 assert.ok(Array.isArray(report.rows) && Number.isInteger(report.today));
 for (const row of report.rows) {
   assert.ok(monitored.includes(row.word));
@@ -322,6 +323,16 @@ for(const word of [...monitored,"shared"]) {
   const bill=await (await get("/api/open/costs/"+word+"?log=1")).json();
   assert.equal(bill.method,method);
   assert.equal(bill.word,word);
+  if (process.env.REQUIRE_ANALYTICS && gameWords.includes(word)) {
+    assert.equal(bill.source,"analytics",word);
+    const latest=bill.reviews[0];
+    if (latest) {
+      const pinned=await (await get("/api/open/costs/"+word+"?log=1&runBefore="+(latest.run+1))).json();
+      assert.equal(pinned.source,"analytics",word+" pinned");
+      assert.deepEqual(pinned.reviews[0],latest);
+      assert.deepEqual(pinned.series,bill.series);
+    }
+  }
   assert.equal(bill.estimatedNanoUSD,bill.measuredNanoUSD+(bill.initial?.estimatedNanoUSD || 0));
   assert.ok(bill.volunteers.ms>=0 && bill.volunteers.browsers>=0 && bill.practice.ms>=0);
   if (word!=="shared") {

@@ -215,8 +215,8 @@ export class Study {
     const journal=publicLogs(this.sql,word,report.runs,!report.runBefore);
     // Historic pages are slices of an old ledger. Never let a page cursor
     // replace today's complete chart or trigger writes for arbitrary URLs.
-    const source=before || runBefore ? undefined : this.env.analytics;
-    return {...report,...await charts(report,journal.runs,source),review:this.review(word),...(log ? journal : {})};
+    const mode=before || runBefore ? "page" : "full";
+    return {...report,...await charts(report,journal.runs,this.env.analytics,mode),review:this.review(word),...(log ? journal : {})};
   }
   // Share the join as well as the Analytics query. A gallery with a hundred
   // viewers should still assemble the public journals only once per change.

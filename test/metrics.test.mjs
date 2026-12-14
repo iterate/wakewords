@@ -58,6 +58,24 @@ test("A hundred simultaneous readers share one query. Corrections, expiry, and e
   assert.equal(points.length,4);
   assert.ok(points.at(-1).doubles.slice(1).every(n=>n===-1));
 });
+test("Pinned and historical runs query a shared snapshot without publishing or deleting anything",async()=>{
+  const {start,points,sql,kv}=fixtures(),table=start(),a={run:1,day:412},b={run:2,day:502};
+  const read=(t,rows,mode)=>t.read("runs","clippy",rows,r=>String(r.run),mode);
+  const current=await read(table,[b,a]);
+  assert.equal(current.source,"analytics");
+  const snapshot=structuredClone(kv);
+  assert.deepEqual(await read(table,[a],"page"),{source:"analytics",rows:[a]});
+  assert.equal(sql.length,1);
+  const cold=start();
+  await Promise.all([[a],[b],[]].map(async rows=>assert.deepEqual(await read(cold,rows,"page"),{source:"analytics",rows})));
+  assert.equal(sql.length,2);
+  const stale=[{...b,day:90}];
+  assert.deepEqual(await read(cold,stale,"page"),{source:"projection",rows:stale});
+  assert.deepEqual(kv,snapshot);
+  assert.deepEqual(await read(cold,[b,a]),current);
+  assert.equal(points.length,2);
+});
+
 test("A truncated, inflated, missing or unavailable result cannot introduce a false record or zero",async()=>{
   const {start,read}=fixtures(),rows=[{word:"mom",tp:3}];
   for(const fn of [async()=>({rows:[]}),async()=>{throw Error("offline")},async s=>{

@@ -71,18 +71,20 @@ export class Analytics {
       return [key,{stored:table && Object.keys(table.rows).length,source:entry.status||"reading"}];
     }));
   }
-  async read<T extends object>(chart:Chart,scope:string,rows:T[],key:(row:T,index:number)=>string) {
+  async read<T extends object>(chart:Chart,scope:string,rows:T[],key:(row:T,index:number)=>string,mode:"full"|"page"="full") {
     const fields=columns[chart],id="series/"+metric(chart)+"/"+scope;
     const fallback={source:"projection" as Source,rows};
     const points:RecordSet=Object.fromEntries(rows.map((r,i)=>[key(r,i),fields.map(f=>
       Number((r as any)[f]??-1))]));
-    const mark=JSON.stringify(points);
+    // A link to an old run can read the same SQL result. A partial
+    // result must never publish, expire or tombstone other runs.
+    const mark=mode==="page" ? "" : JSON.stringify(points);
     if (Object.keys(points).length!==rows.length) return fallback;
     let held=this.cache.get(id);
-    if (!held || held.mark!==mark || held.expires<Date.now()) {
+    if (!held || (mark && held.mark!==mark) || held.expires<Date.now()) {
       // Serialize writes to the same chart even if a newer event arrives
       // while the binding is still acknowledging the previous batch.
-      const read=this.refresh(chart,scope,id,points,held?.read);
+      const read=mode==="page" ? this.queryRows(chart,scope) : this.refresh(chart,scope,id,points,held?.read);
       held={mark,expires:Date.now()+300000,read};
       this.cache.set(id,held);
     }
@@ -119,9 +121,12 @@ export class Analytics {
         await this.write({chart,scope,at,points:points.slice(i,i+width)});
       this.kv.put(id,{at,renew:renew?at+86400000:old.renew,rows});
     }
+    return Object.keys(rows).length ? this.queryRows(chart,scope) : new Map<string,number[]>();
+  }
+  private async queryRows(chart:Chart,scope:string) {
     const result=new Map<string,number[]>();
     let after="";
-    while (Object.keys(rows).length) {
+    for (;;) {
       const page=await this.query(select(chart,scope,after));
       if(page.notice) throw Error("Analytics unavailable");
       for(const r of page.rows) {

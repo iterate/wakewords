@@ -19,7 +19,7 @@ export function trend({chart,dates,detail},rows,start,end,selectedDay,onDay) {
   const focused = document.activeElement?.dataset.day;
   dates.replaceChildren(el("span", dayLabel(start)), el("span", dayLabel(end) + " UTC"));
   chart.replaceChildren(...daily.map(d => {
-    const text=dayLabel(d.day)+" · "+describeRates(d,1)+" · "+fmt(d.rated)+" rated";
+    const text=dayLabel(d.day)+" · "+(d.rated ? describeRates(d,1)+" · "+fmt(d.rated)+" rated" : "No ratings");
     const bar = el("button");
     bar.dataset.day = String(d.day);
     bar.setAttribute("aria-label", text);
