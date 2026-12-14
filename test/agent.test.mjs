@@ -128,7 +128,7 @@ test("The scheduled agent receives aggregate evidence and private answers stay i
     const body=await request.json();
     if (body.text.format.name==="clip_review") {
       checks.push(body);
-      const clips=[1,2].map(number=>({number,action:"keep",reason:"usable",startMs:0,endMs:0}));
+      const clips=[1,2].map(number=>({number,heard:number===1?"address":"other",action:"keep",reason:"usable",startMs:0,endMs:0}));
       return Response.json({status:"completed",model:body.model,usage:{input_tokens:512,
         input_tokens_details:{cached_tokens:0,audio_tokens:50},output_tokens:124,output_tokens_details:{reasoning_tokens:30}},
         output:[{type:"message",content:[{type:"output_text",text:JSON.stringify({clips})}]}]});
@@ -165,7 +165,7 @@ test("The scheduled agent receives aggregate evidence and private answers stay i
   const inputs=checks[0].input[0].content;
   assert.equal(inputs.length,4);
   for (const i of [0,2]) {
-    assert.deepEqual(Object.keys(JSON.parse(inputs[i].text)),["word","number","expected","durationMs"]);
+    assert.deepEqual(Object.keys(JSON.parse(inputs[i].text)),["word","number","durationMs"]);
     assert.match(inputs[i+1].audio_url,/^data:audio\/wav;base64,UklGR/);
   }
   assert.ok(!JSON.stringify(checks).includes(receipt.receipt));

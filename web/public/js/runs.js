@@ -131,6 +131,8 @@ function journal(events,parts=[]) {
     if (e.kind==="trainer.finished" && e.result) main.append(el("small",e.result));
     if (e.kind==="trainer.finished" && e.build) main.append(link("Weights "+e.build.slice(0,8)+" ↗",build(e.build)));
     if (e.kind==="screening.finished") main.append(el("p",e.kept+" kept · "+e.trimmed+" trimmed · "+e.discarded+" excluded"));
+    if (e.kind==="screening.finished" && e.confirmed)
+      main.append(el("small",e.confirmed+(e.confirmed===1 ? " miss confirmed" : " misses confirmed")));
     if (e.kind==="agent.replied") {
       const reply=el("blockquote");
       reply.append(spoken(e.message || "Message withheld."));

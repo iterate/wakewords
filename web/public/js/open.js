@@ -146,7 +146,7 @@ async function examples(after="") {
     const save=link("WAV ↓",c.url);
     save.download=c.id+".wav";
     const outcome=c.source==="standalone" ? (["tp","fn"].includes(c.label) ? "Wake example" : "Quiet example") : labels[c.label];
-    top.append(el("b",c.pending ? "Possible miss · Check first" : outcome),save);
+    top.append(el("b",c.pending ? "Possible miss · Check first" : c.verifiedBy==="astra" ? "Miss · Astra checked" : outcome),save);
     row.append(top,el("small",durations(c)+" · "+c.id.slice(0,10)),audio(c.url,labels[c.label]));
     host.append(row);
   }

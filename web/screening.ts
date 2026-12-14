@@ -4,11 +4,11 @@ import instructions from "./generated/instructions.mjs";
 import { count } from "./meter.ts";
 import { sha256, clipWav } from "./public/js/recording.js";
 
-const reasons=["no_speech","cut_off","overlap","distortion","wrong_label","privacy","uncertain"];
+const reasons=["no_speech","cut_off","overlap","distortion","privacy","uncertain"];
 const ms={type:"integer"};
-const schema=object({clips:array({number:ms,action:choice("keep","trim","discard"),
+const schema=object({clips:array({number:ms,action:choice("keep","trim","discard"),heard:choice("address","other","unsure"),
   reason:choice("usable","padding",...reasons),startMs:ms,endMs:ms})});
-type Verdict={number:number,action:"keep"|"trim"|"discard",reason:string,startMs:number,endMs:number};
+type Verdict={number:number,heard:"address"|"other"|"unsure",action:"keep"|"trim"|"discard",reason:string,startMs:number,endMs:number};
 export type Decision={hash:string,label:string,state:Verdict["action"],reason:string,
   audio?:string,lo?:number,hi?:number};
 export type Candidate={hash:string,label:string};
@@ -28,7 +28,7 @@ export function quietCrop(pcm:Int16Array,start:number,end:number) {
 }
 
 function valid(v:Verdict,i:number,length:number) {
-  if (v?.number!==i+1) return false;
+  if (v?.number!==i+1 || !["address","other","unsure"].includes(v.heard)) return false;
   if (v.action==="trim") return v.reason==="padding" &&
     Number.isSafeInteger(v.startMs) && Number.isSafeInteger(v.endMs) &&
     v.startMs>=0 && v.startMs<v.endMs && v.endMs<=length;
@@ -39,7 +39,7 @@ function valid(v:Verdict,i:number,length:number) {
 export async function screen(key:string,word:string,batch:Candidate[],data:Dataset,bucket:R2Bucket) {
   const content:object[]=[];
   const sounds:Int16Array[]=[];
-  for (const {hash,label} of batch) {
+  for (const {hash} of batch) {
     const item=await bucket.get(clipKey(hash));
     if (!item || item.size>80044 || item.size<6444) throw Error("Missing clip");
     const pcm=new Int16Array(await item.arrayBuffer(),44);
@@ -47,9 +47,9 @@ export async function screen(key:string,word:string,batch:Candidate[],data:Datas
     const wav=clipWav(pcm);
     let binary="";
     for (let i=0;i<wav.length;i+=8192) binary+=String.fromCharCode(...wav.subarray(i,i+8192));
-    const expected=label==="tp" || label==="fn" ? "wake" : "stay quiet";
+    // Hide both the prompt and the game’s verdict from the listener.
     content.push({type:"input_text",text:JSON.stringify({word:word.replaceAll("_"," "),number:sounds.length+1,
-      expected,durationMs:pcm.length/16})},{type:"input_audio",audio_url:"data:audio/wav;base64,"+btoa(binary)});
+      durationMs:pcm.length/16})},{type:"input_audio",audio_url:"data:audio/wav;base64,"+btoa(binary)});
     sounds.push(pcm);
   }
   if (!data.current(word,batch)) throw Error("Samples changed");
@@ -65,7 +65,12 @@ export async function screen(key:string,word:string,batch:Candidate[],data:Datas
   const decisions:Decision[]=[];
   for (const [i,v] of verdicts.entries()) {
     const d:Decision={...batch[i],state:v.action,reason:v.reason};
-    if (v.action==="trim") {
+    const expected=d.label==="tp" || d.label==="fn" ? "address" : "other";
+    if (d.state!=="discard" && v.heard!==expected) {
+      d.state="discard";
+      d.reason=v.heard==="unsure" ? "uncertain" : "wrong_label";
+    }
+    if (d.state==="trim") {
       const crop=quietCrop(sounds[i],v.startMs,v.endMs);
       if (crop) {
         d.audio=await sha256(crop.sound);
@@ -78,6 +83,6 @@ export async function screen(key:string,word:string,batch:Candidate[],data:Datas
     decisions.push(d);
   }
   const result=data.accept(word,decisions,used);
-  count({clipsKept:result.kept,clipsTrimmed:result.trimmed,clipsDiscarded:result.discarded});
+  count({clipsKept:result.kept,clipsTrimmed:result.trimmed,clipsDiscarded:result.discarded,confirmedMisses:result.confirmed});
   return {...result,model:used};
 }

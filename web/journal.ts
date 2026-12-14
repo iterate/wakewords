@@ -1,7 +1,7 @@
 // Public log of scheduled work. The journal also holds private conversations,
 // sample IDs, identities and errors. Do not serialize its rows or spread a body.
 type Event={at:number,kind:string,model?:string,message?:string,action?:string,added?:number,
-  version?:number,train?:number,validation?:number,pending?:number,build?:string,result?:string,kept?:number,trimmed?:number,discarded?:number,queued?:number};
+  version?:number,train?:number,validation?:number,pending?:number,build?:string,result?:string,kept?:number,trimmed?:number,discarded?:number,confirmed?:number,queued?:number};
 type Receipt={run:number,day:number,parts:{stage:string,units:Record<string,number>}[]};
 type Row={at:number,kind:string,body:string};
 const modelName=(v:unknown)=>typeof v==="string" && /^gpt-6\.3-astra(?:-\d{4}-\d\d-\d\d)?$/.test(v) ? v : undefined;
@@ -26,7 +26,7 @@ function event({at,kind,body}:Row):Event|undefined {
       return {at,kind,model:modelName(b.model),queued:count(b.queued)};
     case "run.finished": return {at,kind,action:action(b.action)};
     case "screening.finished": return {at,kind,model:modelName(b.model),kept:count(b.kept),
-      trimmed:count(b.trimmed),discarded:count(b.discarded)};
+      trimmed:count(b.trimmed),discarded:count(b.discarded),confirmed:count(b.confirmed)};
     case "release.published": return {at,kind,version:count(b.version),train:count(b.train)};
     case "agent.replied": {
       // Only this aggregate-only turn can write public prose. Never publish a

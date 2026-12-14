@@ -95,19 +95,19 @@ test("Audio screening withholds unreviewed data, trains on the public crop and s
   const bucket={async get(k) { const wav=files.get(k);return {size:wav.length,arrayBuffer:async()=>wav.buffer}; },
     async put(k,bytes) { files.set(k,bytes); }};
   const rows=[];
-  for (let i=1;i<=8;i++) {
+  for (let i=1;i<=9;i++) {
     const pcm=new Int16Array(32000);
     pcm.fill(1500+i,9600,24000);
     const digest=await sha256(pcm);
     files.set(clipKey(digest),clipWav(pcm));
     rows.push({digest,word,group:"browser-"+i,x:[1,.9,.9,.9,.9],key:"should-never-leak-"+i,start:0,end:2000,
-      split:i===4?"test":i===5?"validation":"train",open:i!==6,label:i===8?"fn":"tp",fired:i!==8,
-      method:i===8?"automatic":"voice"});
+      split:i===4?"test":i===5?"validation":"train",open:i!==6,label:i>=8?"fn":"tp",fired:i<8,
+      method:i>=8?"automatic":"voice"});
   }
   data.add(rows.slice(6,7)); // Already-released example before upgrade.
   data.add(rows,true);
   const batch=data.candidates(word);
-  assert.equal(batch.length,3);
+  assert.equal(batch.length,5);
   assert.deepEqual(data.receipt(rows[0].key),{split:"train",verified:1,active:1,shared:0,reviewing:1});
   assert.deepEqual(data.fold(word,"train").map(r=>r.digest).sort(),[rows[5].digest,rows[6].digest].sort());
   for (const {hash} of batch) {
@@ -122,15 +122,18 @@ test("Audio screening withholds unreviewed data, trains on the public crop and s
     assert.equal(req.store,false);
     assert.doesNotMatch(body,/should-never-leak|browser-|speaker_id|\.wav/);
     const content=req.input[0].content;
-    assert.equal(content.length,6);
-    for (let i=0;i<3;i++) {
+    assert.equal(content.length,10);
+    for (let i=0;i<5;i++) {
+      assert.deepEqual(Object.keys(JSON.parse(content[2*i].text)),["word","number","durationMs"]);
       const pcm=Buffer.from(content[2*i+1].audio_url.split(",")[1],"base64").subarray(44);
       assert.equal(await sha256(pcm),batch[i].hash);
     }
     const clips=[
-      {number:1,action:"trim",reason:"padding",startMs:900,endMs:1000},
-      {number:2,action:"discard",reason:"distortion",startMs:0,endMs:0},
-      {number:valid?3:2,action:"keep",reason:"usable",startMs:0,endMs:0},
+      {number:1,heard:"address",action:"trim",reason:"padding",startMs:900,endMs:1000},
+      {number:2,heard:"unsure",action:"discard",reason:"distortion",startMs:0,endMs:0},
+      {number:valid?3:2,heard:"address",action:"keep",reason:"usable",startMs:0,endMs:0},
+      {number:4,heard:"address",action:"keep",reason:"usable",startMs:0,endMs:0},
+      {number:5,heard:"other",action:"keep",reason:"usable",startMs:0,endMs:0},
     ];
     return Response.json({model:req.model,status:"completed",output:[{content:[{type:"output_text",text:JSON.stringify({clips})}]}]});
   });
@@ -138,7 +141,7 @@ test("Audio screening withholds unreviewed data, trains on the public crop and s
   await assert.rejects(run,/Invalid clip review/);
   assert.deepEqual(data.candidates(word),batch);
   valid=true;
-  assert.deepEqual(await run(),{kept:1,trimmed:1,discarded:1,model:"gpt-6.3-astra"});
+  assert.deepEqual(await run(),{kept:2,trimmed:1,discarded:2,confirmed:1,model:"gpt-6.3-astra"});
   assert.deepEqual(data.candidates(word),[]);
   assert.equal(data.visible(word,batch[0].hash),false);
   assert.equal(data.visible(word,batch[1].hash),false);
@@ -163,8 +166,19 @@ test("Audio screening withholds unreviewed data, trains on the public crop and s
   assert.equal(data.visible(word,pub.id),true);
   assert.equal(data.edit(word,trim.id,"eject"),true);
   assert.equal(data.visible(word,pub.id),false);
-  assert.equal(data.edit(word,rows[7].digest,"fn"),true);
-  assert.equal(data.candidates(word)[0].hash,rows[7].digest);
+  const miss=owner.find(c=>c.id===rows[7].digest),wrong=owner.find(c=>c.id===rows[8].digest);
+  assert.equal(miss.verifiedBy,"astra");
+  assert.equal(miss.pending,undefined);
+  assert.equal(miss.label,"fn");
+  assert.equal(data.clips(word).clips.find(c=>c.id===miss.id).verifiedBy,"astra");
+  assert.equal(wrong.review.reason,"wrong_label");
+  assert.equal(wrong.excluded,true);
+  assert.equal(data.edit(word,wrong.id,"restore"),true);
+  assert.equal(data.clips(word).clips.find(c=>c.id===wrong.id).pending,true);
+  assert.equal(data.edit(word,wrong.id,"tn"),true);
+  assert.equal(data.fold(word,"train").find(c=>c.digest===wrong.id).label,"tn");
+  assert.equal(data.edit(word,miss.id,"tn"),true);
+  assert.equal(data.clips(word).clips.find(c=>c.id===miss.id).verifiedBy,undefined);
   assert.equal(quietCrop(new Int16Array(8000).fill(220),110,220),undefined);
   assert.equal(quietCrop(new Int16Array(8000),150,151),undefined);
 });

@@ -30,7 +30,7 @@ function sample(c,index) {
   const item=el("article","","sample");
   item.id="clip-"+c.id;
   const title=el("div","","row");
-  const note=c.pending ? " · Check first" : c.method==="voice" ? " · Spoken vote" : "";
+  const note=c.verifiedBy==="astra" ? " · Astra confirmed the miss" : c.pending ? " · Check first" : c.method==="voice" ? " · Spoken vote" : "";
   const label="#"+(index+1)+" · "+durations(c)+note;
   title.append(el("b",label),el("small",c.id.slice(0,10)));
   item.append(title,audio(base+"/"+c.id+".wav",label));

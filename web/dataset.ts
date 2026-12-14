@@ -5,7 +5,7 @@ import { count,scope } from "./meter.ts";
 import { release } from "./insights.ts";
 import type { Candidate, Decision } from "./screening.ts";
 
-export type Row = Sample & { key:string; start:number; end:number; digest:string; word:string; open?:boolean; direct?:boolean; method?:"automatic"|"voice"; recordedLabel?:string; confirmed?:boolean; audio?:string };
+export type Row = Sample & { key:string; start:number; end:number; digest:string; word:string; open?:boolean; direct?:boolean; method?:"automatic"|"voice"; recordedLabel?:string; confirmed?:boolean; verifiedBy?:"astra"; audio?:string };
 type Model = { version:number; digest:string; weights:number[] };
 
 export const clipKey = (digest:string) => "open/rated/"+digest+".wav";
@@ -83,7 +83,7 @@ export class Dataset {
   // can read. No query here returns a donor, receipt, transcript or R2 key.
   candidates(word:string) {
     return this.sql.exec<{hash:string,label:string}>(`SELECT hash,json_extract(body,'$.label') AS label
-      FROM reviewed WHERE word=? AND public=1 AND fold='train' AND blocked=0 AND pending=0 AND state='queued'
+      FROM reviewed WHERE word=? AND public=1 AND fold='train' AND blocked=0 AND state='queued'
       ORDER BY position LIMIT 8`,word).toArray();
   }
 
@@ -108,9 +108,17 @@ export class Dataset {
       audio=d.value->>'audio',lo=d.value->>'lo',hi=d.value->>'hi',model=?,at=?
       FROM json_each(?) AS d WHERE word=? AND hash=d.value->>'hash' AND state='queued'`,
       model,Date.now(),JSON.stringify(decisions),word);
+    // Only an independent, unambiguous address verified on this exact
+    // training window can confirm an automatic miss. Never relabel a clip.
+    const accepted=decisions.filter(d=>d.state!=="discard" && d.label==="fn").map(d=>d.hash);
+    const confirmed=accepted.length ? this.sql.exec(`UPDATE sample
+      SET body=json_set(body,'$.confirmed',json('true'),'$.verifiedBy','astra')
+      WHERE word=? AND fold='train' AND hash IN (SELECT value FROM json_each(?))
+        AND json_extract(body,'$.method')='automatic' AND json_extract(body,'$.confirmed') IS NOT 1
+        RETURNING hash`,word,JSON.stringify(accepted)).toArray().length : 0;
     this.edits.set(word,(this.edits.get(word)||0)+1);
     const total=(state:string)=>decisions.filter(d=>d.state===state).length;
-    return {kept:total("keep"),trimmed:total("trim"),discarded:total("discard")};
+    return {kept:total("keep"),trimmed:total("trim"),discarded:total("discard"),confirmed};
   }
 
   // Every public field is projected explicitly. In particular, never pass
@@ -123,11 +131,11 @@ export class Dataset {
         WHERE word=? AND ${id}>? AND public=1 AND ((blocked=0 AND state IS NOT 'queued') OR ?)
         ORDER BY ${id} LIMIT 51`,word,after,Number(owner)).toArray();
     const clips=page.slice(0,50).map(({body,blocked,pending,clip,state,reason,model,at,lo,hi})=>{
-      const {digest,label,split,start,end,x,direct,method}:Row=JSON.parse(body);
+      const {digest,label,split,start,end,x,direct,method,verifiedBy}:Row=JSON.parse(body);
       const id=owner ? digest : clip;
       return {id,label,split,durationMs:!owner && state==="trim" ? hi-lo : end-start,source:direct?"standalone":"replayed",
         url:"/api/open/clips/"+word+"/"+clip+".wav",
-        ...(pending ? {pending:true} : {}),
+        ...(pending ? {pending:true} : {}),...(verifiedBy ? {verifiedBy} : {}),
         ...(owner ? {excluded:Boolean(blocked),peak:x[1],method,
           ...(state ? {review:{state,reason,model,at,lo,hi}} : {})} : {})};
     });
@@ -164,6 +172,7 @@ export class Dataset {
       if (!(row.fired ? ["tp","fp"] : ["fn","tn"]).includes(action)) return false;
       row.recordedLabel ??= row.label;
       row.label=action;
+      delete row.verifiedBy;
       if (row.method==="automatic" && action==="fn") row.confirmed=true;
       if (row.recordedLabel===action) delete row.recordedLabel;
       this.sql.exec("UPDATE sample SET body=? WHERE hash=? AND word=?",JSON.stringify(row),id,word);

@@ -86,7 +86,7 @@ export function previewRecording(rec, { live = false, muted = false, details = r
       <section class="published">
         <h3>What becomes public</h3>
         <p>Anyone can download, copy and reuse the marked voice clips and labels, even commercially, under <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0</a>. Clips can include background voices and overlap to cover a short test. Others can keep copies forever.</p>
-        <p>OpenAI’s GPT-6.3 Astra checks new training clips for speech, label errors and extra silence. It gets the short clip, expected response, duration and wake word. It can trim silence or flag a clip for exclusion. It never gets your full session, test clips or browser ID.</p>
+        <p>OpenAI’s GPT-6.3 Astra checks new training clips for speech, label errors and extra silence. It gets the short clip, duration and wake word. We hide the game’s verdict so it can independently check misses. It can trim silence or flag a clip for exclusion. It never gets your full session, test clips or browser ID.</p>
         <p class="clip-count"></p>
         <div class="clip-list"></div>
       </section>
