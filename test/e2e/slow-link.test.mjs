@@ -78,7 +78,8 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · constrained mobi
   second.open();
   await waitForFilmTime(page,4.25);
   await page.waitForFunction(()=>window.lines.length===5);
-  assert.ok(await page.evaluate(()=>window.lines.every(([,offset])=>offset<.025)));
+  const starts=await page.evaluate(()=>window.lines.map(([,offset])=>offset));
+  assert.ok(starts.every(offset=>offset<.025),"Audio offsets "+starts.join(", "));
   const packs=()=>requests.filter(p=>p.endsWith(".ikww"));
   for(let i=0;i<100 && packs().length<3;i++) await page.waitForTimeout(40);
   assert.equal(packs().length,3);

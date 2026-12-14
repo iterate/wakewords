@@ -91,6 +91,7 @@ export class WakeWords extends StreamProcessorTarget<State> {
     super(caps);
     this.#runtime={
       OPENAI_API_KEY:openAIKey,SESSIONS_R2:bucket,ASSETS:asset,
+      grants:async()=>JSON.stringify(await read("grants")),
       analytics:new Analytics(caps.kv,writeMetrics,async sql=>{
         using itx=this.getItx();
         return await itx.cd("/").telemetry.query(sql,{hours:48});
@@ -181,10 +182,8 @@ export class WakeWords extends StreamProcessorTarget<State> {
   async fetch(request:Request) {
     const url=new URL(request.url);
     if (url.origin!==origin) return new Response(null,{status:404});
-    if(url.pathname==="/api/system") return Response.json({runtime:"iterate",ready:!!this.caps.kv.get("coach")},
+    if(url.pathname==="/api/system" && request.method==="GET") return Response.json({runtime:"iterate",ready:!!this.caps.kv.get("coach")},
       {headers:{"Cache-Control":"no-store"}});
-    if(url.pathname.startsWith("/api/owner/") || /\/(train|evaluate|promote|health)$/.test(url.pathname))
-      this.#runtime.WAKEWORD_OWNERS=JSON.stringify(await read("grants"));
     return await api.fetch(request,{...this.#runtime,study:this.#study});
   }
 }

@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ROOT } from "./lib/shipped-path.mjs";
+import { seeds,unpack,priority } from "../web/public/js/phrases.js";
 import { gameWords } from "./lib/roster.mjs";
 import { benchmarksByPack,candidates } from "../web/public/js/candidates.js";
 import { pagePreview } from "../web/discovery.ts";
@@ -141,7 +142,7 @@ for (const [url, file] of assets) {
     assert.ok(!response.headers.has("x-frame-options"));
     assert.ok(!/frame-ancestors/i.test(response.headers.get("content-security-policy") || ""));
     assert.ok(bytes.includes('controls playsinline'));
-    assert.deepEqual(bytes.toString().match(/<script[^>]*>/g),['<script type="module" src="/film/standalone.js?v=29">']);
+    assert.deepEqual(bytes.toString().match(/<script[^>]*>/g),['<script type="module" src="/film/standalone.js?v=30">']);
     assert.ok(bytes.includes('src="/inline.mp4?v=19"'));
   } else if (file==="previews.html") {
     assert.ok(bytes.includes('name="robots" content="noindex"'));
@@ -299,6 +300,17 @@ assert.match(login.headers.get("set-cookie"),/HttpOnly/);
 console.log("Verified owner sign-in entry and anonymous denials");
 const practice=await (await get("/api/phrases")).json();
 assert.equal(practice.release,aggregate.sha256);
+const play=await (await get("/api/phrases?words="+gameWords.join(",")+"&play=1")).json();
+const base=new Map(gameWords.flatMap(seeds).map(p=>[p.id,{...p,priority:priority()}]));
+const resolved=unpack(play.lines,base);
+assert.equal(play.release,practice.release);
+assert.equal(resolved.length,play.lines.length);
+assert.equal(play.runs,undefined);
+assert.ok(play.lines.some(p=>typeof p==="string"));
+for(const word of gameWords) for(const kind of ["positive","negative"])
+  assert.ok(resolved.some(p=>p.word===word && p.kind===kind));
+assert.ok(resolved.every(p=>gameWords.includes(p.word) && p.text && p.priority>0));
+console.log("Verified Play",resolved.length,"lines,",play.lines.filter(p=>typeof p==="string").length,"reused on device");
 for(const word of monitored) {
   const bank=practice.lines.filter(p=>p.word===word);
   assert.ok(bank.length>=100 && bank.some(p=>p.kind==="negative") && bank.some(p=>p.kind==="positive"));

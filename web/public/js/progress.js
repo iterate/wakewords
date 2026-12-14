@@ -7,7 +7,7 @@ import { liveQuery,reviewTime } from "./live.js";
 const $ = id => document.getElementById(id);
 const describe = (r,i) => "Model "+(i+1)+" · "+describeRates(r);
 let snapshot, active;
-function details(model,initial) {
+function details(model,initial,stream) {
   active = model;
   const {word,name,points,current} = model;
   const dialog = $("model"), graph=$("trace");
@@ -71,7 +71,8 @@ function details(model,initial) {
   community();
   dialog.showModal();
   dialog.scrollTop=0;
-  dialog.onclose=()=>{ active=null; const node=graph.querySelector(".picture"); node.host?.destroy(); node.host=null; };
+  stream.watch(true);
+  dialog.onclose=()=>{ stream.watch(false); active=null; const node=graph.querySelector(".picture"); node.host?.destroy(); node.host=null; };
 }
 
 function community() {
@@ -114,17 +115,19 @@ export function home(words,release,initial) {
   // the live ratings service. Never mix reports from another release.
   snapshot=initial;
   const grid=$("scores");
+  let stream;
   function paint() {
     const history=words.map(w=>series(snapshot,w));
     const mark=JSON.stringify(history);
     grid.dataset.source=snapshot.source || "archive";
     if(grid.chartKey===mark && grid.childElementCount===words.length) return;
     grid.chartKey=mark;
-    scoreGrid(grid,words,history,details,true);
+    scoreGrid(grid,words,history,(model,i)=>details(model,i,stream),true);
   }
   paint();
   $("bench").hidden=false;
-  return liveQuery(["ratings","models"],async()=>{
+  // The grid shows release history. Only an open detail needs live votes.
+  stream=liveQuery(["ratings","models"],async()=>{
     const next=await fetch("/api/progress",{credentials:"omit",referrerPolicy:"no-referrer",signal:AbortSignal.timeout?.(6000)})
       .then(r=>r.ok ? r.json() : null).catch(()=>null);
     if (!next) return;
@@ -132,5 +135,7 @@ export function home(words,release,initial) {
     snapshot={...next,benchmarksByPack:next.benchmarksByPack || initial.benchmarksByPack};
     paint();
     community();
-  });
+  },{watch:false});
+  void stream.refresh();
+  return stream;
 }

@@ -40,6 +40,7 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
 
       const chunks = [];
       for await (const chunk of req) chunks.push(chunk);
+      if (req.method==="GET" && req.url==="/api/owner/me") return res.writeHead(401).end();
       if ((req.method === "GET" && req.url.startsWith("/api/phrases?words=")) || req.url === "/api/progress" ||
           req.url==="/api/contribution-status" || /^\/api\/(dashboard|events)\//.test(req.url)) {
         const data = req.method === "POST" ? Buffer.concat(chunks) : undefined;
@@ -302,10 +303,11 @@ for (const [engine, width, height] of [[webkit, 375, 812], [chromium, 320, 568]]
       await snap("invite");
       // No transcription leaves the test browser. The returned text is
       // untrusted, like a contributor's tag or a custom prompt.
+      await page.route("**/api/owner/me",route=>route.fulfill({json:{speechTools:true}}));
       await page.route("**/api/transcribe",route=>route.fulfill({json:{text:"<b>local transcript</b>"}}));
       await page.goto(url.toString());
       await visible("#listenBtn:enabled");
-      await page.locator("#transcribeChk").evaluate(input=>input.click());
+      await page.locator("#transcribeChk:enabled").evaluate(input=>input.click());
       await tap("#listenBtn");
       await visible('#dock[data-state="active"]');
       await visible('#tele[data-state="positive"]');

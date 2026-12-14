@@ -1,3 +1,4 @@
+import { access } from "./access";
 import { types } from "../mind/events";
 import { registered,slug } from "./registry";
 import { clipConsent, publicClipConsent, testConditions } from "./public/js/conditions.js";
@@ -11,9 +12,11 @@ import { audioUnits,provider } from "./provider";
 import { countRatings, submitRatings } from "./ratings";
 export interface Env extends Runtime { study:Study }
 
+const publicSnapshot=(json:string)=>new Response(json,{headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST",
   "Access-Control-Allow-Headers": "Content-Type",
 };
 
@@ -132,16 +135,12 @@ async function getClipStats(r2: R2Bucket, word: string) {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    const scope=access(request);
+    if (scope instanceof Response) return scope;
 
     if (url.pathname==="/api/owner/login" || url.pathname==="/api/owner/logout" ||
         url.pathname==="/api/owner/callback") return login(request);
     if (url.pathname==="/api/open" || url.pathname.startsWith("/api/open/")) return openData(request,env);
-    // Historical donations stay in R2. No public listing, reads or writes,
-    // even for someone holding an old audio URL. Operators use R2 directly.
-    if (/^\/(?:api\/sessions|sessions|private-recordings|private-lab|activity|clips)(?:\/|$)/.test(url.pathname) ||
-        url.pathname.startsWith("/api/recordings/")) {
-      return new Response("Not found", { status: 404, headers: { "Cache-Control":"private, no-store" } });
-    }
     const lab = env.study;
     if (url.pathname.startsWith("/api/charts/")) {
       if(request.method!=="GET") return jsonResponse({error:"GET only"},405);
@@ -193,15 +192,16 @@ export default {
       const requested=url.searchParams.get("words")?.split(",") || [...SHARED_WORDS];
       const words=registered(env).filter(w=>requested.includes(w)).slice(0,SHARED_WORDS.size);
       if (!words.length) return new Response(null,{status:400});
-      return Response.json(await lab.phrases(words,url.searchParams.get("focus") || ""),{headers:{"Cache-Control":"no-store"}});
+      return publicSnapshot(await lab.phrases(words,url.searchParams.get("focus") || "",url.searchParams.get("play")==="1"));
     }
     const admin=url.pathname.match(/^\/api\/models\/([a-z0-9_]{2,24})\/(train|promote|evaluate)$/);
-    if (url.pathname.startsWith("/api/owner/") || admin || url.pathname==="/api/container/health") {
+    if (scope==="owner" || scope==="speech") {
       const member=await owner(request,env);
       if (member instanceof Response) return member;
-      if (url.pathname==="/api/owner/me") return answer({words:member.words,reviewProposals:member.reviewProposals});
+      if (scope==="speech" && !member.siteOwner) return answer({error:"Site owners only"},403);
+      if (url.pathname==="/api/owner/me") return answer({words:member.words,reviewProposals:member.siteOwner || undefined,speechTools:member.siteOwner || undefined});
       if (url.pathname==="/api/owner/proposals") {
-        if (!member.reviewProposals) return answer({error:"Site owners only"},403);
+        if (!member.siteOwner) return answer({error:"Site owners only"},403);
         const inbox=lab;
         if (request.method==="GET") return answer(await inbox.proposals());
         const id=url.searchParams.get("archive");
@@ -219,7 +219,7 @@ export default {
         if (!request.headers.get("Accept")?.includes("text/event-stream")) return new Response(null,{status:406});
         return lab.live();
       }
-      return Response.json(await lab.progress(),{headers:{"Cache-Control":"no-store"}});
+      return publicSnapshot(await lab.progress());
     }
     const activity = url.pathname.match(/^\/api\/(events|dashboard)\/([0-9a-f]{64})$/);
     if (activity) {
@@ -232,9 +232,6 @@ export default {
     }
     if (url.pathname === "/api/recordings") {
       return receiveRecording(request,env.SESSIONS_R2,(key,pack)=>lab.upload(key,pack===release));
-    }
-    if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
 
     const feedback = url.pathname.match(/^\/api\/ratings\/([a-f0-9]{64})$/);
@@ -265,7 +262,8 @@ export default {
       if (!env.OPENAI_API_KEY) {
         return jsonResponse({ error: "OPENAI_API_KEY not configured" }, 503);
       }
-      const form = await request.formData();
+      const form = await request.formData().catch(()=>null);
+      if (!form) return answer({error:"Missing audio"},400);
       const file = form.get("file");
       if (!file || !(file instanceof Blob)) {
         return jsonResponse({ error: "Missing audio file" }, 400);
@@ -281,8 +279,7 @@ export default {
         body: upstreamForm,
       }),await audioUnits(file));
       if (!res.ok) {
-        const err = await res.text();
-        return jsonResponse({ error: "Transcription failed", detail: err.slice(0, 300) }, res.status);
+        return answer({error:"Transcription failed"},res.status);
       }
       const body = (await res.json()) as { text?: string };
       return jsonResponse({ text: body.text ?? "", model: "gpt-4o-mini-transcribe" });
@@ -293,7 +290,8 @@ export default {
       if (!env.OPENAI_API_KEY) {
         return jsonResponse({ error: "OPENAI_API_KEY not configured" }, 503);
       }
-      const form = await request.formData();
+      const form = await request.formData().catch(()=>null);
+      if (!form) return answer({error:"Missing audio"},400);
       const file = form.get("file");
       if (!file || !(file instanceof Blob)) {
         return jsonResponse({ error: "Missing audio file" }, 400);
@@ -310,8 +308,7 @@ export default {
         body: upstreamForm,
       }),await audioUnits(file));
       if (!res.ok) {
-        const err = await res.text();
-        return jsonResponse({ error: "Alignment failed", detail: err.slice(0, 300) }, res.status);
+        return answer({error:"Alignment failed"},res.status);
       }
       const body = (await res.json()) as {
         text?: string;
@@ -325,13 +322,16 @@ export default {
       if (!env.OPENAI_API_KEY) {
         return jsonResponse({ error: "OPENAI_API_KEY not configured" }, 503);
       }
-      const reqBody = (await request.json()) as {
+      const reqBody = (await request.json().catch(()=>null)) as {
         text?: string;
         voice?: string;
         word?: string;
         instructions?: string;
       };
-      const text = (reqBody.text || "").trim().slice(0, 140);
+      if (typeof reqBody?.text!=="string" ||
+          (reqBody.instructions!==undefined && typeof reqBody.instructions!=="string") ||
+          (reqBody.word!==undefined && typeof reqBody.word!=="string")) return answer({error:"Invalid speech request"},400);
+      const text = reqBody.text.trim().slice(0, 140);
       if (!text) return jsonResponse({ error: "Missing text" }, 400);
       const allowedVoices = new Set(["alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer"]);
       const voice = allowedVoices.has(reqBody.voice || "") ? reqBody.voice! : "alloy";
@@ -350,8 +350,7 @@ export default {
         }),
       }),{characters:text.length+Math.min(200,(reqBody.instructions || "Speak clearly and naturally.").length)});
       if (!res.ok) {
-        const err = await res.text();
-        return jsonResponse({ error: "TTS failed", detail: err.slice(0, 300) }, res.status);
+        return answer({error:"TTS failed"},res.status);
       }
       return new Response(res.body, {
         status: 200,
@@ -380,7 +379,6 @@ export default {
         speaker_id?: string;
         category?: string;
         label?: string;
-        weight?: number;
         client_id?: string;
         conditions?: unknown;
         pack_sha256?: string;
@@ -390,37 +388,35 @@ export default {
         score?: number;
         guided?: boolean;
       };
-      if (!body || (!body.pcm16_b64 && !body.wav_b64)) {
-        return jsonResponse({ error: "Missing pcm16_b64 or wav_b64" }, 400);
-      }
-      const open=body.consent===publicClipConsent;
-      if (open && !slug(word)) return jsonResponse({error:"Invalid word"},400);
-      if (!open && body.consent !== clipConsent) {
+      if (!slug(word)) return jsonResponse({error:"Invalid word"},400);
+      const open=body?.consent===publicClipConsent;
+      if (!open && body?.consent !== clipConsent) {
         return jsonResponse({ error: "Permission to contribute this clip is required. Reload the page to review." }, 400);
       }
-      if ((body.speaker_id && typeof body.speaker_id !== "string") ||
-          (body.label && typeof body.label !== "string") ||
-          (body.category && typeof body.category !== "string") ||
-          (body.text && typeof body.text !== "string")) {
-        return jsonResponse({ error: "Invalid clip metadata" }, 400);
+      // Custom campaigns and shipped models take the same bounded PCM format.
+      // The caller never chooses training weights or an alternate audio format.
+      if (typeof body.speaker_id !== "string" || !VALID_ID.test(body.speaker_id) || body.speaker_id.length>48 ||
+          typeof body.client_id !== "string" || !VALID_ID.test(body.client_id) ||
+          typeof body.pcm16_b64 !== "string" || body.pcm16_b64.length>106668 || body.wav_b64!==undefined ||
+          typeof body.label !== "string" || !["tp","fp","fn","tn"].includes(body.label) ||
+          body.is_pos !== (body.label==="tp" || body.label==="fn")) {
+        return jsonResponse({error:"Invalid feedback clip"},400);
       }
-      if (open || body.client_id !== undefined || SHARED_WORDS.has(word)) {
-        if (typeof body.client_id !== "string" || !VALID_ID.test(body.client_id) ||
-            typeof body.pcm16_b64 !== "string" || body.pcm16_b64.length > 106668 ||
-            body.wav_b64 !== undefined || !["tp", "fp", "fn", "tn"].includes(body.label || "") ||
-            body.is_pos !== (body.label === "tp" || body.label === "fn")) {
-          return jsonResponse({ error: "Invalid feedback clip" }, 400);
-        }
-        let size = 0;
-        try { size = atob(body.pcm16_b64).length; } catch { /* Reject malformed base64 below. */ }
-        if (size < 6400 || size > 80000 || size % 2) {
-          return jsonResponse({ error: "Expected 0.2 to 2.5 seconds of mono 16 kHz PCM16" }, 400);
-        }
+      let size=0;
+      try { size=atob(body.pcm16_b64).length; } catch { /* Reject malformed base64 below. */ }
+      if (size<6400 || size>80000 || size%2) {
+        return jsonResponse({error:"Expected 0.2 to 2.5 seconds of mono 16 kHz PCM16"},400);
       }
-      const speakerId = (body.speaker_id || "anon_" + crypto.randomUUID().slice(0, 8)).slice(0, 48);
-      // IKWW2 shares one feature extractor. Keep a contributor in one cohort
-      // across all six words, independent of submission order. Existing short
-      // browser IDs predate the holdout policy and may have trained V1.
+      const end=body.word_end_ms??-1;
+      if (!Number.isSafeInteger(end) || end < -1 || end>size/32 ||
+          (body.category!==undefined && (typeof body.category!=="string" || !/^[a-z0-9_-]{1,24}$/i.test(body.category))) ||
+          (body.text!==undefined && (typeof body.text!=="string" || body.text.length>200)) ||
+          (body.pack_sha256!==undefined && (typeof body.pack_sha256!=="string" || !/^[a-f0-9]{64}$/.test(body.pack_sha256))) ||
+          (body.detected_word!==undefined && (typeof body.detected_word!=="string" || !slug(body.detected_word)))) {
+        return jsonResponse({error:"Invalid clip metadata"},400);
+      }
+      const speakerId=body.speaker_id;
+      // Keep a contributor in the same cohort across words and retries.
       let split: "train" | "eval";
       if (open || SHARED_WORDS.has(word)) {
         split = sharedCohort(speakerId);
@@ -430,17 +426,13 @@ export default {
         const byHash = speakers.size >= 2 && fnv1a32(speakerId) % 5 === 0;
         split = (speakers.has(speakerId) ? speakers.get(speakerId) === "eval" : byHash) ? "eval" : "train";
       }
-      let clipId = `${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
-      if (body.client_id) {
-        // The same explicitly retried upload writes one object, even when
-        // the first request reached R2 but the phone lost the response.
-        const key = new TextEncoder().encode(JSON.stringify([word, speakerId, body.client_id, body.label, body.pcm16_b64]));
-        const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", key));
-        clipId = (open ? "shared_" : "web_") + Array.from(digest, (n) => n.toString(16).padStart(2, "0")).join("");
-      }
-      const isPos = Boolean(body.is_pos);
-      const label = (body.label || (isPos ? "tp" : "tn")).slice(0, 16);
-      const category = (body.category || (isPos ? "pos_solo" : "neg")).slice(0, 24);
+      // Explicit retries after a lost response address the same object.
+      const key=new TextEncoder().encode(JSON.stringify([word,speakerId,body.client_id,body.label,body.pcm16_b64]));
+      const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",key));
+      const clipId=(open ? "shared_" : "web_")+Array.from(digest,n=>n.toString(16).padStart(2,"0")).join("");
+      const isPos=body.is_pos;
+      const label=body.label;
+      const category=body.category || (isPos ? "pos_solo" : "neg");
       const record = {
         id: clipId,
         consent: body.consent,
@@ -448,18 +440,17 @@ export default {
         speaker_id: speakerId,
         split,
         is_pos: isPos,
-        word_end_ms: body.word_end_ms ?? -1,
-        text: (body.text || "").slice(0, 200),
+        word_end_ms: end,
+        text: body.text || "",
         category,
         label,
-        weight: body.weight ?? (label === "fn" ? 3.5 : label === "fp" ? 4.5 : isPos ? 1.5 : 2.5),
+        weight: label === "fn" ? 3.5 : label === "fp" ? 4.5 : isPos ? 1.5 : 2.5,
         pcm16_b64: body.pcm16_b64,
-        sample_rate: body.client_id ? 16000 : undefined,
-        conditions: body.client_id ? testConditions(body.conditions, word) : undefined,
-        wav_b64: body.wav_b64,
-        pack_sha256: /^[a-f0-9]{64}$/.test(body.pack_sha256 ?? "") ? body.pack_sha256 : undefined,
+        sample_rate: 16000,
+        conditions: testConditions(body.conditions,word),
+        pack_sha256: body.pack_sha256,
         prompt: SHARED_WORDS.has(body.prompt || "") ? body.prompt : undefined,
-        detected_word: /^[a-z0-9_]{2,24}$/.test(body.detected_word ?? "") ? body.detected_word : undefined,
+        detected_word: body.detected_word,
         activation_ms: typeof body.activation_ms === "number" ? body.activation_ms : undefined,
         score: typeof body.score === "number" ? body.score : undefined,
         guided: body.guided === true,

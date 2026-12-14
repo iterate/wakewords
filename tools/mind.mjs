@@ -44,7 +44,14 @@ export async function install(root,oid) {
   const code=spec(oid);
   if(!await app.rewriteRules.get("itx.fetch")) await app.append(outbound);
   await app.processors.enable("app",{...code,className:"WakeWords",consumes:events});
-  await app.facets.get("app").configure({...code,className:"Coach"});
+  // Replacing a loaded processor can invalidate the first facet call.
+  // Reacquire only for that transition and only repeat the idempotent write.
+  const configure=()=>app.facets.get("app").configure({...code,className:"Coach"});
+  try { await configure(); }
+  catch(error) {
+    if (error.code!=="FACET_RESTARTED") throw error;
+    await configure();
+  }
   return await app.facets.get("app").status();
 }
 
@@ -62,8 +69,12 @@ if(import.meta.main) {
       console.log(await prepare(root));
       console.log(await install(root,await publish()));
     }
-    if(mode==="status") console.log(await root.cd("/wakewords").facets.get("app").status());
-    else {
+    if(mode==="status") {
+      const route=await root.fetchRoutes.match({url:"https://wakewords.iterate.com/api/progress",headers:{}});
+      const paths=(await root.contexts.list({under:"/wakewords"})).map(c=>c.path).sort();
+      console.log({...await root.cd("/wakewords").facets.get("app").status(),
+        publicTarget:route?.target,contexts:paths.length,paths});
+    } else {
       const {board}=await import("./board.mjs");
       console.log(await board(root));
     }

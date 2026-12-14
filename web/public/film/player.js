@@ -84,9 +84,8 @@ export function animation(canvas,refresh,failed,ended=()=>{},buffered=()=>{}) {
   }
   // Schedule on the audio clock, including across pause and seek. If a
   // section is late, hold the scene at the end of the last spoken line.
-  function sync() {
+  function sync(offset=time()) {
     if (!running || closed || !mix.length || document.hidden || ctx.state!=="running") return;
-    const offset=time();
     const stalled=offset>=through && through<length;
     if (!sources.length || stalled) start=ctx.currentTime-offset;
     through=cues[mix.length]??length;
@@ -126,11 +125,14 @@ export function animation(canvas,refresh,failed,ended=()=>{},buffered=()=>{}) {
           else if (sources.length) pause();
         };
       }
-      ctx.resume().catch(()=>{});
+      const resumed=ctx.resume().catch(()=>{});
       if (!mix.length) {
         fetching??=decode(0).finally(()=>{fetching=null;});
         await fetching;
       }
+      // WebKit can finish decoding before the audio device is running.
+      // Keep the opening intact without hanging on a denied resume.
+      if (ctx.state!=="running") await Promise.race([resumed,new Promise(resolve=>setTimeout(resolve,250))]);
       sync();
     } catch { /* The illustration and sound retry stay usable offline. */ }
   }
@@ -169,7 +171,7 @@ export function animation(canvas,refresh,failed,ended=()=>{},buffered=()=>{}) {
     if (at>=length) at=0;
     start=clock()-at;
     running=!edit;
-    sync();
+    sync(at);
     paint();
     if (!edit && mix.length) filling??=fill();
   }

@@ -140,3 +140,20 @@ test("link previews work before scripts, preserve public choices and discard pri
     }
   }
 });
+
+test("An unavailable router never passes its internal diagnostics to players",async t=>{
+  const mf=await testWorker({serviceBindings:{MIND:r=>{
+    if (r.url.endsWith("/api/proposals")) return Response.json({error:"Conflict"},{status:409});
+    return new Response("Internal router diagnostics",{status:503});
+  }}});
+  t.after(()=>mf.dispose());
+  const res=await mf.dispatchFetch("https://test.local/api/progress");
+  assert.equal(res.status,503);
+  assert.equal(res.headers.get("retry-after"),"30");
+  assert.equal(res.headers.get("cache-control"),"no-store");
+  assert.match((await res.json()).error,/reconnecting/);
+  const conflict=await mf.dispatchFetch("https://test.local/api/proposals",{method:"POST"});
+  assert.equal(conflict.status,409);
+  assert.deepEqual(await conflict.json(),{error:"Conflict"});
+  assert.deepEqual(await mf.listDurableObjectIds("WordLab"),[]);
+});

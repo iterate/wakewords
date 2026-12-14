@@ -56,7 +56,7 @@ export async function login(request:Request) {
   } catch { return fail(); }
 }
 
-export type Owner={sub:string; words:string[]; reviewProposals?:boolean};
+export type Owner={sub:string; words:string[]; siteOwner:boolean};
 export async function owner(request:Request,env:Env):Promise<Owner|Response> {
   const origin=request.headers.get("Origin");
   const bearer=request.headers.get("Authorization")?.match(/^Bearer (\S+)$/i)?.[1];
@@ -74,16 +74,17 @@ export async function owner(request:Request,env:Env):Promise<Owner|Response> {
     if (!who.sub || who.resource!==app || who.member!==true) return answer({error:"Members only"},403);
     // No first-visitor claiming. The private binding maps a word to allowed
     // member IDs or verified email addresses. An explicit list overrides '*'.
-    const acl=JSON.parse(env.WAKEWORD_OWNERS || "{}");
+    const grants=await env.grants?.() || env.WAKEWORD_OWNERS || "{}";
+    const acl=JSON.parse(grants);
     const owns=(word:string)=>{
       const allowed=Object.hasOwn(acl,word) ? acl[word] : acl["*"];
       return Array.isArray(allowed) && allowed.some(id=>id===who.sub || !!who.email && id===who.email.toLowerCase());
     };
-    const words=registered(env).filter(owns);
+    const words=registered({WAKEWORD_OWNERS:grants}).filter(owns);
     const url=new URL(request.url);
     const requested=url.searchParams.get("word") || url.pathname.split("/")[3] || "";
     if (requested!=="me" && slug(requested) && owns(requested) && !words.includes(requested)) words.push(requested);
-    return {sub:who.sub,words,...(owns("*") ? {reviewProposals:true} : {})};
+    return {sub:who.sub,words,siteOwner:owns("*")};
   } catch { return answer({error:"Sign-in unavailable"},503); }
 }
 

@@ -8,6 +8,7 @@ import { testWorker } from "./lib/worker.mjs";
 import { ROOT, readWav } from "./lib/shipped-path.mjs";
 import { RecentAudio, encodePCM } from "../web/public/js/feedback.js";
 import { connectMic } from "../web/public/js/capture.js";
+import { release } from "../web/insights.ts";
 import { testConditions } from "../web/public/js/conditions.js";
 
 test("test details preserve only explicit options", () => {
@@ -127,7 +128,7 @@ test("Worker stores one bounded clip per retry, keeps a contributor together and
   const clip = {
     consent: "clip-training-evaluation-and-model-release-v1",
     client_id: randomUUID(), speaker_id: "web_" + randomUUID(),
-    label: "fn", is_pos: true, pack_sha256: "a".repeat(64),
+    label: "fn", is_pos: true, pack_sha256: release,
     guided: true, prompt: "ok_computer", detected_word: "computer",
     conditions: { accent: "gb", distance: "nearby", first_t: "tap", background: "invalid", unexpected: true },
     pcm16_b64: encodePCM(readWav(path.join(ROOT, "test/fixtures/computer.wav")).samples.slice(0, 40000)),
@@ -183,7 +184,17 @@ test("Worker stores one bounded clip per retry, keeps a contributor together and
       { pcm16_b64: "malformed!" }, { pcm16_b64: "AA==" }, { pcm16_b64: Buffer.alloc(80002).toString("base64") },
       { consent: undefined }, { consent: "yes" }, { label: "fp" }, { speaker_id: 123 }, { client_id: "?" },
     ]) assert.equal((await req("computer", "clips", { ...clip, ...change })).status, 400);
+    for (const change of [
+      {client_id:undefined,pcm16_b64:undefined,wav_b64:"untyped"},
+      {client_id:undefined,pcm16_b64:"bad"}, {speaker_id:undefined}, {speaker_id:"a".repeat(49)},
+      {category:["command"]}, {text:{}}, {pack_sha256:[clip.pack_sha256]}, {detected_word:["computer"]},
+      {word_end_ms:3000}, {word_end_ms:-2}, {word_end_ms:[]},
+    ]) assert.equal((await req("my_campaign","clips",{...clip,...change})).status,400);
     assert.equal((await bucket.list()).objects.length, 9); // six misses, a false wake, a prompt and a rejection
+    const custom=await (await req("my_campaign","clips",{...clip,weight:1e20})).json();
+    const stored=await (await bucket.get("clips/my_campaign/"+custom.id+".json")).json();
+    assert.equal(stored.weight,3.5);
+    assert.equal(stored.sample_rate,16000);
     const ratings = (data, sha = clip.pack_sha256) => mf.dispatchFetch(
       "https://test.local/api/ratings/" + sha,
       data ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) } : {},
@@ -198,7 +209,7 @@ test("Worker stores one bounded clip per retry, keeps a contributor together and
       { mode: "other" }, { mode: "quiet" }, { answers: [] }, { answers: [vote.answers[0], vote.answers[0]] },
       { answers: [{ ...vote.answers[0], word: "iterate" }] }, { answers: [{ ...vote.answers[1], text: "me" }] },
       { answers: [{ ...vote.answers[1], step: 6 }] }, { answers: [{ ...vote.answers[1], label: "skip" }] },
-    ]) assert.equal((await ratings({ ...vote, ...change })).status, 400);
+    ]) assert.equal((await ratings({ ...vote, ...change })).status, change.pcm16_b64 ? 413 : 400);
     const receipt = await (await ratings(vote)).json();
     assert.equal(receipt.count, 2);
     assert.deepEqual(await (await ratings({ ...vote, answers: [...vote.answers].reverse() })).json(), receipt);
@@ -219,7 +230,7 @@ test("Worker stores one bounded clip per retry, keeps a contributor together and
         ok_iterate: { correct: 0, missed: 2, incorrect: 0, quiet: 0 },
       } });
     assert.equal((await (await ratings(undefined, "b".repeat(64))).json()).ratings, 0);
-    assert.equal((await bucket.list({ prefix: "clips/" })).objects.length, 9);
+    assert.equal((await bucket.list({ prefix: "clips/" })).objects.length, 10); // includes the custom campaign
     assert.equal((await bucket.list({ prefix: "ratings/" })).objects.length, 3);
   } finally {
     await mf.dispose();

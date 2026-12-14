@@ -25,6 +25,7 @@ test("Personal training works with both audio permissions off, resets on pause a
     await fakeInput(page);
     await page.route("**/*", route => {
       const req = route.request(), target = new URL(req.url()).pathname;
+      if (target === "/api/owner/me") return route.fulfill({json:{speechTools:true}});
       if (req.method() === "GET") return route.continue();
       if (target === "/api/phrases") return route.fulfill({ status:503 });
       if (target === "/api/forge/align") {

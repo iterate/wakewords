@@ -158,6 +158,15 @@ export function seeds(word) {
     ...(word==="ok_iterate" ? archivedEndings : endings).filter(p=>p.word===word)].filter(Boolean);
 }
 
+// The browser already has the seed text. Keep the server's exact order
+// and weights, including every agent suggestion and every judged line.
+export function priority(trials=0,failures=0) {
+  return Math.round(100*(1+12*failures/(trials+3)+2/Math.sqrt(trials+1)))/100;
+}
+export function unpack(lines,base) {
+  return lines.map(p=>typeof p==="string" ? base.get(p) : p).filter(Boolean);
+}
+
 // Each word has two decks. Running out of contrasts must not recycle
 // unplayed calls, or bias the next round towards the larger class.
 function mark(recent,bank,id) {
@@ -253,6 +262,7 @@ export function practice(names,focus,paired=false) {
   const words=playableWords(names);
   const lines=bank=>bank.filter(p=>words.includes(p.word) && playableLine(p));
   let pool=lines(words.flatMap(seeds)), recent=[], plans={}, retried=0, lastRetry=-1;
+  const base=new Map(pool.map(p=>[p.id,{...p,priority:priority()}]));
   try { recent=JSON.parse(sessionStorage.getItem("recent-lines") || "[]"); } catch {}
   if (!Array.isArray(recent)) recent=[];
   else recent=recent.filter(id=>typeof id==="string").slice(-3000);
@@ -263,11 +273,11 @@ export function practice(names,focus,paired=false) {
     async refresh(release) {
       if (paired) return;
       try {
-        const res=await fetch("/api/phrases?words="+words.join(",")+(focus ? "&focus="+encodeURIComponent(focus) : ""),{
+        const res=await fetch("/api/phrases?words="+words.join(",")+"&play=1"+(focus ? "&focus="+encodeURIComponent(focus) : ""),{
           credentials:"omit",signal:AbortSignal.timeout(4500),referrerPolicy:"no-referrer"});
         const data=await res.json();
         if (res.ok && data.release===release && data.lines?.length) {
-          const live=lines(data.lines);
+          const live=lines(unpack(data.lines,base));
           if (words.every(w=>["positive","negative"].every(kind=>live.some(p=>p.word===w && p.kind===kind)))) {
             pool=live;
             plans=Object.fromEntries(words.map(w=>[w,lesson(data.practice?.[w])]));

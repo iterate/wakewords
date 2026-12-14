@@ -44,6 +44,11 @@ for (const [engine,width,height] of [[webkit,350,780],[chromium,1280,860]]) {
     };
     await rate(0,"tp");
     const page=await open();
+    const reads=[];
+    page.on("request",r=>{
+      const name=new URL(r.url()).pathname.split("/api/charts/")[1];
+      if(name) reads.push(name);
+    });
     const sample={word:"iterate",started:1796425200123,finished:1796425200800,run:4,model:"gpt-6.3-astra",
       estimatedNanoUSD:25400000,inputTokens:1700,outputTokens:320,phrases:12};
     await page.route("**/api/charts/runs*",route=>route.fulfill({json:{panel:"runs",source:"analytics",word:"",release,
@@ -58,6 +63,7 @@ for (const [engine,width,height] of [[webkit,350,780],[chromium,1280,860]]) {
     assert.match(await page.innerText(".feed"),/Calibration updated/);
     assert.match(await page.innerText(".feed"),/Weights published/);
     assert.match(await page.locator(".receipt").first().getAttribute("href"),/\/runs\?word=iterate&run=4&pack=/);
+    assert.deepEqual([...reads].sort(),["feedback","runs","scores","training"]);
     const feedback=page.locator("[data-panel=feedback]");
     assert.equal(await feedback.locator(".fpr small").innerText(),"No trials");
     assert.equal(await feedback.locator(".fnr small").innerText(),"0 of 1");
@@ -75,10 +81,12 @@ for (const [engine,width,height] of [[webkit,350,780],[chromium,1280,860]]) {
     assert.match(await scores.locator("input").inputValue(),/widget\("scores", "computer"\)/);
     await scores.locator("summary").click();
     await page.selectOption("select[aria-label='Horizontal axis']","usd");
+    const beforeVote=reads.length;
     await rate(1,"fp");
     await page.waitForFunction(()=>document.querySelector("[data-panel=feedback] .fpr b")?.textContent==="100.00%");
     assert.match(await scores.locator(".inspect").innerText(),/Model 1 ·/);
     assert.equal(await feedback.locator(".fpr small").innerText(),"1 of 1");
+    assert.deepEqual(reads.slice(beforeVote).sort(),["feedback","training"]);
     assert.equal(await feedback.locator(".fnr small").innerText(),"No trials");
     await shot(page,"drill");
     await page.goto(root+"/charts?panel=scores&word=jeeves");

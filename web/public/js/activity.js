@@ -1,7 +1,7 @@
 // Each card gets an edit token. A separate random round groups one test.
 // Neither token identifies a browser or connects to the optional voice upload.
 const queue = new Map();
-let timer;
+let timer, inFlight=0, delay=2000;
 const status = () => {
   const message = [...queue.values()].some(e=>!e.active) ? "Some ratings are waiting for a connection." : "";
   document.querySelectorAll("[data-event-status]").forEach(el => { el.textContent = message; });
@@ -13,6 +13,8 @@ async function send(entry) {
   // revision may still be in flight. The server counts only the newest.
   if (entry.active) return;
   entry.active = true;
+  inFlight++;
+  let retryAfter=0;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
@@ -21,30 +23,46 @@ async function send(entry) {
       headers: { "Content-Type": "application/json" }, referrerPolicy: "no-referrer",
       redirect: "error", signal: controller.signal,
     });
-    if (!response.ok || !(await response.json()).ok) throw new Error("Unconfirmed");
-    if (queue.get(data.id) === entry) queue.delete(data.id);
-  } catch {
-    entry.attempt++;
-  } finally {
+    // Retrying a rejected payload cannot fix it. Busy and timed-out
+    // responses are transient, as is losing an acknowledgement.
+    if (response.status===408 || response.status===429 || response.status>=500)
+      retryAfter=Number(response.headers.get("Retry-After"))*1000 || 0;
+    else if (response.status>=400 || (response.ok && (await response.json()).ok)) {
+      if (queue.get(data.id) === entry) queue.delete(data.id);
+    }
+  } catch { /* Keep this revision until the connection recovers. */ }
+  finally {
     clearTimeout(timeout);
     entry.active = false;
-    if (queue.get(data.id) === entry && !timer && entry.attempt < 4) {
-      timer = setTimeout(() => {
-        timer = null;
-        flush(false);
-      }, Math.min(15000, entry.attempt * 2000));
+    inFlight--;
+    if (queue.get(data.id) === entry && !timer) {
+      // One cooldown per tab, even if the player keeps rating. Spread
+      // retries across browsers and drain the backlog a few at a time.
+      const wait=Math.max(delay,Math.min(retryAfter,120000));
+      timer=setTimeout(recover, wait*(1+Math.random()*.25));
+      delay=Math.min(60000,delay*2);
     }
-    status();
+    flush();
   }
 }
 
-function flush(force) {
-  for (const item of queue.values()) if (force || item.attempt < 4) void send(item);
+function flush() {
+  if (!queue.size) delay=2000;
+  for (const item of queue.values()) {
+    if (timer || inFlight>=4) break;
+    if (!item.active) void send(item);
+  }
+  status();
+}
+function recover() {
+  clearTimeout(timer);
+  timer=null;
+  flush();
 }
 
 if (typeof window !== "undefined") {
-  window.addEventListener("online", () => flush(true));
-  window.addEventListener("pagehide", () => flush(true));
+  window.addEventListener("online", recover);
+  window.addEventListener("pagehide", recover);
 }
 
 export function report(pack, previous, { round, source, mode, variant, word, target, label, phrase, effort }) {
@@ -57,10 +75,10 @@ export function report(pack, previous, { round, source, mode, variant, word, tar
     data.workMs=effort.workMs;
     data.position=effort.position;
   }
-  const entry = { pack, data, attempt: 0 };
+  const entry = { pack, data };
   if (queue.size >= 128 && !queue.has(id)) queue.delete(queue.keys().next().value);
   queue.set(id, entry);
-  void send(entry);
+  flush();
   return { id, day, revision };
 }
 

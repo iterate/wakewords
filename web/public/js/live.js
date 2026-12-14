@@ -1,51 +1,72 @@
 // Subscribe before the first read. Re-read on open, including reconnects
 // after a backgrounded tab. A burst during a query costs one trailing read.
-export function liveQuery(views, read) {
+export function liveQuery(views, read, {watch=true}={}) {
   let source, retry, fallback, queued, reading, again, paused = false;
+  const dirty=new Set();
   const active = () => !document.hidden && !paused;
-  async function refresh() {
+  async function refresh(changes=views) {
     if (!active()) return;
-    if (reading) { again = true; return; }
+    if (reading) {
+      for(const change of changes) dirty.add(change);
+      again=true;
+      return;
+    }
     reading = true;
-    try { await read(); }
+    try { await read(changes); }
     finally {
       reading = false;
       if (again) { again = false; schedule(); }
     }
   }
-  function schedule() {
-    queued ??= setTimeout(()=>{ queued = null; void refresh(); },500);
+  function schedule(change) {
+    if(change) dirty.add(change);
+    queued ??= setTimeout(()=>{
+      queued=null;
+      const changes=dirty.size ? [...dirty] : views;
+      dirty.clear();
+      void refresh(changes);
+    },500);
   }
   function disconnect() {
     clearTimeout(retry);
     clearTimeout(fallback);
     clearTimeout(queued);
+    dirty.clear();
+    again = false;
     queued = null;
     source?.close();
     source = null;
   }
   function connect() {
     disconnect();
-    if (!active()) return;
+    if (!active() || !watch) return;
     function offline() {
       source?.close();
       source=null;
       clearTimeout(fallback);
       void refresh();
-      retry = setTimeout(connect,30000);
+      retry = setTimeout(connect,25000 + Math.random()*10000);
     }
     try {
       const stream = source = new EventSource("/api/progress/live");
-      fallback=setTimeout(()=>{ if(stream===source) offline(); },2400);
+      // All viewers share an eight-second pulse. A sleeping phone or
+      // proxy can lose the stream without ever reporting CLOSED.
+      function arm(ms=25000 + Math.random()*5000) {
+        clearTimeout(fallback);
+        fallback=setTimeout(()=>{ if (source===stream) offline(); },ms);
+      }
+      arm(2400);
       stream.onopen = () => {
         if (stream!==source) return;
-        clearTimeout(fallback);
+        arm();
         void refresh();
       };
-      stream.onmessage = e => { if (stream===source && views.includes(e.data)) schedule(); };
-      // EventSource reconnects itself after a live stream closes. Fall back
-      // to periodic reads only if this browser cannot establish the stream.
-      stream.onerror = () => { if (stream===source && stream.readyState===EventSource.CLOSED) offline(); };
+      stream.onmessage = e => {
+        if (stream!==source) return;
+        arm();
+        if (views.includes(e.data)) schedule(e.data);
+      };
+      stream.onerror = () => { if (stream===source) offline(); };
     } catch { offline(); }
   }
   document.addEventListener("visibilitychange",connect);
@@ -54,7 +75,8 @@ export function liveQuery(views, read) {
   window.addEventListener("online",connect);
   connect();
   return {
-    refresh,
+    refresh:()=>refresh(),
+    watch(value) { if (watch!==value) { watch=value; connect(); } },
     pause(value) { if (paused!==value) { paused=value; connect(); } },
   };
 }

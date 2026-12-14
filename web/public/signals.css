@@ -42,6 +42,7 @@
 #share-rounds[aria-checked=true] .track-switch { background:currentColor; }
 #share-rounds[aria-checked=true] .track-switch::before { transform:translateX(12px); }
 #points { align-self:start; margin-top:5px; position:relative; color:var(--green); font-size:15px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+#points > span { display:inline-block; transform-origin:left center; }
 #begin { min-height:53px; width:min(100%,260px); margin-top:clamp(14px,4svh,30px); font-size:18px; }
 #round-end { display:grid; gap:10px; width:min(100%,360px); margin:14px auto 0; }
 #round-end .btn { font-size:17px; }

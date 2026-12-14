@@ -11,7 +11,7 @@ import { advance, effect, review, requested, settled } from "../../mind/loop";
 export default {
   fetch(req,env) {
     if(new URL(req.url).pathname===filesPath) return files(req,env);
-    return site(req,env,r=>env.LAB.getByName("local").fetch(r));
+    return site(req,env,r=>(env.MIND??env.LAB.getByName("local")).fetch(r));
   },
 };
 export class WordLab extends DurableObject {

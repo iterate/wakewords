@@ -28,18 +28,26 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
       page.on("pageerror",err=>failures.push(err.message));
       await page.exposeFunction("observeInvalidation",msg=>messages.push(msg));
       await page.addInitScript(()=>{
+        window.openConnections=new Set();
         window.EventSource=class extends EventSource {
           constructor(...args) {
             super(...args);
+            window.openConnections.add(this);
             this.addEventListener("message",e=>window.observeInvalidation(e.data));
+          }
+          close() {
+            window.openConnections.delete(this);
+            super.close();
           }
         };
       });
       await afterFilm(page);
       await page.goto(root);
       await page.waitForFunction(()=>document.querySelectorAll("#scores .picture svg").length>=3);
+      assert.equal(await page.evaluate(()=>window.openConnections.size),0);
       // The plot opens its nearest historical run. The score opens the current one.
       await page.click('.point-card[data-model="itty"] .card-score');
+      assert.equal(await page.evaluate(()=>window.openConnections.size),1);
       await page.click("#protocol-info summary");
       assert.match(await page.innerText("#method"),/17 voices from a different speech generator/);
       assert.match(await page.innerText("#method"),/31 of 119 calls/);
@@ -48,6 +56,7 @@ for (const [engine,width,height] of [[webkit,390,844],[chromium,1280,800]]) {
       await page.click("#protocol-info summary");
       await page.click("#model form button");
       await page.waitForSelector("#model",{state:"hidden"});
+      await page.waitForFunction(()=>window.openConnections.size===0);
       const card=page.locator('.point-card[data-model="iterate"]');
       assert.deepEqual(await page.locator("#scores .card-top").evaluateAll(nodes=>nodes.map(n=>n.firstChild.textContent)),
         gameTitles);

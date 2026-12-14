@@ -6,6 +6,7 @@ import { site } from "./site";
 export interface Env {
   ASSETS: Fetcher;
   MIND: Fetcher;
+  WAKE_LIMIT: RateLimit;
   WAKE_FILES?: string;
   WAKE_METRICS: AnalyticsEngineDataset;
   SESSIONS_R2: R2Bucket;

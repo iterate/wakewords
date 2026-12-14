@@ -1,7 +1,26 @@
+import { access,narrow,budget,denied,type Scope } from "./access";
+import { allModels } from "./public/js/links.js";
+import { candidates } from "./public/js/candidates.js";
 import { serveFilm } from "./film";
 import { discover, discoveryLinks, pagePreview } from "./discovery";
 
-export async function site(request:Request,env:{ASSETS:Fetcher},api:(request:Request)=>Promise<Response>) {
+// The browser verifies the digests in the shipped catalog. Fetching these
+// pinned files never needs a manifest, a live context or a working router.
+const pinned=new Set([...allModels,...candidates.map(c=>c.pack)]);
+
+export async function site(request:Request,env:{ASSETS:Fetcher;WAKE_LIMIT?:RateLimit},route:(request:Request,scope:Scope)=>Promise<Response>) {
+    // Don't relay the shared host's internal error page through the app.
+    async function api(r:Request) {
+      const scope=access(r);
+      if (scope instanceof Response) return scope;
+      if (env.WAKE_LIMIT && !await budget(r,scope,env.WAKE_LIMIT))
+        return denied(429,"Please try again in a minute.");
+      const response=await route(narrow(r,scope),scope).catch(()=>null);
+      if (response && (![502,503,504].includes(response.status) ||
+          response.headers.get("Content-Type")?.includes("application/json"))) return response;
+      return Response.json({error:"Wake Words is reconnecting. Try again shortly."},
+        {status:503,headers:{"Cache-Control":"no-store","Retry-After":"30"}});
+    }
     const url=new URL(request.url);
     if (url.pathname.startsWith("/api/")) return api(request);
     if (url.pathname==="/" && url.searchParams.get("state")?.startsWith("ww-"))
@@ -14,7 +33,8 @@ export async function site(request:Request,env:{ASSETS:Fetcher},api:(request:Req
     if (info) return info;
     if (/^\/(?:sessions|private-recordings|private-lab|activity|clips)(?:\/|$)/.test(url.pathname))
       return new Response("Not found",{status:404,headers:{"Cache-Control":"private, no-store"}});
-    if (/^\/packs\/[a-z0-9_]{2,24}\.ikww$/.test(url.pathname)) {
+    const pack=/^\/packs\/([a-z0-9_]{2,24})\.ikww$/.exec(url.pathname);
+    if (pack && !pinned.has(pack[1])) {
       const promoted=await api(new Request(new URL("/api"+url.pathname,url),request));
       if (promoted.status!==404) return promoted;
     }

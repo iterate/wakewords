@@ -8,6 +8,7 @@ import { readParameters } from "../web/recipe.ts";
 import { recipe,neuralRecipe } from "../web/readout.ts";
 import { contributionTime,initial } from "../web/ledger.ts";
 import { encodeWav16k } from "../web/public/js/processors.js";
+import { access,auth } from "./lib/identity.mjs";
 import { testWorker } from "./lib/worker.mjs";
 
 const site="https://wake.local/api/";
@@ -136,7 +137,8 @@ test("Meter TTS, alignment and transcription without disclosing text or private 
   assert.equal(wavMs(bytes),1000);
   assert.equal(wavMs(new ArrayBuffer(20)),0);
   let calls=0;
-  const mf=await testWorker({bindings:{OPENAI_API_KEY:"local-only"},outboundService:async req=>{
+  const mf=await testWorker({bindings:{OPENAI_API_KEY:"local-only",WAKEWORD_OWNERS:JSON.stringify({"*":["operator"]})},outboundService:async req=>{
+    if(new URL(req.url).hostname==="iterate.iterate.com") return access.outboundService(req);
     calls++;
     assert.equal(new URL(req.url).hostname,"api.openai.com");
     if(calls===4) return new Response("failed",{status:502});
@@ -144,7 +146,7 @@ test("Meter TTS, alignment and transcription without disclosing text or private 
     return Response.json({text:"never expose",duration:1,words:[],usage:{input_tokens:23,output_tokens:1}});
   }});
   t.after(()=>mf.dispose());
-  const synth=async word=>mf.dispatchFetch(site+"forge/tts",{method:"POST",headers:{"Content-Type":"application/json"},
+  const synth=async word=>mf.dispatchFetch(site+"forge/tts",{method:"POST",headers:{...auth,"Content-Type":"application/json"},
     body:JSON.stringify({word,text:"never expose"})});
   assert.equal((await (await synth("computer")).arrayBuffer()).byteLength,bytes.byteLength);
   for (const path of ["forge/align","transcribe"]) {
@@ -152,7 +154,7 @@ test("Meter TTS, alignment and transcription without disclosing text or private 
     form.append("word","computer");form.append("file",blob,"private.wav");
     const req=new Request(site+path,{method:"POST",body:form});
     const response=await mf.dispatchFetch(site+path,{method:"POST",body:await req.arrayBuffer(),
-      headers:{"Content-Type":req.headers.get("Content-Type")}});
+      headers:{...auth,"Content-Type":req.headers.get("Content-Type")}});
     assert.equal(response.status,200,path+" "+(await response.text()).slice(0,300));
   }
   assert.equal((await synth("private_word")).status,502);

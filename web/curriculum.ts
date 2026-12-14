@@ -1,5 +1,5 @@
 import { lesson } from "./public/js/lesson.js";
-import { phrase, seeds } from "./public/js/phrases.js";
+import { phrase, priority, seeds } from "./public/js/phrases.js";
 import { shipped } from "./registry";
 import { release } from "./insights";
 
@@ -67,8 +67,7 @@ export class Curriculum {
     return lines.map(p=>{
       const {trials,misses,falseWakes,failures}=stats.get(p.id) || {trials:0,misses:0,falseWakes:0,failures:0};
       // Prefer repeated, reproducible failures over a single accidental tap.
-      const priority=Math.round(100*(1+12*failures/(trials+3)+2/Math.sqrt(trials+1)))/100;
-      return {...p,trials,misses,falseWakes,failures,priority,suggested:!starter.has(p.id)};
+      return {...p,trials,misses,falseWakes,failures,priority:priority(trials,failures),suggested:!starter.has(p.id)};
     }).sort((a,b)=>b.priority-a.priority || b.trials-a.trials);
   }
   deck(words:string[],focus="") {

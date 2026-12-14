@@ -149,7 +149,7 @@ Use the game IDs above. The archive also supports `ok_computer`, `ok_iterate` an
 
 ## Follow each word
 
-The homepage focuses on **Computer**, **Iterate** and **Jeeves**. Older practice links select the corresponding bare names. The score is balanced accuracy. We average the percentage of commands that triggered correctly and the percentage of negative examples that stayed quiet. Each gets half the weight even when the trial counts differ. Higher scores are better.
+The homepage lists all playable wake words. Older practice links select the corresponding bare names. The score is balanced accuracy. We average the percentage of commands that triggered correctly and the percentage of negative examples that stayed quiet. Each gets half the weight even when the trial counts differ. Higher scores are better.
 
 Hover over the line or use the arrow keys for a model’s score. Open a card to compare **False positives** and **False negatives** on the same scale. Lower rates are better. The detail view includes counts, the cause of each missed cue and shortcuts to the deployed model and the best result for each error rate.
 
@@ -161,7 +161,7 @@ Hover over the line or use the arrow keys for a model’s score. Open a card to 
 
 ## Read the public feedback
 
-The game is a [userspace app in the Iterate mind](mind/README.md). Visits and sessions create no contexts. A rating appends `wakewords/feedback-submitted` to `/wakewords`. Its [stream processor](mind/app.ts) updates the dashboard, practice statistics and review queue. A word that needs a review has its own reusable log under `/wakewords/words/`. All players contribute to those same words.
+The game is a [userspace app in the Iterate mind](mind/README.md). Visits and sessions create no contexts. A rating appends `wakewords/feedback-submitted` to `/wakewords`. Its [stream processor](mind/app.ts) updates the dashboard, practice statistics and review queue. A word that needs a review has its own reusable log under `/wakewords/words/`. All players contribute to those same words. [How one thousand viewers share the app](mind/README.md#viewers).
 
 The [chart gallery](https://wakewords.iterate.com/charts) and the [Iterate canvas](https://dash.iterate.com/wakewords) share the same four widgets. Pick a word and open a chart to share its link or use **Add to canvas**. [Widget API and data sources](mind/README.md#charts).
 

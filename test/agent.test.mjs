@@ -7,9 +7,9 @@ import { readFileSync } from "node:fs";
 import { testWorker } from "./lib/worker.mjs";
 import { checkRelease } from "./lib/community-release.mjs";
 import { access,auth,app } from "./lib/identity.mjs";
-import { draw,phrase,seeds,practice,endingWords,endings } from "../web/public/js/phrases.js";
+import { draw,phrase,seeds,practice,priority,unpack,endingWords,endings } from "../web/public/js/phrases.js";
 import { lesson,shortlist } from "../web/public/js/lesson.js";
-import { allModels } from "../web/public/js/links.js";
+import { allModels,plainWords } from "../web/public/js/links.js";
 import { publicConsent, recordingType, sha256 } from "../web/public/js/recording.js";
 import { take } from "./lib/contribution.mjs";
 import { release } from "../web/insights.ts";
@@ -57,6 +57,32 @@ test("A provider outage leaves playable lines and one bounded retry without disc
   assert.equal(bill.stages.find(s=>s.stage==="planner").units.modelCalls,1);
   assert.doesNotMatch(JSON.stringify(bill),/temporary_failure|private provider|local-only/);
 });
+test("Play reuses the local seed bank and preserves order, weight, corrections and targeted practice",async t=>{
+  const mf=await testWorker();
+  t.after(()=>mf.dispose());
+  const seedsById=new Map(plainWords.flatMap(seeds).map(p=>[p.id,{...p,priority:priority()}]));
+  const deck=api+"phrases?words="+plainWords.join(",");
+  const get=async path=>(await mf.dispatchFetch(path)).json();
+  const first=await get(deck+"&play=1");
+  assert.ok(first.lines.every(id=>seedsById.has(id)));
+  assert.equal(first.runs,undefined);
+  assert.ok(JSON.stringify(first).length<JSON.stringify(await get(deck)).length/5);
+  const line=seeds("computer")[0],body=vote("computer",line);
+  for(const [revision,label] of [[0,"fn"],[1,"tp"]]) {
+    const res=await mf.dispatchFetch(api+"events/"+release,{method:"POST",headers,body:JSON.stringify({...body,revision,label})});
+    assert.equal(res.status,200);
+    const compact=await get(deck+"&play=1"),full=await get(deck);
+    const fields=p=>[p.id,p.text,p.kind,p.word,p.priority,p.trials||0,p.failures||0];
+    assert.deepEqual(unpack(compact.lines,seedsById).map(fields),full.lines.map(fields));
+    assert.deepEqual(compact.practice,full.practice);
+    assert.equal(compact.lines.find(p=>p.id===line.id).misses,Number(!revision));
+    assert.ok(full.runs);
+    assert.ok((await get(api+"phrases?words=jeeves&play=1")).lines.every(id=>seedsById.get(id).word==="jeeves"));
+  }
+  const suggestion=phrase("pickles","negative","What time is it?");
+  assert.deepEqual(unpack(["old-seed",suggestion],seedsById),[suggestion]);
+});
+
 test("Diverse banks, distinct IDs, bounded lines, no immediate repeats or arbitrary text",()=>{
   const pool=allModels.flatMap(seeds);
   assert.ok(pool.length>600);
@@ -118,7 +144,7 @@ test("Only a bounded, declarative lesson reaches the game. Retries never trap a 
   const last=d.line(5);
   d.judged(4,[["computer","fp"]]);
   assert.equal(d.line(5),last);
-  assert.equal(request.url,"/api/phrases?words=computer");
+  assert.equal(request.url,"/api/phrases?words=computer&play=1");
   assert.equal(request.opts.credentials,"omit");
   assert.equal(request.opts.referrerPolicy,"no-referrer");
   assert.equal(globalThis.fetch.mock.calls.length,1);
@@ -317,6 +343,9 @@ test("The scheduled agent receives aggregate evidence and private answers stay i
   assert.deepEqual(current.practice,{computer:expected});
   const line=current.lines.find(p=>p.suggested);
   assert.equal(line.text,"Computer, is my coffee hot?");
+  const live=await get("phrases?words=computer&play=1");
+  assert.deepEqual(live.practice,current.practice);
+  assert.deepEqual(live.lines.find(p=>p.id===line.id),line);
   assert.equal((await get("phrases?words=computer")).runs.computer.added,1);
   assert.equal(state.history.find(e=>e.kind==="agent.replied").added,1);
   for (let i=0;i<3;i++) await mf.dispatchFetch(api+"events/"+release,{method:"POST",headers,body:JSON.stringify(vote("computer",line))});

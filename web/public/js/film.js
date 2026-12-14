@@ -1,7 +1,7 @@
 import {examples} from "./examples.js";
 import {displayName,plainWords,selection} from "./links.js";
-import {animation,illustratedFilm,limited,preload,downshift} from "../film/player.js?v=29";
-export {deskURL,limited} from "../film/player.js?v=29";
+import {animation,illustratedFilm,limited,preload,downshift} from "../film/player.js?v=30";
+export {deskURL,limited} from "../film/player.js?v=30";
 // The player runs before the training app. A slow model or a blocked
 // microphone must never cost us the tap that authorizes playback.
 const $=id=>document.getElementById(id);
@@ -19,6 +19,10 @@ const mic=$("mic-btn"), screen=document.body.classList;
 // Only the explicit handoff from the standalone film starts at the mic.
 // A fresh visit, including a reload in the same tab, always starts on Play.
 export let watched=location.hash==="#mic";
+// Preload the film, but leave the mind alone until someone presses Play.
+// A slow game bundle can join the same handoff after playback has started.
+let engage;
+export const engaged=watched ? Promise.resolve() : new Promise(resolve=>{ engage=resolve; });
 function warm() {
   if (!watched && movie.hidden && !reel) preload(movie);
 }
@@ -201,6 +205,7 @@ function loading() {
 
 export function showFilm(edit=false) {
   if ($("film-menu").hidden) return false;
+  engage?.();
   $("more").close();
   if (window.scrollY) window.scrollTo(0,0);
   screen.add("screening");

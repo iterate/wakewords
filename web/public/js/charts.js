@@ -21,6 +21,10 @@ else {
     main.append(root);
     return mount(root,choice,(name,word)=>get("/api/charts/"+name+(word?"?word="+word:"")));
   });
-  const stream=liveQuery(["ratings","models"],()=>Promise.all(charts.map(chart=>chart.update())));
-  void stream.refresh();
+  // One connection and one initial read per chart. A rating changes
+  // feedback and volunteer time, never the test set or the run history.
+  const watches={scores:["models"],feedback:["ratings"],training:["ratings","models"],runs:["models"]};
+  const signals=selections.map(s=>watches[s.panel]);
+  liveQuery([...new Set(signals.flat())],changes=>Promise.all(charts.map((chart,i)=>
+    signals[i].some(v=>changes.includes(v)) && chart.update())));
 }

@@ -40,11 +40,11 @@ test("Queries use the mind's metric layout and only declared measurements can le
     assert.equal(publish(binding,{chart:"days",scope:"computer",at:42,points:[],...patch}),false);
   assert.equal(points.length,1);
 });
-test("A hundred simultaneous readers share one query. Corrections, expiry, and eviction preserve counts",async()=>{
+test("A thousand simultaneous readers share one query. Corrections, expiry, and eviction preserve counts",async()=>{
   const {points,sql,start}=fixtures();
   const table=start(),rows=[{word:"computer",tp:4,fn:1},{word:"itty",fp:9}];
   const q=async(t,data)=>t.read("feedback","catalog",data,key);
-  for(const {source} of await Promise.all(Array.from({length:100},()=>q(table,rows)))) assert.equal(source,"analytics");
+  for(const {source} of await Promise.all(Array.from({length:1000},()=>q(table,rows)))) assert.equal(source,"analytics");
   assert.equal(sql.length,1);
   assert.equal(points.length,2);
   const correction=[{word:"computer",tp:3,fn:2},rows[1]];

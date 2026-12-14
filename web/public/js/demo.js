@@ -20,7 +20,7 @@ import { rounds } from "./rounds.js";
 import { recorder, contribution } from "./take.js";
 
 // Both entry points share the same player, including after a failed preload.
-const film = await import("./intro.js?v=35").catch(() => import("./intro.js?v=35&retry"));
+const film = await import("./intro.js?v=36").catch(() => import("./intro.js?v=36&retry"));
 const {playback, showFilm, stopFilm, illustrated, trainingReady, leaveSetup}=film;
 const $ = (id) => document.getElementById(id);
 const cards = new Map();
@@ -1289,7 +1289,7 @@ async function boot(idx) {
   for (const a of document.querySelectorAll(".stats-link")) a.href = "/dashboard?words=" + words.join(",");
   for (const a of document.querySelectorAll(".more-tests a")) a.href = quickPath(words, new URL(a.href).searchParams.get("test"));
   if (mixed && !paired) {
-    const ready=deck.refresh(starter.sha256);
+    const ready=film.engaged.then(()=>deck.refresh(starter.sha256));
     if (args.has("phrase")) {
       await ready;
       guideLabel();

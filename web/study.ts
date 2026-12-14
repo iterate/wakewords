@@ -27,6 +27,7 @@ const digest=(key:string)=>sha256(new TextEncoder().encode(key));
 export type Runtime={
   OPENAI_API_KEY?:string;
   WAKEWORD_OWNERS?:string;
+  grants?:()=>Promise<string>;
   ASSETS:Fetcher;
   SESSIONS_R2:R2Bucket;
   trainer?:(req:Request)=>Promise<Response>;
@@ -38,6 +39,24 @@ export type Runtime={
 };
 type Host=Pick<DurableObjectState,"storage">;
 type Flight={job:Job; receipt:number; units:Units; after?:string; message?:string; planner?:number; sampleIds?:(string|null)[];launched?:boolean};
+
+// Share only public data, never a Response body, a visitor ID or an
+// arbitrary URL. Expire at UTC midnight even inside the five-second window.
+class PublicReads<T> extends Map<string,{at:number,result:Promise<T>}> {
+  async read(key:string,load:()=>Promise<T>) {
+    const at=Date.now();
+    let entry=this.get(key);
+    if(!entry || entry.at+5000<=at || Math.floor(entry.at/day)!==Math.floor(at/day)) {
+      entry={at,result:load()};
+      this.set(key,entry);
+    }
+    try { return await entry.result; }
+    catch(error) {
+      if(this.get(key)===entry) this.delete(key);
+      throw error;
+    }
+  }
+}
 
 // One materialized view per installation. All HTTP writes go through the
 // context. Only reviewed clips and allowlisted run fields are readable.
@@ -63,9 +82,13 @@ export class Study {
   // query the current projection, so no per-visitor stream history is needed.
   private readonly listeners=new Set<(line:string)=>void>();
   private changed(view:"ratings"|"models") {
+    this.shared.clear();
     for(const k of this.panels.keys()) if(k.startsWith("training/") ||
       (view==="ratings" ? k.startsWith("feedback/") : k.startsWith("runs/"))) this.panels.delete(k);
-    for(const send of this.listeners) send("data: "+view+"\n\n");
+    if (this.listeners.size) {
+      this.pending.add(view);
+      this.flush();
+    }
   }
 
   async vote(pack:string,{key,vote}:Rating) {
@@ -139,7 +162,7 @@ export class Study {
           if (key) sql.exec("INSERT OR IGNORE INTO job(key) VALUES(?)",key);
           break;
         }
-        case types.review: this.agenda.schedule(p.word,p.delay);break;
+        case types.review: this.agenda.schedule(p.word,p.delay); this.shared.clear();break;
         case types.edited: {
           if(this.data.edit(p.word,p.id,p.action)) {
             this.agenda.append(p.word,"sample.changed",{id:p.id,action:p.action,actor:p.actor});
@@ -153,6 +176,7 @@ export class Study {
           this.ledger.noteEstimate(p);
           this.changed("models");
           break;
+        case types.finished:
         case types.promoted: this.changed("models");break;
         case types.indexed:
           for(const {word,count} of p.items) {
@@ -162,6 +186,7 @@ export class Study {
           this.changed("models");
           break;
         case types.tick: {
+          this.shared.clear();
           kv.delete("armed");
           const next=this.agenda.next();
           if (next && next.due<=Date.now() && !kv.get("flight/"+next.word))
@@ -174,8 +199,15 @@ export class Study {
     });
   }
   recognizes(word:string,id:string) { return this.curriculum.has(word,id); }
-  async phrases(words:string[],focus="") {
-    return {...this.curriculum.deck(words,focus),runs:Object.fromEntries(words.map(w=>[w,this.agenda.summary(w)]))};
+  private readonly shared=new PublicReads<string>();
+  async phrases(words:string[],focus="",play=false) {
+    const read=async()=>{
+      const deck=this.curriculum.deck(words,focus);
+      if (play) return JSON.stringify({...deck,lines:deck.lines.map(p=>p.suggested || p.trials ? p : p.id)});
+      return JSON.stringify({...deck,runs:Object.fromEntries(words.map(w=>[w,this.agenda.summary(w)]))});
+    };
+    const standard=words.length===plainWords.length && plainWords.every(w=>words.includes(w));
+    return standard && !focus ? this.shared.read(play?"play":"deck",read) : read();
   }
 
   clips(word:string,after:string) { return this.data.clips(word,after); }
@@ -220,23 +252,13 @@ export class Study {
   }
   // Share the join as well as the Analytics query. A gallery with a hundred
   // viewers should still assemble the public journals only once per change.
-  private readonly panels=new Map<string,{at:number,result:ReturnType<Study["snapshot"]>}>();
+  private readonly panels=new PublicReads<Awaited<ReturnType<Study["snapshot"]>>>();
   // Each panel is a narrow read, shared by the public route and signed-in
   // widgets. Take no SQL, context name or callback URL from either surface.
   async panel(name:string,target="") {
     const choice=selectionOf(name,target);
     if (!choice) return null;
-    const key=choice.panel+"/"+choice.word,at=Date.now();
-    let entry=this.panels.get(key);
-    if(!entry || entry.at+5000<=at || Math.floor(entry.at/day)!==Math.floor(at/day)) {
-      entry={at,result:this.snapshot(choice)};
-      this.panels.set(key,entry);
-    }
-    try { return await entry.result; }
-    catch(error) {
-      if(this.panels.get(key)===entry) this.panels.delete(key);
-      throw error;
-    }
+    return this.panels.read(choice.panel+"/"+choice.word,()=>this.snapshot(choice));
   }
   private async snapshot(choice:{panel:string,word:string}) {
     const {panel,word}=choice;
@@ -590,7 +612,10 @@ export class Study {
     return {...result,...readings};
   }
 
-  async progress() {
+  progress() {
+    return this.shared.read("progress",async()=>JSON.stringify(await this.progressData()));
+  }
+  private async progressData() {
     const [history,feedback] = await Promise.all([benchmarks(this.env.analytics),this.ratings("",false)]);
     const training=this.kv.get<Training>("training") || {};
     const queue=this.agenda.queue();
@@ -601,11 +626,25 @@ export class Study {
         .map(([word,state])=>[word,{...state,review:reviews.get(word)}])) };
   }
 
+  // One heartbeat per app while there are subscribers. A burst still
+  // commits every vote, but browsers only need the most recent totals.
+  private readonly pending=new Set<"ratings"|"models">();
+  private heartbeat?:ReturnType<typeof setInterval>;
+  private last=0;
+  private flush() {
+    const now=Date.now();
+    if(now-this.last < (this.pending.size ? 250 : 8000)) return;
+    this.last=now;
+    const message=[...this.pending].map(v=>"data: "+v+"\n\n").join("") || ": keepalive\ndata: pulse\n\n";
+    this.pending.clear();
+    for(const send of this.listeners) send(message);
+  }
+
   live() {
     const listeners=this.listeners,encoder=new TextEncoder();
     let disconnect:()=>void;
     const body=new ReadableStream({
-      start(controller) {
+      start:controller=>{
         const send=(line:string)=>{
           // A slow or disconnected viewer can never block a vote.
           try {
@@ -613,8 +652,16 @@ export class Study {
             controller.enqueue(encoder.encode(line));
           } catch {disconnect();}
         };
-        const keepAlive=setInterval(()=>send(": keepalive\n\n"),8000);
-        disconnect=()=>{clearInterval(keepAlive);listeners.delete(send);};
+        disconnect=()=>{
+          if(!listeners.delete(send) || listeners.size) return;
+          clearInterval(this.heartbeat);
+          this.heartbeat=undefined;
+          this.pending.clear();
+        };
+        if(!listeners.size) {
+          this.last=Date.now()-250;
+          this.heartbeat=setInterval(()=>this.flush(),250);
+        }
         listeners.add(send);
         send(": subscribed\n\n");
       },

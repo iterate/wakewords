@@ -5,7 +5,8 @@ import { submitEvent } from "../web/activity.ts";
 import { testWorker } from "./lib/worker.mjs";
 import { compareSessions, report } from "../web/public/js/activity.js";
 
-const release = "a".repeat(64);
+import history from "../web/public/packs/history.json" with {type:"json"};
+const release = history.runs[0].sha256;
 const origin = "https://test.local";
 const api = origin + "/api/";
 const today = Math.floor(Date.now() / 86400000);
@@ -72,7 +73,7 @@ test("Events accept the closed vocabulary only, keep IDs private and isolate rel
   assert.deepEqual([result.rows[0].fp,result.rows[0].wake],[1,1]);
   assert.deepEqual((await (await fetch({headers:{"X-Exclude-Round":first.round}})).json()).sessions, result.sessions.slice(1));
   assert.equal((await fetch({headers:{"X-Exclude-Round":"nope"}})).status,400);
-  assert.deepEqual((await (await fetch({}, "b".repeat(64))).json()).rows,[]);
+  assert.deepEqual((await (await fetch({}, history.runs[1].sha256)).json()).rows,[]);
   const store = await bucket.list({ include:["customMetadata"] });
   assert.equal(store.objects.length,11);
   for (const obj of store.objects) {
@@ -162,4 +163,50 @@ test("An edit overtaking an unconfirmed detection keeps its own revision and one
   await compareSessions(node, release, round, settings, ["computer"], {tp:2,tn:1,fn:1,fp:1});
   assert.match(node.textContent,/This test · 3 of 5/);
   assert.match(node.textContent,/3 of 4 ratings/);
+});
+
+test("Sustained overload backs off the whole tab and recovers only the latest revisions",async t=>{
+  t.mock.timers.enable({apis:["setTimeout"]});
+  t.mock.method(Math,"random",()=>.4);
+  const status={};
+  globalThis.document={querySelectorAll:()=>[status]};
+  t.after(()=>{delete globalThis.document;});
+  let down=true, active=0, peak=0;
+  const attempted=[],received=[];
+  const settle=()=>new Promise(resolve=>setImmediate(resolve));
+  t.mock.method(globalThis,"fetch",async(url,{body})=>{
+    const event=JSON.parse(body);
+    attempted.push(event);
+    peak=Math.max(peak,++active);
+    await Promise.resolve();
+    active--;
+    if(down) return new Response(null,{status:503,headers:{"Retry-After":"30"}});
+    received.push(event);
+    return Response.json({ok:true});
+  });
+  const data=example({word:"jeeves",target:"jeeves"});
+  const first=report(release,null,{...data,label:"wake"});
+  await settle();
+  const final=report(release,first,{...data,label:"fp"});
+  for(let n=0;n<19;n++) report(release,null,example());
+  t.mock.timers.tick(29999);
+  await settle();
+  assert.equal(attempted.length,1);
+  assert.match(status.textContent,/waiting/);
+  for (let attempt=0;attempt<5;attempt++) {
+    t.mock.timers.tick(80000);
+    await settle();
+    assert.equal(attempted.length,1+(attempt+1)*4);
+  }
+  down=false;
+  t.mock.timers.tick(80000);
+  await settle();
+  assert.equal(received.length,20);
+  assert.equal(new Set(received.map(event=>event.id)).size,20);
+  assert.deepEqual(received.filter(e=>e.id===first.id).map(e=>[e.revision,e.label]),[[final.revision,"fp"]]);
+  assert.equal(peak,4);
+  assert.equal(status.textContent,"");
+  t.mock.timers.tick(80000);
+  await settle();
+  assert.equal(received.length,20);
 });

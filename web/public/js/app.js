@@ -1,3 +1,4 @@
+import { speechTools } from "./speech-access.js";
 import { percent, timed } from "./rates.js";
 import { spoken, spokenHTML } from "./words.js";
 /**
@@ -575,7 +576,7 @@ async function onScriptChange(value) {
 
 /* ───────────────────────── Listen: transcript, dock, summary ───────────────────────── */
 
-let transcribeAvailable = true;
+let transcribeAvailable = false;
 
 function setTranscript(text, placeholder = false) {
   const el = $("transcriptLine");
@@ -592,24 +593,12 @@ function idleTranscriptText() {
   return $("transcribeChk").checked ? "Listening…" : "Live transcript is off.";
 }
 
-/** Ask the worker whether it can transcribe. An empty form is rejected before anything is sent to OpenAI. */
-async function probeTranscription() {
-  try {
-    const res = await fetch("/api/transcribe", { method: "POST", body: new FormData() });
-    transcribeAvailable = res.status !== 503 && res.status !== 404;
-  } catch (e) {
-    transcribeAvailable = false;
-  }
-  if (!transcribeAvailable) {
-    const chk = $("transcribeChk");
-    chk.checked = false;
-    chk.disabled = true;
-    vadProc.enabled = false;
-    $("transcribeHelp").textContent = "Not available on this server (no OpenAI key), so no audio is sent for transcription.";
-    log("Live transcript unavailable: /api/transcribe is not configured.", "warn");
-  }
+// Never offer a microphone upload to an unavailable speech service.
+speechTools().then(allowed=>{
+  transcribeAvailable=allowed;
+  $("transcribeChk").closest("section").hidden=!allowed;
   renderDock();
-}
+});
 
 function updateCounters() {
   $("tpCount").textContent = feedbackSM.stats.tp;
@@ -756,7 +745,7 @@ async function startSession() {
   try {
     wwProc.reset();
     vadProc.reset();
-    vadProc.enabled = $("transcribeChk").checked;
+    vadProc.enabled = transcribeAvailable && $("transcribeChk").checked;
     feedbackSM.reset();
     lastPause = 0;
     turn.reset();
@@ -1229,8 +1218,7 @@ $("listenBtn").addEventListener("click", () => (sessionActive ? stopSession() : 
 $("nextPromptBtn").addEventListener("click", advancePrompt);
 $("scriptSelect").addEventListener("change", (e) => onScriptChange(e.target.value));
 $("transcribeChk").addEventListener("change", (e) => {
-  if (e.target.checked) probeTranscription();
-  vadProc.enabled = e.target.checked;
+  vadProc.enabled = transcribeAvailable && e.target.checked;
   setTranscript(idleTranscriptText(), true);
   renderDock();
 });

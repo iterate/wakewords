@@ -1,0 +1,66 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { chromium, webkit } from "playwright-core";
+import { testWorker } from "../lib/worker.mjs";
+import { findChromium } from "../lib/browser-e2e.mjs";
+import { fakeInput } from "../lib/fake-input.mjs";
+import { afterFilm } from "../lib/film.mjs";
+
+for (const engine of [webkit,chromium]) test(engine.name()+" · play through an unavailable mind and recover one vote",{timeout:30000},async t=>{
+  const executablePath=engine===webkit ? process.env.WEBKIT_PATH || webkit.executablePath() : findChromium();
+  if (!executablePath || !existsSync(executablePath)) return t.skip("Install "+engine.name());
+  const worker=await testWorker();
+  t.after(()=>worker.dispose());
+  const root=(await worker.ready).origin;
+  const browser=await engine.launch({executablePath,headless:true,args:engine===chromium?
+    ["--mute-audio","--disable-gpu","--num-raster-threads=1","--renderer-process-limit=1"]:[]});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:375,height:650}});
+  page.setDefaultTimeout(8000);
+  await fakeInput(page,{checked:true,firstVisit:true});
+  await afterFilm(page);
+  let down=true;
+  const errors=[],votes=[],writes=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.route("**/api/**",route=>{
+    const req=route.request(), path=new URL(req.url()).pathname;
+    if(req.method()==="POST") writes.push(path);
+    if(path.startsWith("/api/events/")) votes.push(req.postDataJSON());
+    if(down) return route.fulfill({status:503,json:{error:"Unavailable"}});
+    return route.continue();
+  });
+  await page.goto(root);
+  await page.waitForSelector('#scores[data-source="archive"] .picture svg');
+  await page.tap("#mic-btn:enabled");
+  await page.waitForSelector("body.listening:not(.checking) #cue");
+  const before=await page.innerText("#cue");
+  await page.evaluate(()=>{window.speak();return window.finishedSpeaking;});
+  await page.waitForSelector("#correct");
+  assert.match(await page.innerText("#outcome"),/Computer/);
+  await page.tap("#correct");
+  await page.waitForFunction(s=>document.getElementById("cue").innerText!==s,before);
+  await page.waitForFunction(()=>document.querySelector("[data-event-status]")?.textContent.includes("waiting"));
+  assert.ok(votes.length>0);
+  const vote=votes.at(-1);
+  down=false;
+  // The internet never went offline, so no browser online event will fire.
+  const accepted=await page.waitForResponse(r=>r.url().includes("/api/events/") && r.ok());
+  await accepted.finished();
+  await page.waitForFunction(()=>!document.querySelector("[data-event-status]")?.textContent);
+  await page.tap("#mic-btn");
+  await page.waitForFunction(()=>window.testTrack.readyState==="ended");
+  const retried=accepted.request().postDataJSON();
+  assert.equal(retried.id,vote.id);
+  assert.ok(retried.revision>=vote.revision);
+  assert.equal(retried.label,"tp");
+  assert.equal(new Set(votes.map(v=>v.id)).size,1);
+  assert.ok(writes.every(path=>path.startsWith("/api/events/")));
+  const {ratings}=await (await worker.dispatchFetch(root+"/api/progress")).json();
+  assert.equal(ratings.length,1);
+  assert.equal(ratings[0].word,"computer");
+  assert.equal(ratings[0].tp,1);
+  await page.tap('.point-card[data-model="computer"] .card-score');
+  await page.waitForFunction(()=>document.getElementById("ratings-link")?.innerText.includes("1 of 1"));
+  assert.deepEqual(errors,[]);
+});

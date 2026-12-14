@@ -23,7 +23,7 @@ function scoring() {
     score=next;
     draw();
     if (n<=0 || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
-    counter.animate([{transform:"scale(1)"},{transform:"scale(1.22) rotate(-6deg)"},{transform:"scale(1)"}],{duration:420});
+    counter.querySelector("span").animate([{transform:"scale(1)"},{transform:"scale(1.22) rotate(-6deg)"},{transform:"scale(1)"}],{duration:420});
   });
 }
 

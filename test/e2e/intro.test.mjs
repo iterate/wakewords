@@ -46,7 +46,8 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     assert.equal(await page.isVisible("#mic-btn .ic-mic"),false);
     const covers=requests.filter(p=>p.startsWith("/film/hero-") || p==="/film-hero.webp");
     assert.deepEqual(covers,["/film/hero-480.webp"]);
-    assert.ok(!requests.includes("/api/progress") && !requests.includes("/js/plot.js"));
+    assert.equal(requests.some(p=>p.startsWith("/api/") || p.endsWith(".ikww")),false);
+    assert.ok(!requests.includes("/js/plot.js"));
     const before=await rect();
     await shot("hero");
     await page.tap("#play-intro");
@@ -56,6 +57,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     assert.equal(await page.isVisible("#mic-btn"),false);
     assert.ok(await page.isVisible("#skip-film"));
     await shot("play");
+    assert.ok(requests.includes("/api/phrases"));
     await page.evaluate(async()=>{
       const film=(await import(document.querySelector(`link[rel=modulepreload][href^="/js/intro.js"]`).href)).playback();
       film.currentTime=49.8;
