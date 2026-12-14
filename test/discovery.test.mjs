@@ -97,13 +97,11 @@ test("link previews work before scripts, preserve public choices and discard pri
     assert.equal(card["og:image:type"],"image/png");
     assert.ok(card["og:image"].startsWith(site+"/"));
     images.add(new URL(card["og:image"]).pathname);
-    if (card["twitter:card"]!=="player") continue;
-    assert.equal(card["twitter:player"],site+"/player");
-    assert.equal(card["twitter:player:stream"],card["og:video"]);
-    assert.equal(card["og:video"],card["og:video:secure_url"]);
-    assert.equal(card["og:video:type"],"video/mp4");
-    assert.equal(+card["twitter:player:width"] / +card["twitter:player:height"],4/5);
-    assert.equal(+card["og:video:width"] / +card["og:video:height"],4/5);
+    assert.equal(card["twitter:card"],"summary_large_image",path);
+    assert.doesNotMatch(html,/"(?:og:video|twitter:player|video:duration)/);
+    if (path!=="/" && path!=="/watch") continue;
+    assert.equal(card["og:type"],"website");
+    assert.equal(card["twitter:image"],card["og:image"]);
     assert.equal(card["twitter:title"],card["og:title"]);
     assert.ok(card["twitter:image:alt"]);
     assert.equal(card["og:image"],card["og:image:secure_url"]);
@@ -135,7 +133,10 @@ test("link previews work before scripts, preserve public choices and discard pri
     if (path.startsWith("/?")) {
       assert.equal(card["twitter:title"],headline);
       assert.equal(card["og:image"],card["og:image:secure_url"]);
-      assert.equal(card["twitter:card"],"player");
+      assert.equal(card["twitter:card"],"summary_large_image");
+      assert.equal(card["twitter:image"],card["og:image"]);
+      assert.equal(card["twitter:image:alt"],card["og:image:alt"]);
+      assert.doesNotMatch(html,/"(?:og:video|twitter:player|video:duration)/);
       assert.match(page.headers.get("vary"),/Accept/i);
     }
   }

@@ -171,12 +171,10 @@ for (const [url, file] of assets) {
   }
   if (file==="index.html" || file==="watch.html") {
     const html=bytes.toString();
+    assert.doesNotMatch(html,/"(?:og:video|twitter:player|video:duration)/);
     for (const [key,value] of Object.entries({
-      "twitter:card":"player","twitter:player":"https://wakewords.iterate.com/player",
-      "twitter:player:stream":"https://wakewords.iterate.com/inline.mp4?v=19",
-      "og:video":"https://wakewords.iterate.com/inline.mp4?v=19",
-      "og:video:secure_url":"https://wakewords.iterate.com/inline.mp4?v=19",
-      "og:video:width":"1080","og:video:height":"1350",
+      "twitter:card":"summary_large_image","og:type":"website",
+      "twitter:image":"https://wakewords.iterate.com/"+(url.includes("words=") && !url.includes("computer") ? "cards/e.png" : "film-card.png?v=19"),
       "og:image":"https://wakewords.iterate.com/"+(url.includes("words=") && !url.includes("computer") ? "cards/e.png" : "film-card.png?v=19")
     })) assert.ok(html.includes('"'+key+'" content="'+value+'"'),key);
   }

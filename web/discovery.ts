@@ -120,10 +120,9 @@ export function pagePreview(html:string,url:URL) {
     if (mode==="mix" && phrase && /^p[a-f0-9]{8}$/.test(phrase)) link+="&phrase="+phrase;
     if (label) {
       headline="Help train "+label;
-      // The actual video and its portrait poster stay paired for X.
       if (!models?.includes("computer")) html=html
-        .replace(/(property="og:image(?::secure_url)?" content=")[^"]+/g,"$1"+site+"/cards/e.png")
-        .replace(/(property="og:image:alt" content=")[^"]+/,"$1A smiling desktop computer between two green sound waves.");
+        .replace(/((?:property="og:image(?::secure_url)?"|name="twitter:image") content=")[^"]+/g,"$1"+site+"/cards/e.png")
+        .replace(/((?:property="og|name="twitter):image:alt" content=")[^"]+/g,"$1A smiling desktop computer between two green sound waves.");
     }
   } else if (path==="/open") {
     const word=q.get("word"),build=q.get("build");

@@ -44,10 +44,10 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
     assert.ok(copy.endsWith(ending),key);
     assert.doesNotMatch(copy,/for free/i);
   }
-  assert.equal(await meta("twitter:card"),"player");
-  assert.equal(await meta("og:video"),await meta("twitter:player:stream"));
-  const player=new URL(await meta("twitter:player"));
-  assert.equal(player.origin,"https://wakewords.iterate.com");
+  assert.equal(await meta("twitter:card"),"summary_large_image");
+  assert.equal(await meta("twitter:image"),await meta("og:image"));
+  assert.equal(await page.locator('meta[property^="og:video"],meta[name^="twitter:player"]').count(),0);
+  const player=new URL("/player",origin);
   await page.waitForSelector("#play-intro:enabled");
   assert.equal(await meta("og:url"),"https://wakewords.iterate.com/");
   assert.equal(await page.getAttribute("#play-intro","aria-label"),"Play introduction");

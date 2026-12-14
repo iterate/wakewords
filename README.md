@@ -73,7 +73,7 @@ Run `npm run build` after changing the browser code. It emits a small independen
 
 On arrival, the homepage and watch page buffer the film in the background when data saving is off. On iOS the player prepares artwork and audio bytes. Play starts playback and unlocks sound. The [preview gallery](https://wakewords.iterate.com/previews) compares five link cards with square crops and the player preview.
 
-The homepage and watch page offer the same 1080 × 1350 H.264 stream to Open Graph and X. The 60 fps master remains available as a download. The isolated player at `/player` loads no microphone code or analytics. It keeps a native player with captions when scripts are disabled. Share the bare homepage for the full experience. Word invitations keep their specific test and selection.
+The homepage, watch page and word invitations share a 1200 × 630 image card on X. The film plays on the website. The 60 fps master remains available as a download. The isolated player at `/player` loads no microphone code or analytics. It keeps a native player with captions when scripts are disabled. Share the bare homepage for the full experience. Word invitations keep their specific test and selection.
 
 ### Public discovery
 
