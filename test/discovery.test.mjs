@@ -39,6 +39,11 @@ test("Public discovery matches the human benchmark without exposing private data
   assert.match(map,/<loc>https:\/\/wakewords.iterate.com\/runs<\/loc>/);
   assert.match(text,/Training runs.*\/runs/);
   assert.doesNotMatch(map,/manage|owner|api\/|sessions/);
+  assert.match(map,/\/charts<\/loc>/);
+  const chart=await (await get("/charts?panel=training&word=jeeves&private=do-not-include")).text();
+  assert.match(chart,/Training cost · Jeeves/);
+  assert.match(chart,/charts\?panel=training&amp;word=jeeves/);
+  assert.doesNotMatch(chart,/do-not-include/);
   const preview=await (await get("/runs?word=jeeves&run=12&pack=128363755a37")).text();
   assert.match(preview,/<title>Jeeves · Training run 12 · Wake words<\/title>/);
   assert.match(preview,/property="og:title" content="Jeeves · Training run 12"/);

@@ -7,6 +7,7 @@ import { Study, type Runtime } from "../web/study.ts";
 import api from "../web/api.ts";
 import { loadDetector } from "../web/engine.js";
 import { registered } from "../web/registry.ts";
+import { panels, heading } from "../web/public/js/panels.js";
 import { release } from "../web/insights.ts";
 import { asset, bucket, writeMetrics, origin, read } from "./files.ts";
 import { Analytics } from "./metrics.ts";
@@ -21,6 +22,7 @@ const maker={
 };
 const path=(word:string)=>"/wakewords/words/"+word;
 declare const TRAINER_ID:string;
+declare const WIDGET_HTML:string;
 type State={revision:number;feedback:number;uploads:number;proposals:number};
 export const contract=defineProcessorContract({
   slug:"wakewords",version:"1",description:"Wake Words game, dataset and training queue",
@@ -149,6 +151,17 @@ export class WakeWords extends StreamProcessorTarget<State> {
     return result;
   }
   configure(coach:FacetSpec) {this.caps.kv.put("coach",coach);}
+  panel(name:string,word="") { return this.#study.panel(name,word); }
+  async widget(name:string,word="") {
+    const data=await this.panel(name,word);
+    if(!data) throw Error("Unknown wake word chart");
+    const {width,height,place}=panels[name as keyof typeof panels];
+    const key="wakewords-"+name+(word?"-"+word:"");
+    return {type:"events.iterate.com/agent-ui/widget-shown",payload:{
+      key,open:true,width,height,place,title:heading(name,word),contexts:["/wakewords"],
+      props:{contextPath:"/wakewords"},data,html:WIDGET_HTML,
+    }};
+  }
   analytics() { return this.#runtime.analytics?.status(); }
   async status(){
     const {kv,sql}=this.caps;

@@ -143,6 +143,14 @@ export default {
       return new Response("Not found", { status: 404, headers: { "Cache-Control":"private, no-store" } });
     }
     const lab = env.study;
+    if (url.pathname.startsWith("/api/charts/")) {
+      if(request.method!=="GET") return jsonResponse({error:"GET only"},405);
+      if([...url.searchParams.keys()].some(k=>k!=="word") || url.searchParams.getAll("word").length>1)
+        return jsonResponse({error:"Expected one optional word"},400);
+      const data=await lab.panel(url.pathname.slice("/api/charts/".length),url.searchParams.get("word")??"");
+      return data ? Response.json(data,{headers:{...CORS_HEADERS,"Cache-Control":"no-store"}})
+        : jsonResponse({error:"Unknown chart"},404);
+    }
     // Proposals have no recording, account or detector attached. They stay
     // in a review inbox across releases and cannot launch an agent or a fit.
     if (url.pathname==="/api/proposals") {

@@ -12,7 +12,10 @@ import { loadDetector } from "./engine.js";
 import { registered,shipped } from "./registry";
 import { examples,standalone } from "./features.js";
 import { Curriculum } from "./curriculum";
-import { benchmarks,charts,release } from "./insights";
+import { selectionOf } from "./public/js/panels.js";
+import { plainWords } from "./public/js/links.js";
+import { series } from "./public/js/rates.js";
+import { benchmarks,charts,reviewRows,release } from "./insights";
 import type { Analytics } from "../mind/metrics";
 import { sha256 } from "./public/js/recording.js";
 import { types } from "../mind/events.ts";
@@ -194,7 +197,7 @@ export class Study {
   published(word:string,id:string,ext:string) { return this.data.published(word,id,ext); }
 
   private restoring?:Promise<boolean>;
-  async costs(word:string,before=0,runBefore=0,log=false):Promise<object|null> {
+  async costs(word:string,before=0,runBefore=0,log=false) {
     // A grant or a private recording must not give away an unannounced word.
     if (word!=="shared" && !this.announced(word)) return null;
     if (!this.kv.get("timing-ready")) {
@@ -207,6 +210,43 @@ export class Study {
     // replace today's complete chart or trigger writes for arbitrary URLs.
     const source=before || runBefore ? undefined : this.env.analytics;
     return {...report,...await charts(report,journal.runs,source),review:this.review(word),...(log ? journal : {})};
+  }
+  // Each panel is a narrow read, shared by the public route and signed-in
+  // widgets. Take no SQL, context name or callback URL from either surface.
+  async panel(name:string,target="") {
+    const choice=selectionOf(name,target);
+    if (!choice) return null;
+    const {panel,word}=choice;
+    const words=word?[word]:plainWords;
+    switch(panel) {
+      case "scores": {
+        const b=await benchmarks(this.env.analytics);
+        return {...choice,source:b.source,words:Object.fromEntries(words.map(w=>[w,series(b,w)]))};
+      }
+      case "feedback": {
+        const result=await this.ratings("",false);
+        return {...choice,source:"source" in result?result.source:"projection",today:result.today,
+          rows:result.rows.filter(r=>words.includes(r.word)).map(({day,word,tp,tn,fp,fn,wake}:any)=>
+            ({day,word,tp,tn,fp,fn,wake}))};
+      }
+      case "runs": {
+        const rows=plainWords.flatMap(word=>{
+          const {runs}=this.ledger.receipts(word);
+          const {runs:logs}=publicLogs(this.sql,word,runs,false);
+          return reviewRows(runs,logs).map(r=>({...r,word}));
+        }).sort((a,b)=>b.started-a.started);
+        const data=await this.env.analytics?.read("runs","all_words",rows,r=>r.word+"|"+r.run);
+        return {...choice,release,source:data?.source??"projection",
+          rows:(data?.rows??rows).filter(row=>words.includes(row.word)).slice(0,40)};
+      }
+      case "training": {
+        const bill=await this.costs(word);
+        if(!bill) return null;
+        const {series,effort,source,missing,earlierModelCalls}=bill;
+        return {...choice,source,series,effort,partial:!!(missing||earlierModelCalls)};
+      }
+    }
+    return null;
   }
   method(id:string) { return this.ledger.method(id); }
 

@@ -215,7 +215,7 @@ export class Ledger {
 
   // Only the local run number, day, public artifacts and accounting units
   // are exposed. In particular the request and conversation stay private.
-  private receipts(word:string,runBefore:number) {
+  receipts(word:string,runBefore=0) {
     const page=this.sql.exec<{run:number,day:number,tariff:string,method:string,estimatedNanoUSD:number,
       pending:number,failed:number,unpriced:number,parts:string}>(`SELECT run,MIN(day) AS day,tariff,method,
         SUM(nano) AS estimatedNanoUSD, SUM(status='pending') AS pending,

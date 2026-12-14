@@ -127,7 +127,15 @@ export class Analytics {
       for(const r of page.rows) {
         const tag=String(r.blob4);
         if (result.has(tag)) throw Error("Duplicate measurement");
-        result.set(tag,columns[chart].map((_,i)=>Number(r["n"+i])));
+        const values=columns[chart].map((_,i)=>{
+          const raw=r["n"+i];
+          if(typeof raw==="number" || typeof raw==="string" && raw.trim()) {
+            const n=Number(raw);
+            if(Number.isFinite(n)) return n;
+          }
+          throw Error("Incomplete measurement");
+        });
+        result.set(tag,values);
       }
       if(page.rows.length<800) break;
       const next=String(page.rows.at(-1)!.blob4);

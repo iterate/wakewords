@@ -1,3 +1,4 @@
+@import "./scoreboard.css";
 /* Leave the test controls in the first viewport on short in-app browsers. */
 body:is(.listening,.finished) #bench { display:none; }
 @media(min-height:621px) {
@@ -21,39 +22,6 @@ body:not(.finished) main { padding-bottom:8px; }
 .bench-title p { color:var(--muted); font-size:14px; font-weight:500; }
 #scores { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
 #bench:has(.point-card:only-child) { max-width:320px; }
-.point-card:only-child { grid-column:1/-1; }
-.point-card {
-  --score:#208265;
-  display:grid; grid-template-columns:max-content minmax(0,1fr); grid-template-rows:auto auto;
-  gap:4px 10px; align-items:center; position:relative; min-width:0; padding:14px 16px 12px;
-  border-radius:22px; background:color-mix(in srgb,var(--score) 9%,var(--paper));
-  text-align:left; font-variant-numeric:tabular-nums; touch-action:pan-y;
-}
-.point-card[data-model$="iterate"] { --score:#7e56b2; }
-.point-card[data-model$="jeeves"] { --score:#bb5b25; }
-.point-card:nth-child(4n) { --score:#426fb7; }
-.point-card:nth-child(5) { --score:#ad4970; }
-.point-card:nth-child(6) { --score:#147982; }
-.point-card:nth-child(7) { --score:#9254a5; }
-.point-card:nth-child(9) { --score:#8c6815; }
-.card-top { font-size:21px; grid-area:1/1/2/3; line-height:1.15; white-space:nowrap; }
-.point-card .expand { grid-area:1/2; justify-self:end; color:var(--score); }
-.card-score { grid-area:2/1; }
-.card-score strong { font-size:27px; font-weight:700; letter-spacing:-.045em; }
-.picture { position:relative; min-width:0; display:block; height:36px; pointer-events:none; overflow:hidden; }
-.picture svg { display:block; user-select:none; }
-.point-card :is(.picture,.rate-cursor,.bubble) { grid-area:2/2/3/3; }
-.point-card .rate-cursor { border-left-color:var(--score); }
-.point-card .rate-cursor::before { top:calc(100% * var(--score-y)); background:var(--score); opacity:1; }
-.point-card .rate-cursor::after,.point-card:has(.bubble[hidden]) .rate-cursor { display:none; }
-.point-card .bubble { position:absolute; z-index:2; border-radius:10px; pointer-events:none;
-  padding:5px 7px; background:var(--ink); color:var(--paper); white-space:pre; text-align:center;
-  font-size:12px; line-height:1.4; font-weight:560; font-variant-numeric:tabular-nums; transform:translateX(-50%);
-  left:calc(5px + (100% - 10px) * var(--at)); bottom:100%; box-shadow:0 4px 12px rgb(0 0 0/.13); }
-.point-card:has(.bubble:not([hidden])) { z-index:2; }
-@media(hover:hover) and (pointer:fine) {
-  .point-card:hover { box-shadow:inset 0 0 0 1.5px var(--score); }
-}
 #model { width:min(460px,calc(100vw - 18px)); }
 #comparison,.seek-model,#metrics p { display:flex; align-items:center; justify-content:space-between; gap:10px; }
 #comparison { margin:8px 0 0; gap:4px; }

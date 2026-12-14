@@ -30,6 +30,7 @@ const assets = new Map([
   ["/?test=mix&words=computer,iterate","index.html"],
   ["/?test=mix&words=computer,ok_computer","index.html"],
   ["/?test=endings","index.html"],["/?test=endings&words=iterate","index.html"],
+  ["/charts","charts.html"],["/charts?panel=training&word=jeeves","charts.html"],
   ["/runs","runs.html"],["/propose","propose.html"],
   ["/?test=mix&words=itty,pibler","index.html"],["/open?word=garple","open.html"],
   ["/?test=mix&words=sir,mom,oi,clippy,pickles,alfred","index.html"],["/open?word=alfred","open.html"],
@@ -61,6 +62,7 @@ for (const name of [
   "wakeword_train.js", "wakeword_train.wasm", "js/mic-worklet.js", "js/demo.js", "js/intro.js", "js/wake.js",
   "js/feedback.js", "js/detector.js", "js/capture.js", "js/bundle.js", "js/forge-worker.js",
   "voice.svg", "favicon.ico", "favicon.svg", "apple-touch-icon.png", "wake-card.png", "character.css", "js/character.js","js/crt.js", "quick.css", "home.css", "guided.css", "signals.css","js/signals.js",
+  "js/panels.js","js/widget.js","js/charts.js","js/scoreboard.js","js/feedback-chart.js","js/curve.js","charts.css","scoreboard.css",
   "training.md","js/costs.js","js/cohorts.js","costs.css","js/open.js","js/phrases.js","js/lab-ui.js","js/manage.js","js/cohort.js","lab.css","packs/models.json",
   "runs.css","js/runs.js","js/run-log.js","runs-card.png","runs-card-iterate.png","runs-card-jeeves.png",
   "words.css","js/words.js","js/examples.js",
@@ -239,6 +241,16 @@ assert.ok(["analytics","archive"].includes(chart.source));
 if (process.env.REQUIRE_ANALYTICS) assert.equal(chart.source,"analytics");
 console.log("Verified",chart.runs.length,"models from",chart.source,"across",Object.keys(chart.tests).length,"words");
 
+for(const panel of ["scores","feedback","training","runs"]) {
+  const snapshot=await (await get("/api/charts/"+panel)).json();
+  assert.equal(snapshot.panel,panel);
+  if(process.env.REQUIRE_ANALYTICS) assert.equal(snapshot.source,"analytics",panel);
+  if(panel==="scores") assert.deepEqual(Object.keys(snapshot.words),gameWords);
+  if(panel==="training") assert.ok(snapshot.series.History.length>=2 && snapshot.effort.browsers>=0);
+  if(panel==="runs") assert.ok(snapshot.rows.some(r=>r.inputTokens>0 && r.outputTokens>0 && r.model && r.started));
+  assert.doesNotMatch(JSON.stringify(snapshot),/session|private|speaker|donor|transcript|email|rawText|sourceId|promptId|\/secrets\//i);
+  console.log("Verified",panel,"from",snapshot.source);
+}
 const report = await (await get("/api/dashboard/" + aggregate.sha256)).json();
 assert.equal(report.pack_sha256, aggregate.sha256);
 assert.ok(Array.isArray(report.rows) && Number.isInteger(report.today));

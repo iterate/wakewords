@@ -36,8 +36,8 @@ export async function site(request:Request,env:{ASSETS:Fetcher},api:(request:Req
     // A bodyless binding response loses Content-Length on the edge. Pass
     // through the sized stream and let the HTTP server suppress it on HEAD.
     if (film && request.method==="HEAD") assetReq=new Request(request,{method:"GET"});
-    const preview=["/","/runs","/open","/dashboard","/studio"].includes(url.pathname) &&
-      ["word","words","test","models","script","source","variant","period"].some(key=>url.searchParams.has(key)) &&
+    const preview=["/","/runs","/charts","/open","/dashboard","/studio"].includes(url.pathname) &&
+      ["word","words","panel","test","models","script","source","variant","period"].some(key=>url.searchParams.has(key)) &&
       (request.method==="GET" || request.method==="HEAD");
     if (preview) assetReq=new Request(new URL(url.pathname,url.origin));
     const res = await env.ASSETS.fetch(assetReq);

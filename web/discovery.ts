@@ -4,6 +4,7 @@ import archive from "./public/packs/history.json" with {type:"json"};
 import { bootstrapSkill } from "./generated/instructions.mjs";
 import { benchmarksByPack } from "./public/js/candidates.js";
 import { plainWords, displayName, quickPath, selection } from "./public/js/links.js";
+import { panels, selectionOf, heading } from "./public/js/panels.js";
 import { runNumber } from "./public/js/run-log.js";
 import { series, percent, describeRates } from "./public/js/rates.js";
 
@@ -21,6 +22,7 @@ const pages=[
   ["/watch","Introduction","What if your computer listened when you said its name? See how voices help train the models. English captions are available."],
   ["/open","Model weights and public data","Download published model releases and public training, validation and test clips. Review volunteer time and costs."],
   ["/runs","Training runs","Follow training and reviews for each word. Compare false positives and false negatives, see timestamped agent replies, token counts, costs and published weights."],
+  ["/charts","Wake word charts","Interactive scores, player feedback, training costs, volunteer time and agent runs."],
   ["/dashboard","Listener feedback","Explore aggregate ratings, false positives and false negatives from practice sessions."],
 ];
 const entries=[
@@ -84,12 +86,17 @@ description: ${description}
 const apiPaths={
   "/api/open":"List released models, files and SHA-256 hashes",
   "/api/progress":"Read release benchmarks and aggregate feedback",
+  "/api/charts/{panel}":"Read a chart snapshot for all public words or a selected word",
   "/api/open/releases/{word}":"List published model releases for one word",
   "/api/open/clips/{word}":"List public clips and their dataset splits for one word",
   "/api/open/costs/{word}":"Read agent run logs, estimated costs and volunteer time for one word",
 };
 const paths=Object.fromEntries(Object.entries(apiPaths).map(([path,summary])=>[path,{get:{
-  summary,parameters:path.includes("{word}") ? [{name:"word",in:"path",required:true,schema:{type:"string"},example:"computer"}] : [],
+  summary,parameters:path.includes("{word}") ? [{name:"word",in:"path",required:true,schema:{type:"string"},example:"computer"}] :
+    path.includes("{panel}") ? [
+      {name:"panel",in:"path",required:true,schema:{type:"string",enum:Object.keys(panels)}},
+      {name:"word",in:"query",required:false,schema:{type:"string",enum:plainWords}},
+    ] : [],
   responses:{"200":{description:summary,content:{"application/json":{schema:{type:"object"}}}}},
 }}]));
 // Make a shareable URL from recognised controls only. Never copy the raw
@@ -124,6 +131,14 @@ export function pagePreview(html:string,url:URL) {
     link=path+"?word="+word;
     if (build && (/^[0-9a-f]{64}$/.test(build) || archive.runs.some(run=>run.name===build))) link+="&build="+build;
     headline=displayName(word)+" · Model weights and training data";
+  } else if(path==="/charts") {
+    const panel=q.get("panel"),word=q.get("word")||"";
+    if(!selectionOf(panel||"scores",word)) return html;
+    const fields=new URLSearchParams();
+    if(panel) fields.set("panel",panel);
+    if(word) fields.set("word",word);
+    link=path+"?"+fields;
+    headline=panel ? heading(panel,word) : label+" · Wake word charts";
   } else if (path==="/dashboard" || path==="/studio") {
     const fields=new URLSearchParams();
     if (models?.length) fields.set("words",models.join(","));

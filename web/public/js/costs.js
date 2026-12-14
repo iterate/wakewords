@@ -1,17 +1,13 @@
 import { cohorts, historyGroup, pack, clips, title } from "./cohorts.js";
 export { cohorts } from "./cohorts.js";
-import { percent, describeRates, markers, ceiling, showRates } from "./rates.js";
+import { percent, describeRates, showRates } from "./rates.js";
+import { coordinates, curve, minutes, money, number } from "./curve.js";
+export { minutes, money } from "./curve.js";
 import { $,el,get,link } from "./lab-ui.js";
 import { runPath } from "./run-log.js";
 import { plainWords } from "./links.js";
 import { reviewTime } from "./live.js";
 
-const number=(n,digits=1)=>Number.isFinite(n) ?
-  Number(n.toFixed(digits)).toLocaleString("en-US",{maximumFractionDigits:digits}) : "Unknown";
-export const money=n=>n==null ? "Unknown" : n===0 ? "$0" : n<100 ? "<$0.0000001" :
-  "$"+(n/1e9).toFixed(n<1e6 ? 7 : n<1e7 ? 5 : n<1e9 ? 3 : 2);
-export const minutes=ms=>ms<6000 ? number(ms/1000)+" s" : number(ms/60000,2)+" min";
-const when=at=>new Date(at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"UTC"})+" UTC";
 const plural=(n,label)=>number(n)+" "+label+(n===1?"":"s");
 const methods=id=>"/api/open/methods/"+id+".md";
 const stages={context:"Run overhead",conversation:"Owner conversations",planner:"Agent requests",screening:"Audio checks",network:"Neural training",calibration:"Calibration",replay:"Recording replay",
@@ -152,7 +148,6 @@ let word,selected,axis,group,archive,replay;
 const paper="https://github.com/iterate/wakewords/blob/main/COMMUNITY.md";
 const comparison=key=>key===pack || key===clips;
 const build=id=>"/open?word="+word+"&build="+id+"#models";
-const coordinates={at:when,fit:minutes,usd:money,time:minutes};
 
 function trace(points) {
   const graph=$("curve"),target=$("curve-area"),select=$("axis");
@@ -160,61 +155,29 @@ function trace(points) {
   if (select.querySelector('[value="'+axis+'"]').disabled) axis="at";
   select.value=axis;
   const format=coordinates[axis];
-  const rows=points.map(p=>({...p,index:p[axis]}));
-  const xs=rows.map(p=>p.index),min=Math.min(...xs),max=Math.max(...xs),single=max===min;
-  const domain=single ? [min-1,min+1] : [min,max];
-  const high=ceiling(rows);
-  const project=p=>single ? .5 : (p.index-min)/(max-min);
-  graph.setAttribute("aria-valuemax",rows.length);
+  const {rows,highlight,high,ticks}=curve(graph,target,points,{
+    axis,format,selected,label:"False positives and false negatives by "+select.selectedOptions[0].text,
+    failed() { graph.hidden=true; $("results-table").open=true; },
+    onPoint(p) {
+      selected=p.id;
+      showRates($("error-rates"),p);
+      const result=link(p.title,p.href || build(p.id));
+      const counts=number(p.fp)+"/"+number(p.negatives)+" false positives · "+number(p.fn)+"/"+number(p.signals)+" false negatives";
+      $("result").replaceChildren(result,el("span",format(p.index)),el("small",counts));
+    },
+  });
   $("scale-hi").textContent=high+"%";
   $("scale-lo").textContent="0%";
-  $("range").replaceChildren(...(single ? ["",format(min),""] : [format(min),format(max)]).map(t=>el("small",t)));
+  $("range").replaceChildren(...ticks.map(t=>el("small",t)));
   $("comparison-note").textContent=group===historyGroup ?
     rows[0].href ? "Cumulative spending through each export. Fit time is shared among the names trained together. Compute costs are unknown." :
     axis==="usd" ? "All builds reused the same generated speech. We have no separate machine bill for each fit." :
     "Fit minutes split logged training time evenly across six words. Dates come from the original model files." :
     "Each point includes measured costs and contributions up to that release. Some charges are unknown.";
-  const highlight=i=>{
-    const p=rows[i];
-    selected=p.id;
-    graph.setAttribute("aria-valuenow",i+1);
-    graph.setAttribute("aria-valuetext",p.title+", "+describeRates(p)+", "+format(p.index));
-    graph.style.setProperty("--at",project(p));
-    markers(graph,p,high);
-    showRates($("error-rates"),p);
-    const result=link(p.title,p.href || build(p.id));
-    const detail=el("span",format(p.index));
-    const counts=number(p.fp)+"/"+number(p.negatives)+" false positives · "+number(p.fn)+"/"+number(p.signals)+" false negatives";
-    $("result").replaceChildren(result,detail,el("small",counts));
-    if (comparison(group)) {
-      $("comparison-note").replaceChildren(group===pack ?
-        "A wake must be correct, on time and happen once. " : "Clip tests ignore timing. ",link("Full results",paper));
-    }
-  };
-  const current=rows.findIndex(r=>r.id===selected);
-  highlight(current<0 ? rows.length-1 : current);
-  const inspect=e=>{
-    const box=target.getBoundingClientRect();
-    const x=(e.clientX-box.left-5)/(box.width-10);
-    const y=(e.clientY-box.top-5)/(box.height-10);
-    const distance=p=>Math.abs(project(p)-x)+.07*Math.min(...[p.fpr,p.fnr].filter(Number.isFinite).map(n=>Math.abs(1-n/high-y)));
-    const i=rows.reduce((best,p,i)=>distance(p)<distance(rows[best]) ? i : best,0);
-    if (selected!==rows[i].id) highlight(i);
-  };
-  graph.onpointerdown=graph.onpointermove=inspect;
-  graph.onkeydown=e=>{
-    const i=rows.findIndex(r=>r.id===selected);
-    const next={ArrowRight:i+1,ArrowLeft:i-1,ArrowUp:i+1,ArrowDown:i-1,Home:0,End:rows.length-1}[e.key];
-    if (Number.isInteger(next)) { e.preventDefault(); highlight(Math.max(0,Math.min(rows.length-1,next))); }
-  };
-  target.host?.destroy();
-  target.replaceChildren();
-  const render=target.render=Symbol();
-  import("./plot.js").then(({plot})=>{
-    if (target.render!==render) return;
-    target.host=plot(target,rows,{large:true,high,domain,pointsOnly:single,
-      label:"False positives and false negatives by "+select.selectedOptions[0].text});
-  }).catch(()=>{ graph.hidden=true; $("results-table").open=true; });
+  if (comparison(group)) {
+    $("comparison-note").replaceChildren(group===pack ?
+      "A wake must be correct, on time and happen once. " : "Clip tests ignore timing. ",link("Full results",paper));
+  }
   $("score-list").replaceChildren(...rows.map((p,i)=>{
     const row=el("div",null,"line");
     const b=el("button",p.title,"link");

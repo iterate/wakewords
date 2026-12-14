@@ -34,14 +34,11 @@ export async function benchmarks(analytics?:Analytics) {
 
 type Receipt=ReturnType<Ledger["report"]>;
 type Log=ReturnType<typeof publicLogs>["runs"];
-export function observations(data:Receipt,logs:Log) {
-  const {practice,volunteers,clips,estimatedNanoUSD,measuredNanoUSD,fitMs}=data;
-  const effort={estimatedNanoUSD,measuredNanoUSD,fitMs,prompts:practice.prompts,practiceMs:practice.ms,
-    ...volunteers,train:clips.train,validation:clips.validation,test:clips.test,pending:clips.pending};
-  const reviews=logs.flatMap(({run,log,parts},i)=>{
+export function reviewRows(runs:Receipt["runs"],logs:Log) {
+  return logs.flatMap(({run,log,parts},i)=>{
     if(!log?.length) return [];
     const last=log.at(-1)!;
-    const {day,estimatedNanoUSD,pending,failed,unpriced}=data.runs[i];
+    const {day,estimatedNanoUSD,pending,failed,unpriced}=runs[i];
     const tokens=tokenCounts(parts);
     return [{run,day,estimatedNanoUSD,pending,failed,unpriced,
       inputTokens:tokens?.input,outputTokens:tokens?.output,
@@ -51,6 +48,13 @@ export function observations(data:Receipt,logs:Log) {
       action:log.find(e=>e.kind==="agent.replied")?.action,
       released:log.some(e=>e.kind==="release.published")}];
   });
+}
+
+export function observations(data:Receipt,logs:Log) {
+  const {practice,volunteers,clips,estimatedNanoUSD,measuredNanoUSD,fitMs}=data;
+  const effort={estimatedNanoUSD,measuredNanoUSD,fitMs,prompts:practice.prompts,practiceMs:practice.ms,
+    ...volunteers,train:clips.train,validation:clips.validation,test:clips.test,pending:clips.pending};
+  const reviews=reviewRows(data.runs,logs);
   // Study and publication keep each protocol and validation cohort separate.
   const results=[...cohorts(data,snapshot,trial)].flatMap(([group,points])=>
     points.map((p:any,i:number)=>({group,order:i,...p})));

@@ -1,4 +1,5 @@
-import { ratings, showRates, describeRates, percent } from "./rates.js";
+import { summarize, trend } from "./feedback-chart.js";
+import { showRates, percent } from "./rates.js";
 import { spoken } from "./words.js";
 import { liveQuery } from "./live.js";
 import { legacyModels, plainWords, displayName, selection, testLink, isDefaultSelection } from "./links.js";
@@ -46,16 +47,6 @@ function updateScope() {
   }
   $("scope").replaceChildren(spoken(labels.filter(Boolean).join(" · ")));
   $("filter-open").classList.toggle("filtered", Boolean($("source").value || $("variant").value || $("period").value !== "7"));
-}
-
-function summarize(groups) {
-  const counts = { tp: 0, tn: 0, fn: 0, fp: 0, wake: 0 };
-  for (const row of groups) {
-    for (const key of Object.keys(counts)) counts[key] += row[key] || 0;
-  }
-  const pass = counts.tp + counts.tn, fail = counts.fn + counts.fp;
-  const rated = pass + fail;
-  return { ...counts, ...ratings(counts), pass, fail, rated };
 }
 
 function choose(word) {
@@ -185,7 +176,8 @@ function render(changed = false) {
     .map(s => ({ ...s, words: s.words.filter(row => words.includes(row.word)) })).filter(s => s.words.length);
   renderSessions(sessions);
   $("trend").hidden = days === 1 || !score.rated;
-  if (!$("trend").hidden) trend(start, end);
+  if (!$("trend").hidden) trend({chart:$("chart"),dates:$("dates"),detail:$("detail")},
+    rows,start,end,selectedDay,n=>{selectedDay=n;});
 }
 
 const modeName = { mix:"Mixed practice", free:"Free listening", guided:"Guided", quiet:"Near misses", custom:"Custom", words:"Wake words", commands:"Commands" };
@@ -224,35 +216,6 @@ function renderSessions(sessions) {
   $("more").hidden = sessions.length <= show;
 }
 $("more").onclick = () => { show += 6; render(); };
-
-function trend(start, end) {
-  const daily = Array.from({ length: end - start + 1 }, (_, i) => ({
-    day: start + i, ...summarize(rows.filter(r => r.day === start + i)),
-  }));
-  // Every day uses the same 0–100% baseline. Missing samples have no bar.
-  if (!daily.some(d=>d.day===selectedDay)) selectedDay=null;
-  const focused = document.activeElement?.dataset.day;
-  $("dates").replaceChildren(el("span", dayLabel(start)), el("span", dayLabel(end) + " UTC"));
-  $("chart").replaceChildren(...daily.map(d => {
-    const text=dayLabel(d.day)+" · "+describeRates(d,1)+" · "+fmt(d.rated)+" rated";
-    const bar = el("button");
-    bar.dataset.day = String(d.day);
-    bar.setAttribute("aria-label", text);
-    bar.title = text;
-    for (const field of ["fpr","fnr"]) {
-      const part = el("i", null, field);
-      if (d[field]!=null) part.style.height="max(2px, "+d[field]+"%)";
-      bar.append(part);
-    }
-    bar.onfocus = bar.onclick = bar.onpointerenter = () => {
-      selectedDay = d.day;
-      $("detail").textContent = text;
-    };
-    if ((selectedDay ?? end) === d.day) $("detail").textContent = text;
-    return bar;
-  }));
-  if (focused) $("chart").querySelector('[data-day="' + focused + '"]')?.focus({ preventScroll:true });
-}
 
 $("csv").onclick = () => {
   const fields = ["source","mode","variant","word","target","tp","tn","fn","fp","wake"];

@@ -75,3 +75,15 @@ test("Wide panels page past the SQL row limit and write in bounded batches",asyn
   assert.equal(sql.length,2);
   assert.equal(points.length,rows.length);
 });
+
+test("A missing SQL column is never interpreted as a measured zero",async()=>{
+  const {start,read}=fixtures(),rows=[{word:"computer",fp:0}];
+  for(const value of [null,false,""," ",undefined,"NaN"]) {
+    const table=start(async s=>{
+      const result=await read(s);
+      result.rows[0].n2=value;
+      return result;
+    });
+    assert.equal((await table.read("feedback","catalog",rows,key)).source,"projection");
+  }
+});
