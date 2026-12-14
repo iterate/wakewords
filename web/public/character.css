@@ -9,6 +9,8 @@
 .listener :is(.sprite,.crt-rays,.crt-doze),
 .listener .crt-eyes { transform-box:fill-box; transform-origin:center; }
 .listener .sprite { transform-origin:50% 98%; }
+.listener .crt-face { transform-box:fill-box; transform-origin:center; }
+.listener .crt-smile { transform-box:fill-box; transform-origin:center top; }
 .listener :is(.crt-doze,.crt-rays,.crt-smileEyes,.crt-closed,.crt-shine,.crt-smallSmile,.crt-curious) { display:none; }
 .listener .crt-pupils { transform:translate(11px,-4px); }
 .listener[data-pose=sleep] .sprite { transform:rotate(-4deg); animation:nap 4.6s ease-in-out infinite; }

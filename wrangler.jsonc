@@ -9,7 +9,7 @@
   "assets": {
     "directory": "web/public",
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/runs", "/wakewords.mp4", "/inline.mp4"]
+    "run_worker_first": ["/", "/runs", "/open", "/studio", "/dashboard", "/wakewords.mp4", "/inline.mp4"]
   },
   "analytics": { "binding": "ANALYTICS" },
   "analytics_engine_datasets": [{ "binding": "METRICS", "dataset": "wakewords_progress_v1" }],

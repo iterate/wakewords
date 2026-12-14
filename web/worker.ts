@@ -9,7 +9,7 @@ import { owner, login, manage, answer } from "./owners";
 import { openData } from "./open";
 import { audioUnits,provider } from "./provider";
 import { serveFilm } from "./film";
-import { discover, discoveryLinks, runPreview } from "./discovery";
+import { discover, discoveryLinks, pagePreview } from "./discovery";
 export { WordLab };
 import { countRatings, submitRatings } from "./ratings";
 
@@ -647,13 +647,14 @@ export default {
     } else if (/^\/c\/[a-z0-9_]{2,24}\/join\/?$/.test(url.pathname)) {
       assetReq = new Request(new URL("/join", url.origin), request);
     }
-    if (url.pathname==="/runs" && url.searchParams.has("word") && (request.method==="GET" || request.method==="HEAD")) {
-      const page=await env.ASSETS.fetch(new URL("/runs",url.origin));
-      if (!page.ok) return page;
-      return new Response(request.method==="HEAD" ? null : runPreview(await page.text(),url),{
-        headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-cache","Access-Control-Allow-Origin":"*"},
-      });
-    }
+    const film=url.pathname==="/wakewords.mp4" || url.pathname==="/inline.mp4";
+    // A bodyless binding response loses Content-Length on the edge. Pass
+    // through the sized stream and let the HTTP server suppress it on HEAD.
+    if (film && request.method==="HEAD") assetReq=new Request(request,{method:"GET"});
+    const preview=["/","/runs","/open","/dashboard","/studio"].includes(url.pathname) &&
+      ["word","words","test","models","script","source","variant","period"].some(key=>url.searchParams.has(key)) &&
+      (request.method==="GET" || request.method==="HEAD");
+    if (preview) assetReq=new Request(new URL(url.pathname,url.origin));
     const res = await env.ASSETS.fetch(assetReq);
     const headers = new Headers(res.headers);
     headers.set("Access-Control-Allow-Origin", "*");
@@ -661,7 +662,12 @@ export default {
       headers.set("Link",discoveryLinks);
       headers.append("Vary","Accept");
     }
-    if (["/wakewords.mp4","/inline.mp4"].includes(url.pathname) && res.status === 200) return serveFilm(request, res, headers);
+    if (preview && res.status===200) {
+      for (const field of ["Content-Length","Content-Encoding","ETag","Last-Modified"]) headers.delete(field);
+      headers.set("Cache-Control","no-cache");
+      return new Response(request.method==="HEAD" ? null : pagePreview(await res.text(),url),{headers});
+    }
+    if (film && res.status === 200) return serveFilm(request, res, headers);
     if (url.pathname.endsWith(".ikww")) {
       headers.set("Content-Type", "application/octet-stream");
       headers.set("Cache-Control", "public, max-age=300");

@@ -99,8 +99,9 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mobile film star
   await playing();
   assert.ok(await movie.evaluate(v=>!v.muted));
   await page.keyboard.press("Escape");
-  await page.reload();
+  // The media request starts in the background as soon as the page opens.
   gate=new Promise(r=>release=r);
+  await page.reload({waitUntil:"domcontentloaded"});
   await page.tap("#film-entry");
   await page.waitForSelector("#film-wait:visible");
   await page.keyboard.press("Escape");

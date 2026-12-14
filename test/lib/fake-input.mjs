@@ -25,7 +25,11 @@ export async function fakeInput(page,{checked=false,firstVisit=false}={}) {
           return silent.connect(dest,...args);
         };
         node.start=(...args)=>{
-          if (output) window.replies.push({duration:node.buffer.duration,enabled:window.testTrack?.enabled});
+          if (output) window.replies.push({
+            duration:node.buffer.duration,enabled:window.testTrack?.enabled,
+            when:args[0]??0,offset:args[1]??0,rate:node.playbackRate.value,
+            pose:document.getElementById("face")?.dataset.pose,
+          });
           return start(...args);
         };
         return node;

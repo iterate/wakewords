@@ -6,11 +6,12 @@ const TYPES = { ".webp":"image/webp", ".mp4":"video/mp4", ".vtt":"text/vtt", ".j
 
 export async function staticAssets(req) {
   const { pathname } = new URL(req.url);
-  const name = pathname==="/" ? "/index.html" : ["/dashboard","/studio","/open","/runs","/manage","/about","/faq","/watch","/player","/campaign","/join","/forge","/propose"].includes(pathname) ? pathname+".html" : pathname;
+  const name = pathname==="/" ? "/index.html" : ["/dashboard","/studio","/open","/runs","/manage","/about","/faq","/watch","/player","/campaign","/join","/forge","/propose","/previews"].includes(pathname) ? pathname+".html" : pathname;
   if (!/^\/[\w.\-\/]+$/.test(name) || name.includes("..")) return new Response(null,{status:404});
   try {
-    return new Response(await readFile(path.join("web/public",name)),{
-      headers:{"Content-Type":TYPES[path.extname(name)] || "application/octet-stream"},
+    const data=await readFile(path.join("web/public",name));
+    return new Response(req.method==="HEAD" ? null : data,{
+      headers:{"Content-Type":TYPES[path.extname(name)] || "application/octet-stream","Content-Length":String(data.length)},
     });
   } catch { return new Response(null,{status:404}); }
 }
@@ -25,7 +26,7 @@ export function startStaticServer(root, port = 8788, onApi) {
       return;
     }
     let p = path.join(root, decodeURIComponent(url.pathname));
-    const clean = /^\/(studio|dashboard|forge|open|runs|manage|about|watch|player|propose)\/?$/.exec(url.pathname);
+    const clean = /^\/(studio|dashboard|forge|open|runs|manage|about|watch|player|propose|previews)\/?$/.exec(url.pathname);
     if (clean) p = path.join(root, clean[1] + ".html");
     if (!p.startsWith(root)) { res.writeHead(403).end(); return; }
     try {

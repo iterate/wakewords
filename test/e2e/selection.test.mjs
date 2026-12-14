@@ -122,7 +122,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.deepEqual(calls.slice(-2).sort(),gameFiles,"even a single-word link catches cross-fires");
       assert.equal(await page.getAttribute("#progress","aria-valuetext"),"False wake check 1 of 1");
       await page.evaluate(()=>window.readLine());
-      assert.equal(await page.innerText("#outcome"),"No wake word triggered");
+      assert.equal(await page.innerText("#outcome"),"Stayed asleep");
       await tap("#correct");
       await page.waitForFunction(()=>window.testTrack.readyState==="ended");
       assert.equal(events.at(-1).label,"tn");
@@ -138,7 +138,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#again");
       await ready();
       await page.evaluate(()=>window.readLine());
-      assert.equal(await page.innerText("#outcome"),"No wake word triggered");
+      assert.equal(await page.innerText("#outcome"),"Stayed asleep");
       await tap("#correct");
       await page.waitForSelector("body.finished #contribute");
       await tap("#contribute");

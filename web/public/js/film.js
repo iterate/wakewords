@@ -1,6 +1,6 @@
 import {examples} from "./examples.js";
 import {displayName,plainWords,selection} from "./links.js";
-import {animation,apple} from "../film/player.js?v=27";
+import {animation,apple,preload} from "../film/player.js?v=28";
 // The player runs before the training app. A slow model or a blocked
 // microphone must never cost us the tap that authorizes playback.
 const $=id=>document.getElementById(id);
@@ -9,7 +9,7 @@ const cover=$("film-entry"), pause=$("pause-film"), sound=$("film-unmute");
 const wait=$("film-wait"), error=$("film-error"), notes=$("film-notes");
 const master="/wakewords.mp4?v=19", stream=$("film-error").querySelector("a").href;
 const canvas=$("motion-film"), seek=$("motion-position");
-// The artwork labels the same play button. No speculative MP4 requests.
+// The artwork labels the same play button.
 const entry=$("play-intro"), skip=$("skip-film");
 if (!apple) movie.src=stream;
 let reel;
@@ -18,6 +18,11 @@ const mic=$("mic-btn"), screen=document.body.classList;
 // Only the explicit handoff from the standalone film starts at the mic.
 // A fresh visit, including a reload in the same tab, always starts on Play.
 export let watched=location.hash==="#mic";
+function warm() {
+  if (!watched && movie.hidden && !reel) preload(movie);
+}
+if (document.hidden) document.addEventListener("visibilitychange",warm,{once:true});
+else warm();
 let connect, appTimer, greeting=false;
 export function trainingReady(start) {
   connect=start;
@@ -225,7 +230,7 @@ function play(event) {
   start(++attempt);
 }
 function start(id) {
-  loading();
+  if (movie.readyState<3) loading();
   // Keep play() in the tap itself. Waiting for metadata or an import
   // first loses the user gesture in some in-app browsers.
   movie.play().catch(async err=>{

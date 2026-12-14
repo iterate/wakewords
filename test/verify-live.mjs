@@ -6,6 +6,7 @@ import path from "node:path";
 import { ROOT } from "./lib/shipped-path.mjs";
 import { gameWords } from "./lib/roster.mjs";
 import { candidateHistory } from "../web/public/js/candidates.js";
+import { pagePreview } from "../web/discovery.ts";
 import { checkRelease } from "./lib/community-release.mjs";
 
 const folder = path.join(ROOT, "web/public");
@@ -24,7 +25,9 @@ const assets = new Map([
   ["/?test=mix&words=computer,iterate","index.html"],
   ["/?test=mix&words=computer,ok_computer","index.html"],
   ["/?test=endings","index.html"],["/?test=endings&words=iterate","index.html"],
-  ["/runs","runs.html"],
+  ["/runs","runs.html"],["/propose","propose.html"],
+  ["/?test=mix&words=itty,pibler","index.html"],["/open?word=garple","open.html"],
+  ["/previews","previews.html"],
   ["/open","open.html"],["/manage","manage.html"],
   ["/about","about.html"],["/faq","faq.html"],["/watch","watch.html"],
   ["/?test=1", "index.html"],
@@ -47,6 +50,7 @@ const assets = new Map([
   ["/studio?script=full-suite", "studio.html"],
 ]);
 for (const name of [
+  ...[..."abcde"].map(id=>"cards/"+id+".png"),
   "jeeves-yes.wav", "packs/index.json", "packs/benchmark.json", "packs/neg_bank.bin", "wakeword.wasm", "wakeword.js",
   "wakeword_train.js", "wakeword_train.wasm", "js/mic-worklet.js", "js/demo.js", "js/intro.js", "js/wake.js",
   "js/feedback.js", "js/detector.js", "js/capture.js", "js/bundle.js", "js/forge-worker.js",
@@ -114,13 +118,18 @@ async function get(url) {
 for (const [url, file] of assets) {
   const response = await get(url);
   const bytes = Buffer.from(await response.arrayBuffer());
-  assert.equal(digest(bytes), digest(await local(file)), "Stale or modified " + url);
+  const template=await local(file);
+  const expected=url.includes("?") && file.endsWith(".html") ?
+    pagePreview(template.toString(),new URL(url,origin)) : template;
+  assert.equal(digest(bytes), digest(expected), "Stale or modified " + url);
   if (file==="player.html") {
     assert.ok(!response.headers.has("x-frame-options"));
     assert.ok(!/frame-ancestors/i.test(response.headers.get("content-security-policy") || ""));
     assert.ok(bytes.includes('controls playsinline'));
-    assert.deepEqual(bytes.toString().match(/<script[^>]*>/g),['<script type="module" src="/film/standalone.js?v=27">']);
+    assert.deepEqual(bytes.toString().match(/<script[^>]*>/g),['<script type="module" src="/film/standalone.js?v=28">']);
     assert.ok(bytes.includes('src="/inline.mp4?v=19"'));
+  } else if (file==="previews.html") {
+    assert.ok(bytes.includes('name="robots" content="noindex"'));
   } else if (file.endsWith(".html")) {
     for (const icon of ["favicon.svg","favicon.ico","apple-touch-icon.png"])
       assert.ok(bytes.includes('href="/'+icon+'"'),file+" missing "+icon);
@@ -139,7 +148,7 @@ for (const [url, file] of assets) {
   }
   if (file.endsWith(".vtt")) assert.match(response.headers.get("content-type"), /^text\/vtt/);
   if (file.endsWith(".svg")) assert.match(response.headers.get("content-type"), /^image\/svg\+xml/);
-  if (file.startsWith("runs-card") || ["apple-touch-icon.png","wake-card.png","film-card.png"].includes(file)) {
+  if (file.startsWith("cards/") || file.startsWith("runs-card") || ["apple-touch-icon.png","wake-card.png","film-card.png"].includes(file)) {
     assert.match(response.headers.get("content-type"), /^image\/png/);
     assert.equal(bytes.readUInt32BE(16),file === "apple-touch-icon.png" ? 180 : 1200);
     assert.equal(bytes.readUInt32BE(20),file === "apple-touch-icon.png" ? 180 : 630);
@@ -152,12 +161,12 @@ for (const [url, file] of assets) {
       "og:video":"https://wakewords.iterate.com/inline.mp4?v=19",
       "og:video:secure_url":"https://wakewords.iterate.com/inline.mp4?v=19",
       "og:video:width":"1080","og:video:height":"1350",
-      "og:image":"https://wakewords.iterate.com/film-card.png?v=19"
+      "og:image":"https://wakewords.iterate.com/"+(url.includes("words=") && !url.includes("computer") ? "cards/e.png" : "film-card.png?v=19")
     })) assert.ok(html.includes('"'+key+'" content="'+value+'"'),key);
   }
-  if (["studio.html","dashboard.html"].includes(file)) {
+  if (["studio.html","dashboard.html","open.html"].includes(file)) {
     assert.match(bytes.toString(), /name="twitter:card" content="summary_large_image"/);
-    assert.match(bytes.toString(), /property="og:image" content="https:\/\/wakewords\.iterate\.com\/wake-card\.png"/);
+    assert.match(bytes.toString(), /property="og:image" content="https:\/\/wakewords\.iterate\.com\/cards\/e\.png"/);
   }
   if (file.endsWith(".wasm")) assert.match(response.headers.get("content-type"), /^application\/wasm/);
   console.log("Verified", url, bytes.length, "bytes");

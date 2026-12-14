@@ -5,6 +5,7 @@ import { candidateHistory } from "./candidates.js";
 import {home} from "./progress.js";
 import { coach } from "./coach.js";
 import { listener, soundSwitch } from "./character.js";
+import reply from "../jeeves-yes.wav";
 import { compareSessions } from "./activity.js";
 import { promptLeadSamples } from "./capture.js";
 import { plainWords, wordCandidate, canCompare, displayName, unquote, selection, quickPath, spokenName } from "./links.js";
@@ -18,7 +19,7 @@ import { rounds } from "./rounds.js";
 import { recorder, contribution } from "./take.js";
 
 // Both entry points share the same player, including after a failed preload.
-const film = await import("./intro.js?v=31").catch(() => import("./intro.js?v=31&retry"));
+const film = await import("./intro.js?v=32").catch(() => import("./intro.js?v=32&retry"));
 const {playback, showFilm, stopFilm, illustrated, trainingReady, leaveSetup}=film;
 const $ = (id) => document.getElementById(id);
 const cards = new Map();
@@ -30,7 +31,7 @@ const takes = recorder(bus,mic,shelf);
 let promptId = null;
 const feedback = new FeedbackStateMachine(bus, () => ({promptId}), {eachWake:true});
 const face = listener($("face"));
-const sounds = soundSwitch($("sound"));
+const sounds = soundSwitch($("sound"),reply);
 const panel = signals(bus,$("word-tiles"),$("pickup"),$("focus-track"));
 const startLabel = "Wake up";
 const say = line => "Say “"+unquote(line)+"”";
@@ -77,9 +78,9 @@ let checking=false,checkedMic=false,signalFrames=0,probeFrames=0;
 let between=false, stayMuted=false, interrupted=false;
 // A new recording after an app switch starts its timeline at zero,
 // even when the player is resuming the third line of a round.
-let firstStep=0;
+let firstStep=0, promptStart=0, replyUntil=0;
 const series=rounds(shelf,{
-  resume() { nextRound(); render(); $("cue").focus({preventScroll:true}); },current:takes.current,note,
+  resume() { nextRound(); render(); $("cue").focus({preventScroll:true}); },current:takes.current,
   hold() { if (!running || mic.muted) return false; mute(); return true; },
   release() { if (running && mic.muted) mute(); },
 });
@@ -241,6 +242,7 @@ function describeWakes(wakes) {
 function showPrompt() {
   const target = targetWord();
   panel.focus(target);
+  promptStart=mic.durationMs();
   if (!target) return;
   promptId = bus.emit("prompt.shown", {
     index:step-firstStep, total:promptCount()-firstStep, expectedModel:target,
@@ -276,15 +278,23 @@ function advance(label, word, ratings=[]) {
   bus.emit("prompt.completed", { promptId, index:step-firstStep });
   promptId = null;
   ++step;
-  if (step < promptCount()) return showPrompt();
+  if (step < promptCount()) {
+    if (looping()) {
+      if (series.sharing) {
+        // Seal at the rating, not at Stop. Reset the sample clock and
+        // detector together so a replay from zero sees the same triggers.
+        void series.save(takes.finish("finished"));
+        resetAudio();
+        beginRecording();
+      } else void series.save(takes.checkpoint());
+    }
+    return showPrompt();
+  }
   if (mixed && !args.has("phrase")) void deck.refresh(starter.sha256);
   // Keep bounded, replayable recordings without breaking the flow of
   // prompts or turning the mic off at a file boundary.
   if (looping() && series.decided) {
-    const id=session, share=series.sharing;
-    takes.finish("finished").then(rec=>{
-      if (rec && share && id===session && series.sharing && !document.hidden) return series.publish(rec);
-    }).catch(()=>{ if (id===session) note("Check History for the last recording.",3500); });
+    void series.save(takes.finish("finished"));
     return nextRound();
   }
 
@@ -457,7 +467,7 @@ function updateMicStatus() {
   $("mute").setAttribute("aria-label",action+" microphone");
   $("live").classList.toggle("warming",running && !!leadRemaining);
   $("live").classList.toggle("on",playing && !paused && !mic.coaching);
-  const pickup=$("signals").querySelector("summary");
+  const pickup=$("listening-level");
   if (mic.coaching) pickup.dataset.tip=status;
   else delete pickup.dataset.tip;
   $("live-note").textContent=leadRemaining && !paused ? "Waiting for microphone audio…" : "";
@@ -508,7 +518,8 @@ function render() {
   $("extra-test").hidden=$("results").hidden=!completed || between;
   $("guide-toggle").disabled=running || starting;
   $("film-feedback").hidden=$("film-menu").hidden=running || starting || completed || interrupted;
-  $("signals").hidden=!visible || missed;
+  $("listening-level").hidden=!visible || missed;
+  $("signals").hidden=!playing || missed;
   $("signals").querySelector("summary").inert=checking || paused;
   $("word-tiles").hidden=checking || paused;
   $("focus-track").hidden=checking;
@@ -520,23 +531,37 @@ function render() {
   $("test-next").textContent=quiet ? "Try names" : "Check false wakes";
   $("test-commands").textContent=commands ? "Try names" : "Try commands";
   $("begin").hidden=!(checking && hit);
-  // The buttons stay in place as a quiet result becomes a detection.
-  // Multiple activations get separate controls, including repeated names.
+  // Reserve the decision area while people read. Multiple activations
+  // get separate controls, including repeated names.
   const single=playing && !missed && !batch && (hit || Boolean(promptId));
   $("judge").hidden=$("outcome").hidden=!single;
   $("responses").hidden=!batch || missed;
   if (batch) showRows(wakes);
+  const teaching=playing && guide && !!target && !missed;
+  $("rule").hidden=!teaching;
+  if (teaching) {
+    const tokens=line(target).toLowerCase().match(/[a-z]+/g) || [];
+    const rule=!negative() ? "Name first → should wake up" :
+      tokens.at(-1)===target ? "Name last → should stay asleep" :
+      tokens.includes(target) ? "Name in the middle → should stay asleep" :
+      "Different word → should stay asleep";
+    if ($("rule").textContent!==rule) $("rule").textContent=rule;
+  }
   if (single) {
-    const text=first ? cards.get(first.model).title+" woke up" : "No wake word triggered";
+    const text=first ? cards.get(first.model).title+" woke up" : "Stayed asleep";
     if ($("outcome").textContent!==text) $("outcome").replaceChildren(spoken(text));
-    $("judge").setAttribute("aria-label",text+". Was that correct?");
+    $("judge").setAttribute("aria-label",text+". Was that right?");
+    $("error-label").textContent=first ? "False alarm" : "Missed it";
     for (const id of ["correct","incorrect"]) $(id).disabled=paused && !hit && !feedback.hasVoice();
   }
+  $("answer").hidden=!single && !batch;
+  $("question").hidden=!single && !batch;
+  promptPhase();
   $("choices").hidden=!missed;
   $("missed").hidden=!playing || guide || hit;
   $("missed").textContent=missed ? "Cancel" : "Missed a word?";
   $("prompt-options").hidden=$("missed").hidden;
-  face.pose(completed ? "finish" : paused ? "sleep" : missed ? "think" : hit ? "heard" : "listen");
+  face.pose(completed ? "finish" : paused ? "sleep" : missed ? "think" : hit ? "heard" : promptId ? "sleep":"listen");
 
   let cue, hint="";
   if (between) {
@@ -569,6 +594,29 @@ function render() {
       $("cue").animate?.([{opacity:.45,transform:"translateY(4px)"},{opacity:1,transform:"none"}],{duration:200,easing:"ease-out"});
   }
   if ($("hint").textContent!==hint) $("hint").replaceChildren(spoken(hint));
+}
+
+// This is a cue to answer, never a timeout or an automatic vote. The
+// detector can still replace silence with a wake until the player rates it.
+function promptPhase() {
+  const deck=$("deck");
+  let phase="answer";
+  if (promptId && !feedback.pending.size && !between && !checking && !missed) {
+    const elapsed=mic.durationMs()-promptStart;
+    const voice=feedback.hasVoice();
+    const quiet=quietSinceSpeech();
+    // A player with a dead mic still needs a way to report a miss.
+    if (mic.muted && !voice) phase="muted";
+    else if (!voice) phase=elapsed<2800 ? "read":"low";
+    else if (voice && quiet<300 && mic.durationMs()-feedback.firstVoice<3500) phase="voice";
+    else if (voice && quiet>=300) phase="quiet";
+  }
+  if (deck.dataset.phase===phase && deck.dataset.multi===String(feedback.pending.size>1)) return;
+  deck.dataset.phase=phase;
+  deck.dataset.multi=String(feedback.pending.size>1);
+  $("question").textContent=feedback.pending.size>1 ? "Rate each wake-up" :
+    phase==="low" ? "Already read it? I stayed asleep." : "Was that right?";
+  $("turn-tip").textContent=phase==="muted" ? "Mic muted" : phase==="voice" ? "I hear you…" : "Listening…";
 }
 
 function submit(decisions) {
@@ -753,7 +801,8 @@ $("share").onclick = $("share-score").onclick = async event => {
   }
 };
 
-bus.on("detector.activated", ({model:word})=>{
+bus.on("detector.activated", ({model:word,chime})=>{
+  hints.cancel();
   const c=cards.get(word);
   c.hits.textContent=String(++c.count)+"×";
   c.card.classList.add("hit");
@@ -761,6 +810,7 @@ bus.on("detector.activated", ({model:word})=>{
   c.timer=setTimeout(()=>c.card.classList.remove("hit"),1000);
   missed=false;
   render();
+  if (chime==="yes") face.reply();
 });
 bus.on("ui.expired", ({activationEventId:id})=>{
   rows.get(id)?.remove();
@@ -781,7 +831,7 @@ bus.on("audio.chunk", ({samples16k:frame,rms:level,tMs})=>{
   }
   if (!leadRemaining && !missed && !feedback.pending.size) {
     // Eyes droop in a quiet room. The detector continues to listen.
-    face.pose(tMs-lastSignal>3400 ? "sleep" : "listen");
+    face.pose(promptId || tMs-lastSignal>3400 ? "sleep" : "listen");
     let clipped=0;
     for (const v of frame) if (v===32767 || v===-32768) clipped++;
     if (clipped>=8) clippedUntil=tMs+1500;
@@ -795,18 +845,24 @@ bus.on("audio.chunk", ({samples16k:frame,rms:level,tMs})=>{
       previous.names.forEach((word,i)=>{ if (previous.triggered(i)) previousWakes.push(word); });
     }
   }
+  if (guide && promptId && !feedback.pending.size) promptPhase();
   if (guide && promptId && (feedback.hasVoice() || feedback.pending.size) && quietSinceSpeech()===1600)
     hints.cue(feedback.pending.size>1 ? "multiple" : "judge",750);
   mainEngine.feed(frame);
+  // Schedule a single reply before rendering the meters or feedback rows.
+  // Every fired model still gets its own independently rateable event.
+  const fired=[];
+  mainEngine.names.forEach((_,i)=>{ if (mainEngine.triggered(i)) fired.push(i); });
+  const chime=fired.length && sounds.wake(mic.ctx);
+  if (chime==="yes") replyUntil=tMs+700;
   mainEngine.names.forEach((word,i)=>{
     const score=mainEngine.smooth(i);
     bus.emit("detector.frame",{model:word,smooth:score});
-    if (!mainEngine.triggered(i)) return;
+    if (!fired.includes(i)) return;
     if (compareNow && words.includes(word) && currentWakes.length<5) currentWakes.push(word);
     const model=mainEngine.models[i];
-    const chime=sounds.wake(mic.ctx);
     bus.emit("detector.activated",{
-      ...(chime ? {chime} : {}),
+      ...(chime && i===fired[0] ? {chime} : {}),
       modelIdx:i, model:word, threshold:Number(model.threshold.toFixed(3)),
       route:model.route, score:Number(score.toFixed(4)), promptId, countdownMs:8000,
     });
@@ -820,7 +876,7 @@ function beginRecording() {
     capture:"live",
     models:mainEngine.models, transcription:false, participant:"",
     scriptId:"quick-"+mode, pack_sha256:mainEngine.sha256, release_sha256:starter.sha256,
-  },round);
+  },round,firstStep);
 }
 
 // Keep the permission grant between rounds, but disable the actual track
@@ -851,6 +907,17 @@ async function checkpoint() {
     if (id===session) { stop(); note("Recording interrupted. Check History."); }
   } finally { ending=false; }
 }
+function resetAudio() {
+  // A quick tap can split a file while “yes” is still audible. Do not
+  // let the new recording inherit the reply without its exclusion event.
+  mic.drain=Math.max(mic.drain,16*(replyUntil-mic.durationMs()));
+  replyUntil=0;
+  lastPause=lastSignal=clippedUntil=0;
+  mic.resetRecording();
+  feedback.reset();
+  mainEngine.reset();
+  previous?.reset();
+}
 function nextRound() {
   if (!running || document.hidden) return;
   if (shelf.unsaved.size>=3) {
@@ -861,11 +928,7 @@ function nextRound() {
   lastTake=null;
   if (between && !stayMuted) mic.mute(false);
   between=false;
-  lastPause=lastSignal=clippedUntil=0;
-  mic.resetRecording();
-  feedback.reset();
-  mainEngine.reset();
-  previous?.reset();
+  resetAudio();
   if (!mixed) {
     quiet=commands=false;
     mixed=true;
@@ -878,10 +941,13 @@ function nextRound() {
 
 async function finish(reason) {
   ending = true;
+  const wasUploading=series.sharing;
   donate.seal();
   try {
     lastTake = await takes.finish(reason);
-    if (!lastTake) return donate.clear();
+    // After a submitted line the next recording may be mere silence.
+    // Keep it local. The receipt is the one summary the player needs.
+    if (!lastTake || wasUploading && !lastTake.events.some(e=>e.type==="prompt.completed")) return donate.clear();
     $("play-local").hidden = false;
     await donate.finish(lastTake,reason);
   } catch { note("Check History for the last local copy."); }
@@ -1021,9 +1087,10 @@ async function start(mode) {
       c.card.classList.add("active");
       c.status.textContent = "Getting ready…";
     }
+    series.start();
     beginRecording();
     starting = false;
-    lastSignal = clippedUntil = 0;
+    lastSignal = clippedUntil = replyUntil = 0;
     running = true;
     interrupted=false;
     leaveSetup();

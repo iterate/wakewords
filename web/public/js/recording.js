@@ -61,8 +61,8 @@ export function windowsFor(events,duration) {
     }
     if (e.type==="prompt.completed" && turns.has(e.promptId)) turns.get(e.promptId).end=e.tMs;
     if (e.type==="detector.activated" && e.chime) {
-      // The spoken reply is 510 ms. Leave room for speaker latency
-      // and echo. Older two-note cues retain their original boundaries.
+      // Cover both the original 510 ms reply and the shorter board cue,
+      // with room for speaker latency and echo. Preserve historical crops.
       const until=e.tMs+(e.chime==="yes" ? 700 : 320);
       turns.get(e.promptId)?.chimes.push({at:e.tMs,until});
       if (live) ringingUntil=Math.max(ringingUntil,until);

@@ -58,7 +58,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · first-game hints
   await tone();
   await page.waitForFunction(n=>window.replies.length>=n,3);
   assert.deepEqual(await page.evaluate(()=>window.replies.map(r=>r.enabled)),[false,false,false]);
-  assert.equal(await page.innerText("#outcome"),"No wake word triggered");
+  assert.equal(await page.innerText("#outcome"),"Stayed asleep");
   await page.tap("#incorrect");
   assert.equal(await enabled(),true);
   assert.match(await page.innerText("#cue"),/Iterate/);

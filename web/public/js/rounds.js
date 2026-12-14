@@ -23,39 +23,104 @@ function scoring() {
     score=next;
     draw();
     if (n<=0 || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
-    const bonus=document.createElement("i");
-    bonus.textContent="+"+n;
-    counter.append(bonus);
-    bonus.animate([{opacity:0,transform:"translateY(12px) scale(.7)"},{opacity:1,transform:"translateY(2px) scale(1.2)",offset:.22},
-      {opacity:1,transform:"translateY(0)",offset:.7},{opacity:0,transform:"translateY(-18px) scale(.8)"}],
-      {duration:1350,easing:"ease-out"}).finished.finally(()=>bonus.remove());
     counter.animate([{transform:"scale(1)"},{transform:"scale(1.22) rotate(-6deg)"},{transform:"scale(1)"}],{duration:420});
   });
 }
 
-// Permission lives for one uninterrupted play session. A saved six-line
-// recording is the unit of consent, upload, recovery and replay.
-export function rounds(shelf,{resume,hold,release,current,note}) {
+// Show file transfer and verified clips separately. A receipt confirms
+// arrival. A later replay can award points for eligible clips.
+function receipts(shelf,active) {
+  const status=$("save-status"), after=$("last-upload");
+  let local=0, received=0, writing=0, sending=0, failed=0, stopped=false, enabled=false, temporary=false;
+  const lines=n=>n+(n===1?" line":" lines");
+  function paint(bonus=0) {
+    const uploaded=lines(received)+" uploaded";
+    const partial=(received ? received+" uploaded · " : "")+failed+" unconfirmed";
+    if (stopped) {
+      if (!active()) return;
+      after.hidden=!sending && !received && !failed;
+      after.textContent=failed ? partial+" · History" : sending ? "Uploading…" : "Stopped · "+uploaded;
+      return;
+    }
+    status.dataset.state=failed?"failed":sending?"sending":enabled?"on":"local";
+    status.textContent=sending ? "Uploading…" : failed ? partial :
+      enabled ? received ? uploaded : "Uploads on" :
+      temporary ? "Only in this tab" : writing ? "Saving…" : local ? lines(local)+" saved here" : "Recording locally";
+    if (!bonus) return;
+    const plus=document.createElement("i");
+    plus.textContent="+"+bonus;
+    plus.setAttribute("aria-hidden","true");
+    status.append(plus);
+    setTimeout(()=>plus.remove(),1600);
+  }
+  return {
+    start() { after.hidden=true; paint(); },
+    set(value) { enabled=value; paint(); },
+    end() { stopped=true; paint(); },
+    async save(work,permitted) {
+      ++writing;
+      paint();
+      let added=0, pending=0;
+      try {
+        const value=await work;
+        if (!value) { temporary=true; return; }
+        if (typeof value==="boolean") { ++local; return; }
+        const rec=value;
+        temporary=!rec.saved;
+        if (rec.saved) ++local;
+        if (!permitted?.()) return;
+        if (rec.receipt) return;
+        pending=rec.events.filter(e=>e.type==="prompt.completed").length;
+        if (!pending) return;
+        ++sending;
+        paint();
+        rec.consent=publicConsent;
+        await donate(rec,shelf,permitted);
+        if (!rec.receipt) { if (permitted()) failed+=pending; return; }
+        added=pending;
+        received+=added;
+        void verifiedClips(rec.receipt).catch(()=>{});
+      } catch {
+        if (pending) failed+=pending;
+        else temporary=true;
+      } finally {
+        if (pending) --sending;
+        --writing;
+        paint(added);
+      }
+    },
+  };
+}
+
+// The first invitation covers the completed take. While opted in, each
+// subsequent verdict seals its own replayable file. Never persist permission.
+export function rounds(shelf,{resume,hold,release,current}) {
   scoring();
   const toggle=$("share-rounds"), permission=$("round-permission");
-  let share=null, saved, frozen=false, asking=false;
+  // Remember showing the invitation, never permission to upload in a
+  // later session. The toolbar remains available if someone changes their mind.
+  const invitation="wake.uploadOffered";
+  let offered=false;
+  function seen() {
+    try { return offered || localStorage.getItem(invitation)==="1"; }
+    catch { try { return sessionStorage.getItem(invitation)==="1"; } catch { return offered; } }
+  }
+  function remember() {
+    offered=true;
+    try { localStorage.setItem(invitation,"1"); }
+    catch { try { sessionStorage.setItem(invitation,"1"); } catch {} }
+  }
+  let share=null, saved, frozen=false, asking=false, grant=0, log, game=0;
   function state(value) {
     share=value;
+    ++grant;
+    log?.set(Boolean(value));
     toggle.setAttribute("aria-checked",String(Boolean(share)));
     toggle.title=share ? "Stop uploading recordings (G)" : "Upload recordings (G)";
   }
-  async function publish(rec) {
-    rec.consent=publicConsent;
-    try {
-      await donate(rec,shelf);
-      if (!rec.receipt) throw Error("Missing receipt");
-      const result=await verifiedClips(rec.receipt).catch(()=>null);
-      if (!result || result.state!=="complete") note("Recording saved. Check clip status in History.",4500);
-      else if (result.reviewing) note("Saved for review. Thanks!",2800);
-      else if (!result.shared) note("No new clips this time.",3300);
-      return;
-    } catch { /* The exact same recording can be retried from History. */ }
-    note("Couldn’t confirm the upload. Check History.",4500);
+  function save(work) {
+    const id=grant;
+    return log.save(work,share ? ()=>id===grant && !document.hidden : null);
   }
   // The first invitation already shows the terms. Either button resumes
   // training. A preview is optional and never counts as permission.
@@ -66,7 +131,7 @@ export function rounds(shelf,{resume,hold,release,current,note}) {
     saved=null;
     $("round-end").hidden=true;
     state(value);
-    if (value) void publish(rec);
+    void save(rec);
     resume();
   }
   $("opt-in").onclick=()=>choose(true);
@@ -81,6 +146,7 @@ export function rounds(shelf,{resume,hold,release,current,note}) {
     asking=true;
     frozen=hold();
     permission.showModal();
+    remember();
     permission.querySelector(".permission-info").scrollTop=0;
   };
   $("round-details").onclick=()=>{
@@ -109,14 +175,24 @@ export function rounds(shelf,{resume,hold,release,current,note}) {
   permission.onclose=close;
   state(null);
   return {
-    get decided() { return share!==null; },
+    get decided() { return share!==null || seen(); },
     get sharing() { return share===true; },
-    publish,
+    save,
+    start() {
+      const id=++game;
+      log=receipts(shelf,()=>game===id);
+      log.start();
+    },
     offer(rec) {
+      // Another tab may have shown the invitation while this take saved.
+      if (seen()) return resume();
       saved=rec;
       $("round-end").hidden=false;
+      remember();
     },
     end() {
+      log?.end();
+      log=null;
       saved=null;
       asking=frozen=false;
       permission.close();

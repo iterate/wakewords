@@ -58,7 +58,7 @@ export class Curriculum {
        AND day BETWEEN ? AND ? GROUP BY day,run,phrase) GROUP BY phrase`,word,Math.floor(Date.now()/86400000)-29,Math.floor(Date.now()/86400000)).toArray();
     const stats=new Map(counts.map(c=>[c.id,c]));
     const suggested=this.sql.exec<Line>("SELECT id,word,kind,text FROM phrase WHERE word=? ORDER BY at DESC,rowid DESC LIMIT 256",word).toArray();
-    const lines=[...suggested,...seeds(word).filter((p):p is Line=>!!p)];
+    const lines=[...suggested.filter(p=>!starter.has(p.id)),...seeds(word).filter((p):p is Line=>!!p)];
     // Earlier difficult prompts remain attributable even after a long run.
     const known=new Set(lines.map(p=>p.id));
     if (counts.some(c=>!known.has(c.id))) lines.push(...this.sql.exec<Line>(

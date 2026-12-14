@@ -3,7 +3,7 @@
 import archive from "./public/packs/history.json" with {type:"json"};
 import { bootstrapSkill } from "./generated/instructions.mjs";
 import { candidateHistory } from "./public/js/candidates.js";
-import { plainWords, displayName, quickPath } from "./public/js/links.js";
+import { plainWords, displayName, quickPath, selection } from "./public/js/links.js";
 import { runNumber } from "./public/js/run-log.js";
 import { series, percent, describeRates } from "./public/js/rates.js";
 
@@ -92,6 +92,61 @@ const paths=Object.fromEntries(Object.entries(apiPaths).map(([path,summary])=>[p
   summary,parameters:path.includes("{word}") ? [{name:"word",in:"path",required:true,schema:{type:"string"},example:"computer"}] : [],
   responses:{"200":{description:summary,content:{"application/json":{schema:{type:"object"}}}}},
 }}]));
+// Make a shareable URL from recognised controls only. Never copy the raw
+// query into a public card (it may contain prompts, private notes or tokens).
+export function pagePreview(html:string,url:URL) {
+  const {pathname:path,searchParams:q}=url;
+  if (path==="/runs") return runPreview(html,url);
+  const {models,unknown}=selection(q);
+  if (unknown) return html;
+  const names=models?.map(displayName) || [];
+  const label=names.length>3 ? names.length+" wake words" :
+    names.length===3 ? names[0]+", "+names[1]+" and "+names[2] : names.join(" and ");
+  let link:string,headline="";
+  if (path==="/") {
+    if (!q.has("test") && (q.has("script") || q.has("prompts") || q.has("models"))) return html;
+    const mode=q.get("test") || "mix";
+    if (!["mix","1","commands","quiet","free","endings"].includes(mode)) return html;
+    if (!label && !q.has("test")) return html;
+    link=quickPath(models || plainWords,mode,q.get("compare")==="1");
+    const phrase=q.get("phrase");
+    if (mode==="mix" && phrase && /^p[a-f0-9]{8}$/.test(phrase)) link+="&phrase="+phrase;
+    if (label) {
+      headline="Help train "+label;
+      // The actual video and its portrait poster stay paired for X.
+      if (!models?.includes("computer")) html=html
+        .replace(/(property="og:image(?::secure_url)?" content=")[^"]+/g,"$1"+site+"/cards/e.png")
+        .replace(/(property="og:image:alt" content=")[^"]+/,"$1A smiling desktop computer between two green sound waves.");
+    }
+  } else if (path==="/open") {
+    const word=q.get("word"),build=q.get("build");
+    if (!word || !plainWords.includes(word)) return html;
+    link=path+"?word="+word;
+    if (build && (/^[0-9a-f]{64}$/.test(build) || archive.runs.some(run=>run.name===build))) link+="&build="+build;
+    headline=displayName(word)+" · Model weights and training data";
+  } else if (path==="/dashboard" || path==="/studio") {
+    const fields=new URLSearchParams();
+    if (models?.length) fields.set("words",models.join(","));
+    const filters:Record<string,string[]>=path==="/studio"
+      ? {script:["free","words","commands","full-suite","british-t","computer","jeeves","endings"]}
+      : {script:["quick-1","quick-mix","quick-commands","quick-quiet","quick-free","full-suite"],
+        period:["1","7","30"],source:["quick","hold","studio"],variant:["default","subset","adjusted"]};
+    for (const [field,options] of Object.entries(filters)) {
+      const value=q.get(field);
+      if (value && options.includes(value)) fields.set(field,value);
+    }
+    if (!fields.size) return html;
+    link=path+"?"+fields.toString().replaceAll("%2C",",");
+    if (label) headline=path==="/studio" ? "Test "+label : label+" · Listener feedback";
+  } else return html;
+  const address=site+link.replaceAll("&","&amp;");
+  html=html.replace(/(rel="canonical" href="|property="og:url" content=")[^"]+/g,"$1"+address);
+  if (headline) html=html
+    .replace(/<title>[^<]+/,"<title>"+headline+" · Wake words")
+    .replace(/(property="og:title" content="|name="twitter:title" content=")[^"]+/g,"$1"+headline);
+  return html;
+}
+
 // Card crawlers don't run JavaScript. Only public slugs and positive run
 // numbers can enter the metadata. A shared link never starts a lab job.
 export function runPreview(html:string,url:URL) {
@@ -103,7 +158,7 @@ export function runPreview(html:string,url:URL) {
   const address=site+"/runs?word="+word+(pinned ? "&amp;run="+id+(pack ? "&amp;pack="+pack : "") : "");
   const card=word==="computer" ? "runs-card.png" : "runs-card-"+word+".png";
   return html.replace("<title>Training runs","<title>"+label)
-    .replace('content="'+site+'/runs"','content="'+address+'"')
+    .replaceAll('"'+site+'/runs"','"'+address+'"')
     .replace('content="Are our wake words getting better?"','content="'+label+'"')
     .replace('content="See the tests, training runs and published weights behind each open wake word."',
       'content="Read the agent log, see the costs and compare published models for '+name+'."')

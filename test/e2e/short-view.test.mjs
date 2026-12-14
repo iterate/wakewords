@@ -60,8 +60,8 @@ for (const engine of [webkit,chromium]) {
       page.on("pageerror",e=>failures.push(e.message));
       await page.route("**/*", route => {
         const req = route.request(), pathname = new URL(req.url()).pathname;
-        // listen.test covers the actual spoken reply. If the voice is
-        // unavailable the green state and the two-note cue must still fire.
+        // The first reply must work even if a separate audio request
+        // would be unavailable. The game carries the actual board sample.
         if (pathname==="/jeeves-yes.wav") {
           voiceRequests++;
           return route.fulfill({status:503,body:""});
@@ -108,20 +108,20 @@ for (const engine of [webkit,chromium]) {
       await tap("#mic-btn");
       await visible("#live.on");
       assert.ok(await page.evaluate(()=>window.tones.every(t=>t.disconnected)));
-      await aboveFold("#mic-btn","#mute","#cue","#pickup","#face","#outcome","#correct","#incorrect");
+      await aboveFold("#mic-btn","#mute","#cue","#pickup","#face","#turn-tip");
       assert.equal(await page.isVisible("#contribute"),false);
       assert.equal(await page.locator("#skip,#step,#talk,#hands-free").count(),0);
       assert.equal(await page.isVisible("#sound"),true);
       await resize(390,510);
-      await aboveFold("#cue","#mute","#signals","#outcome","#correct","#incorrect");
+      await aboveFold("#cue","#mute","#signals summary","#turn-tip");
       await page.evaluate(()=>{window.speak();return window.finishedSpeaking;});
       await visible("#correct");
       await resize(320,390);
       await aboveFold("#cue","#correct","#incorrect","#mute","#mic-btn");
       assert.equal(await page.getAttribute("#face","data-pose"),"heard");
-      assert.ok(voiceRequests>0);
-      assert.equal(await page.evaluate(()=>window.replies.length),0);
-      assert.equal(await page.evaluate(()=>window.tones.length),4);
+      assert.equal(voiceRequests,0);
+      assert.equal(await page.evaluate(()=>window.replies.filter(r=>r.enabled).length),1);
+      assert.equal(await page.evaluate(()=>window.tones.length),2);
       await snap("heard");
       await tap("#correct");
       await visible("body.finished #contribute");
@@ -133,7 +133,7 @@ for (const engine of [webkit,chromium]) {
       assert.equal(await page.innerText("#cue"),"I got it right!");
       assert.match(await page.innerText("#complete"),/Microphone off/);
       assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended");
-      assert.deepEqual(await page.evaluate(()=>window.tones.map(t=>t.mic)),["off","off","live","live","ended","ended","ended"]);
+      assert.deepEqual(await page.evaluate(()=>window.tones.map(t=>t.mic)),["off","off","ended","ended","ended"]);
       assert.equal(await page.getAttribute("#face","data-pose"),"finish");
       await snap("score");
       await tap("#preview-take");

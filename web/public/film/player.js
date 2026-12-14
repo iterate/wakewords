@@ -2,13 +2,39 @@ export const apple=/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.pl
 
 // Play the source artwork with the final mix. The audio graph is opened
 // directly on the gesture. No video codec, redirects or ranges are needed.
-let retries=0;
+let retries=0, warmed;
+function soundtrack(signal) {
+  return fetch("/film/score.mp3?v=19",{signal,priority:"low"})
+    .then(r=>r.ok ? r.arrayBuffer() : Promise.reject());
+}
+async function artwork() {
+  // A failed import stays cached. Give the next attempt a fresh URL.
+  const file="/film/draw.js?v=19"+(retries ? "&retry="+retries : "");
+  const desk=new Image();
+  desk.fetchPriority="low";
+  desk.src="/film/desk.webp?v=19";
+  try {
+    const [art]=await Promise.all([import(file),desk.decode()]);
+    return {art,desk};
+  } catch (error) { ++retries; throw error; }
+}
+
+// Use the same video element or the same in-flight assets when tapped.
+// Never create an AudioContext, play a frame or ask for the mic here.
+export function preload(film) {
+  if (navigator.connection?.saveData || document.hidden) return;
+  if (!apple) film.preload="auto";
+  else warmed??={art:artwork().catch(()=>null),score:soundtrack().catch(()=>null)};
+}
+
 export function animation(canvas,refresh,failed,ended=()=>{}) {
   let at=0, length=51.5, start=0, frame=0, draw, running=false, closed=false;
   let ctx, mix, fetching, source, ready, intent=0;
   const clock=()=>performance.now()/1000;
   const time=()=>Math.min(length,running ? (source ? ctx.currentTime : clock())-start : at);
   const cancel=new AbortController();
+  const assets=warmed;
+  warmed=null;
   const stopAudio=()=>{
     if (!source) return;
     source.stop();
@@ -57,9 +83,13 @@ export function animation(canvas,refresh,failed,ended=()=>{}) {
       }
       ctx.resume().catch(()=>{});
       if (!mix) {
-        fetching??=fetch("/film/score.mp3?v=19",{signal:cancel.signal})
-          .then(r=>r.ok ? r.arrayBuffer() : Promise.reject())
-          .then(raw=>ctx.decodeAudioData(raw))
+        // decodeAudioData takes ownership of its buffer. Consume it once.
+        fetching??=Promise.resolve(assets?.score)
+          .then(raw=>raw || soundtrack(cancel.signal))
+          .then(raw=>{
+            if (assets) assets.score=null;
+            if (!closed) return ctx.decodeAudioData(raw);
+          })
           .finally(()=>{fetching=null;});
         const decoded=await fetching;
         if (!closed) mix=decoded;
@@ -68,12 +98,7 @@ export function animation(canvas,refresh,failed,ended=()=>{}) {
     } catch { /* The illustration and sound retry stay usable offline. */ }
   }
   async function load() {
-    // A failed import can stay cached until reload. A deliberate retry
-    // must re-request the module even in an in-app browser.
-    const file="/film/draw.js?v=19"+(retries ? "&retry="+retries : "");
-    const desk=new Image();
-    desk.src="/film/desk.webp?v=19";
-    const [art]=await Promise.all([import(file),desk.decode()]);
+    const {art,desk}=await assets?.art || await artwork();
     if (closed) return;
     length=art.duration;
     // The scene and its typography are drawn directly at display density.
@@ -89,7 +114,7 @@ export function animation(canvas,refresh,failed,ended=()=>{}) {
     const id=intent;
     const sound=edit ? Promise.resolve() : audio();
     try { await (ready??=load()); }
-    catch { if (!closed) { retries++; failed("Couldn’t download the animation."); } return; }
+    catch { if (!closed) failed("Couldn’t download the animation."); return; }
     if (closed) return;
     if (id!==intent) { if (!running) paint(); return; }
     // A blocked audio request must not strand the picture.

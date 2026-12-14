@@ -101,6 +101,9 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   await shot("first","#giving","#mute","#cue","#pickup");
   assert.equal(await text("#share-rounds"),"Upload recordings");
   assert.equal(await page.locator("#face .meter-bars").count(),0);
+  assert.equal(await page.isVisible("#judge"),false);
+  assert.equal(await text("#turn-tip"),"Listening…");
+  assert.equal(await page.locator("#word-tiles .word-tile:visible").count(),gameTitles.length);
   await toolbar("upload");
   assert.equal(votes.length,0);
   await fill(6600);
@@ -114,14 +117,16 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
       lines.push(await text("#cue"));
       await page.evaluate(i=>window.readLine(620,245+i*9),i);
       assert.equal(await text("#cue"),lines.at(-1));
-      assert.equal(await text("#outcome"),"No wake word triggered");
-      await key(lines.at(-1).includes("Computer") ? "K" : "J");
+      assert.equal(await text("#outcome"),"Stayed asleep");
+      assert.equal(await page.isVisible("#judge"),true);
+      assert.equal(await text("#incorrect"),"Missed it");
+      await key(lines.at(-1).startsWith("Say “Computer") ? "K" : "J");
     }
     if (invite) {
       await visible("#round-end");
       assert.equal(await enabled(),false);
       assert.equal(await text("#cue"),"Help train these words?");
-      assert.match(await text("#offer"),/future.*public.*CC0/);
+      assert.match(await text("#offer"),/each line.*public.*CC0/);
       assert.equal(await page.isVisible("#share-rounds"),false);
     } else {
       assert.equal(await enabled(),true);
@@ -176,9 +181,17 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   const {receipt}=await result.json();
   const bucket=await mf.getR2Bucket("SESSIONS_R2");
   const rec=decodeStored(new Uint8Array(await (await bucket.get("private-recordings/v2/"+receipt+".iwr")).arrayBuffer()));
-  assert.equal(rec.summary.completed,6);
+  assert.equal(rec.summary.completed,1);
+  await page.waitForFunction(()=>document.querySelector("#save-status").textContent.startsWith("6 lines uploaded"));
+  assert.equal(uploads.length,6);
+  for (const upload of uploads) {
+    const key=(await (await upload.response()).json()).receipt;
+    const line=decodeStored(new Uint8Array(await (await bucket.get("private-recordings/v2/"+key+".iwr")).arrayBuffer()));
+    assert.equal(line.summary.completed,1);
+    assert.equal(await replay(line),"matched");
+  }
   assert.equal(await replay(rec),"matched");
-  await visible("#points");
+  await page.waitForFunction(()=>document.querySelector("#points b").textContent==="6");
   assert.equal(await text("#points b"),"6");
   const double=await page.evaluate(async receipt=>{
     const session=await import("/js/sessions.js");
@@ -201,18 +214,32 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   await cycle(false);
   await page.waitForFunction(()=>window.testTrack.enabled);
   await fill(500);
-  assert.equal(uploads.length,1);
+  assert.equal(uploads.length,6);
   assert.equal(new Set(votes.map(v=>v.round)).size,3);
+  for (const round of new Set(votes.map(v=>v.round))) {
+    const positions=votes.filter(v=>v.round===round && v.workMs).map(v=>v.position);
+    assert.deepEqual(positions.sort(),[0,1,2,3,4,5],"One timed event for each rated line");
+  }
   await key("T");
   assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended");
-  assert.equal(uploads.length,1);
+  assert.equal(uploads.length,6);
 
   await page.goto(entry);
   await tap("#mic-btn:enabled");
   await page.waitForFunction(()=>!!window.feed);
   await fill(500);
+  assert.equal(await page.getAttribute("#share-rounds","aria-checked"),"false");
+  await cycle(false);
+  assert.equal(uploads.length,6,"A new visit never inherits upload permission");
+  await key("T");
+  // Simulate a fresh browser for the one-tap invitation.
+  await page.evaluate(()=>localStorage.removeItem("wake.uploadOffered"));
+  await page.goto(entry);
+  await tap("#mic-btn:enabled");
+  await page.waitForFunction(()=>!!window.feed);
+  await fill(500);
   await cycle();
-  assert.equal(uploads.length,1);
+  assert.equal(uploads.length,6);
   const accepted=page.waitForResponse(r=>r.url().endsWith("/api/recordings"));
   await tap("#opt-in");
   assert.equal(await page.isVisible("dialog[open]"),false);
@@ -221,7 +248,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   assert.equal(await enabled(),true);
   assert.equal(await page.getAttribute("#share-rounds","aria-checked"),"true");
   assert.equal((await accepted).status(),200);
-  assert.equal(uploads.length,2);
+  assert.equal(uploads.length,7);
   await page.evaluate(()=>window.dispatchEvent(new Event("pagehide")));
   assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended");
   // Spoken responses cannot change a verdict. J and K act on exactly one row.
@@ -238,7 +265,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   await voice("computer");
   await visible("#judge");
   assert.equal(await page.getAttribute("#face","data-pose"),"heard");
-  assert.deepEqual(await page.locator("#judge button").allInnerTexts(),["Correct","Wrong"]);
+  assert.deepEqual(await page.locator("#judge button").allInnerTexts(),["Correct","False alarm"]);
   assert.equal(await page.getAttribute("#correct","aria-keyshortcuts"),"J");
   assert.equal(await page.getAttribute("#incorrect","aria-keyshortcuts"),"K");
   await fill(12500);
@@ -271,7 +298,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   const labels=votes.slice(begin).filter(v=>v.label!=="wake");
   assert.deepEqual(labels.map(v=>v.label),["tp","fp","tp","fp"]);
   assert.ok(labels.every(v=>!("method" in v)));
-  assert.equal(uploads.length,2);
+  assert.equal(uploads.length,7);
   // Older comparison links become one ordinary single-name round.
   await page.goto(origin+"/?test=mix&words=computer,ok_computer");
   await tap("#mic-btn:enabled");
@@ -288,10 +315,11 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
     await key(cue.includes("Computer") ? "K" : "J");
   }
   assert.equal(seen.size,6);
-  await visible("#round-end");
-  assert.equal(await text("#hint"),"");
-  await shot("single","#opt-in","#play-local-only");
-  assert.equal(uploads.length,2);
+  assert.equal(await page.isVisible("#round-end"),false);
+  assert.equal(await enabled(),true);
+  assert.equal(await page.getAttribute("#share-rounds","aria-checked"),"false");
+  await shot("single","#cue","#pickup","#word-tiles");
+  assert.equal(uploads.length,7);
   // Older Studio invitations use the same turns, including a pause
   // between the wake and a spoken response. Replay the actual upload.
   await page.goto(origin+"/studio?script=full-suite&words=computer,iterate");
@@ -315,7 +343,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
     await page.evaluate(()=>window.readLine());
   }
   await visible("#review[open]");
-  assert.equal(uploads.length,2);
+  assert.equal(uploads.length,7);
   await tap("#jumpToShare");
   await tap("#consent");
   const studioPosted=page.waitForResponse(r=>r.url().endsWith("/api/recordings"));
@@ -327,7 +355,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   assert.deepEqual(studio.events.filter(e=>e.method).map(e=>e.method),["voice",...Array(5).fill("automatic")]);
   assert.equal(studio.events.filter(e=>e.type==="capture.paused").length,1);
   assert.equal(await replay(studio),"matched");
-  assert.equal(uploads.length,3);
+  assert.equal(uploads.length,8);
 
   await page.goto(entry);
   await page.evaluate(()=>{window.denied=true;});

@@ -68,3 +68,68 @@ test("Public discovery matches the human benchmark without exposing private data
   assert.equal((await get("/api/sessions","text/markdown")).status,404);
   assert.equal((await get("/.well-known/iterate-app","text/markdown")).headers.get("content-type").split(";")[0],"application/json");
 });
+
+test("link previews work before scripts, preserve public choices and discard private inputs",async t=>{
+  const mf=await testWorker();
+  t.after(()=>mf.dispose());
+  const root=(await mf.ready).origin;
+  const site="https://wakewords.iterate.com";
+  const get=path=>mf.dispatchFetch(root+path,{headers:{"user-agent":"Twitterbot/1.0",accept:"text/html"}});
+  const tags=html=>Object.fromEntries([...html.split("</head>")[0].matchAll(
+    /<meta (?:property|name)="([^"]+)" content="([^"]+)"/g
+  )].map(([,key,value])=>[key,value.replaceAll("&amp;","&")]));
+  const images=new Set();
+  for (const path of ["/","/watch","/about","/faq","/propose","/open","/studio","/runs","/dashboard"]) {
+    const page=await get(path);
+    assert.equal(page.status,200,path);
+    const html=await page.text(),card=tags(html);
+    for (const key of ["og:title","og:description","og:site_name","og:type","og:image:alt","twitter:card"])
+      assert.ok(card[key],path+" "+key);
+    assert.equal(card["og:url"],site+(path==="/watch"?"/":path));
+    assert.ok(html.includes('rel="canonical" href="'+card["og:url"]+'"'));
+    assert.equal(card["og:image:width"],"1200");
+    assert.equal(card["og:image:height"],"630");
+    assert.equal(card["og:image:type"],"image/png");
+    assert.ok(card["og:image"].startsWith(site+"/"));
+    images.add(new URL(card["og:image"]).pathname);
+    if (card["twitter:card"]!=="player") continue;
+    assert.equal(card["twitter:player"],site+"/player");
+    assert.equal(card["twitter:player:stream"],card["og:video"]);
+    assert.equal(card["og:video"],card["og:video:secure_url"]);
+    assert.equal(card["og:video:type"],"video/mp4");
+    assert.equal(+card["twitter:player:width"] / +card["twitter:player:height"],4/5);
+    assert.equal(+card["og:video:width"] / +card["og:video:height"],4/5);
+    assert.equal(card["twitter:title"],card["og:title"]);
+    assert.ok(card["twitter:image:alt"]);
+    assert.equal(card["og:image"],card["og:image:secure_url"]);
+  }
+  for (const path of images) {
+    const png=Buffer.from(await (await get(path)).arrayBuffer());
+    assert.equal(png.readUInt32BE(16),1200,path);
+    assert.equal(png.readUInt32BE(20),630,path);
+  }
+  for (const [path,canonical,headline] of [
+    ["/?test=mix&words=pibler,itty&token=private-prompt","/?test=mix&words=itty,pibler","Help train Itty and Pibler"],
+    ["/?word=ok_iterate&compare=1","/?test=mix&words=iterate&compare=1","Help train Iterate"],
+    ["/?test=mix&words=garple&phrase=p1234aef0","/?test=mix&words=garple&phrase=p1234aef0","Help train Garple"],
+    ["/?test=quiet&words=jeeves&phrase=private-prompt","/?test=quiet&words=jeeves","Help train Jeeves"],
+    ["/open?word=itty&build=private-prompt","/open?word=itty","Itty · Model weights and training data"],
+    ["/open?word=computer&build=chosen","/open?word=computer&build=chosen","Computer · Model weights and training data"],
+    ["/dashboard?words=jeeves&period=30","/dashboard?words=jeeves&period=30","Jeeves · Listener feedback"],
+    ["/studio?words=computer&script=commands&prompts=private-prompt","/studio?words=computer&script=commands","Test Computer"],
+    ["/?test=private-prompt&words=computer","/","Computer, wake up! · Wake words"],
+    ["/?test=mix&words=computer,private-prompt","/","Computer, wake up! · Wake words"],
+  ]) {
+    const page=await get(path),html=await page.text(),card=tags(html);
+    assert.equal(card["og:title"],headline,path);
+    assert.equal(card["og:url"],site+canonical,path);
+    assert.ok(html.includes('rel="canonical" href="'+site+canonical.replaceAll("&","&amp;")+'"'),path);
+    assert.doesNotMatch(html,/private-prompt/);
+    if (path.startsWith("/?")) {
+      assert.equal(card["twitter:title"],headline);
+      assert.equal(card["og:image"],card["og:image:secure_url"]);
+      assert.equal(card["twitter:card"],"player");
+      assert.match(page.headers.get("vary"),/Accept/i);
+    }
+  }
+});

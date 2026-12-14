@@ -8,25 +8,37 @@ import {speechTurn} from "../web/public/js/turn.js";
 import {draw,seeds,practice} from "../web/public/js/phrases.js";
 import {allModels,legacyModels,defaultWords,plainWords,playableLine,quickPath,selection} from "../web/public/js/links.js";
 
-test("Six lines for any selection and no phrase reused before its word runs out",()=>{
-  for (let n=1;n<=6;n++) {
-    const words=allModels.slice(0,n), pool=words.flatMap(seeds), seen=[];
-    const remaining=new Map(words.map(w=>[w,new Set(seeds(w).map(p=>p.id))]));
-    for(let i=0;i<130;i++) {
+test("Three paired calls and contrasts, with fresh prompts for every subset size",()=>{
+  for (let n=1;n<=plainWords.length;n++) {
+    const words=plainWords.slice(0,n), pool=words.flatMap(seeds).filter(playableLine);
+    const seen=[];
+    for(let i=0;i<20;i++) {
       const round=draw(words,pool,seen);
       assert.equal(round.length,6);
-      assert.equal(new Set(round.map(l=>l.word)).size,n);
-      for(const line of round) {
-        const left=remaining.get(line.word);
-        const last=seen.indexOf(line.id);
-        if (last>=0) {
-          assert.equal(left.size,0);
-          seen.splice(last,1);
-        }
-        left.delete(line.id);
-        seen.push(line.id);
+      assert.equal(new Set(round.map(l=>l.word)).size,Math.min(n,3));
+      assert.equal(new Set(round.map(l=>l.text)).size,6);
+      for(let j=0;j<6;j+=2) {
+        const a=round[j], b=round[j+1];
+        assert.equal(a.word,b.word);
+        assert.notEqual(a.kind,b.kind);
+        assert.ok(!seen.includes(a.id) && !seen.includes(b.id));
+        seen.push(a.id,b.id);
       }
     }
+  }
+});
+
+test("Introduce a name in two positions, then test a sound-alike",()=>{
+  for (const word of plainWords) {
+    const lines=draw([word],seeds(word).filter(playableLine));
+    assert.equal(lines[0].kind,"positive");
+    assert.equal(lines[0].text.toLowerCase().split(",")[0],word);
+    assert.equal(lines[1].kind,"negative");
+    assert.equal(lines[1].text.toLowerCase().match(/[a-z]+/g).at(-1),word);
+    const trick=lines.slice(2,4).find(l=>l.kind==="negative");
+    assert.ok(!trick.text.toLowerCase().match(/[a-z]+/g).includes(word));
+    const middle=lines.slice(4,6).find(l=>l.kind==="negative");
+    assert.ok(middle.text.toLowerCase().match(/[a-z]+/g).slice(1,-1).includes(word));
   }
 });
 
@@ -189,21 +201,21 @@ test("Practice reshuffles exhausted decks and balances subsets across round boun
     globalThis.sessionStorage?.removeItem("recent-lines");
     const words=plainWords.slice(0,n), deck=practice(words);
     const counts=new Map(words.map(w=>[w,0]));
-    const pending=new Map(words.map(w=>[w,new Set()]));
+    const pending=new Map(words.flatMap(w=>["positive","negative"].map(k=>[w+k,new Set()])));
     for(let round=0;round<120;round++){
       deck.start();
       for(let j=0;j<6;j++){
-        const {word,id}=deck.line(j);
-        const ids=pending.get(word);
+        const {word,id,kind}=deck.line(j);
+        const ids=pending.get(word+kind);
         if (!ids.size) for(const p of seeds(word)) {
-          if (!playableLine(p)) continue;
+          if (!playableLine(p) || p.kind!==kind) continue;
           ids.add(p.id);
         }
         assert.ok(ids.delete(id),word+" repeated before the deck ran out");
         counts.set(word,counts.get(word)+1);
         deck.shown(j);
       }
-      assert.ok(Math.max(...counts.values())-Math.min(...counts.values())<=1);
+      assert.ok(Math.max(...counts.values())-Math.min(...counts.values())<=2);
     }
   }
 });
@@ -216,28 +228,29 @@ test("Every nonempty bare selection round-trips, including mixes across packs",(
     assert.equal(invite.searchParams.has("compare"),words.every(w=>defaultWords.includes(w)));
   }
   const deck=practice(plainWords), ordered=[];
-  for(let n=0;n<3;n++){
+  for(let n=0;n<8;n++){
     for(let i=0;i<deck.size();i++) {
-      ordered.push(deck.line(i).word);
+      if(i%2===0) ordered.push(deck.line(i).word);
       deck.shown(i);
     }
     deck.start();
   }
-  assert.equal(ordered.length,18);
+  assert.equal(ordered.length,24);
   for(let i=0;i<=ordered.length-plainWords.length;i++)
     assert.equal(new Set(ordered.slice(i,i+plainWords.length)).size,plainWords.length);
 });
 
-test("First visits can reach every new name and the next batch completes the deck",()=>{
+test("First visits can reach every new name and each name gets a pair before any repeats",()=>{
   const pool=plainWords.flatMap(seeds);
   for(const target of plainWords.slice(1)) {
     let i=0;
     const first=draw(plainWords,pool,[],"",()=>plainWords[++i]===target ? 0 : .9);
     assert.equal(first[0].word,plainWords[0]);
     assert.equal(first[0].kind,"positive");
-    assert.equal(first[1].word,target);
-    const next=draw(plainWords,pool,first.map(p=>p.id));
-    assert.deepEqual(new Set([...first,...next].slice(0,plainWords.length).map(p=>p.word)),new Set(plainWords));
+    assert.equal(first[2].word,target);
+    const lines=first.slice();
+    for(let i=1;i<4;i++) lines.push(...draw(plainWords,pool,lines.map(p=>p.id)));
+    assert.deepEqual(new Set(lines.slice(0,plainWords.length*2).map(p=>p.word)),new Set(plainWords));
   }
 });
 
@@ -270,7 +283,8 @@ test("A previously saved phrase or a remote suggestion cannot add a prefix",asyn
   t.mock.method(globalThis,"fetch",async()=>Response.json({release:"current",lines}));
   await deck.refresh("current");
   deck.start();
-  for(let i=0;i<deck.size();i++) assert.equal(deck.line(i).id,normal.id);
+  assert.equal(new Set(Array.from({length:deck.size()},(_,i)=>deck.line(i).id)).size,6);
+  for (let i=0;i<deck.size();i++) assert.ok(playableLine(deck.line(i)));
 });
 
 test("New lines wait for fresh speech, support long pauses and never time out a rating",()=>{

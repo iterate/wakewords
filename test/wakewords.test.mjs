@@ -359,6 +359,36 @@ test("a verified activation can arrive later or be suppressed despite the same f
   }
 });
 
+test("hearing the HAVPE reply does not wake any of the game detectors",async()=>{
+  const {assemble}=await import("../web/public/js/bundle.js");
+  const {plainWords}=await import("../web/public/js/links.js");
+  const {groupByPack}=await import("../web/public/js/groups.js");
+  const cue=readWav(path.join(ROOT,"web/public/jeeves-yes.wav")).samples.subarray(258);
+  const bus=new mods.EventBus(), detector=new mods.WakeWordWasmProcessor(bus,wasm);
+  const hits=[];
+  bus.on("detector.activated",e=>hits.push(e.model));
+  try {
+    for (const [,group] of groupByPack(plainWords.map(name=>({name,bytes:readPack(name+".ikww")})))) {
+      detector.loadBundle(assemble(group).bytes,true);
+      // Synthetic loopback with different gains and a delayed reflection.
+      for (const gain of [.08,.3,.75,1]) {
+        const pcm=new Int16Array(32000);
+        for (let i=0;i<cue.length;i++) {
+          pcm[4800+i]+=cue[i]*gain;
+          pcm[5600+i]+=cue[i]*gain*.27;
+        }
+        detector.reset();
+        for (let i=0;i<pcm.length;i+=320)
+          bus.emit("audio.chunk",{samples16k:pcm.subarray(i,i+320),tMs:(i+320)/16});
+      }
+    }
+    assert.deepEqual(hits,[]);
+  } finally {
+    detector._unsub();
+    wasm._free(detector.pcmPtr);
+  }
+});
+
 test("the game preserves simultaneous wakes and matches isolated per-word scores and verifiers", async () => {
   const { assemble, crc32Bytes } = await import("../web/public/js/bundle.js");
   const { candidateWords } = await import("../web/public/js/links.js");

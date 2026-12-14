@@ -86,13 +86,6 @@ export function wordTile(model) {
       hits++;
       node.dataset.hit=String(hits);
       badge();
-      const group=node.parentElement;
-      if (group?.classList.contains("many")) {
-        // Scroll just the meter tray, never the page.
-        const bounds=group.getBoundingClientRect(), item=node.getBoundingClientRect();
-        if (item.top<bounds.top) group.scrollTop+=item.top-bounds.top;
-        if (item.bottom>bounds.bottom) group.scrollTop+=item.bottom-bounds.bottom;
-      }
     },
     count:()=>hits,
     showPeak() {
@@ -102,8 +95,8 @@ export function wordTile(model) {
   };
 }
 
-// The waveform doubles as a disclosure for the full bank of scores.
-// Only the current target's score is drawn on the main screen.
+// Keep the microphone separate from the detectors. Collapse the bank
+// to the current target without ever hiding microphone activity.
 export function signals(bus,root,meter,track) {
   const input=microphone(meter), tiles=new Map();
   const panel=root.closest("details"), fill=track.querySelector("b");
@@ -130,7 +123,7 @@ export function signals(bus,root,meter,track) {
     tiles.get(e.model)?.hit();
     if (!focus || e.model===focus) track.toggleAttribute("data-hit",true);
   });
-  bus.on("audio.chunk",e=>{ if (!panel.hidden) input.level(e.rms); });
+  bus.on("audio.chunk",e=>{ if (!meter.parentElement.hidden) input.level(e.rms); });
   function clear() {
     input.clear();
     level(0);
@@ -143,7 +136,7 @@ export function signals(bus,root,meter,track) {
   return {
     input,clear,
     load(models) {
-      panel.open=false;
+      panel.open=true;
       tiles.clear();
       last=models.at(-1).name;
       for (const model of models) tiles.set(model.name,wordTile(model));
@@ -153,7 +146,9 @@ export function signals(bus,root,meter,track) {
       clear();
     },
     focus(word) {
+      tiles.get(focus)?.node.removeAttribute("data-focus");
       focus=word;
+      tiles.get(focus)?.node.toggleAttribute("data-focus",true);
       const marker=track.querySelector("em");
       marker.hidden=!word;
       if (word) marker.style.left=tiles.get(word).threshold*100+"%";

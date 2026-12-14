@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en" class="quick">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="only light">
+  <meta name="theme-color" content="#faf9f5">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Wake words · Link previews</title>
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+  <link rel="stylesheet" href="/character.css">
+  <link rel="stylesheet" href="/words.css">
+  <style>
+    * {box-sizing:border-box}
+    body {background:var(--paper);font:500 16px/1.35 var(--ui);margin:0 auto;max-width:970px;padding:clamp(23px,5vw,56px) clamp(16px,4vw,38px);color:var(--ink)}
+    h1 {font-size:clamp(31px,6vw,46px);line-height:1.07;letter-spacing:-.045em;margin:0}
+    p {color:#61655f;margin:7px 0 0}
+    header {text-align:center}
+    fieldset {display:flex;max-width:max-content;margin:22px auto 0;border:0;border-radius:32px;background:#e9e9e1;padding:4px}
+    input {position:absolute;opacity:0;pointer-events:none}
+    label {font-size:clamp(13px,3.6vw,15px);padding:10px clamp(10px,3vw,22px);cursor:pointer;border-radius:32px;font-weight:650;white-space:nowrap}
+    label:has(:checked) {color:white;background:var(--ink)}
+    a:focus-visible,label:has(:focus-visible) {outline:3px solid #2c996e;outline-offset:3px}
+    main {margin:32px auto;display:grid;gap:32px;grid-template-columns:repeat(2,minmax(0,1fr))}
+    section {min-width:0}
+    h2 {margin:0 2px 10px;font-size:17px;letter-spacing:-.02em;display:flex;align-items:center;gap:9px}
+    h2 b {font-size:14px;color:var(--green);display:inline-block;text-align:center;border-radius:50%;height:26px;line-height:26px;width:26px;background:#dfeee5}
+    h2 small {margin-left:auto;font-size:13px;color:var(--green)}
+    a {color:inherit}
+    .card {display:block;border:1px solid #dcded5;background:white;overflow:hidden;border-radius:18px;text-decoration:none}
+    .card:hover {border-color:#95afa1}
+    img {width:100%;display:block;height:auto;object-fit:cover}
+    .caption {padding:14px 18px 17px;border-top:1px solid #eaebe5}
+    .caption small {font:500 13px/1.3 system-ui;color:#646862}
+    .caption strong {display:block;line-height:1.17;font-size:19px;margin:4px 0;letter-spacing:-.025em}
+    .caption p {font-weight:440;font-size:15px;margin:5px 0 0}
+    body:has(#square:checked) main .card {display:flex;align-items:center}
+    body:has(#square:checked) main img {width:31%;aspect-ratio:1}
+    body:has(#square:checked) main .caption {border:0;padding:9px 13px}
+    body:has(#square:checked) main strong {font-size:clamp(15px,4vw,18px)}
+    body:has(#square:checked) main .caption p {display:none}
+    #portrait {display:none;max-width:370px;margin:28px auto 0;text-align:center}
+    #portrait .card {position:relative}
+    #portrait .card::after {content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:17%;aspect-ratio:1;border-radius:50%;background:#161916df url("data:image/svg+xml,%3Csvg viewBox='0 0 36 36' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='white' d='M12 7 29 18 12 29Z'/%3E%3C/svg%3E") center/63% no-repeat}
+    #portrait p {font-size:15px}
+    body:has(#x:checked) main {display:none}
+    body:has(#x:checked) #portrait {display:block}
+    footer {font-size:14px;color:var(--muted);text-align:center;margin-top:32px}
+    @media(max-width:720px) {main {grid-template-columns:minmax(0,1fr);max-width:445px;gap:26px;margin-top:25px}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Wake words</h1>
+    <p>Five ideas for the link preview.</p>
+    <fieldset aria-label="Preview format">
+      <label><input id="wide" type="radio" name="size" checked>Link cards</label>
+      <label><input id="square" type="radio" name="size">Square crop</label>
+      <label><input id="x" type="radio" name="size">X player</label>
+    </fieldset>
+  </header>
+  <main>
+    <section>
+      <h2><b>A</b>The question<small>Recommended</small></h2>
+      <a class="card" href="/cards/a.png">
+        <img alt="Computer, wake up! Scotty speaks into a mouse next to a sleeping computer." width="1200" height="630" src="/cards/a.png">
+        <div class="caption"><small>wakewords.iterate.com</small>
+          <strong>What would you name your computer?</strong>
+          <p>Play a 30-second game to help train ten wake words. We’ll share the model weights with the community.</p>
+        </div>
+      </a>
+    </section>
+    <section>
+      <h2><b>B</b>The challenge</h2>
+      <a class="card" href="/cards/b.png">
+        <img alt="Say Computer. A green sound wave leads to a sleeping computer." width="1200" height="630" src="/cards/b.png">
+        <div class="caption"><small>wakewords.iterate.com</small>
+          <strong>Can you wake it up with your voice?</strong>
+          <p>Say the line, then tell us if the computer got it right. Each answer helps us improve the wake word.</p>
+        </div>
+      </a>
+    </section>
+    <section>
+      <h2><b>C</b>The invitation</h2>
+      <a class="card" href="/cards/c.png">
+        <img alt="A smiling computer surrounded by Computer, Itty, Garple and Jeeves." width="1200" height="630" src="/cards/c.png">
+        <div class="caption"><small>wakewords.iterate.com</small>
+          <strong>Let’s train wake words together</strong>
+          <p>Ten names. How do you say them? Play a quick game to help train models anyone can use.</p>
+        </div>
+      </a>
+    </section>
+    <section>
+      <h2><b>D</b>The alternative</h2>
+      <a class="card" href="/cards/d.png">
+        <img alt="Jeeves? A computer replies, Yes?" width="1200" height="630" src="/cards/d.png">
+        <div class="caption"><small>wakewords.iterate.com</small>
+          <strong>Who says it has to be Siri?</strong>
+          <p>Try calling your computer Jeeves. Help teach it the name by reading a few lines aloud.</p>
+        </div>
+      </a>
+    </section>
+    <section>
+      <h2><b>E</b>The mascot</h2>
+      <a class="card" href="/cards/e.png">
+        <img alt="A smiling desktop computer between two green sound waves." width="1200" height="630" src="/cards/e.png">
+        <div class="caption"><small>wakewords.iterate.com</small>
+          <strong>Give your computer a name</strong>
+          <p>Help a tiny neural net learn to recognise a name in lots of different voices. We publish the model weights.</p>
+        </div>
+      </a>
+    </section>
+    <section>
+      <h2>Current homepage</h2>
+      <a class="card" href="/film-card.png?v=19">
+        <img alt="Computer, wake up! Scotty speaks into a mouse next to a sleeping computer." width="1200" height="630" src="/film-card.png?v=19">
+        <div class="caption"><small>wakewords.iterate.com</small>
+          <strong>Computer, wake up! · Wake words</strong>
+          <p>What if your computer listened when you said its name? Play for 30 seconds to help train a wake word. We’ll share the model weights with the community.</p>
+        </div>
+      </a>
+    </section>
+  </main>
+  <section id="portrait" aria-label="Current player preview">
+    <a class="card" href="/player" aria-label="Open the live player"><img alt="Computer, wake up! Scotty talks into a mouse beside the sleeping computer." width="1080" height="1350" src="/film.jpg?v=19"></a>
+    <h3>Computer, wake up! · Wake words</h3>
+    <p>The live 4:5 poster with a simulated play button. Tap it to open the actual player.</p>
+  </section>
+  <footer>Layouts are illustrative. Tap an image for the original. <a href="/">Visit the game</a></footer>
+</body>
+</html>

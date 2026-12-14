@@ -70,7 +70,9 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · film, captions, 
   assert.equal(await page.isVisible("#share"),false);
   assert.equal(await page.isVisible("#bench"),false);
   assert.equal(await page.isVisible("#mic-btn"),false);
-  assert.ok(!requests.some(p=>p.endsWith(".mp4")),"No video download before play");
+  assert.ok(await page.locator("#home-film").evaluate(v=>v.paused && !v.currentTime && v.hidden && v.preload==="auto"));
+  if (engine===chromium) assert.ok(requests.includes("/inline.mp4"),"Native stream starts buffering before Play");
+  assert.ok(!requests.includes("/wakewords.mp4"),"Do not warm the editing master");
   await page.locator("#home-film").evaluate(v=>v.muted=true);
   const layout=()=>page.evaluate(()=>["cinema","saying","play-intro"].map(id=>{
     const r=document.getElementById(id).getBoundingClientRect();

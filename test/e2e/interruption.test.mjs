@@ -24,6 +24,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · switching apps p
   page.on("pageerror",e=>issues.push(e.message));
   page.on("request",r=>{if (r.url().endsWith("/api/recordings")) uploads.push(r.url());});
   const pause=async ended=>{
+    const before=uploads.length;
     await page.evaluate(ended=>{
       window.oldTrack=window.testTrack;
       if (ended) window.oldTrack.dispatchEvent(new Event("ended"));
@@ -39,7 +40,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · switching apps p
     assert.equal(await page.locator("#notice").textContent(),"");
     assert.equal(await page.isVisible("#film-entry"),false);
     assert.equal(await page.evaluate(()=>window.testTrack===window.oldTrack && window.oldTrack.readyState==="ended"),true);
-    assert.deepEqual(uploads,[]);
+    assert.equal(uploads.length,before,"Interrupting cannot send the partial recording");
   };
   const layout=async tag=>{
     const rows=await page.evaluate(()=>{
@@ -79,9 +80,10 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · switching apps p
     const next=await page.innerText("#cue");
     assert.match(next,/^Say “.+”$/);
     await page.waitForTimeout(450);
+    assert.equal(uploads.length,1,"One approved, rated line was sent");
     await pause(false);
-    await visible("#local-take");
-    await visible("#play-local");
+    assert.equal(await page.isVisible("#local-take"),false);
+    assert.equal(await page.isVisible("#play-local"),false);
     await layout("interrupt");
     await page.setViewportSize({width:320,height:490});
     await layout("interrupt-short");
@@ -99,7 +101,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · switching apps p
     await page.tap("#give");
     const response=await uploaded;
     assert.equal(response.status(),200);
-    assert.equal(uploads.length,1);
+    assert.equal(uploads.length,2);
     const {receipt}=await response.json();
     const bucket=await server.getR2Bucket("SESSIONS_R2");
     const rec=decodeStored(new Uint8Array(await (await bucket.get("private-recordings/v2/"+receipt+".iwr")).arrayBuffer()));

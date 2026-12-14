@@ -8,6 +8,10 @@ for (const name of ["inline.mp4","wakewords.mp4"]) test(name+" supports WebKit p
   const mf=await testWorker();
   t.after(()=>mf.dispose());
   const url=new URL("/"+name,await mf.ready);
+  const head=await fetch(url,{method:"HEAD"});
+  assert.equal(head.status,200);
+  assert.equal(Number(head.headers.get("content-length")),file.length);
+  assert.equal((await head.arrayBuffer()).byteLength,0);
   const parts=[["0-1",0,2],["50201-120478",50201,120479],["-101",file.length-101,file.length],
     [(file.length-20)+"-",file.length-20,file.length],[(file.length-11)+"-99999999",file.length-11,file.length]];
   for(const [spec,start,limit] of parts) {
@@ -39,7 +43,7 @@ test("the intro, cover, social player and subtitles refer to the same edit",asyn
   }
   for(const html of [home,watch]) {
     assert.ok(html.includes("/film-card.png?v="+cut));
-    assert.ok(html.includes("Scotty speaks into a wired mouse beside a beige CRT computer."));
+    assert.ok(html.includes("Computer, wake up! Scotty speaks into a wired mouse next to a sleeping desktop computer."));
   }
   const sources=home.match(/imagesrcset="([^"]+)"/)[1];
   assert.ok(home.includes(' srcset="'+sources+'"'));

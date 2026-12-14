@@ -75,13 +75,17 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · iPhone plays ever
   await page.goto(origin+"/",{waitUntil:"commit"});
   await page.waitForFunction(()=>!!document.querySelector("#film-entry .asleep"));
   assert.ok(await page.isEnabled("#play-intro"));
-  assert.ok(!requests.some(p=>p.endsWith(".mp3") || p.endsWith("screen.webp") || p.endsWith("desk.webp")));
+  const assets=["/film/score.mp3","/film/desk.webp","/film/draw.js"];
+  for (let i=0;i<100 && !assets.every(p=>requests.includes(p));i++) await page.waitForTimeout(30);
+  assert.ok(assets.every(p=>requests.includes(p)),"Preload the iPhone version on arrival");
+  assert.equal(await page.evaluate(()=>Boolean(window.testAudio || window.micRequest)),false);
   await page.tap("#play-intro");
   await page.waitForSelector("#motion-film:visible");
   assert.ok(await page.locator("#motion-film").evaluate(c=>c.width>=innerWidth*devicePixelRatio &&
     c.width<=1440 && c.height===5*c.width/4));
   await page.waitForFunction(()=>Math.abs(window.mixSeconds-51.5)<.12);
   await waitForFilmTime(page,.3);
+  for (const name of assets) assert.equal(requests.filter(p=>p===name).length,1,name+" fetched once");
   const active=()=>page.evaluate(async()=>{
     const film=(await import(document.querySelector(`link[rel=modulepreload][href^="/js/intro.js"]`).href)).playback();
     return [film.currentTime,film.paused,film.silent];

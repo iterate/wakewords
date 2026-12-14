@@ -66,7 +66,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · Space toggles mut
   assert.equal(await enabled(),true);
   assert.equal(await page.getAttribute("#mute","aria-keyshortcuts"),"Space");
   const animation=()=>page.locator("#face .sprite").evaluate(el=>getComputedStyle(el).animationName);
-  assert.match(await animation(),/breathe/);
+  assert.match(await animation(),/nap/);
   await snap("ready");
   const y=await page.evaluate(()=>scrollY);
   await page.keyboard.down("Space");
@@ -99,7 +99,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · Space toggles mut
   await page.waitForSelector('#face[data-pose="sleep"]');
   assert.equal(await enabled(),true,"taking a nap is visual only");
   await page.evaluate(()=>{ window.speak(); });
-  await page.waitForSelector('#face[data-pose="listen"]');
+  await page.waitForSelector('#face[data-pose="heard"]');
   await page.waitForSelector("#correct");
   await page.evaluate(()=>window.finishedSpeaking);
   await snap("hit");
@@ -128,11 +128,13 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · Space toggles mut
   const speak=()=>page.evaluate(()=>{window.speak(true);return window.finishedSpeaking;});
   assert.equal(await page.innerText("#cue"),"Say “Iterate.”");
   await speak();
+  await page.waitForSelector("#judge");
   assert.equal(await page.innerText("#cue"),"Say “Iterate.”");
   await page.keyboard.press("K");
   await page.waitForFunction(()=>document.querySelector("#cue").textContent==="Say “Iterates.”");
   assert.equal(await page.innerText("#cue"),"Say “Iterates.”");
   await speak();
+  await page.waitForSelector("#judge");
   const feedback=page.waitForResponse(r=>r.url().includes("/api/events/") && r.request().postDataJSON().label==="tn");
   await page.keyboard.press("J");
   const response=await feedback;
@@ -141,6 +143,7 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · Space toggles mut
   assert.deepEqual([phrase,source,label],[endings[1].id,"quick","tn"]);
   assert.equal(await page.innerText("#cue"),"Say “Iterated.”");
   await speak();
+  await page.waitForSelector("#judge");
   await page.keyboard.press("J");
   await page.waitForFunction(()=>document.querySelector("#cue").textContent==="Say “Iterate, stop.”");
   await page.click("#mic-btn");

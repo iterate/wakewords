@@ -49,7 +49,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · only an explicit
   assert.equal(await button.isVisible(),true);
   await shot("ready",button);
   const position=await button.boundingBox();
-  assert.equal(await report.textContent(),"No wake word triggered");
+  assert.equal(await report.textContent(),"Stayed asleep");
   await speak(800);
   await fill(460);
   await shot("counting",report);
@@ -70,7 +70,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · only an explicit
   await fill(900);
   await speak(500);
   await fill(4600);
-  assert.equal(await report.textContent(),"No wake word triggered");
+  assert.equal(await report.textContent(),"Stayed asleep");
   await shot("manual",button);
   await button.tap();
   assert.match(await target(),/^Say “Jeeves,/);
@@ -104,14 +104,14 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · only an explicit
   await page.waitForFunction(()=>!!window.feed);
   await fill(4000);
   await button.waitFor();
-  assert.equal(await button.innerText(),"Wrong");
+  assert.equal(await button.innerText(),"Missed it");
   const before=votes.length, line=await target();
   await shot("silent",button);
   if (phone) await button.tap();
   else await page.keyboard.press("K");
   await button.dispatchEvent("click",{detail:2});
   assert.notEqual(await target(),line);
-  assert.equal(await report.textContent(),"No wake word triggered");
+  assert.equal(await report.textContent(),"Stayed asleep");
   await fill(1300);
   await speak(700);
   await fill(300);

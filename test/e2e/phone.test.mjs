@@ -141,7 +141,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await choose("jeeves","tp");
       assert.equal(uploads.length,0);
       assert.equal(await page.innerText("#cue"), "Say “Iterate”");
-      assert.equal(await page.isVisible("#incorrect"),true);
+      assert.equal(await page.isVisible("#incorrect"),false);
       await page.waitForTimeout(900);
       await say("computer");
       await visible("#incorrect");
@@ -236,9 +236,8 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#mic-btn");
       await visible("#live.on");
       assert.match(await page.innerText("#cue"), /My computer froze/);
-      assert.equal(await page.isVisible("#correct"),true);
-      assert.equal(await page.innerText("#outcome"),"No wake word triggered");
-      await tap("#signals summary");
+      assert.equal(await page.isVisible("#correct"),false);
+      assert.equal(await page.innerText("#turn-tip"),"Listening…");
       assert.equal(await page.locator("#word-tiles .word-tile:visible").count(),gameWords.length);
       await tap("#signals summary");
       const unanswered=decisions().length;
@@ -246,7 +245,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await page.waitForFunction(()=>+document.querySelector("#pickup").getAttribute("aria-valuenow")>-70);
       await capture("quiet-voice");
       await page.evaluate(()=>window.finishedSpeaking);
-      assert.equal(await page.isVisible("#judge"),true);
+      await visible("#judge");
       await capture("quiet");
       assert.equal(uploads.length,2);
       assert.equal(decisions().length,unanswered);
@@ -256,7 +255,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.equal(decisions().at(-1).label,"tn");
       assert.equal(decisions().at(-1).position,0);
       assert.ok(decisions().at(-1).workMs>=1000);
-      assert.equal(await page.innerText("#outcome"),"No wake word triggered");
+      assert.equal(await page.innerText("#turn-tip"),"Listening…");
       await capture("quiet-pass");
       await say("computer");
       await visible("#incorrect");
@@ -314,9 +313,9 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.equal(await page.getAttribute("#progress","aria-valuemax"),"3");
       const prompt=await page.innerText("#cue");
       assert.match(prompt,/Computer, set a timer for five minutes/);
-      assert.equal(await page.innerText("#outcome"),"No wake word triggered");
+      assert.equal(await page.innerText("#turn-tip"),"Listening…");
       await page.evaluate(()=>window.speak());
-      // The verdict buttons are live even before the model hears a name.
+      // A real wake makes its verdict available immediately.
       await visible("#face[data-pose=heard]");
       assert.equal(await page.innerText("#cue"),prompt);
       assert.equal(await page.innerText("#outcome"),"Computer woke up");

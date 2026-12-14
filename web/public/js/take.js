@@ -10,7 +10,7 @@ import { conditions, testConditions } from "./conditions.js";
 import { previewRecording, previewChanged } from "./preview.js";
 
 export function recorder(bus, mic, shelf, onSave = () => {}) {
-  let take, prompt, timed, nextSave, saving;
+  let take, prompt, timed, nextSave, saving, position;
   // Snapshot both streams before the first await. Another take can start
   // immediately, even if a checkpoint is still being written to IndexedDB.
   const save = async (rec, reason, prior) => {
@@ -22,12 +22,20 @@ export function recorder(bus, mic, shelf, onSave = () => {}) {
     rec.saved = await shelf.save(rec);
     if (take === rec) onSave(rec);
   };
+  function checkpoint() {
+    const rec=take;
+    if (!rec || !mic.totalSamples) return;
+    const update=save(rec,"checkpoint",saving).then(()=>rec.saved,()=>false);
+    saving=update;
+    update.then(()=>{ if (saving===update) saving=null; });
+    return update;
+  }
   // The first three seconds are enough to recover a short test. Bound
   // repeated WAV writes as the recording grows.
   bus.on("audio.chunk", ({tMs}) => {
     if (!take || saving || tMs < nextSave) return;
     nextSave = tMs + Math.min(30000, Math.max(8000,tMs/6));
-    saving = save(take,"checkpoint").catch(() => {}).finally(() => { saving = null; });
+    checkpoint();
   });
   bus.on("prompt.shown", evt => { prompt = evt; timed = false; });
   bus.on("prompt.completed", () => { prompt = null; });
@@ -43,7 +51,7 @@ export function recorder(bus, mic, shelf, onSave = () => {}) {
       const label=outcomes[type];
       let effort;
       if (label && prompt && !timed && evt.tMs>prompt.tMs) {
-        effort={position:prompt.index,workMs:Math.min(300000,Math.max(100,Math.round((evt.tMs-prompt.tMs)/100)*100))};
+        effort={position:position+prompt.index,workMs:Math.min(300000,Math.max(100,Math.round((evt.tMs-prompt.tMs)/100)*100))};
         timed=true;
       }
       studioRating(take, { id:evt.activationEventId || evt.id, model:evt.model, triggered, prompt, effort }, label);
@@ -53,7 +61,9 @@ export function recorder(bus, mic, shelf, onSave = () => {}) {
     });
   }
   return {
-    begin(settings, round = crypto.randomUUID()) {
+    begin(settings, round = crypto.randomUUID(), offset = 0) {
+      // Effort is keyed by the game round and line, independently of WAV boundaries.
+      position=offset;
       nextSave = 3000;
       prompt = null;
       bus.startClock(() => mic.durationMs());
@@ -62,7 +72,7 @@ export function recorder(bus, mic, shelf, onSave = () => {}) {
       take = { id, round, details:{}, events:bus.getPersistedEvents() };
       return take;
     },
-    current:()=>take,
+    current:()=>take,checkpoint,
     async finish(reason) {
       const rec = take;
       take = null;
@@ -77,12 +87,17 @@ export function recorder(bus, mic, shelf, onSave = () => {}) {
 
 // A retry reuses the exact bytes and receipt key. The pending flag also
 // locks edits after a lost acknowledgement, including after a reload.
-export async function donate(rec, shelf) {
+export async function donate(rec, shelf, permitted=()=>true) {
   if (rec.receipt) return;
   rec.speaker_id ??= speakerId();
   rec.pending = true;
   rec.saved = await shelf.save(rec);
   if (rec.stale) { rec.pending = false; return; }
+  if (!permitted()) {
+    rec.pending=false;
+    rec.saved=await shelf.save(rec);
+    return;
+  }
   rec.receipt = await shareRecording(rec);
   rec.pending = false;
   rec.saved = await shelf.save(rec);

@@ -108,6 +108,7 @@ test("Only a bounded, declarative lesson reaches the game. Retries never trap a 
   d.shown(2);
   d.judged(2,[["computer","tn"],["computer","fn"]]);
   assert.equal(d.line(3).kind,"positive");
+  assert.equal(Array.from({length:6},(_,i)=>d.line(i)).filter(p=>p.kind==="positive").length,3);
   const last=d.line(5);
   d.judged(4,[["computer","fp"]]);
   assert.equal(d.line(5),last);
