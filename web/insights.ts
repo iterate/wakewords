@@ -1,13 +1,12 @@
 // SQL reads immutable, comparable trials only. No event IDs, voice data,
 // training features or per-participant dimensions cross this boundary.
 import archive from "./public/packs/history.json" with { type:"json" };
-import { candidateHistory } from "./public/js/candidates.js";
+import { benchmarksByPack } from "./public/js/candidates.js";
 import type { Env } from "./worker";
 
 export const release = archive.runs.at(-1)!.sha256;
 // Keep the original release key for existing activity and agent contexts.
 // Every synthetic cohort has its own denominators, model IDs and stream hours.
-const benchmarksByPack = [candidateHistory];
 type Point = {sha256:string,counts:Record<string,number[]>};
 const points = (source:{runs:Point[],benchmarksByPack:{runs:Point[]}[]}) =>
   [...source.runs, ...source.benchmarksByPack.flatMap(g=>g.runs)];

@@ -1,0 +1,405 @@
+{
+  "name": "seasoned",
+  "split": "test",
+  "sha256": "da053a6eca8d0d2d904a7c3382de7ca316adb84ec3619a390ff0642280c51333",
+  "bytes": 110768,
+  "tests": {
+    "sir": [
+      502,
+      261,
+      252,
+      502,
+      261,
+      252
+    ],
+    "mom": [
+      525,
+      261,
+      252,
+      525,
+      261,
+      252
+    ],
+    "oi": [
+      445,
+      261,
+      252,
+      445,
+      261,
+      252
+    ],
+    "clippy": [
+      534,
+      261,
+      252,
+      534,
+      261,
+      252
+    ],
+    "pickles": [
+      535,
+      261,
+      252,
+      535,
+      261,
+      252
+    ],
+    "alfred": [
+      536,
+      261,
+      252,
+      536,
+      261,
+      252
+    ]
+  },
+  "counts": {
+    "sir": [
+      409,
+      231,
+      248,
+      324,
+      227,
+      252
+    ],
+    "mom": [
+      482,
+      243,
+      247,
+      402,
+      247,
+      250
+    ],
+    "oi": [
+      361,
+      253,
+      251,
+      238,
+      257,
+      251
+    ],
+    "clippy": [
+      491,
+      242,
+      249,
+      378,
+      249,
+      252
+    ],
+    "pickles": [
+      500,
+      249,
+      250,
+      439,
+      249,
+      251
+    ],
+    "alfred": [
+      512,
+      222,
+      250,
+      479,
+      212,
+      252
+    ]
+  },
+  "failures": {
+    "sir": {
+      "miss": 254,
+      "wrong": 0,
+      "early": 0,
+      "late": 17,
+      "multiple": 0
+    },
+    "mom": {
+      "miss": 144,
+      "wrong": 0,
+      "early": 6,
+      "late": 16,
+      "multiple": 0
+    },
+    "oi": {
+      "miss": 274,
+      "wrong": 0,
+      "early": 0,
+      "late": 17,
+      "multiple": 0
+    },
+    "clippy": {
+      "miss": 182,
+      "wrong": 0,
+      "early": 1,
+      "late": 16,
+      "multiple": 0
+    },
+    "pickles": {
+      "miss": 113,
+      "wrong": 0,
+      "early": 6,
+      "late": 12,
+      "multiple": 0
+    },
+    "alfred": {
+      "miss": 62,
+      "wrong": 0,
+      "early": 0,
+      "late": 19,
+      "multiple": 0
+    }
+  },
+  "falseTriggers": {
+    "sir": {
+      "sir": 63,
+      "oi": 4,
+      "mom": 1
+    },
+    "mom": {
+      "mom": 32,
+      "oi": 7
+    },
+    "oi": {
+      "oi": 14
+    },
+    "clippy": {
+      "clippy": 31,
+      "oi": 3
+    },
+    "pickles": {
+      "pickles": 22,
+      "oi": 2,
+      "mom": 3
+    },
+    "alfred": {
+      "alfred": 88,
+      "oi": 2
+    }
+  },
+  "engines": {
+    "piper/clippy": {
+      "reject": 923,
+      "mid": 476,
+      "hit": 794,
+      "cmd": 476,
+      "miss": 151,
+      "solo": 476,
+      "near": 476,
+      "false": 29,
+      "late": 7
+    },
+    "edge/mom": {
+      "hit": 69,
+      "solo": 54,
+      "cmd": 32,
+      "early": 1,
+      "reject": 49,
+      "mid": 18,
+      "late": 6,
+      "miss": 10,
+      "near": 36,
+      "false": 5
+    },
+    "piper/oi": {
+      "reject": 941,
+      "near": 476,
+      "hit": 556,
+      "solo": 476,
+      "miss": 229,
+      "mid": 476,
+      "cmd": 324,
+      "false": 11,
+      "late": 15
+    },
+    "piper/mom": {
+      "reject": 918,
+      "near": 476,
+      "mid": 476,
+      "hit": 793,
+      "solo": 476,
+      "cmd": 464,
+      "miss": 134,
+      "late": 10,
+      "false": 34,
+      "early": 3
+    },
+    "piper/alfred": {
+      "reject": 869,
+      "mid": 476,
+      "hit": 900,
+      "cmd": 476,
+      "near": 476,
+      "false": 83,
+      "solo": 476,
+      "miss": 46,
+      "late": 6
+    },
+    "piper/sir": {
+      "miss": 231,
+      "cmd": 424,
+      "reject": 889,
+      "near": 476,
+      "mid": 476,
+      "hit": 660,
+      "solo": 476,
+      "false": 63,
+      "late": 9
+    },
+    "piper/pickles": {
+      "reject": 925,
+      "mid": 476,
+      "near": 476,
+      "hit": 846,
+      "cmd": 476,
+      "miss": 95,
+      "solo": 476,
+      "false": 27,
+      "late": 7,
+      "early": 4
+    },
+    "gemini/pickles": {
+      "reject": 20,
+      "mid": 10,
+      "hit": 22,
+      "cmd": 8,
+      "solo": 20,
+      "near": 10,
+      "miss": 4,
+      "early": 2
+    },
+    "gemini/sir": {
+      "miss": 11,
+      "solo": 20,
+      "hit": 15,
+      "reject": 18,
+      "near": 10,
+      "mid": 10,
+      "cmd": 6,
+      "false": 2
+    },
+    "edge/pickles": {
+      "hit": 71,
+      "cmd": 36,
+      "late": 5,
+      "reject": 54,
+      "mid": 18,
+      "miss": 14,
+      "solo": 54,
+      "near": 36
+    },
+    "gemini/alfred": {
+      "hit": 21,
+      "solo": 20,
+      "reject": 19,
+      "near": 10,
+      "cmd": 10,
+      "miss": 6,
+      "mid": 10,
+      "late": 3,
+      "false": 1
+    },
+    "edge/clippy": {
+      "hit": 58,
+      "solo": 54,
+      "miss": 20,
+      "cmd": 34,
+      "reject": 51,
+      "mid": 18,
+      "late": 9,
+      "near": 36,
+      "early": 1,
+      "false": 3
+    },
+    "edge/sir": {
+      "hit": 58,
+      "solo": 52,
+      "miss": 12,
+      "reject": 51,
+      "near": 36,
+      "mid": 18,
+      "cmd": 26,
+      "late": 8,
+      "false": 3
+    },
+    "edge/alfred": {
+      "hit": 70,
+      "solo": 54,
+      "late": 10,
+      "cmd": 36,
+      "miss": 10,
+      "reject": 48,
+      "mid": 18,
+      "near": 36,
+      "false": 6
+    },
+    "gemini/mom": {
+      "reject": 20,
+      "mid": 10,
+      "hit": 22,
+      "solo": 20,
+      "near": 10,
+      "cmd": 4,
+      "early": 2
+    },
+    "edge/oi": {
+      "hit": 28,
+      "cmd": 12,
+      "miss": 34,
+      "solo": 52,
+      "reject": 52,
+      "near": 36,
+      "mid": 18,
+      "false": 2,
+      "late": 2
+    },
+    "gemini/oi": {
+      "reject": 19,
+      "near": 10,
+      "hit": 15,
+      "solo": 20,
+      "false": 1,
+      "mid": 10,
+      "cmd": 6,
+      "miss": 11
+    },
+    "gemini/clippy": {
+      "hit": 17,
+      "solo": 20,
+      "miss": 11,
+      "reject": 18,
+      "mid": 10,
+      "near": 10,
+      "cmd": 8,
+      "false": 2
+    }
+  },
+  "pronunciations": {},
+  "speakers": 133,
+  "cohort": "35193e282398d89e419a2e215b0eccd70e4d3d1c993ba13e5046aa2e10a910c8",
+  "medianHitMs": {
+    "mom": 22.9,
+    "clippy": 45.4,
+    "oi": 48.9,
+    "alfred": 66.4,
+    "pickles": 35.8,
+    "sir": 42.1
+  },
+  "streams": {
+    "test-clean": {
+      "hours": 5.403466666666667,
+      "events": 0,
+      "byWord": {}
+    },
+    "test-other": {
+      "hours": 5.341544444444445,
+      "events": 0,
+      "byWord": {}
+    },
+    "linuxmatters": {
+      "hours": 9.820405555555554,
+      "events": 4,
+      "byWord": {
+        "mom": 2,
+        "oi": 2
+      }
+    }
+  }
+}

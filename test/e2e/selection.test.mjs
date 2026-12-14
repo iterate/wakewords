@@ -120,7 +120,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await page.waitForSelector("#mic-btn:enabled");
       await tap("#mic-btn");
       await ready();
-      assert.deepEqual(calls.slice(-2).sort(),gameFiles,"even a single-word link catches cross-fires");
+      assert.deepEqual(calls.slice(-gameFiles.length).sort(),gameFiles,"even a single-word link catches cross-fires");
       assert.equal(await page.getAttribute("#progress","aria-valuetext"),"False wake check 1 of 1");
       await page.evaluate(()=>window.readLine());
       assert.equal(await page.innerText("#outcome"),"Stayed asleep");
@@ -138,6 +138,11 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await page.waitForSelector("body.woke #incorrect");
       assert.equal(await page.innerText("#incorrect"),"False alarm");
       assert.equal(await page.innerText("#outcome"),"Iterate woke up");
+      assert.ok(await page.evaluate(()=>["#answer","#outcome","#judge",".word-tile[data-hit]"].every(
+        selector=>getComputedStyle(document.querySelector(selector)).opacity==="1"
+      )),"The result must be legible as soon as the detector fires");
+      assert.equal(await page.innerText(".word-tile[data-hit] i"),"1×","Count the wake without marking it correct");
+      await snap("false-alarm");
       await page.keyboard.press("K");
       await page.waitForSelector("body.finished");
       assert.equal(await page.innerText("#cue"),"I woke up by mistake");

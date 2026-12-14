@@ -1,4 +1,4 @@
-import { candidateHistory } from "./candidates.js";
+import { benchmarksByPack } from "./candidates.js";
 import { voiceCheck } from "./rates.js";
 import { spoken } from "./words.js";
 import { legacyModels,plainWords,playableLine,quickPath,displayName } from "./links.js";
@@ -79,7 +79,7 @@ async function inventory() {
     $("live-title").replaceChildren(spoken(optional ? name : "Community word"));
     $("live").replaceChildren(spoken(optional ? "Single word · "+(optional.format || "IKWW")+" · "+size(optional.pack_bytes) : name));
     $("pack").href=optional?.pack_url || "/packs/"+word+".ikww";
-    $("pack").download=word+".ikww";
+    $("pack").download=new URL($("pack").href).pathname.split("/").at(-1);
     $("pack").textContent="Download just "+name;
     const group=optional?.pack && index.packs.find(pack=>pack.id===optional.pack);
     if (group) {
@@ -90,7 +90,8 @@ async function inventory() {
       notes.append(link("Read the bootstrap notes","/bootstrap.md"));
       const box=$("pack").closest(".box");
       box.append(notes);
-      if (candidateHistory.runs.at(-1)?.sha256===group.sha256) {
+      const candidateHistory=benchmarksByPack.find(h=>h.runs.at(-1)?.sha256===group.sha256);
+      if (candidateHistory) {
         const check=voiceCheck(candidateHistory.runs.at(-1),word);
         if (check) box.append(el("p",check));
         const shelf=el("details",null,"item");
@@ -140,6 +141,7 @@ function release(r) {
 async function previous() {
   const data=await get("/api/models/"+word+"/checkpoints");
   const links=[];
+  if (optional?.legacy) links.push(link("Previous detector · "+name,optional.legacy.pack_url));
   if (shared && word!=="ok_computer") links.push(link("Previous detector · "+name,"/legacy/"+word+".ikww"));
   for (const r of data.checkpoints || []) if (/^v[0-9]+$/.test(r.version))
     links.push(link(name+" · "+r.version,"/api/models/"+word+"/checkpoints/"+r.version+".ikww"));

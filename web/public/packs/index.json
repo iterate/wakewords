@@ -171,19 +171,6 @@
       ]
     },
     {
-      "id": "alfred",
-      "filename": "alfred.ikww",
-      "title": "Alfred",
-      "description": "Say \"Alfred, ...\" — Robust v5 64ch INT8 (92% clean, 31% noisy/far-field, 0.92 FA/hr).",
-      "url": "https://wakewords.iterate.com/packs/alfred.ikww",
-      "bytes": 30484,
-      "crc32": "0x8f361d4e",
-      "sha256": "f699619a984c35394438fba5da442efadcea021f980f0984701cf9e450276129",
-      "models": [
-        "alfred"
-      ]
-    },
-    {
       "id": "friday",
       "filename": "friday.ikww",
       "title": "Friday",
@@ -376,6 +363,109 @@
       "sha256": "7422eb95439ed8e5f42b632571bae3d5169e6dbc3e7f67fe95a6094431891cd5",
       "models": [
         "garple"
+      ],
+      "format": "IKWW2"
+    },
+    {
+      "id": "friends",
+      "filename": "friends.ikww",
+      "title": "Friends",
+      "description": "6 bare names sharing a detector.",
+      "url": "https://wakewords.iterate.com/packs/friends.ikww",
+      "bytes": 220928,
+      "crc32": "0xdf1a99d4",
+      "sha256": "b8680dc07e98adbadce1481f2ff73e7ac93e10b9af1abbb07fdf6985265e0971",
+      "models": [
+        "sir",
+        "mom",
+        "oi",
+        "clippy",
+        "pickles",
+        "alfred"
+      ],
+      "format": "IKWW2"
+    },
+    {
+      "id": "sir",
+      "filename": "sir.ikww",
+      "title": "Sir",
+      "description": "Say Sir (SUR) alone or at the start of a command.",
+      "url": "https://wakewords.iterate.com/packs/sir.ikww",
+      "bytes": 219408,
+      "crc32": "0x0455cdfe",
+      "sha256": "265cc6686077df6ee827b54c44f340eb5b23e8aea84c4a67e7a7482f0a9dd9fe",
+      "models": [
+        "sir"
+      ],
+      "format": "IKWW2"
+    },
+    {
+      "id": "mom",
+      "filename": "mom.ikww",
+      "title": "Mom",
+      "description": "Say Mom (MOM) alone or at the start of a command.",
+      "url": "https://wakewords.iterate.com/packs/mom.ikww",
+      "bytes": 219408,
+      "crc32": "0x7308d192",
+      "sha256": "f130544f0434a5c1a69befd31b2ab3e965c41e0aa0c6bacccd63462106839a0c",
+      "models": [
+        "mom"
+      ],
+      "format": "IKWW2"
+    },
+    {
+      "id": "oi",
+      "filename": "oi.ikww",
+      "title": "Oi",
+      "description": "Say Oi (OY) alone or at the start of a command.",
+      "url": "https://wakewords.iterate.com/packs/oi.ikww",
+      "bytes": 219408,
+      "crc32": "0xf412eedb",
+      "sha256": "d4c105342c4c38512d690d5b143bd6656fd5e1981474411915895d0a3a00583e",
+      "models": [
+        "oi"
+      ],
+      "format": "IKWW2"
+    },
+    {
+      "id": "clippy",
+      "filename": "clippy.ikww",
+      "title": "Clippy",
+      "description": "Say Clippy (CLIP-ee) alone or at the start of a command.",
+      "url": "https://wakewords.iterate.com/packs/clippy.ikww",
+      "bytes": 219408,
+      "crc32": "0x5d493aa9",
+      "sha256": "0e74fea87c95a19da6b9fe19f31a7a8c84b28c24c63ac2da6844bed4de352003",
+      "models": [
+        "clippy"
+      ],
+      "format": "IKWW2"
+    },
+    {
+      "id": "pickles",
+      "filename": "pickles.ikww",
+      "title": "Pickles",
+      "description": "Say Pickles (PICK-uhlz) alone or at the start of a command.",
+      "url": "https://wakewords.iterate.com/packs/pickles.ikww",
+      "bytes": 219408,
+      "crc32": "0x3e0f83cb",
+      "sha256": "bbdb5b32dc712bc49e1985091a23f2aee0215129879e717dcacc931eff368ede",
+      "models": [
+        "pickles"
+      ],
+      "format": "IKWW2"
+    },
+    {
+      "id": "alfred",
+      "filename": "alfred-v2.ikww",
+      "title": "Alfred",
+      "description": "Say Alfred (AL-frid) alone or at the start of a command.",
+      "url": "https://wakewords.iterate.com/packs/alfred-v2.ikww",
+      "bytes": 219408,
+      "crc32": "0xe85d8765",
+      "sha256": "3f3f9e86305fac92b87e118fdcbeda655e063b281283956331336e239961175a",
+      "models": [
+        "alfred"
       ],
       "format": "IKWW2"
     }
@@ -629,25 +719,6 @@
         "mid_sentence_rejection_clean": 1,
         "confusable_rejection": 0.778,
         "youtube_fa_per_hr": 0
-      }
-    },
-    {
-      "name": "alfred",
-      "title": "Alfred",
-      "description": "Say \"Alfred, ...\" — Robust v5 64ch INT8 (92% clean, 31% noisy/far-field, 0.92 FA/hr).",
-      "route_context": "/agents/alfred",
-      "threshold": 0.87,
-      "window_frames": 4,
-      "pack_url": "https://wakewords.iterate.com/packs/alfred.ikww",
-      "pack_sha256": "f699619a984c35394438fba5da442efadcea021f980f0984701cf9e450276129",
-      "pack_bytes": 30484,
-      "metrics": {
-        "recall_clean": 0.917,
-        "recall_noisy_farfield": 0.306,
-        "wrong_word_fp": 0,
-        "mid_sentence_rejection_clean": 1,
-        "confusable_rejection": 1,
-        "youtube_fa_per_hr": 0.92
       }
     },
     {
@@ -949,6 +1020,187 @@
         },
         "synthetic_room": {
           "timely": 433,
+          "n": 536
+        }
+      }
+    },
+    {
+      "name": "sir",
+      "title": "Sir",
+      "description": "Say Sir (SUR) alone or at the start of a command.",
+      "route_context": "/agents/sir",
+      "threshold": 0.5979156494140625,
+      "window_frames": 4,
+      "onset_profile": 5,
+      "noise_filter": 1,
+      "verification_group": 0,
+      "network_count": 2,
+      "format": "IKWW2",
+      "pack": "friends",
+      "pack_url": "https://wakewords.iterate.com/packs/sir.ikww",
+      "pack_sha256": "265cc6686077df6ee827b54c44f340eb5b23e8aea84c4a67e7a7482f0a9dd9fe",
+      "pack_bytes": 219408,
+      "metrics": {
+        "synthetic_clean": {
+          "timely": 447,
+          "n": 502
+        },
+        "synthetic_room": {
+          "timely": 398,
+          "n": 502
+        }
+      }
+    },
+    {
+      "name": "mom",
+      "title": "Mom",
+      "description": "Say Mom (MOM) alone or at the start of a command.",
+      "route_context": "/agents/mom",
+      "threshold": 0.6008453369140625,
+      "window_frames": 3,
+      "onset_profile": 5,
+      "noise_filter": 1,
+      "verification_group": 0,
+      "network_count": 2,
+      "format": "IKWW2",
+      "pack": "friends",
+      "pack_url": "https://wakewords.iterate.com/packs/mom.ikww",
+      "pack_sha256": "f130544f0434a5c1a69befd31b2ab3e965c41e0aa0c6bacccd63462106839a0c",
+      "pack_bytes": 219408,
+      "metrics": {
+        "synthetic_clean": {
+          "timely": 490,
+          "n": 525
+        },
+        "synthetic_room": {
+          "timely": 436,
+          "n": 525
+        }
+      }
+    },
+    {
+      "name": "oi",
+      "title": "Oi",
+      "description": "Say Oi (OY) alone or at the start of a command.",
+      "route_context": "/agents/oi",
+      "threshold": 0.8000640869140625,
+      "window_frames": 3,
+      "onset_profile": 5,
+      "noise_filter": 1,
+      "verification_group": 0,
+      "network_count": 2,
+      "format": "IKWW2",
+      "pack": "friends",
+      "pack_url": "https://wakewords.iterate.com/packs/oi.ikww",
+      "pack_sha256": "d4c105342c4c38512d690d5b143bd6656fd5e1981474411915895d0a3a00583e",
+      "pack_bytes": 219408,
+      "metrics": {
+        "synthetic_clean": {
+          "timely": 408,
+          "n": 445
+        },
+        "synthetic_room": {
+          "timely": 329,
+          "n": 445
+        }
+      }
+    },
+    {
+      "name": "clippy",
+      "title": "Clippy",
+      "description": "Say Clippy (CLIP-ee) alone or at the start of a command.",
+      "route_context": "/agents/clippy",
+      "threshold": 0.6623687744140625,
+      "window_frames": 6,
+      "onset_profile": 5,
+      "noise_filter": 1,
+      "verification_group": 0,
+      "network_count": 2,
+      "format": "IKWW2",
+      "pack": "friends",
+      "pack_url": "https://wakewords.iterate.com/packs/clippy.ikww",
+      "pack_sha256": "0e74fea87c95a19da6b9fe19f31a7a8c84b28c24c63ac2da6844bed4de352003",
+      "pack_bytes": 219408,
+      "metrics": {
+        "synthetic_clean": {
+          "timely": 511,
+          "n": 534
+        },
+        "synthetic_room": {
+          "timely": 463,
+          "n": 534
+        }
+      }
+    },
+    {
+      "name": "pickles",
+      "title": "Pickles",
+      "description": "Say Pickles (PICK-uhlz) alone or at the start of a command.",
+      "route_context": "/agents/pickles",
+      "threshold": 0.5334625244140625,
+      "window_frames": 6,
+      "onset_profile": 5,
+      "noise_filter": 1,
+      "verification_group": 0,
+      "network_count": 2,
+      "format": "IKWW2",
+      "pack": "friends",
+      "pack_url": "https://wakewords.iterate.com/packs/pickles.ikww",
+      "pack_sha256": "bbdb5b32dc712bc49e1985091a23f2aee0215129879e717dcacc931eff368ede",
+      "pack_bytes": 219408,
+      "metrics": {
+        "synthetic_clean": {
+          "timely": 520,
+          "n": 535
+        },
+        "synthetic_room": {
+          "timely": 501,
+          "n": 535
+        }
+      }
+    },
+    {
+      "name": "alfred",
+      "title": "Alfred",
+      "description": "Say Alfred (AL-frid) alone or at the start of a command.",
+      "legacy": {
+        "name": "alfred",
+        "title": "Alfred",
+        "description": "Say \"Alfred, ...\" — Robust v5 64ch INT8 (92% clean, 31% noisy/far-field, 0.92 FA/hr).",
+        "route_context": "/agents/alfred",
+        "threshold": 0.87,
+        "window_frames": 4,
+        "pack_url": "https://wakewords.iterate.com/packs/alfred.ikww",
+        "pack_sha256": "f699619a984c35394438fba5da442efadcea021f980f0984701cf9e450276129",
+        "pack_bytes": 30484,
+        "metrics": {
+          "recall_clean": 0.917,
+          "recall_noisy_farfield": 0.306,
+          "wrong_word_fp": 0,
+          "mid_sentence_rejection_clean": 1,
+          "confusable_rejection": 1,
+          "youtube_fa_per_hr": 0.92
+        }
+      },
+      "route_context": "/agents/alfred",
+      "threshold": 0.5920562744140625,
+      "window_frames": 6,
+      "onset_profile": 5,
+      "noise_filter": 1,
+      "verification_group": 0,
+      "network_count": 2,
+      "format": "IKWW2",
+      "pack": "friends",
+      "pack_url": "https://wakewords.iterate.com/packs/alfred-v2.ikww",
+      "pack_sha256": "3f3f9e86305fac92b87e118fdcbeda655e063b281283956331336e239961175a",
+      "pack_bytes": 219408,
+      "metrics": {
+        "synthetic_clean": {
+          "timely": 524,
+          "n": 536
+        },
+        "synthetic_room": {
+          "timely": 505,
           "n": 536
         }
       }

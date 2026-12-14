@@ -20,6 +20,7 @@ export WAKE_LAB="$HOME/wake-training/kit/wakeword-lab"
 python3.12 -m venv "$HOME/wake-training/env"
 . "$HOME/wake-training/env/bin/activate"
 python -m pip install -r "$WAKE_LAB/requirements.txt"
+python test/bootstrap-inputs.py
 ```
 
 Check your free space and the licenses of any inputs you use. Cache the large source archives outside the website. For the full conversation and music mixes follow the lab’s [public input instructions](https://git.iterate.com/repos/kit/tree/main/wakeword-lab) including the MUSAN selection. CPU-only Linux machines need the matching CPU distribution of PyTorch.
@@ -98,7 +99,7 @@ The [training log](https://wakewords.iterate.com/packs/bootstrap/69e7f919a11a900
 You can reproduce the selection without generating any speech. Run this from a checkout containing the published data.
 
 ```sh
-python tools/bootstrap/freeze.py --verify web/public/packs/bootstrap/*-selection.json
+python tools/bootstrap/freeze.py --verify web/public/packs/bootstrap/69e7f919a11a900bb01d81418e202fc32ddc1dd92494adc435f7249eb182c06c-selection.json
 ```
 
 The result must be `chime` with SHA-256 `69e7f919a11a900bb01d81418e202fc32ddc1dd92494adc435f7249eb182c06c`. The four points on each new score chart are `sprout`, `orbit`, `focus` and `chime`, tested on identical clips. See the public log for the command order and mix settings. The speech services can return different audio on a new run.
@@ -116,3 +117,31 @@ npm test
 ```
 
 Supply checkpoint names in export order with the chosen weights last. `publish.mjs` verifies the held-out audio fingerprint, denominators, word order, digest and pack round trip. For a distributed run, give `receipts.py` one `--log` per work area and point `--manifests` to the combined `synth/` and `variety/` metadata. It rejects missing speech receipts and overlapping speakers. Public logs contain timestamps, settings, numeric usage and synthetic voice names. They omit audio, provider keys and input text. See the [public runs](https://wakewords.iterate.com/runs?word=pibler).
+
+### The Friends pack
+
+Run the bootstrap steps in a fresh `WAKE_WORK` with `--spec tools/bootstrap/friends.json` on every stage. Keep the model order fixed. Run `audit` before mixing, including after you add voices. The reader removes any training contrast that starts with a target name or repeats a held-out probe. See `excludedNear` in the release log for the count per word. The speech bill still includes discarded requests.
+
+[The six-word spec](friends.json) names *Sir*, *Mom*, *Oi*, *Clippy*, *Pickles* and *Alfred* in wire order. The [spoken reply tests](../../test/wakewords.test.mjs) also replay both the “Yes?” and “Bye” board clips through each detector bank at four levels with a delayed echo. The previous Alfred detector remains available as `packs/alfred.ikww`. Read `pack_url` from the catalog for the current IKWW2 export.
+
+To replay the scoring decision without training, run `python tools/bootstrap/freeze.py --verify web/public/packs/bootstrap/b8680dc07e98adbadce1481f2ff73e7ac93e10b9af1abbb07fdf6985265e0971-selection.json`. The file contains the selection time, the exact model hashes and both development scores. It points only at local files in this checkout.
+
+To repeat the training experiment, start from the [stage log](../../web/public/packs/bootstrap/b8680dc07e98adbadce1481f2ff73e7ac93e10b9af1abbb07fdf6985265e0971-log.json). Use the successful stages in dependency order. Provider voices can change, so use the published artifacts for a byte-for-byte check.
+
+- Run `synth` for the six names. The original run used two partitions and reused matching *Mom* samples from an earlier attempt. The random seed depends on the speaker and name, so no previous cache is required.
+- For the same Edge prompts, split `friends.json` after the first two entries and run `edge` in separate work directories for the two groups. Copy each `edge-*.jsonl` and its `.pcm` sibling into the main `data/synth` directory. Prefix the second group’s filenames with `four-`. Leave the speaker IDs in the files unchanged. Gemini and the independent check each used all six names together.
+- The voice bank grew during the experiment. For a `mix` event with `--shards`, write `settings.synth` to the supplied filename, one entry per line. That limits the pool to the same files even after generation finishes. Run `mine` on the named training streams before a later fit reads the results.
+- To repeat a calibration marked `--reuse`, run it without that flag to recompute the scores from the same weights. For the faster path, copy `calibration.npz` from the previous run of the same pair. The lab checks the model and detector settings before accepting the cache.
+
+After freezing on development audio, evaluate each chronological export on the same test set. Replay the chosen export with the other two packs to catch cross-fires. Repeat `--game` in game order. The companion hashes in `game-test.json` identify the precise bytes.
+
+```sh
+node tools/bootstrap/companion.mjs "$WAKE_WORK/trio.ikww"
+boot report "$chosen" --split test --sha256 "$digest" --game "$WAKE_WORK/trio.ikww" --game packs/names.ikww
+boot report "$chosen" --split independent --sha256 "$digest"
+node tools/bootstrap/publish.mjs "$WAKE_WORK/runs" --pack friends "$@"
+python tools/bootstrap/receipts.py --pack friends --runs "$WAKE_WORK/runs" --manifests "$WAKE_WORK/data" \
+  --choice "$WAKE_WORK/choice.json" --log "$WAKE_WORK" "$@"
+```
+
+Use the chronological checkpoint names as positional arguments, ending with the selected model. For distributed runs, give `receipts.py` one `--log` per work area. Keep the original packs’ benchmarks and receipts in the checkout when packaging a new group.

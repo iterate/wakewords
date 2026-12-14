@@ -14,6 +14,23 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 
 
+def excluded_near(words):
+    """A negative cannot start with a different active name or a held-out probe."""
+    def clean(text):
+        return text.casefold().split(", ")[0].rstrip(".!?")
+    held_out = {clean(p) for word in words.values() for p in word["probe"]}
+
+    def exclude(row):
+        if row["kind"] != "near" or row["split"] != "train":
+            return False
+        phrase = clean(row["text"])
+        # The renderer may append a command or "please". Check both forms
+        # since the suffix can itself be part of a held-out example.
+        first = phrase.partition(" ")[0]
+        return first in words or phrase in held_out or phrase.removesuffix(" please") in held_out
+    return exclude
+
+
 def prepare(spec):
     lab = Path(os.environ["WAKE_LAB"]).resolve()
     work = Path(os.environ["WAKE_WORK"]).resolve()
@@ -56,16 +73,13 @@ def prepare(spec):
     temp.replace(work / "spec.json")
     # A near miss for one word can be a blind probe for another. Filter
     # across the whole pack before any consumer can see a training row.
-    held_out = {phrase.casefold() for word in words.values() for phrase in word["probe"]}
-    overlap = {phrase.casefold() for word in words.values() for phrase in word["near"]} & held_out
+    exclude = excluded_near(words)
     raw_records = c.records
+
     def records(folder, split=None):
         for row in raw_records(folder, split):
-            if folder == "synth" and row["split"] == "train" and row["kind"] == "near":
-                phrase = row["text"].casefold().split(", ")[0].rstrip(".!?").removesuffix(" please")
-                if phrase in overlap:
-                    continue
-            yield row
+            if folder != "synth" or not exclude(row):
+                yield row
     c.records = records
     c.BASE.clear()
     c.BASE.update(words)
@@ -88,6 +102,15 @@ def prepare(spec):
     return c
 
 
+def check_phones(words, voice, alphabet, convert=lambda s: s):
+    """Some front ends silently skip unknown symbols, changing the label."""
+    for name, spec in words.items():
+        for phones in spec["phones"]:
+            missing = set(convert(phones)).difference(alphabet)
+            if missing:
+                raise ValueError(f"{voice} cannot render {name} {phones!r}: missing {sorted(missing)}")
+
+
 def stage(args, log):
     c = prepare(args.spec)
     if args.action in {"synth", "audit", "variants"}:
@@ -108,6 +131,9 @@ def stage(args, log):
                 import variants
                 variants.generate(opts.forms, opts.part, opts.parts, opts.limit)
             else:
+                for voice in prompts.VOICES:
+                    config = c.CACHE / f"{voice}-medium.onnx.json"
+                    check_phones(c.BASE, voice, json.loads(config.read_text())["phoneme_id_map"])
                 prompts.generate(opts.part, opts.parts, opts.limit, opts.reuse)
         return
     if args.action in {"join", "extend"}:
@@ -120,7 +146,17 @@ def stage(args, log):
         return
     if args.action in {"edge", "independent"}:
         import diversity
-        (diversity.edge if args.action == "edge" else diversity.independent)()
+        if args.action == "edge":
+            diversity.edge()
+        else:
+            import variety
+            archive = next(row for row in (c.ROOT / "kokoro.sha256").read_text().splitlines()
+                           if row.split()[1].endswith("tokenizer.json"))
+            digest, path, url = archive.split()
+            tokens = json.loads(variety.archive(path, url, digest).read_text())["model"]["vocab"]
+            for british in (False, True):
+                check_phones(c.BASE, "Kokoro", tokens, lambda s: variety.tokens(s, british))
+            diversity.independent()
         return
     if args.action == "report":
         import benchmark

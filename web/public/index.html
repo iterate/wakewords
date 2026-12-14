@@ -5,7 +5,7 @@
   <meta name="color-scheme" content="only light">
   <meta name="theme-color" content="#faf9f5">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <link rel="stylesheet" href="/home.css?v=28" onerror="this.onerror=null; this.href+='&amp;retry'">
+  <link rel="stylesheet" href="/home.css?v=29" onerror="this.onerror=null; this.href+='&amp;retry'">
   <link rel="preload" as="image" imagesrcset="/film/hero-480.webp?v=19 1x, /film/hero-810.webp?v=19 2x, /film-hero.webp?v=19 3x" fetchpriority="high">
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any">
@@ -56,8 +56,8 @@
       location.replace("/studio" + location.search + location.hash);
     }
   </script>
-  <link rel="modulepreload" href="/js/intro.js?v=32">
-  <link rel="modulepreload" href="/js/wake.js?v=38">
+  <link rel="modulepreload" href="/js/intro.js?v=33">
+  <link rel="modulepreload" href="/js/wake.js?v=39">
   <script type="module">
     // Optional read-only WebMCP surface. No permission or application state.
     if (document.modelContext?.registerTool) {
@@ -291,9 +291,9 @@
   </dialog>
 
   <dialog id="word-picker" aria-labelledby="pick-title">
-      <div class="row"><h2 id="pick-title">Focus prompts</h2>
+      <div class="row"><h2 id="pick-title">Choose names</h2>
         <form method="dialog"><button type="submit" class="link">Close</button></form></div>
-      <p id="pick-info">Choose which names to practise. The mic still listens for every name.</p>
+      <p id="pick-info">Any name can still wake it up.</p>
       <div id="pick-words" class="choices" role="group" aria-label="Wake words"></div>
       <select id="pick-mode" aria-label="Test type">
         <option value="mix">Endless practice</option><option value="1">Names</option><option value="commands">Commands</option>
@@ -408,13 +408,13 @@
       // A failed import stays failed at that URL for this document.
       // Retry each file once, without reloading a playing film.
       const load=url=>import(url).catch(()=>import(url+"&retry"));
-      load("/js/intro.js?v=32").then(()=>{
+      load("/js/intro.js?v=33").then(()=>{
         if (!pending) return;
         finish();
         if (!document.hidden) play.click();
       },failed);
       // The film has its own recovery UI if the mic app is unavailable.
-      load("/js/wake.js?v=38").catch(()=>{});
+      load("/js/wake.js?v=39").catch(()=>{});
     }
   </script>
 </body>

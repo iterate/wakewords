@@ -113,6 +113,8 @@ test("link previews work before scripts, preserve public choices and discard pri
     ["/?word=ok_iterate&compare=1","/?test=mix&words=iterate&compare=1","Help train Iterate"],
     ["/?test=mix&words=garple&phrase=p1234aef0","/?test=mix&words=garple&phrase=p1234aef0","Help train Garple"],
     ["/?test=quiet&words=jeeves&phrase=private-prompt","/?test=quiet&words=jeeves","Help train Jeeves"],
+    ["/?test=mix&words=alfred,oi","/?test=mix&words=oi,alfred","Help train Oi and Alfred"],
+    ["/open?word=alfred","/open?word=alfred","Alfred · Model weights and training data"],
     ["/open?word=itty&build=private-prompt","/open?word=itty","Itty · Model weights and training data"],
     ["/open?word=computer&build=chosen","/open?word=computer&build=chosen","Computer · Model weights and training data"],
     ["/dashboard?words=jeeves&period=30","/dashboard?words=jeeves&period=30","Jeeves · Listener feedback"],

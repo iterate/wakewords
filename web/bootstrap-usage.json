@@ -1,418 +1,814 @@
 {
-  "release": "69e7f919a11a900bb01d81418e202fc32ddc1dd92494adc435f7249eb182c06c",
-  "banks": {
-    "itty": {
-      "edgeClips": 314,
-      "edgeSamples": 9821952,
-      "test": 1018,
-      "train": 6909,
-      "dev": 731,
-      "piperClips": 8215,
-      "piperSamples": 112052918,
-      "fixture": 8,
-      "geminiClips": 137,
-      "geminiSamples": 1962720,
-      "kokoroClips": 306,
-      "kokoroSamples": 6770000,
-      "independent": 306,
-      "geminiCalls": 150,
-      "inputTokens": 672,
-      "audioTokens": 3568,
-      "missing": 0,
-      "estimatedNanoUSD": 32448000
+  "names": {
+    "release": "69e7f919a11a900bb01d81418e202fc32ddc1dd92494adc435f7249eb182c06c",
+    "banks": {
+      "itty": {
+        "edgeClips": 314,
+        "edgeSamples": 9821952,
+        "test": 1018,
+        "train": 6909,
+        "dev": 731,
+        "piperClips": 8215,
+        "piperSamples": 112052918,
+        "fixture": 8,
+        "geminiClips": 137,
+        "geminiSamples": 1962720,
+        "kokoroClips": 306,
+        "kokoroSamples": 6770000,
+        "independent": 306,
+        "geminiCalls": 150,
+        "inputTokens": 672,
+        "audioTokens": 3568,
+        "missing": 0,
+        "estimatedNanoUSD": 32448000
+      },
+      "bifbof": {
+        "edgeClips": 336,
+        "edgeSamples": 11059200,
+        "test": 1049,
+        "train": 7106,
+        "dev": 752,
+        "piperClips": 8432,
+        "piperSamples": 141504085,
+        "fixture": 8,
+        "geminiClips": 147,
+        "geminiSamples": 2767040,
+        "kokoroClips": 306,
+        "kokoroSamples": 7737200,
+        "independent": 306,
+        "geminiCalls": 150,
+        "inputTokens": 910,
+        "audioTokens": 4493,
+        "missing": 0,
+        "estimatedNanoUSD": 40892000
+      },
+      "pibler": {
+        "edgeClips": 336,
+        "edgeSamples": 10730880,
+        "test": 1763,
+        "train": 12207,
+        "dev": 1254,
+        "piperClips": 14756,
+        "piperSamples": 228305038,
+        "fixture": 14,
+        "geminiClips": 146,
+        "geminiSamples": 2481280,
+        "kokoroClips": 306,
+        "kokoroSamples": 7248000,
+        "independent": 306,
+        "geminiCalls": 151,
+        "inputTokens": 809,
+        "audioTokens": 4093,
+        "missing": 0,
+        "estimatedNanoUSD": 37241500
+      },
+      "bimpse": {
+        "edgeClips": 334,
+        "edgeSamples": 10601856,
+        "test": 1048,
+        "train": 7104,
+        "dev": 753,
+        "piperClips": 8431,
+        "piperSamples": 123521591,
+        "fixture": 8,
+        "geminiClips": 148,
+        "geminiSamples": 2340960,
+        "kokoroClips": 306,
+        "kokoroSamples": 6984800,
+        "independent": 306,
+        "geminiCalls": 150,
+        "inputTokens": 661,
+        "audioTokens": 3775,
+        "missing": 0,
+        "estimatedNanoUSD": 34305500
+      },
+      "naptu": {
+        "edgeClips": 336,
+        "edgeSamples": 10908672,
+        "test": 1049,
+        "train": 7105,
+        "dev": 752,
+        "piperClips": 8432,
+        "piperSamples": 136888472,
+        "fixture": 8,
+        "geminiClips": 146,
+        "geminiSamples": 2655680,
+        "kokoroClips": 306,
+        "kokoroSamples": 7644800,
+        "independent": 306,
+        "geminiCalls": 150,
+        "inputTokens": 812,
+        "audioTokens": 4376,
+        "missing": 0,
+        "estimatedNanoUSD": 39790000
+      },
+      "nooles": {
+        "edgeClips": 335,
+        "edgeSamples": 10720512,
+        "test": 1049,
+        "train": 7102,
+        "dev": 751,
+        "piperClips": 8432,
+        "piperSamples": 131072835,
+        "fixture": 8,
+        "geminiClips": 143,
+        "geminiSamples": 2471520,
+        "kokoroClips": 306,
+        "kokoroSamples": 7778800,
+        "independent": 306,
+        "geminiCalls": 150,
+        "inputTokens": 799,
+        "audioTokens": 4196,
+        "missing": 0,
+        "estimatedNanoUSD": 38163500
+      },
+      "garple": {
+        "edgeClips": 336,
+        "edgeSamples": 10805760,
+        "test": 1049,
+        "train": 7103,
+        "dev": 752,
+        "piperClips": 8432,
+        "piperSamples": 126642538,
+        "fixture": 8,
+        "geminiClips": 144,
+        "geminiSamples": 2414400,
+        "kokoroClips": 306,
+        "kokoroSamples": 7471600,
+        "independent": 306,
+        "geminiCalls": 150,
+        "inputTokens": 681,
+        "audioTokens": 4055,
+        "missing": 0,
+        "estimatedNanoUSD": 36835500
+      }
     },
-    "bifbof": {
-      "edgeClips": 336,
-      "edgeSamples": 11059200,
-      "test": 1049,
-      "train": 7106,
-      "dev": 752,
-      "piperClips": 8432,
-      "piperSamples": 141504085,
-      "fixture": 8,
-      "geminiClips": 147,
-      "geminiSamples": 2767040,
-      "kokoroClips": 306,
-      "kokoroSamples": 7737200,
-      "independent": 306,
-      "geminiCalls": 150,
-      "inputTokens": 910,
-      "audioTokens": 4493,
-      "missing": 0,
-      "estimatedNanoUSD": 40892000
-    },
-    "pibler": {
-      "edgeClips": 336,
-      "edgeSamples": 10730880,
-      "test": 1763,
-      "train": 12207,
-      "dev": 1254,
-      "piperClips": 14756,
-      "piperSamples": 228305038,
-      "fixture": 14,
-      "geminiClips": 146,
-      "geminiSamples": 2481280,
-      "kokoroClips": 306,
-      "kokoroSamples": 7248000,
-      "independent": 306,
-      "geminiCalls": 151,
-      "inputTokens": 809,
-      "audioTokens": 4093,
-      "missing": 0,
-      "estimatedNanoUSD": 37241500
-    },
-    "bimpse": {
-      "edgeClips": 334,
-      "edgeSamples": 10601856,
-      "test": 1048,
-      "train": 7104,
-      "dev": 753,
-      "piperClips": 8431,
-      "piperSamples": 123521591,
-      "fixture": 8,
-      "geminiClips": 148,
-      "geminiSamples": 2340960,
-      "kokoroClips": 306,
-      "kokoroSamples": 6984800,
-      "independent": 306,
-      "geminiCalls": 150,
-      "inputTokens": 661,
-      "audioTokens": 3775,
-      "missing": 0,
-      "estimatedNanoUSD": 34305500
-    },
-    "naptu": {
-      "edgeClips": 336,
-      "edgeSamples": 10908672,
-      "test": 1049,
-      "train": 7105,
-      "dev": 752,
-      "piperClips": 8432,
-      "piperSamples": 136888472,
-      "fixture": 8,
-      "geminiClips": 146,
-      "geminiSamples": 2655680,
-      "kokoroClips": 306,
-      "kokoroSamples": 7644800,
-      "independent": 306,
-      "geminiCalls": 150,
-      "inputTokens": 812,
-      "audioTokens": 4376,
-      "missing": 0,
-      "estimatedNanoUSD": 39790000
-    },
-    "nooles": {
-      "edgeClips": 335,
-      "edgeSamples": 10720512,
-      "test": 1049,
-      "train": 7102,
-      "dev": 751,
-      "piperClips": 8432,
-      "piperSamples": 131072835,
-      "fixture": 8,
-      "geminiClips": 143,
-      "geminiSamples": 2471520,
-      "kokoroClips": 306,
-      "kokoroSamples": 7778800,
-      "independent": 306,
-      "geminiCalls": 150,
-      "inputTokens": 799,
-      "audioTokens": 4196,
-      "missing": 0,
-      "estimatedNanoUSD": 38163500
-    },
-    "garple": {
-      "edgeClips": 336,
-      "edgeSamples": 10805760,
-      "test": 1049,
-      "train": 7103,
-      "dev": 752,
-      "piperClips": 8432,
-      "piperSamples": 126642538,
-      "fixture": 8,
-      "geminiClips": 144,
-      "geminiSamples": 2414400,
-      "kokoroClips": 306,
-      "kokoroSamples": 7471600,
-      "independent": 306,
-      "geminiCalls": 150,
-      "inputTokens": 681,
-      "audioTokens": 4055,
-      "missing": 0,
-      "estimatedNanoUSD": 36835500
+    "captures": [
+      {
+        "model": "sprout",
+        "at": 1797248752000,
+        "sha256": "b2927ec42a02b1f7df96a87302e8566cb9dfcd1a08a904abffd0221c9ab1ed48",
+        "paid": {
+          "itty": 31526500,
+          "bifbof": 39032500,
+          "pibler": 35617500,
+          "bimpse": 32673500,
+          "naptu": 36865000,
+          "nooles": 35526000,
+          "garple": 36835500
+        }
+      },
+      {
+        "model": "orbit",
+        "at": 1797251533000,
+        "sha256": "c8ee91c9e0ed248531fbf71ac11dfe89577873590a13e300d8ab1aa7eccab660",
+        "paid": {
+          "itty": 32448000,
+          "bifbof": 40892000,
+          "pibler": 37241500,
+          "bimpse": 34305500,
+          "naptu": 39790000,
+          "nooles": 38163500,
+          "garple": 36835500
+        }
+      },
+      {
+        "model": "focus",
+        "at": 1797253260000,
+        "sha256": "118d6d763348f3104c48da571484d445d04fc4f1e9845f4b424d7c3d64ceea39",
+        "paid": {
+          "itty": 32448000,
+          "bifbof": 40892000,
+          "pibler": 37241500,
+          "bimpse": 34305500,
+          "naptu": 39790000,
+          "nooles": 38163500,
+          "garple": 36835500
+        }
+      },
+      {
+        "model": "chime",
+        "at": 1797254574000,
+        "sha256": "69e7f919a11a900bb01d81418e202fc32ddc1dd92494adc435f7249eb182c06c",
+        "paid": {
+          "itty": 32448000,
+          "bifbof": 40892000,
+          "pibler": 37241500,
+          "bimpse": 34305500,
+          "naptu": 39790000,
+          "nooles": 38163500,
+          "garple": 36835500
+        }
+      }
+    ],
+    "fits": [
+      {
+        "fit": "pilot",
+        "at": 1797244531000,
+        "wallMs": 17860,
+        "heads": 1,
+        "words": [
+          "itty"
+        ],
+        "success": true,
+        "weights": "73bb55135b759361d80508dc88cffe34f6943a1177498b4e69c161efb1c7da18",
+        "pack": "63f0786e563a4652caaeee9fcff28d6fc7e6b1deed96f00d3d1d1751cb604146",
+        "settings": {
+          "samples": "pilot",
+          "init": null,
+          "seed": 127,
+          "device": "mps",
+          "epochs": 9,
+          "qat": 2,
+          "lr": 0.003,
+          "batch": 128
+        }
+      },
+      {
+        "fit": "survey",
+        "at": 1797245436000,
+        "wallMs": 148550,
+        "heads": 6,
+        "words": [
+          "itty",
+          "bifbof",
+          "pibler",
+          "bimpse",
+          "naptu",
+          "nooles"
+        ],
+        "success": true,
+        "weights": "c6c40a743d4ee79d06a04139003aad9f2bc24d7b35c1cc386cb6656b19e412d3",
+        "pack": "5ad8be59530613028f3ab43b656d4ff7ee6a231328554f67f9c075500dd445e6",
+        "settings": {
+          "samples": "survey",
+          "init": null,
+          "seed": 917,
+          "device": "mps",
+          "epochs": 12,
+          "qat": 3,
+          "lr": 0.003,
+          "batch": 128
+        }
+      },
+      {
+        "fit": "chorus",
+        "at": 1797246638000,
+        "wallMs": 1130,
+        "heads": 6,
+        "words": [
+          "itty",
+          "bifbof",
+          "pibler",
+          "bimpse",
+          "naptu",
+          "nooles"
+        ],
+        "success": false,
+        "weights": null,
+        "pack": null,
+        "settings": null
+      },
+      {
+        "fit": "chorus",
+        "at": 1797247373000,
+        "wallMs": 706950,
+        "heads": 6,
+        "words": [
+          "itty",
+          "bifbof",
+          "pibler",
+          "bimpse",
+          "naptu",
+          "nooles"
+        ],
+        "success": true,
+        "weights": "067e29db14c6795bd1ae8bfd22db4868dc9eec3932022595ccf657d49c07ec3c",
+        "pack": "3ab41f1e259987d5eba11524f0d3c3d9d26e34a13955f60537a1f1f4faaef6a1",
+        "settings": {
+          "samples": "broad",
+          "init": null,
+          "seed": 333,
+          "device": "mps",
+          "epochs": 16,
+          "qat": 4,
+          "lr": 0.003,
+          "batch": 128
+        }
+      },
+      {
+        "fit": "sprout",
+        "at": 1797248659000,
+        "wallMs": 191380,
+        "heads": 7,
+        "words": [
+          "itty",
+          "bifbof",
+          "pibler",
+          "bimpse",
+          "naptu",
+          "nooles",
+          "garple"
+        ],
+        "success": true,
+        "weights": "ea8f213de7c487914e3aa2ebeb268e53c34ef98276e332032334f07bd53ea7b5",
+        "pack": "b2927ec42a02b1f7df96a87302e8566cb9dfcd1a08a904abffd0221c9ab1ed48",
+        "settings": {
+          "samples": "small",
+          "init": "parity",
+          "seed": 343,
+          "device": "mps",
+          "epochs": 10,
+          "qat": 3,
+          "lr": 0.0017,
+          "batch": 128
+        }
+      },
+      {
+        "fit": "orbit",
+        "at": 1797251442000,
+        "wallMs": 1170600,
+        "heads": 7,
+        "words": [
+          "itty",
+          "bifbof",
+          "pibler",
+          "bimpse",
+          "naptu",
+          "nooles",
+          "garple"
+        ],
+        "success": true,
+        "weights": "7fe07dba63168fb2ae6eb71c9ab329b48491f90be009797770fc06eabe2ff947",
+        "pack": "c8ee91c9e0ed248531fbf71ac11dfe89577873590a13e300d8ab1aa7eccab660",
+        "settings": {
+          "samples": "accents",
+          "init": null,
+          "seed": 327,
+          "device": "mps",
+          "epochs": 17,
+          "qat": 4,
+          "lr": 0.003,
+          "batch": 128
+        }
+      },
+      {
+        "fit": "focus",
+        "at": 1797253167000,
+        "wallMs": 1094290,
+        "heads": 7,
+        "words": [
+          "itty",
+          "bifbof",
+          "pibler",
+          "bimpse",
+          "naptu",
+          "nooles",
+          "garple"
+        ],
+        "success": true,
+        "weights": "a59ae5ea42dedaed5ecb8910c26723e702ee1c35d4e262ac499aa2cbd490dd41",
+        "pack": "118d6d763348f3104c48da571484d445d04fc4f1e9845f4b424d7c3d64ceea39",
+        "settings": {
+          "samples": "contrast",
+          "init": null,
+          "seed": 587,
+          "device": "mps",
+          "epochs": 18,
+          "qat": 4,
+          "lr": 0.003,
+          "batch": 128
+        }
+      },
+      {
+        "fit": "steady",
+        "at": 1797254378000,
+        "wallMs": 502430,
+        "heads": 7,
+        "words": [
+          "itty",
+          "bifbof",
+          "pibler",
+          "bimpse",
+          "naptu",
+          "nooles",
+          "garple"
+        ],
+        "success": true,
+        "weights": "4203051294f0dd4086cd1b1230ecd8521cd15740026f71da629c0911a9727bf3",
+        "pack": "096129d4504b2e92f289e7fb5f136c6f86bfcf18c216ca3d011f7d31c55e918c",
+        "settings": {
+          "samples": "contrast",
+          "init": "focus",
+          "seed": 853,
+          "device": "mps",
+          "epochs": 5,
+          "qat": 2,
+          "lr": 0.00051,
+          "batch": 128
+        }
+      }
+    ],
+    "speakers": {
+      "test": 133,
+      "train": 896,
+      "dev": 96,
+      "fixture": 1,
+      "independent": 17
     }
   },
-  "captures": [
-    {
-      "model": "sprout",
-      "at": 1797248752000,
-      "sha256": "b2927ec42a02b1f7df96a87302e8566cb9dfcd1a08a904abffd0221c9ab1ed48",
-      "paid": {
-        "itty": 31526500,
-        "bifbof": 39032500,
-        "pibler": 35617500,
-        "bimpse": 32673500,
-        "naptu": 36865000,
-        "nooles": 35526000,
-        "garple": 36835500
+  "friends": {
+    "release": "b8680dc07e98adbadce1481f2ff73e7ac93e10b9af1abbb07fdf6985265e0971",
+    "banks": {
+      "sir": {
+        "edgeClips": 314,
+        "edgeSamples": 9878784,
+        "test": 1015,
+        "train": 6832,
+        "dev": 724,
+        "piperClips": 8123,
+        "piperSamples": 119244352,
+        "excludedNear": 35,
+        "fixture": 8,
+        "geminiClips": 142,
+        "geminiSamples": 2188160,
+        "kokoroClips": 306,
+        "kokoroSamples": 6905200,
+        "independent": 306,
+        "geminiCalls": 150,
+        "inputTokens": 554,
+        "audioTokens": 3738,
+        "missing": 0,
+        "estimatedNanoUSD": 33919000
+      },
+      "mom": {
+        "edgeClips": 330,
+        "edgeSamples": 10412160,
+        "test": 1038,
+        "train": 7031,
+        "dev": 751,
+        "excludedNear": 46,
+        "piperClips": 8360,
+        "piperSamples": 118755167,
+        "fixture": 8,
+        "geminiClips": 138,
+        "geminiSamples": 2100800,
+        "kokoroClips": 306,
+        "kokoroSamples": 7346800,
+        "independent": 306,
+        "geminiCalls": 150,
+        "inputTokens": 537,
+        "audioTokens": 3764,
+        "missing": 0,
+        "estimatedNanoUSD": 34144500
+      },
+      "oi": {
+        "piperClips": 7659,
+        "piperSamples": 107220986,
+        "train": 6422,
+        "dev": 691,
+        "test": 958,
+        "fixture": 7,
+        "excludedNear": 94,
+        "edgeClips": 276,
+        "edgeSamples": 8446464,
+        "geminiClips": 143,
+        "geminiSamples": 2060320,
+        "kokoroClips": 306,
+        "kokoroSamples": 6832000,
+        "independent": 306,
+        "geminiCalls": 150,
+        "inputTokens": 553,
+        "audioTokens": 3480,
+        "missing": 0,
+        "estimatedNanoUSD": 31596500
+      },
+      "clippy": {
+        "piperClips": 8389,
+        "piperSamples": 122846658,
+        "train": 7063,
+        "dev": 751,
+        "test": 1047,
+        "fixture": 8,
+        "excludedNear": 43,
+        "edgeClips": 335,
+        "edgeSamples": 10624128,
+        "geminiClips": 145,
+        "geminiSamples": 2306080,
+        "kokoroClips": 306,
+        "kokoroSamples": 7436000,
+        "independent": 306,
+        "geminiCalls": 150,
+        "inputTokens": 675,
+        "audioTokens": 3840,
+        "missing": 0,
+        "estimatedNanoUSD": 34897500
+      },
+      "pickles": {
+        "piperClips": 8391,
+        "piperSamples": 131516437,
+        "train": 7061,
+        "excludedNear": 44,
+        "dev": 752,
+        "test": 1048,
+        "fixture": 8,
+        "edgeClips": 333,
+        "edgeSamples": 10727040,
+        "geminiClips": 145,
+        "geminiSamples": 2509280,
+        "kokoroClips": 306,
+        "kokoroSamples": 7806000,
+        "independent": 306,
+        "geminiCalls": 150,
+        "inputTokens": 695,
+        "audioTokens": 4161,
+        "missing": 0,
+        "estimatedNanoUSD": 37796500
+      },
+      "alfred": {
+        "piperClips": 8262,
+        "piperSamples": 134476139,
+        "train": 6932,
+        "excludedNear": 174,
+        "dev": 753,
+        "test": 1049,
+        "fixture": 8,
+        "edgeClips": 334,
+        "edgeSamples": 10871424,
+        "geminiClips": 146,
+        "geminiSamples": 2465280,
+        "kokoroClips": 306,
+        "kokoroSamples": 8044000,
+        "independent": 306,
+        "geminiCalls": 150,
+        "inputTokens": 579,
+        "audioTokens": 4035,
+        "missing": 0,
+        "estimatedNanoUSD": 36604500
       }
     },
-    {
-      "model": "orbit",
-      "at": 1797251533000,
-      "sha256": "c8ee91c9e0ed248531fbf71ac11dfe89577873590a13e300d8ab1aa7eccab660",
-      "paid": {
-        "itty": 32448000,
-        "bifbof": 40892000,
-        "pibler": 37241500,
-        "bimpse": 34305500,
-        "naptu": 39790000,
-        "nooles": 38163500,
-        "garple": 36835500
+    "captures": [
+      {
+        "model": "start",
+        "at": 1797262519000,
+        "sha256": "8d76ba561341f92a638fecf126994461bc7fdb5c00790f49f793f25af0a29936",
+        "paid": {
+          "sir": 13446500,
+          "mom": 13875000,
+          "oi": 12763500,
+          "clippy": 12273000,
+          "pickles": 13465000,
+          "alfred": 13108000
+        }
+      },
+      {
+        "model": "crisp",
+        "at": 1797263558000,
+        "sha256": "b7f229e56b0347695c7b9d2f02992cab8d3323cc0931cbaa366daf94a892b585",
+        "paid": {
+          "sir": 33919000,
+          "mom": 34144500,
+          "oi": 31596500,
+          "clippy": 34379500,
+          "pickles": 36264000,
+          "alfred": 35137000
+        }
+      },
+      {
+        "model": "core-net",
+        "at": 1797264774000,
+        "sha256": "9b8757cbfaee6743871fb3262f2ced211b29147aa349af133473e32ef6fed785",
+        "paid": {
+          "sir": 33919000,
+          "mom": 34144500,
+          "oi": 31596500,
+          "clippy": 34897500,
+          "pickles": 37796500,
+          "alfred": 36604500
+        }
+      },
+      {
+        "model": "echoes",
+        "at": 1797265373000,
+        "sha256": "b7122cb29a4dfcbebfab1bc0cfbf3eed9dece00c5fdca8acefba6b1cb1b7bcf5",
+        "paid": {
+          "sir": 33919000,
+          "mom": 34144500,
+          "oi": 31596500,
+          "clippy": 34897500,
+          "pickles": 37796500,
+          "alfred": 36604500
+        }
+      },
+      {
+        "model": "quiet",
+        "at": 1797265619000,
+        "sha256": "e62259d2cf7050fbb41538f7f2d7899b0fc75ea8be387e61d9dc9c4fa5dd2231",
+        "paid": {
+          "sir": 33919000,
+          "mom": 34144500,
+          "oi": 31596500,
+          "clippy": 34897500,
+          "pickles": 37796500,
+          "alfred": 36604500
+        }
+      },
+      {
+        "model": "duet",
+        "at": 1797265880000,
+        "sha256": "5962a8251365b9fcd474a025ea8f349b62f991be23b4964db231840927206ea9",
+        "paid": {
+          "sir": 33919000,
+          "mom": 34144500,
+          "oi": 31596500,
+          "clippy": 34897500,
+          "pickles": 37796500,
+          "alfred": 36604500
+        }
+      },
+      {
+        "model": "focus-net",
+        "at": 1797265965000,
+        "sha256": "3bf8b112ff79b4d00bdffc5d19af831df0561004f2267498850a70b7a779ae99",
+        "paid": {
+          "sir": 33919000,
+          "mom": 34144500,
+          "oi": 31596500,
+          "clippy": 34897500,
+          "pickles": 37796500,
+          "alfred": 36604500
+        }
+      },
+      {
+        "model": "seasoned",
+        "at": 1797266720000,
+        "sha256": "da053a6eca8d0d2d904a7c3382de7ca316adb84ec3619a390ff0642280c51333",
+        "paid": {
+          "sir": 33919000,
+          "mom": 34144500,
+          "oi": 31596500,
+          "clippy": 34897500,
+          "pickles": 37796500,
+          "alfred": 36604500
+        }
+      },
+      {
+        "model": "blend",
+        "at": 1797266788000,
+        "sha256": "b8680dc07e98adbadce1481f2ff73e7ac93e10b9af1abbb07fdf6985265e0971",
+        "paid": {
+          "sir": 33919000,
+          "mom": 34144500,
+          "oi": 31596500,
+          "clippy": 34897500,
+          "pickles": 37796500,
+          "alfred": 36604500
+        }
       }
-    },
-    {
-      "model": "focus",
-      "at": 1797253260000,
-      "sha256": "118d6d763348f3104c48da571484d445d04fc4f1e9845f4b424d7c3d64ceea39",
-      "paid": {
-        "itty": 32448000,
-        "bifbof": 40892000,
-        "pibler": 37241500,
-        "bimpse": 34305500,
-        "naptu": 39790000,
-        "nooles": 38163500,
-        "garple": 36835500
+    ],
+    "fits": [
+      {
+        "fit": "start",
+        "at": 1797262364000,
+        "wallMs": 249400,
+        "heads": 6,
+        "words": [
+          "sir",
+          "mom",
+          "oi",
+          "clippy",
+          "pickles",
+          "alfred"
+        ],
+        "success": true,
+        "weights": "bc45cceac40ce8670cbe687be51fcb089a21f548e5df998093e77ba2691e6660",
+        "pack": "8d76ba561341f92a638fecf126994461bc7fdb5c00790f49f793f25af0a29936",
+        "settings": {
+          "samples": "first-scenes",
+          "init": null,
+          "seed": 556,
+          "device": "mps",
+          "epochs": 11,
+          "qat": 3,
+          "lr": 0.003,
+          "batch": 128
+        }
+      },
+      {
+        "fit": "crisp",
+        "at": 1797263448000,
+        "wallMs": 228150,
+        "heads": 6,
+        "words": [
+          "sir",
+          "mom",
+          "oi",
+          "clippy",
+          "pickles",
+          "alfred"
+        ],
+        "success": true,
+        "weights": "68c65726cf0bf56694a31ff4b918d62317e6b9d710a39223f602341e694a5745",
+        "pack": "b7f229e56b0347695c7b9d2f02992cab8d3323cc0931cbaa366daf94a892b585",
+        "settings": {
+          "samples": "first-scenes",
+          "init": null,
+          "seed": 711,
+          "device": "mps",
+          "epochs": 14,
+          "qat": 3,
+          "lr": 0.003,
+          "batch": 128
+        }
+      },
+      {
+        "fit": "core-net",
+        "at": 1797264659000,
+        "wallMs": 984520,
+        "heads": 6,
+        "words": [
+          "sir",
+          "mom",
+          "oi",
+          "clippy",
+          "pickles",
+          "alfred"
+        ],
+        "success": true,
+        "weights": "8911e71971afddd27b358ac94957afadc25ae80669e8dbe0710c2d18f8333a42",
+        "pack": "9b8757cbfaee6743871fb3262f2ced211b29147aa349af133473e32ef6fed785",
+        "settings": {
+          "samples": "core",
+          "init": null,
+          "seed": 601,
+          "device": "mps",
+          "epochs": 17,
+          "qat": 4,
+          "lr": 0.003,
+          "batch": 128
+        }
+      },
+      {
+        "fit": "focus-net",
+        "at": 1797265680000,
+        "wallMs": 1015340,
+        "heads": 6,
+        "words": [
+          "sir",
+          "mom",
+          "oi",
+          "clippy",
+          "pickles",
+          "alfred"
+        ],
+        "success": true,
+        "weights": "70401a34dda6e2aeba7ba083391dba545a1203954e507516c308344dcf5cd801",
+        "pack": "3bf8b112ff79b4d00bdffc5d19af831df0561004f2267498850a70b7a779ae99",
+        "settings": {
+          "samples": "focus",
+          "init": null,
+          "seed": 957,
+          "device": "mps",
+          "epochs": 18,
+          "qat": 4,
+          "lr": 0.003,
+          "batch": 128
+        }
+      },
+      {
+        "fit": "seasoned",
+        "at": 1797266424000,
+        "wallMs": 737790,
+        "heads": 6,
+        "words": [
+          "sir",
+          "mom",
+          "oi",
+          "clippy",
+          "pickles",
+          "alfred"
+        ],
+        "success": true,
+        "weights": "f83c522d8457a6e7b3f7c6648db59900077fe6d0dceb95c4727a61360d8136da",
+        "pack": "da053a6eca8d0d2d904a7c3382de7ca316adb84ec3619a390ff0642280c51333",
+        "settings": {
+          "samples": "focus",
+          "init": "focus-net",
+          "seed": 863,
+          "device": "mps",
+          "epochs": 5,
+          "qat": 2,
+          "lr": 0.00051,
+          "batch": 128
+        }
       }
-    },
-    {
-      "model": "chime",
-      "at": 1797254574000,
-      "sha256": "69e7f919a11a900bb01d81418e202fc32ddc1dd92494adc435f7249eb182c06c",
-      "paid": {
-        "itty": 32448000,
-        "bifbof": 40892000,
-        "pibler": 37241500,
-        "bimpse": 34305500,
-        "naptu": 39790000,
-        "nooles": 38163500,
-        "garple": 36835500
-      }
+    ],
+    "speakers": {
+      "test": 133,
+      "train": 896,
+      "dev": 96,
+      "fixture": 1,
+      "independent": 17
     }
-  ],
-  "fits": [
-    {
-      "fit": "pilot",
-      "at": 1797244531000,
-      "wallMs": 17860,
-      "heads": 1,
-      "words": [
-        "itty"
-      ],
-      "success": true,
-      "weights": "73bb55135b759361d80508dc88cffe34f6943a1177498b4e69c161efb1c7da18",
-      "pack": "63f0786e563a4652caaeee9fcff28d6fc7e6b1deed96f00d3d1d1751cb604146",
-      "settings": {
-        "samples": "pilot",
-        "init": null,
-        "seed": 127,
-        "device": "mps",
-        "epochs": 9,
-        "qat": 2,
-        "lr": 0.003,
-        "batch": 128
-      }
-    },
-    {
-      "fit": "survey",
-      "at": 1797245436000,
-      "wallMs": 148550,
-      "heads": 6,
-      "words": [
-        "itty",
-        "bifbof",
-        "pibler",
-        "bimpse",
-        "naptu",
-        "nooles"
-      ],
-      "success": true,
-      "weights": "c6c40a743d4ee79d06a04139003aad9f2bc24d7b35c1cc386cb6656b19e412d3",
-      "pack": "5ad8be59530613028f3ab43b656d4ff7ee6a231328554f67f9c075500dd445e6",
-      "settings": {
-        "samples": "survey",
-        "init": null,
-        "seed": 917,
-        "device": "mps",
-        "epochs": 12,
-        "qat": 3,
-        "lr": 0.003,
-        "batch": 128
-      }
-    },
-    {
-      "fit": "chorus",
-      "at": 1797246638000,
-      "wallMs": 1130,
-      "heads": 6,
-      "words": [
-        "itty",
-        "bifbof",
-        "pibler",
-        "bimpse",
-        "naptu",
-        "nooles"
-      ],
-      "success": false,
-      "weights": null,
-      "pack": null,
-      "settings": null
-    },
-    {
-      "fit": "chorus",
-      "at": 1797247373000,
-      "wallMs": 706950,
-      "heads": 6,
-      "words": [
-        "itty",
-        "bifbof",
-        "pibler",
-        "bimpse",
-        "naptu",
-        "nooles"
-      ],
-      "success": true,
-      "weights": "067e29db14c6795bd1ae8bfd22db4868dc9eec3932022595ccf657d49c07ec3c",
-      "pack": "3ab41f1e259987d5eba11524f0d3c3d9d26e34a13955f60537a1f1f4faaef6a1",
-      "settings": {
-        "samples": "broad",
-        "init": null,
-        "seed": 333,
-        "device": "mps",
-        "epochs": 16,
-        "qat": 4,
-        "lr": 0.003,
-        "batch": 128
-      }
-    },
-    {
-      "fit": "sprout",
-      "at": 1797248659000,
-      "wallMs": 191380,
-      "heads": 7,
-      "words": [
-        "itty",
-        "bifbof",
-        "pibler",
-        "bimpse",
-        "naptu",
-        "nooles",
-        "garple"
-      ],
-      "success": true,
-      "weights": "ea8f213de7c487914e3aa2ebeb268e53c34ef98276e332032334f07bd53ea7b5",
-      "pack": "b2927ec42a02b1f7df96a87302e8566cb9dfcd1a08a904abffd0221c9ab1ed48",
-      "settings": {
-        "samples": "small",
-        "init": "parity",
-        "seed": 343,
-        "device": "mps",
-        "epochs": 10,
-        "qat": 3,
-        "lr": 0.0017,
-        "batch": 128
-      }
-    },
-    {
-      "fit": "orbit",
-      "at": 1797251442000,
-      "wallMs": 1170600,
-      "heads": 7,
-      "words": [
-        "itty",
-        "bifbof",
-        "pibler",
-        "bimpse",
-        "naptu",
-        "nooles",
-        "garple"
-      ],
-      "success": true,
-      "weights": "7fe07dba63168fb2ae6eb71c9ab329b48491f90be009797770fc06eabe2ff947",
-      "pack": "c8ee91c9e0ed248531fbf71ac11dfe89577873590a13e300d8ab1aa7eccab660",
-      "settings": {
-        "samples": "accents",
-        "init": null,
-        "seed": 327,
-        "device": "mps",
-        "epochs": 17,
-        "qat": 4,
-        "lr": 0.003,
-        "batch": 128
-      }
-    },
-    {
-      "fit": "focus",
-      "at": 1797253167000,
-      "wallMs": 1094290,
-      "heads": 7,
-      "words": [
-        "itty",
-        "bifbof",
-        "pibler",
-        "bimpse",
-        "naptu",
-        "nooles",
-        "garple"
-      ],
-      "success": true,
-      "weights": "a59ae5ea42dedaed5ecb8910c26723e702ee1c35d4e262ac499aa2cbd490dd41",
-      "pack": "118d6d763348f3104c48da571484d445d04fc4f1e9845f4b424d7c3d64ceea39",
-      "settings": {
-        "samples": "contrast",
-        "init": null,
-        "seed": 587,
-        "device": "mps",
-        "epochs": 18,
-        "qat": 4,
-        "lr": 0.003,
-        "batch": 128
-      }
-    },
-    {
-      "fit": "steady",
-      "at": 1797254378000,
-      "wallMs": 502430,
-      "heads": 7,
-      "words": [
-        "itty",
-        "bifbof",
-        "pibler",
-        "bimpse",
-        "naptu",
-        "nooles",
-        "garple"
-      ],
-      "success": true,
-      "weights": "4203051294f0dd4086cd1b1230ecd8521cd15740026f71da629c0911a9727bf3",
-      "pack": "096129d4504b2e92f289e7fb5f136c6f86bfcf18c216ca3d011f7d31c55e918c",
-      "settings": {
-        "samples": "contrast",
-        "init": "focus",
-        "seed": 853,
-        "device": "mps",
-        "epochs": 5,
-        "qat": 2,
-        "lr": 0.00051,
-        "batch": 128
-      }
-    }
-  ],
-  "speakers": {
-    "test": 133,
-    "train": 896,
-    "dev": 96,
-    "fixture": 1,
-    "independent": 17
   }
 }

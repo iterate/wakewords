@@ -14,13 +14,27 @@ Synthesize isolated names, requests, similar sounds and sentences that mention t
 
 Our seven-name experiment uses *Itty*, *Bifbof*, *Pibler*, *Bimpse*, *Naptu*, *Nooles* and *Garple*. We started with Piper and added regional Edge voices and Gemini speech. We requested 15 accents. Those requests describe a delivery style. We did not verify the generated accents. All speech inputs in the paid request log are synthetic. Volunteers spent zero minutes on the initial synthetic fits.
 
+The next six names are *Sir*, *Mom*, *Oi*, *Clippy*, *Pickles* and *Alfred*. A sentence like “Mom, turn on the lights” should wake the computer. “My mom turned on the lights” should let it sleep. We kept similar sounds and mentions in the exercise, even when the short names made the distinction hard.
+
+The six-name experiment used separate groups of synthetic voices.
+
+| Purpose | Voices | Clips |
+| --- | ---: | ---: |
+| Available for training | 896 | 41,341 |
+| Choose thresholds and compare models | 96 | 4,422 |
+| Score the frozen models | 133 | 6,155 |
+| Check a different speech generator | 17 | 1,836 |
+| Check the browser | 1 | 47 |
+
+The counts are before mixing in background sound. We excluded 436 misleading or repeated examples. Each fit lists the voice files available when it started. We used 900 Gemini speech requests, including discarded takes. The estimated synthesis charge for those requests was $0.21 across all six names. Local compute time is recorded separately. No volunteer recordings went into this baseline.
+
 Mix in public speech, noise, music, simulated rooms and microphone effects. Speed and pitch vary. Replay ordinary speech from the training split and keep the fragments the model nearly mistook for a name. Turn those hard examples into the next round of training.
 
 ## Choose the detector
 
 A small neural network looks at sound in 20 millisecond steps. The names share most of the computation. Each output has a threshold and a short time window. We train with reduced numerical precision near the end so the weights can run on a small device. Compare exported detectors on development voices and background speech. Freeze the chosen weights and settings before scoring the held-out voices.
 
-We compared eleven detectors on 96 development voices. Any detector that woke more than once per four hours of background speech on average was ineligible. We gave the usual clean and room examples three quarters of the weight and a noisy microphone test the other quarter. The [decision record](https://wakewords.iterate.com/packs/bootstrap/69e7f919a11a900bb01d81418e202fc32ddc1dd92494adc435f7249eb182c06c-selection.json) lists every detector and when we made the choice. You can [repeat that choice](https://git.iterate.com/repos/wakewords/tree/main/tools/bootstrap) from the published files without paying for voices.
+For the first seven names, we compared eleven detectors on 96 development voices. Any detector that woke more than once per four hours of background speech on average was ineligible. We gave the usual clean and room examples three quarters of the weight and a noisy microphone test the other quarter. The [decision record](https://wakewords.iterate.com/packs/bootstrap/69e7f919a11a900bb01d81418e202fc32ddc1dd92494adc435f7249eb182c06c-selection.json) lists every detector and when we made the choice. You can [repeat that choice](https://git.iterate.com/repos/wakewords/tree/main/tools/bootstrap) from the published files without paying for voices.
 
 ## Read the scores
 
@@ -30,7 +44,26 @@ The homepage score gives equal weight to the share of wake requests handled corr
 - A **false negative** is a request without exactly one correct wake between 140 milliseconds before and 150 milliseconds after the name ends. The logs distinguish silence, the wrong name, early, late and repeated responses.
 - Background replays count activations over hours of speech. They measure a different risk from the short, deliberately hard examples.
 
-Each line is tested clean and in a simulated room. Each point on one chart uses the same audio and labels. The [seven-name pack](https://wakewords.iterate.com/packs/names.ikww) and the original models have different test sets. A separate replay through the browser’s C detector tests what else can fire with all ten names listening independently. The Kokoro check uses a voice family kept out of fitting and selection. Synthetic scores alone cannot tell us how well a detector will work in your kitchen.
+Each line is tested clean and in a simulated room. Each point on one chart uses the same audio and labels. Each pack has its own test set. A separate replay through the browser’s C detector checks what else could fire with every name listening. Each report lists the detectors that were available at the time. The Kokoro check uses a voice family kept out of fitting and selection. Synthetic scores alone cannot tell us how well a detector will work in your kitchen.
+
+## How well do the six new names work?
+
+On the [133 test voices](https://wakewords.iterate.com/packs/bootstrap/b8680dc07e98adbadce1481f2ff73e7ac93e10b9af1abbb07fdf6985265e0971.json), the six names averaged **91.5%**. When we switched to [17 voices from another speech generator](https://wakewords.iterate.com/packs/bootstrap/b8680dc07e98adbadce1481f2ff73e7ac93e10b9af1abbb07fdf6985265e0971-independent.json), that fell to **75.2%**. *Oi* caught just 28 of 119 calls on time. [Try it with your voice](https://wakewords.iterate.com/?test=mix&words=oi).
+
+| Name | False positives | False negatives | Calls caught on the additional voices |
+| --- | ---: | ---: | ---: |
+| *Sir* | 109/1026 | 159/1004 | 38/119 |
+| *Mom* | 53/1026 | 124/1050 | 56/119 |
+| *Oi* | 41/1026 | 153/890 | 28/119 |
+| *Clippy* | 60/1026 | 94/1068 | 79/119 |
+| *Pickles* | 39/1026 | 49/1070 | 78/119 |
+| *Alfred* | 111/1026 | 43/1072 | 103/119 |
+
+The first two columns count errors on the main test. For example, *Alfred* missed or mistimed 43 calls out of 1,072. It also woke on 111 of 1,026 lines meant to leave the computer asleep.
+
+We [chose the weights](https://wakewords.iterate.com/packs/bootstrap/b8680dc07e98adbadce1481f2ff73e7ac93e10b9af1abbb07fdf6985265e0971-selection.json) from nine candidates on 14 December 2026 at 16:50 UTC, before running either test. The winner woke four times in 21.8 hours of development speech. On a separate 20.6 hours it woke six times, twice each for *Sir*, *Mom* and *Oi*. That’s 0.29 per hour, above our development target of 0.25.
+
+With [all 16 names listening](https://wakewords.iterate.com/packs/bootstrap/b8680dc07e98adbadce1481f2ff73e7ac93e10b9af1abbb07fdf6985265e0971-game-test.json), the same 20.6 hours produced 11 wakes. That includes five from the original ten names. With every detector active, the score on the six new names fell from 91.5% to 91.1%. You can [inspect the run](https://wakewords.iterate.com/packs/bootstrap/b8680dc07e98adbadce1481f2ff73e7ac93e10b9af1abbb07fdf6985265e0971-log.json), [see the cost history](https://wakewords.iterate.com/open?word=oi#costs) or [download the six detectors](https://wakewords.iterate.com/packs/friends.ikww).
 
 ## Where the first seven models struggle
 
@@ -50,7 +83,7 @@ The [main test](https://wakewords.iterate.com/packs/bootstrap/69e7f919a11a900bb0
 
 Both pronunciations of *Pibler* worked on clean requests. We caught 229 of 238 *PIB-ler* calls and 218 of 238 *PIE-bler* calls. In simulated rooms those numbers fell to 196 and 192.
 
-With [all ten names listening](https://wakewords.iterate.com/packs/bootstrap/69e7f919a11a900bb01d81418e202fc32ddc1dd92494adc435f7249eb182c06c-game-test.json) to 20.6 hours of recorded speech, *Computer* and *Itty* woke twice each and *Jeeves* woke once. None of the other names woke. We need a wider range of voices and real rooms before we can say how often this will happen at home.
+With [the first ten names listening](https://wakewords.iterate.com/packs/bootstrap/69e7f919a11a900bb01d81418e202fc32ddc1dd92494adc435f7249eb182c06c-game-test.json) to 20.6 hours of recorded speech, *Computer* and *Itty* woke twice each and *Jeeves* woke once. None of the other names woke. We need a wider range of voices and real rooms before we can say how often this will happen at home.
 
 ## Follow the work
 

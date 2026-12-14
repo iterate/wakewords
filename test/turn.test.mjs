@@ -249,8 +249,11 @@ test("First visits can reach every new name and each name gets a pair before any
     assert.equal(first[0].kind,"positive");
     assert.equal(first[2].word,target);
     const lines=first.slice();
-    for(let i=1;i<4;i++) lines.push(...draw(plainWords,pool,lines.map(p=>p.id)));
-    assert.deepEqual(new Set(lines.slice(0,plainWords.length*2).map(p=>p.word)),new Set(plainWords));
+    const sets=Math.ceil(plainWords.length*2 / first.length);
+    for(let i=1;i<sets;i++) lines.push(...draw(plainWords,pool,lines.map(p=>p.id)));
+    const cycle=lines.slice(0,plainWords.length*2);
+    for (const word of plainWords)
+      assert.deepEqual(cycle.filter(p=>p.word===word).map(p=>p.kind).sort(),["negative","positive"],word);
   }
 });
 

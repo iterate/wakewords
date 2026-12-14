@@ -5,6 +5,8 @@ from datetime import datetime
 from hashlib import sha256
 import json
 from pathlib import Path
+
+from bootstrap import excluded_near
 import re
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -83,6 +85,12 @@ def stages(folders):
             if task == "mix" and entry["success"]:
                 spec = read(folder / "runs" / row["run"] / "samples.json")
                 row["settings"] = {k: spec[k] for k in ("count", "seed", "conversations", "music", "paired", "focus")}
+                # Parallel synthesis can add voices after a mixture was made.
+                # Publish the exact source list so an earlier run stays reproducible.
+                sources = spec.get("synth", [])
+                if any(not re.fullmatch(r"[-a-zA-Z0-9_.]+\.jsonl", s) for s in sources):
+                    raise ValueError("Unexpected synthetic manifest name")
+                row["settings"]["synth"] = sources
             if ms(row["end"]) < ms(row["start"]) or entry.get("volunteerSeconds") != 0:
                 raise ValueError("Only synthetic runs supported")
             results[json.dumps(row, sort_keys=True)] = row
@@ -93,13 +101,17 @@ def identity(row):
     return tuple(row.get(k) for k in ("word", "voice", "split", "kind", "text", "style"))
 
 
-def inventory(manifests):
+def inventory(manifests, spec):
+    exclude = excluded_near(spec)
     units = defaultdict(Counter)
     kept = Counter()
     speakers = defaultdict(set)
     for kind in ["synth", "variety"]:
         for path in sorted((manifests / kind).glob("*.jsonl")):
             for row in rows(path):
+                if kind == "synth" and exclude(row):
+                    units[row["word"]]["excludedNear"] += 1
+                    continue
                 engine = row["speaker"].split("/")[0]
                 if engine not in ("piper", "edge", "gemini", "kokoro"):
                     raise ValueError("Unexpected speech source")
@@ -170,11 +182,15 @@ def main():
     parser.add_argument("--runs", type=Path, required=True)
     parser.add_argument("--choice", type=Path, required=True, help="Decision saved before any test replay")
     parser.add_argument("--log", type=Path, action="append", required=True, help="Work area. Repeat for distributed runs.")
+    parser.add_argument("--pack", default="names", help="Identifier of the bootstrap specification and release")
     parser.add_argument("models", nargs="+")
     args = parser.parse_args()
-    words = list(read(Path(__file__).with_name("names.json")))
+    if not re.fullmatch(r"[a-z][a-z0-9-]{1,39}", args.pack):
+        parser.error("Invalid pack identifier")
+    spec = read(Path(__file__).with_name(args.pack + ".json"))
+    words = list(spec)
     tasks = stages(args.log)
-    units, kept, speakers = inventory(args.manifests)
+    units, kept, speakers = inventory(args.manifests, spec)
     calls = speech(args.log, kept)
     if set(units) != set(words) or any(not set(e["words"]) <= set(words) for e in tasks):
         raise ValueError("Wrong experiment")
@@ -201,8 +217,10 @@ def main():
     fits = [dict(fit=t["run"], at=ms(t["end"]), wallMs=t["wallMs"], heads=len(t["words"]),
                  words=t["words"], success=t["success"], weights=t.get("weights"), pack=t.get("pack"),
                  settings=t.get("settings")) for t in tasks if t["action"] == "train"]
-    save(ROOT / "web/bootstrap-usage.json", dict(release=release, banks=units, captures=snapshots, fits=fits,
-                                                speakers=speakers))
+    ledger = ROOT / "web/bootstrap-usage.json"
+    groups = read(ledger) if ledger.exists() else {}
+    groups[args.pack] = dict(release=release, banks=units, captures=snapshots, fits=fits, speakers=speakers)
+    save(ledger, groups)
     save(PUBLIC / (release + "-log.json"), dict(release=release, selection=choice, captures=snapshots, events=tasks,
          speakers=speakers, units=units, speech=release+"-speech.json", volunteerSeconds=0, electricityUsd=None))
     save(PUBLIC / (release + "-speech.json"), calls)

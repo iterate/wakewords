@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ROOT } from "./lib/shipped-path.mjs";
 import { gameWords } from "./lib/roster.mjs";
-import { candidateHistory } from "../web/public/js/candidates.js";
+import { benchmarksByPack,candidates } from "../web/public/js/candidates.js";
 import { pagePreview } from "../web/discovery.ts";
 import { checkRelease } from "./lib/community-release.mjs";
 
@@ -17,9 +17,14 @@ const digest = (data) => createHash("sha256").update(data).digest("hex");
 const aggregate = catalog.packs.find((p) => p.id === "iterate-pack");
 assert.equal(aggregate.format, "IKWW2");
 const monitored=[...new Set([...aggregate.models,...gameWords])];
-const names=catalog.packs.find(p=>p.id==="names");
-assert.deepEqual([...aggregate.models.filter(n=>!n.startsWith("ok_")),...names.models],gameWords);
-assert.equal(candidateHistory.runs.at(-1)?.sha256,names.sha256,"Never ship unscored preview weights");
+const groups=benchmarksByPack.map(history=>{
+  const pack=candidates.find(c=>c.name===Object.keys(history.tests)[0]).pack;
+  const release=catalog.packs.find(p=>p.id===pack);
+  assert.equal(history.runs.at(-1)?.sha256,release.sha256,"Never ship unscored preview weights");
+  assert.deepEqual(Object.keys(history.tests),release.models);
+  return {release,history};
+});
+assert.deepEqual([...aggregate.models.filter(n=>!n.startsWith("ok_")),...groups.flatMap(g=>g.release.models)],gameWords);
 const assets = new Map([
   ["/", "index.html"],["/player","player.html"],
   ["/?test=mix&words=computer,iterate","index.html"],
@@ -27,6 +32,7 @@ const assets = new Map([
   ["/?test=endings","index.html"],["/?test=endings&words=iterate","index.html"],
   ["/runs","runs.html"],["/propose","propose.html"],
   ["/?test=mix&words=itty,pibler","index.html"],["/open?word=garple","open.html"],
+  ["/?test=mix&words=sir,mom,oi,clippy,pickles,alfred","index.html"],["/open?word=alfred","open.html"],
   ["/previews","previews.html"],
   ["/open","open.html"],["/manage","manage.html"],
   ["/about","about.html"],["/faq","faq.html"],["/watch","watch.html"],
@@ -80,30 +86,37 @@ for (const script of ["free", "words", "commands", "full-suite", "british-t", "c
 }
 for (const path of ["bootstrap.md","skills/bootstrap-wake-word/SKILL.md","js/lesson.js","js/candidates.js",
     "js/propose.js","propose.css",...gameWords.slice(1).map(w=>"runs-card-"+w+".png")]) assets.set("/"+path,path);
-for (const {sha256,diagnostics=[]} of candidateHistory.runs)
-  for (const suffix of [".ikww",".json",...diagnostics.map(d=>"-"+d+".json")]) {
-    const path="packs/bootstrap/"+sha256+suffix;
+for (const {release:names,history:candidateHistory} of groups) {
+  for (const {sha256,diagnostics=[]} of candidateHistory.runs)
+    for (const suffix of [".ikww",".json",...diagnostics.map(d=>"-"+d+".json")]) {
+      const path="packs/bootstrap/"+sha256+suffix;
+      assets.set("/"+path,path);
+    }
+  for (const suffix of ["-log.json","-speech.json","-selection.json"]) {
+    const path="packs/bootstrap/"+names.sha256+suffix;
     assets.set("/"+path,path);
   }
-for (const suffix of ["-log.json","-speech.json","-selection.json"]) {
-  const path="packs/bootstrap/"+names.sha256+suffix;
-  assets.set("/"+path,path);
+  const stages=JSON.parse(await local("packs/bootstrap/"+names.sha256+"-log.json"));
+  for (const {weights,pack} of stages.events) {
+    for (const [key,ext] of [[weights,"npz"],[pack,"ikww"]]) if (key) {
+      const path="packs/bootstrap/"+key+"."+ext;
+      assert.equal(digest(await local(path)),key);
+      assets.set("/"+path,path);
+    }
+  }
+  const decision=JSON.parse(await local("packs/bootstrap/"+names.sha256+"-selection.json"));
+  assert.equal(decision.release,names.sha256);
+  for (const {sha256} of decision.models)
+    for (const suffix of [".ikww","-dev.json","-stress.json"]) {
+      const path="packs/bootstrap/"+sha256+suffix;
+      assets.set("/"+path,path);
+    }
 }
-const stages=JSON.parse(await local("packs/bootstrap/"+names.sha256+"-log.json"));
-for (const {weights,pack} of stages.events) {
-  for (const [key,ext] of [[weights,"npz"],[pack,"ikww"]]) if (key) {
-    const path="packs/bootstrap/"+key+"."+ext;
-    assert.equal(digest(await local(path)),key);
-    assets.set("/"+path,path);
-  }
+for (const {legacy} of catalog.models) if (legacy) {
+  const path=new URL(legacy.pack_url).pathname;
+  assert.equal(digest(await local(path.slice(1))),legacy.pack_sha256);
+  assets.set(path,path.slice(1));
 }
-const decision=JSON.parse(await local("packs/bootstrap/"+names.sha256+"-selection.json"));
-assert.equal(decision.release,names.sha256);
-for (const {sha256} of decision.models)
-  for (const suffix of [".ikww","-dev.json","-stress.json"]) {
-    const path="packs/bootstrap/"+sha256+suffix;
-    assets.set("/"+path,path);
-  }
 for (const p of catalog.packs.filter((item) => item.format === "IKWW2")) {
   assert.equal(digest(await local("packs/" + p.filename)), p.sha256);
   assets.set(new URL(p.url).pathname, "packs/" + p.filename);
@@ -203,7 +216,7 @@ for(const word of gameWords) {
 const chart = await (await get("/api/progress")).json();
 const archive = JSON.parse(await local("packs/history.json"));
 assert.equal(chart.release,aggregate.sha256);
-assert.deepEqual(chart.benchmarksByPack,[candidateHistory]);
+assert.deepEqual(chart.benchmarksByPack,benchmarksByPack);
 for (const [key,value] of Object.entries(archive)) assert.deepEqual(chart[key],value);
 assert.doesNotMatch(JSON.stringify(chart),/speaker_id|receipt|weights|manifest|private-|participant|transcript|sessionId/);
 assert.ok(["analytics","archive"].includes(chart.source));
@@ -284,10 +297,10 @@ for(const word of [...monitored,"shared"]) {
   assert.equal(bill.estimatedNanoUSD,bill.measuredNanoUSD+(bill.initial?.estimatedNanoUSD || 0));
   assert.ok(bill.volunteers.ms>=0 && bill.volunteers.browsers>=0 && bill.practice.ms>=0);
   if (word!=="shared") {
-    const extra=names.models.includes(word);
-    assert.equal(bill.initial.history.length,extra?candidateHistory.runs.length:chart.runs.length);
+    const extra=groups.find(g=>g.release.models.includes(word));
+    assert.equal(bill.initial.history.length,extra?.history.runs.length ?? chart.runs.length);
     if (extra) {
-      assert.equal(bill.initial.release,names.sha256);
+      assert.equal(bill.initial.release,extra.release.sha256);
       assert.ok(bill.initial.fits.some(f=>f.weights && f.pack));
       assert.ok(bill.initial.units.geminiClips>0);
     }

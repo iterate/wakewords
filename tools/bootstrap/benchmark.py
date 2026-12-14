@@ -118,7 +118,7 @@ def main(argv):
     parser.add_argument("--split", choices=["dev", "test", "independent"], default="dev")
     parser.add_argument("--streams", nargs="*")
     parser.add_argument("--stress", action="store_true", help="Development-only microphone checks")
-    parser.add_argument("--game", help="Companion IKWW2 file, for a separate test with all game names listening")
+    parser.add_argument("--game", action="append", help="Repeat for each companion IKWW2 file in game order")
     parser.add_argument("--sha256", help="Pin the chosen model before testing")
     args = parser.parse_args(argv)
     dest = RUNS / args.run
@@ -129,8 +129,8 @@ def main(argv):
     if args.game:
         from play import Game
         from pathlib import Path
-        companion = Path(args.game).read_bytes()
-        net = Game([companion, data])
+        companions = [Path(path).read_bytes() for path in args.game]
+        net = Game([*companions, data])
     else:
         net = Replay(data)
     _, stride = layout(data)
@@ -163,7 +163,9 @@ def main(argv):
     results = background(net, sources)
     report = dict(name=args.run, split=args.split, sha256=digest, bytes=len(data), **stats, streams=results)
     if args.game:
-        report.update(companion=hashlib.sha256(companion).hexdigest(), listening=net.names)
+        report.update(companions=[hashlib.sha256(pack).hexdigest() for pack in companions], listening=net.names)
+        if len(companions) == 1:
+            report["companion"] = report["companions"][0]
     filename = ("game-" if args.game else "") + args.split + ".json"
     (dest / filename).write_text(json.dumps(report, indent=2) + "\n")
     print(args.split, digest, stats["speakers"], "synthetic voices")

@@ -1,0 +1,96 @@
+{
+  "name": "core-net",
+  "split": "dev",
+  "sha256": "9b8757cbfaee6743871fb3262f2ced211b29147aa349af133473e32ef6fed785",
+  "microphones": {
+    "gain_36": {
+      "sir": {
+        "reject": 73,
+        "hit": 91,
+        "false": 23,
+        "miss": 3,
+        "late": 2
+      },
+      "mom": {
+        "reject": 89,
+        "hit": 89,
+        "false": 7,
+        "miss": 4,
+        "late": 3
+      },
+      "oi": {
+        "false": 20,
+        "hit": 87,
+        "reject": 76,
+        "miss": 8,
+        "early": 1
+      },
+      "clippy": {
+        "reject": 84,
+        "hit": 93,
+        "false": 12,
+        "early": 1,
+        "late": 2
+      },
+      "pickles": {
+        "reject": 91,
+        "hit": 89,
+        "miss": 5,
+        "early": 1,
+        "false": 5,
+        "late": 1
+      },
+      "alfred": {
+        "reject": 84,
+        "hit": 92,
+        "false": 12,
+        "early": 3,
+        "miss": 1
+      }
+    },
+    "snr_6": {
+      "sir": {
+        "reject": 79,
+        "miss": 32,
+        "hit": 62,
+        "early": 2,
+        "false": 17
+      },
+      "mom": {
+        "reject": 88,
+        "hit": 66,
+        "false": 8,
+        "miss": 28,
+        "early": 2
+      },
+      "oi": {
+        "false": 5,
+        "miss": 63,
+        "reject": 91,
+        "hit": 33
+      },
+      "clippy": {
+        "reject": 86,
+        "miss": 42,
+        "hit": 54,
+        "false": 10
+      },
+      "pickles": {
+        "reject": 92,
+        "hit": 58,
+        "miss": 37,
+        "early": 1,
+        "false": 4
+      },
+      "alfred": {
+        "reject": 88,
+        "miss": 47,
+        "hit": 47,
+        "early": 2,
+        "false": 8
+      }
+    }
+  },
+  "cohort": "a84cde3be8e13a9467ecba4f379851f1490e61c67e2fc32a0a2943d5b1d3ad68",
+  "examples": 1152
+}

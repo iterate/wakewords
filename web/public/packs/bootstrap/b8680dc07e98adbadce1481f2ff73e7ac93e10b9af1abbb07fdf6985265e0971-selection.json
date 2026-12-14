@@ -1,0 +1,150 @@
+{
+  "frozenAt": "2026-12-14T16:50:23+00:00",
+  "release": "b8680dc07e98adbadce1481f2ff73e7ac93e10b9af1abbb07fdf6985265e0971",
+  "models": [
+    {
+      "name": "start",
+      "sha256": "8d76ba561341f92a638fecf126994461bc7fdb5c00790f49f793f25af0a29936",
+      "cohort": "a353ff23ea13459619ca755ff35d51a7879f3b9bf518371a0020d4f83208ad64",
+      "stressCohort": "a84cde3be8e13a9467ecba4f379851f1490e61c67e2fc32a0a2943d5b1d3ad68",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 6,
+      "backgroundPerHour": 0.27517620194671877,
+      "balanced": 0.7944680016951212,
+      "noisy": 0.5590277777777778,
+      "objective": 0.7356079457157854
+    },
+    {
+      "name": "crisp",
+      "sha256": "b7f229e56b0347695c7b9d2f02992cab8d3323cc0931cbaa366daf94a892b585",
+      "cohort": "a353ff23ea13459619ca755ff35d51a7879f3b9bf518371a0020d4f83208ad64",
+      "stressCohort": "a84cde3be8e13a9467ecba4f379851f1490e61c67e2fc32a0a2943d5b1d3ad68",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 9,
+      "backgroundPerHour": 0.4127643029200782,
+      "balanced": 0.8499919947667921,
+      "noisy": 0.6918402777777778,
+      "objective": 0.8104540655195385
+    },
+    {
+      "name": "core-net",
+      "sha256": "9b8757cbfaee6743871fb3262f2ced211b29147aa349af133473e32ef6fed785",
+      "cohort": "a353ff23ea13459619ca755ff35d51a7879f3b9bf518371a0020d4f83208ad64",
+      "stressCohort": "a84cde3be8e13a9467ecba4f379851f1490e61c67e2fc32a0a2943d5b1d3ad68",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 4,
+      "backgroundPerHour": 0.18345080129781252,
+      "balanced": 0.8955292743823577,
+      "noisy": 0.7326388888888888,
+      "objective": 0.8548066780089906
+    },
+    {
+      "name": "echoes",
+      "sha256": "b7122cb29a4dfcbebfab1bc0cfbf3eed9dece00c5fdca8acefba6b1cb1b7bcf5",
+      "cohort": "a353ff23ea13459619ca755ff35d51a7879f3b9bf518371a0020d4f83208ad64",
+      "stressCohort": "a84cde3be8e13a9467ecba4f379851f1490e61c67e2fc32a0a2943d5b1d3ad68",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 6,
+      "backgroundPerHour": 0.27517620194671877,
+      "balanced": 0.9021085485872377,
+      "noisy": 0.7847222222222222,
+      "objective": 0.8727619669959839
+    },
+    {
+      "name": "quiet",
+      "sha256": "e62259d2cf7050fbb41538f7f2d7899b0fc75ea8be387e61d9dc9c4fa5dd2231",
+      "cohort": "a353ff23ea13459619ca755ff35d51a7879f3b9bf518371a0020d4f83208ad64",
+      "stressCohort": "a84cde3be8e13a9467ecba4f379851f1490e61c67e2fc32a0a2943d5b1d3ad68",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 5,
+      "backgroundPerHour": 0.22931350162226566,
+      "balanced": 0.8980164493732795,
+      "noisy": 0.7864583333333333,
+      "objective": 0.8701269203632929
+    },
+    {
+      "name": "duet",
+      "sha256": "5962a8251365b9fcd474a025ea8f349b62f991be23b4964db231840927206ea9",
+      "cohort": "a353ff23ea13459619ca755ff35d51a7879f3b9bf518371a0020d4f83208ad64",
+      "stressCohort": "a84cde3be8e13a9467ecba4f379851f1490e61c67e2fc32a0a2943d5b1d3ad68",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 3,
+      "backgroundPerHour": 0.13758810097335938,
+      "balanced": 0.9127986363821606,
+      "noisy": 0.7708333333333334,
+      "objective": 0.8773073106199538
+    },
+    {
+      "name": "focus-net",
+      "sha256": "3bf8b112ff79b4d00bdffc5d19af831df0561004f2267498850a70b7a779ae99",
+      "cohort": "a353ff23ea13459619ca755ff35d51a7879f3b9bf518371a0020d4f83208ad64",
+      "stressCohort": "a84cde3be8e13a9467ecba4f379851f1490e61c67e2fc32a0a2943d5b1d3ad68",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 4,
+      "backgroundPerHour": 0.18345080129781252,
+      "balanced": 0.8785956791881635,
+      "noisy": 0.7326388888888888,
+      "objective": 0.8421064816133449
+    },
+    {
+      "name": "seasoned",
+      "sha256": "da053a6eca8d0d2d904a7c3382de7ca316adb84ec3619a390ff0642280c51333",
+      "cohort": "a353ff23ea13459619ca755ff35d51a7879f3b9bf518371a0020d4f83208ad64",
+      "stressCohort": "a84cde3be8e13a9467ecba4f379851f1490e61c67e2fc32a0a2943d5b1d3ad68",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 4,
+      "backgroundPerHour": 0.18345080129781252,
+      "balanced": 0.8801267742623693,
+      "noisy": 0.7552083333333334,
+      "objective": 0.8488971640301103
+    },
+    {
+      "name": "blend",
+      "sha256": "b8680dc07e98adbadce1481f2ff73e7ac93e10b9af1abbb07fdf6985265e0971",
+      "cohort": "a353ff23ea13459619ca755ff35d51a7879f3b9bf518371a0020d4f83208ad64",
+      "stressCohort": "a84cde3be8e13a9467ecba4f379851f1490e61c67e2fc32a0a2943d5b1d3ad68",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 4,
+      "backgroundPerHour": 0.18345080129781252,
+      "balanced": 0.9165393878271243,
+      "noisy": 0.7829861111111112,
+      "objective": 0.883151068648121
+    }
+  ]
+}

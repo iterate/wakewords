@@ -1,7 +1,7 @@
 import { spoken } from "./words.js";
 import catalog from "../packs/index.json" with {type:"json"};
 import history from "../packs/history.json" with {type:"json"};
-import { candidateHistory } from "./candidates.js";
+import { benchmarksByPack } from "./candidates.js";
 import {home} from "./progress.js";
 import { coach } from "./coach.js";
 import { listener, soundSwitch } from "./character.js";
@@ -20,11 +20,11 @@ import { rounds } from "./rounds.js";
 import { recorder, contribution } from "./take.js";
 
 // Both entry points share the same player, including after a failed preload.
-const film = await import("./intro.js?v=32").catch(() => import("./intro.js?v=32&retry"));
+const film = await import("./intro.js?v=33").catch(() => import("./intro.js?v=33&retry"));
 const {playback, showFilm, stopFilm, illustrated, trainingReady, leaveSetup}=film;
 const $ = (id) => document.getElementById(id);
 const cards = new Map();
-const benchmarkHistory={...history,benchmarksByPack:[candidateHistory]};
+const benchmarkHistory={...history,benchmarksByPack};
 const bus = new EventBus();
 const mic = new AudioCaptureProcessor(bus);
 const shelf = new SessionShelf();
@@ -53,6 +53,7 @@ const variant = "subset";
 // A quiet result is attached to its reference word. A false alarm is
 // attached to the word that fired, with the reference kept as the prompt.
 const quietPrompts = words.map(word=>[word, {
+  sir:"I met Sir Ian.", mom:"My mom just called.", oi:"I heard oi twice.", pickles:"I love pickles too.",
   computer:"My computer froze.", iterate:"We can iterate.", jeeves:"She leaves at six.",
 }[word] || "I saw "+spokenName(word)+" today.",word==="jeeves"?"neg_conf":"neg_mid"]);
 const requests = {
@@ -715,7 +716,6 @@ function updatePick() {
     chip.setAttribute("aria-pressed", String(name ? !all && picked.includes(name) : all));
   }
   const mode = $("pick-mode").value;
-  $("pick-info").textContent="Choose which names to practise. The mic still listens for every name.";
   const url = location.origin + quickPath(picked, mode, $("compare").checked);
   $("pick-url").value = $("pick-play").href = url;
   $("pick-url").hidden = true;

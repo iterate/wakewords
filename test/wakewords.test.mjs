@@ -14,6 +14,8 @@ import path from "node:path";
 import { ROOT, loadWasmModule, loadProcessors, readWav, readPack, scoreShipped } from "./lib/shipped-path.mjs";
 
 const FIX = path.join(ROOT, "test/fixtures");
+const manifest=JSON.parse(new TextDecoder().decode(readPack("index.json")));
+const catalogHead=name=>({name,bytes:readPack(manifest.packs.find(p=>p.id===name).filename)});
 const MODELS = ["computer", "ok_computer", "iterate", "ok_iterate", "jeeves", "ok_jeeves"];
 const POSITIVES = MODELS.map((m) => ({ file: `${m}.wav`, expect: m }));
 const NEGATIVES = ["neg_mid_sentence.wav"];
@@ -187,6 +189,14 @@ test("catalog checksums, names, routes and thresholds match the actual binaries"
   const catalog = JSON.parse(new TextDecoder().decode(readPack("index.json")));
   const detector = new mods.WakeWordWasmProcessor(new mods.EventBus(), wasm);
   assert.deepEqual(JSON.parse(readFileSync(path.join(ROOT, "packs/index.json"))), catalog);
+  for (const {name,legacy} of catalog.models) if (legacy) {
+    const filename=path.basename(new URL(legacy.pack_url).pathname);
+    const bytes=readPack(filename);
+    assert.deepEqual(new Uint8Array(readFileSync(path.join(ROOT,"packs",filename))),bytes);
+    assert.equal(createHash("sha256").update(bytes).digest("hex"),legacy.pack_sha256);
+    assert.equal(legacy.name,name);
+    assert.notEqual(filename,catalog.packs.find(p=>p.id===name).filename);
+  }
   if (catalog.benchmark_url) {
     const report = JSON.parse(new TextDecoder().decode(readPack("benchmark.json")));
     assert.deepEqual(report, JSON.parse(readFileSync(path.join(ROOT, "packs/benchmark.json"))));
@@ -359,16 +369,16 @@ test("a verified activation can arrive later or be suppressed despite the same f
   }
 });
 
-test("hearing the HAVPE reply does not wake any of the game detectors",async()=>{
+for (const [reply,offset] of [["yes",258],["bye",0]]) test(`Hearing the HAVPE ${reply} prompt leaves all game detectors asleep`,async()=>{
   const {assemble}=await import("../web/public/js/bundle.js");
   const {plainWords}=await import("../web/public/js/links.js");
   const {groupByPack}=await import("../web/public/js/groups.js");
-  const cue=readWav(path.join(ROOT,"web/public/jeeves-yes.wav")).samples.subarray(258);
+  const cue=readWav(path.join(ROOT,`web/public/jeeves-${reply}.wav`)).samples.subarray(offset);
   const bus=new mods.EventBus(), detector=new mods.WakeWordWasmProcessor(bus,wasm);
   const hits=[];
   bus.on("detector.activated",e=>hits.push(e.model));
   try {
-    for (const [,group] of groupByPack(plainWords.map(name=>({name,bytes:readPack(name+".ikww")})))) {
+    for (const [,group] of groupByPack(plainWords.map(catalogHead))) {
       detector.loadBundle(assemble(group).bytes,true);
       // Synthetic loopback with different gains and a delayed reflection.
       for (const gain of [.08,.3,.75,1]) {
@@ -391,7 +401,8 @@ test("hearing the HAVPE reply does not wake any of the game detectors",async()=>
 
 test("the game preserves simultaneous wakes and matches isolated per-word scores and verifiers", async () => {
   const { assemble, crc32Bytes } = await import("../web/public/js/bundle.js");
-  const { candidateWords } = await import("../web/public/js/links.js");
+  const { plainWords } = await import("../web/public/js/links.js");
+  const { groupByPack } = await import("../web/public/js/groups.js");
   const bus = new mods.EventBus();
   const detector = new mods.WakeWordWasmProcessor(bus, wasm);
   const input = ["iterate","computer","jeeves","iterate"].map(name => readWav(path.join(FIX, name+".wav")).samples);
@@ -407,8 +418,8 @@ test("the game preserves simultaneous wakes and matches isolated per-word scores
     return series;
   }
   try {
-    for (const names of [["computer","iterate","jeeves"], candidateWords]) {
-      const singles = names.map(name => ({name,bytes:readPack(name+".ikww")}));
+    const files=plainWords.map(catalogHead);
+    for (const [,singles] of groupByPack(files)) {
       const actual = trace(assemble(singles).bytes, true);
       for (const {name,bytes} of singles) assert.deepEqual(actual[name], trace(bytes)[name], name);
     }

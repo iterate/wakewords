@@ -1,0 +1,95 @@
+{
+  "name": "seasoned",
+  "split": "dev",
+  "sha256": "da053a6eca8d0d2d904a7c3382de7ca316adb84ec3619a390ff0642280c51333",
+  "microphones": {
+    "gain_36": {
+      "sir": {
+        "reject": 87,
+        "hit": 90,
+        "miss": 4,
+        "early": 2,
+        "false": 9
+      },
+      "mom": {
+        "reject": 87,
+        "hit": 91,
+        "false": 9,
+        "early": 3,
+        "late": 1,
+        "miss": 1
+      },
+      "oi": {
+        "false": 13,
+        "hit": 85,
+        "reject": 83,
+        "miss": 11
+      },
+      "clippy": {
+        "false": 12,
+        "hit": 88,
+        "reject": 84,
+        "miss": 8
+      },
+      "pickles": {
+        "reject": 92,
+        "hit": 83,
+        "miss": 12,
+        "late": 1,
+        "false": 4
+      },
+      "alfred": {
+        "reject": 85,
+        "hit": 93,
+        "false": 11,
+        "miss": 1,
+        "early": 2
+      }
+    },
+    "snr_6": {
+      "sir": {
+        "reject": 90,
+        "miss": 24,
+        "hit": 70,
+        "early": 2,
+        "false": 6
+      },
+      "mom": {
+        "reject": 86,
+        "hit": 77,
+        "false": 10,
+        "miss": 15,
+        "early": 4
+      },
+      "oi": {
+        "reject": 95,
+        "miss": 82,
+        "hit": 14,
+        "false": 1
+      },
+      "clippy": {
+        "reject": 94,
+        "miss": 72,
+        "hit": 23,
+        "late": 1,
+        "false": 2
+      },
+      "pickles": {
+        "reject": 95,
+        "hit": 64,
+        "miss": 32,
+        "false": 1
+      },
+      "alfred": {
+        "reject": 78,
+        "miss": 8,
+        "hit": 84,
+        "false": 18,
+        "late": 2,
+        "early": 2
+      }
+    }
+  },
+  "cohort": "a84cde3be8e13a9467ecba4f379851f1490e61c67e2fc32a0a2943d5b1d3ad68",
+  "examples": 1152
+}

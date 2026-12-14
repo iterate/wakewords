@@ -108,7 +108,7 @@ for (const engine of [webkit,chromium]) {
       await tap("#mic-btn");
       await visible("#live.on");
       assert.ok(await page.evaluate(()=>window.tones.every(t=>t.disconnected)));
-      await aboveFold("#mic-btn","#mute","#cue","#pickup","#face","#turn-tip");
+      await aboveFold("#mic-btn","#mute","#cue","#pickup","#face","#turn-tip","#word-tiles .word-tile:last-child");
       assert.equal(await page.isVisible("#contribute"),false);
       assert.equal(await page.locator("#skip,#step,#talk,#hands-free").count(),0);
       assert.equal(await page.isVisible("#sound"),true);
@@ -117,7 +117,7 @@ for (const engine of [webkit,chromium]) {
       await page.evaluate(()=>{window.speak();return window.finishedSpeaking;});
       await visible("#correct");
       await resize(320,390);
-      await aboveFold("#cue","#correct","#incorrect","#mute","#mic-btn");
+      await aboveFold("#cue","#correct","#incorrect","#mute","#mic-btn","#word-tiles .word-tile:last-child");
       assert.equal(await page.getAttribute("#face","data-pose"),"heard");
       assert.equal(voiceRequests,0);
       assert.equal(await page.evaluate(()=>window.replies.filter(r=>r.enabled).length),1);
@@ -133,7 +133,10 @@ for (const engine of [webkit,chromium]) {
       assert.equal(await page.innerText("#cue"),"I got it right!");
       assert.match(await page.innerText("#complete"),/Microphone off/);
       assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended");
-      assert.deepEqual(await page.evaluate(()=>window.tones.map(t=>t.mic)),["off","off","ended","ended","ended"]);
+      assert.deepEqual(await page.evaluate(()=>window.tones.map(t=>t.mic)),["off","off"],"No extra chime over Bye");
+      const farewells=await page.evaluate(()=>window.replies.filter(r=>Math.abs(r.duration-5903/16000)<.00001)
+        .map(r=>[r.track,r.context,r.offset,r.when]));
+      assert.deepEqual(farewells,[["ended","output",0,0]],"Finishing a short test says Bye once after the mic closes");
       assert.equal(await page.getAttribute("#face","data-pose"),"finish");
       await snap("score");
       await tap("#preview-take");

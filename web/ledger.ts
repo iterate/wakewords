@@ -4,7 +4,7 @@ import { allocate,originalSpeech,prices,quote,tariff,type Units } from "./pricin
 import type { Training } from "./dataset.ts";
 import archive from "./initial-usage.json" with {type:"json"};
 import { release } from "./insights.ts";
-import bootstrap from "./bootstrap-usage.json" with {type:"json"};
+import bootstraps from "./bootstrap-usage.json" with {type:"json"};
 import catalog from "./public/packs/index.json" with {type:"json"};
 
 type Stage="context"|"conversation"|"screening"|"planner"|"calibration"|"network"|"evaluation"|"replay"|"feedback"|"synthesis"|"alignment"|"transcription"|"sandbox";
@@ -38,16 +38,16 @@ export function resources(sql:SqlStorage,word:string) {
 
 // The shared activity stream predates the second pack. Keep its ID stable.
 // A synthetic checkpoint and its receipt are anchored to their own file.
-const names=Object.keys(bootstrap.banks);
-const current=catalog.packs.find(p=>p.id==="names")?.sha256;
+const currentBootstraps=Object.entries(bootstraps).filter(([id,b])=>catalog.packs.some(p=>p.id===id && p.sha256===b.release));
 export function initial(word:string) {
-  if (names.includes(word) && current===bootstrap.release) {
-    const key=word as keyof typeof bootstrap.banks;
-    const units=bootstrap.banks[key];
+  for (const [,bootstrap] of currentBootstraps) {
+    const units=Object.entries(bootstrap.banks).find(([id])=>id===word)?.[1];
+    if (!units) continue;
+    const names=Object.keys(bootstrap.banks);
     const fits=bootstrap.fits.filter(f=>f.words.includes(word));
-    return {family:"names",release:current,heads:names.length,units,fits,speakers:bootstrap.speakers,
+    return {family:"names",release:bootstrap.release,heads:names.length,units,fits,speakers:bootstrap.speakers,
       estimatedNanoUSD:units.estimatedNanoUSD,
-      history:bootstrap.captures.map(({model,at,sha256,paid})=>({model,at,sha256,estimatedNanoUSD:paid[key],
+      history:bootstrap.captures.map(({model,at,sha256,paid})=>({model,at,sha256,estimatedNanoUSD:(paid as Record<string,number>)[word],
         allocatedMs:Math.round(fits.filter(f=>f.at<=at).reduce((sum,f)=>sum+f.wallMs/f.heads,0))}))};
   }
   const units=archive.banks[word as keyof typeof archive.banks];
@@ -91,7 +91,7 @@ export function contributionTime(rows:Window[],events:Event[]) {
 
 // Count a browser and a recording once across the pack. Labor intervals
 // and provider charges are already apportioned when written.
-const groups=[Object.keys(archive.banks),names];
+const groups=[Object.keys(archive.banks),...currentBootstraps.map(([,b])=>Object.keys(b.banks))];
 function packTotals(sql:SqlStorage,word:string) {
   const members=groups.find(words=>words.includes(word));
   if (!members || !initial(word)) return null;

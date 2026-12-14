@@ -12,7 +12,8 @@ async function groupPack(id, models, release, routes) {
   const names = models.map(m => m.name);
   const single = names.length === 1;
   const name = single ? names[0] : id;
-  const bytes = await download("/packs/" + encodeURIComponent(name) + ".ikww");
+  const file = single && models[0].pack_url ? new URL(models[0].pack_url).pathname : "/packs/" + encodeURIComponent(name) + ".ikww";
+  const bytes = await download(file);
   const starter = id === release.id || id === "iterate-pack";
   if (!single && starter && await fingerprint(bytes) !== release.sha256)
     throw new Error("The pack has changed. Refresh to retry.");

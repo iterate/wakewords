@@ -61,8 +61,9 @@ export function wordTile(model) {
     node.setAttribute("aria-valuenow",String(percent));
   }
   function badge() {
-    status.textContent=hits>1?"✓ "+hits:hits?"✓":"";
-    node.setAttribute("aria-label",title+(hits?" · Woke up":" · Quiet"));
+    // Count detections. A check mark would imply the player had confirmed it.
+    status.textContent=hits ? hits+"×" : "";
+    node.setAttribute("aria-label",title+(hits ? " · Woke up "+hits+(hits===1?" time":" times") : " · Quiet"));
   }
   function clear() {
     peak=hits=0;
@@ -143,6 +144,7 @@ export function signals(bus,root,meter,track) {
       root.replaceChildren(...[...tiles.values()].map(t=>t.node));
       root.dataset.count=String(tiles.size);
       root.classList.toggle("many",tiles.size>6);
+      root.classList.toggle("large",tiles.size>12);
       clear();
     },
     focus(word) {

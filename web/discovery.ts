@@ -2,7 +2,7 @@
 // OAuth, upload or microphone access is needed to answer these requests.
 import archive from "./public/packs/history.json" with {type:"json"};
 import { bootstrapSkill } from "./generated/instructions.mjs";
-import { candidateHistory } from "./public/js/candidates.js";
+import { benchmarksByPack } from "./public/js/candidates.js";
 import { plainWords, displayName, quickPath, selection } from "./public/js/links.js";
 import { runNumber } from "./public/js/run-log.js";
 import { series, percent, describeRates } from "./public/js/rates.js";
@@ -25,7 +25,7 @@ const pages=[
 ];
 const entries=[
   ...plainWords.map((word:string)=>{
-    const p=series(word in candidateHistory.tests ? candidateHistory : archive,word).at(-1);
+    const p=series({...archive,benchmarksByPack},word).at(-1);
     return [quickPath([word],"mix"),"Practice "+displayName(word),
       (p ? "Synthetic speech benchmark · "+percent(p.score)+" balanced accuracy · "+describeRates(p) : "No synthetic score yet")+
       ". [Weights, clips and costs]("+site+"/open?word="+word+")."];

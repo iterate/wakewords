@@ -185,13 +185,6 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   assert.equal(rec.summary.completed,1);
   await page.waitForFunction(()=>document.querySelector("#save-status").textContent.startsWith("6 lines uploaded"));
   assert.equal(uploads.length,6);
-  for (const upload of uploads) {
-    const key=(await (await upload.response()).json()).receipt;
-    const line=decodeStored(new Uint8Array(await (await bucket.get("private-recordings/v2/"+key+".iwr")).arrayBuffer()));
-    assert.equal(line.summary.completed,1);
-    assert.equal(await replay(line),"matched");
-  }
-  assert.equal(await replay(rec),"matched");
   await page.waitForFunction(()=>document.querySelector("#points b").textContent==="6");
   assert.equal(await text("#points b"),"6");
   const double=await page.evaluate(async receipt=>{
@@ -224,6 +217,15 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   await key("T");
   assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended");
   assert.equal(uploads.length,6);
+  // Replaying every model can outlast the mic stall timeout on a slow CPU.
+  // Do that offline work once the simulated microphone is actually stopped.
+  for (const upload of uploads) {
+    const key=(await (await upload.response()).json()).receipt;
+    const line=decodeStored(new Uint8Array(await (await bucket.get("private-recordings/v2/"+key+".iwr")).arrayBuffer()));
+    assert.equal(line.summary.completed,1);
+    assert.equal(await replay(line),"matched");
+  }
+  assert.equal(await replay(rec),"matched");
 
   await page.goto(entry);
   await tap("#mic-btn:enabled");

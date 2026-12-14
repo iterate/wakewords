@@ -4,6 +4,12 @@ import { lesson, shortlist } from "./lesson.js";
 import { plainWords, playableWords, playableLine, spokenName } from "./links.js";
 
 const contrasts = {
+  sir: ["the syrup","a server","the circus","the circle","the surf","a surgeon","a sermon","a survey","a surface","a service dog"],
+  mom: ["the mall","the mop","a moth","the moss","a model","a monster","a marble","a muffin","my mum","a map"],
+  oi: ["the oil","a toy","the boy","Roy","a coin","some foil","an oyster","an oar","a voice","a noisy fan"],
+  clippy: ["a paper clip","a clipboard","a clip","a cup of tea","a puppy","a floppy disk","a slipper","a cliff","a short video","a spare key"],
+  pickles: ["a pickle","a packet","a picnic","a pixel","the pictures","a big hill","the tickets","a little pig","the nickels","some pockets"],
+  alfred: ["a loaf of bread","Alfie","an old friend","the alphabet","a red flag","an owl","a flatbread","a half moon","a new outfit","the velvet rope"],
   itty: ["the city","a little kitty","a pretty picture","Eddie","a quiet street","an empty cup","an easy question","a witty answer","a tiny kitten","a bit of tea"],
   bifbof: ["the big box","a big ball","beef broth","a flip flop","a beach ball","a beat box","the big boss","a ping pong ball","a fist bump","a biscuit"],
   pibler: ["the people","a pebble","a little pickle","the pepper","the paper","Peter","the butler","a piglet","a pillow","a puzzle"],
@@ -16,6 +22,12 @@ const contrasts = {
   jeeves: ["the leaves","the keys","green sleeves","the cheese","the eaves","the breeze","the bees","some trees","the jeans","the peaches"],
 };
 const stems = {
+  sir:["Are you sure?","The service was quick.","A circle is round.","Did he say sir?","Where is Sir Paul?","We saw the circus."],
+  mom:["I called Mom.","Her mom is here.","Where is the mop?","In a moment.","My mum is funny.","What a morning."],
+  oi:["I saw Roy.","The oil is hot.","Too much noise.","I heard someone shout oi.","We need a coin.","The boy smiled."],
+  clippy:["I remember Clippy.","That was a short clip.","I saw Clippy wave.","We need a paper clip.","Do you like tea?","Clip it here."],
+  pickles:["I love pickles.","She likes pickles too.","We had a picnic.","The picture is fuzzy.","I lost a nickel.","Pick a number."],
+  alfred:["Ask Alfred.","My friend Alfred called.","I saw Alfie.","We ate half the bread.","The light went red.","An old friend came."],
   itty: ["It is pretty.","Did he call?","The city is quiet.","I saw Itty today.","We named her Itty.","These are tiny."],
   bifbof: ["If Bob calls, tell me.","I heard Bifbof.","I met Bifbof.","He bit off a piece.","We play ping pong.","The ball bounced."],
   pibler: ["I saw Pibler.","We called Pibler.","The people left.","Peter went home.","She picked a pickle.","We need more pepper."],
@@ -30,6 +42,11 @@ const stems = {
 // Calling a name and talking about it are different speech acts. Start
 // with that change of position, then try sounds a small model may confuse.
 const mentions={
+  sir:["Yes, sir.","This way, sir.","Thank you, sir.","Who said sir?","Is Sir Paul here?","Call me sir, please.","I met Sir Ian.","Have you seen Sir Ben?"],
+  mom:["I’ll ask Mom.","Is that your mom?","I went with Mom.","Tell my mom.","My mom just called.","Has Mom left yet?","I think Mom knows.","Did Mom call back?"],
+  oi:["He shouted oi.","Who said oi?","I thought I heard oi.","She just yelled oi.","Say oi again.","I heard oi twice.","Does oi mean hello?","They said oi together."],
+  clippy:["Do you remember Clippy?","I turned off Clippy.","I miss Clippy.","Bring back Clippy.","Is Clippy still around?","Did Clippy write this?","Where did Clippy go?","I think Clippy can help."],
+  pickles:["Do you like pickles?","We ran out of pickles.","Extra pickles.","Hold the pickles.","These pickles are crunchy.","I like pickles with cheese.","More pickles, please.","Put the pickles back."],
   computer:["Turn off my computer.","Do we need a computer?","Is that your computer?","I fixed the computer.",
     "My computer is asleep.","The computer just beeped.","Our computer is slow.","This computer runs hot."],
   iterate:["Time to iterate.","Can we iterate?","Do we need to iterate?","Tell me when to iterate.",
@@ -38,6 +55,12 @@ const mentions={
 const aboutName=["Have you seen #?","I saved a seat for #.","That belongs to #.","What happened to #?",
   "Is # coming too?","I think # is asleep.","Did # call back?","I can hear # laughing."];
 const near={
+  sir:["Serve it hot.","Certainly.","Search for a song.","Circle the answer.","Service starts at ten.","Surf the web.","Syrup on top.","Is the server down?"],
+  mom:["Moment of truth.","Money well spent.","Mop the floor.","Marble cake, please.","Monster trucks are loud.","More milk, please.","Monday morning.","My arm hurts."],
+  oi:["Oil the door.","Oysters for two.","Boy, was I tired.","Roy, come here.","Avoid the puddle.","Toy cars are fun.","Boil the kettle.","What a noise!"],
+  clippy:["Clip it together.","Clip these pages.","Click me.","Keep it short.","Flippy little fish.","Cliff, be careful.","The floor is slippery.","Put it on the clipboard."],
+  pickles:["Pick a song.","Pickle juice.","Pixels on a screen.","Pick this up.","It tickles.","Pictures look great.","Pick us a winner.","Nickels and dimes."],
+  alfred:["Half red, half blue.","Half a loaf of bread.","Alfie, come back.","All friends are welcome.","Al and Fred called.","Albert, are you ready?","Alfredo sauce, please.","I offered to help."],
   computer:["Compute it twice.","I computed the sum.","Computing takes time.","Can you compute it?",
     "We computed it together.","Are you computing it?","My commuter train is here.","The commute is brutal."],
   iterate:["Integrate the changes.","We iterated twice.","It iterates too fast.","I need the interest rate.",
