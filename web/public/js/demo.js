@@ -44,7 +44,7 @@ document.body.classList.toggle("home",illustrated);
 // A focused test can replace the illustration with its own instructions.
 if (!illustrated) $("live").prepend($("play-intro"));
 const saying=$("saying");
-const paired=query==="endings";
+const paired=query==="endings", greetingsOnly=query==="greetings";
 // Invites focus the prompts only. Every game runs the same set of bare
 // detectors so a call to one name can expose a false wake on another.
 const listening = plainWords;
@@ -62,8 +62,9 @@ const requests = {
   jeeves: "Jeeves, turn on the lights.",
 };
 const commandFor=word=>requests[word] || spokenName(word)+", wake up.";
-let quiet = query === "quiet", commands = query === "commands", mixed = !query || query === "mix" || paired;
-const deck=practice(words,paired ? null : args.get("phrase"),paired);
+let quiet = query === "quiet", commands = query === "commands", mixed = !query || query === "mix" || paired || greetingsOnly;
+const focusedLine=mixed && !paired && !greetingsOnly && args.get("phrase");
+const deck=practice(words,focusedLine,query);
 const currentMode=()=>mixed ? "mix" : quiet ? "quiet" : commands ? "commands" : guide ? "words" : "free";
 const negative=()=>quiet || mixed && deck.line(step)?.kind==="negative";
 const line=target=>mixed ? deck.line(step).text : quiet ? quietPrompts[step][1] : commands ? commandFor(target) : spokenName(target);
@@ -181,6 +182,9 @@ function guideLabel() {
     intro.textContent = "This link doesn’t match an available word.";
   } else if (mixed && paired) {
     intro.append(spoken("Iterate or Iterates? Read "+n+" short lines."));
+  } else if (mixed && greetingsOnly) {
+    if (words.length<=2) { names(); intro.append(document.createElement("br")); }
+    intro.append("Read each line. I should only wake up when you call me.");
   } else if (mixed) {
     if (words.length<=2) { names(); intro.append(document.createElement("br")); }
     intro.append(n===1 ? "Read one tricky line." : "Read aloud. Was I right to wake up?");
@@ -296,7 +300,7 @@ function advance(label, word, ratings=[]) {
     }
     return showPrompt();
   }
-  if (mixed && !args.has("phrase")) void deck.refresh(starter.sha256);
+  if (mixed && !focusedLine) void deck.refresh(starter.sha256);
   // Keep bounded, replayable recordings without breaking the flow of
   // prompts or turning the mic off at a file boundary.
   if (looping() && series.decided) {
@@ -306,7 +310,7 @@ function advance(label, word, ratings=[]) {
 
   // Keep the finished scorecard on screen after stopping the mic. No IDs,
   // audio or time stamps belong in a result someone may choose to copy.
-  const heading = mixed ? (paired ? "Similar endings" : "Mixed practice") : quiet ? "False wake checks" : commands ? "Commands" : "Wake words";
+  const heading = mixed ? (paired ? "Similar endings" : greetingsOnly ? "Greetings" : "Mixed practice") : quiet ? "False wake checks" : commands ? "Commands" : "Wake words";
   const footer = "Pack " + mainEngine.sha256.slice(0, 10) +
     (previous ? " · Previous " + previous.sha256.slice(0, 10) : "");
   resultsText = [heading, ...responses.flatMap((r) => [r.prompt + " — " + r.outcome, ...r.comparison]), footer].join("\n");
@@ -550,7 +554,8 @@ function render() {
   if (teaching) {
     const tokens=line(target).toLowerCase().match(/[a-z]+/g) || [];
     const rule=salutation ?
-      (negative() ? "Just a mention → should stay asleep" : "Calling by name → should wake up") :
+      (!negative() ? "Calling by name → should wake up" :
+        tokens.includes(target) ? "Just a mention → should stay asleep" : "Different word → should stay asleep") :
       feedback.twoSentences ?
       (!negative() ? "Second sentence → should wake up" :
         tokens.includes(target) ? "Just a mention → should stay asleep" : "Similar sound → should stay asleep") :
@@ -784,11 +789,11 @@ $("pick-copy").onclick = $("pick-share").onclick = async e => {
   }
 };
 function invitation() {
-  const mode = mixed && paired ? "endings" : currentMode()==="words" ? "1" : currentMode();
+  const mode = mixed && (paired || greetingsOnly) ? query : currentMode()==="words" ? "1" : currentMode();
   const compare = guide && $("compare").checked;
   if (onHomepage && mode==="mix" && !compare) return {path:"/",title:document.title};
   return {
-    path: quickPath(words, mode, compare)+(mixed && !paired && deck.focused() && args.get("phrase") ? "&phrase="+args.get("phrase") : ""),
+    path: quickPath(words, mode, compare)+(mixed && focusedLine && deck.focused() ? "&phrase="+focusedLine : ""),
     title: "Try " + words.map(displayName).join(" · ") + (compare ? " · Compare versions" : ""),
   };
 }
@@ -1314,7 +1319,7 @@ async function boot(idx) {
   for (const a of document.querySelectorAll(".more-tests a")) a.href = quickPath(words, new URL(a.href).searchParams.get("test"));
   if (mixed && !paired) {
     const ready=film.engaged.then(()=>deck.refresh(starter.sha256));
-    if (args.has("phrase")) {
+    if (focusedLine) {
       await ready;
       guideLabel();
       if (!deck.focused()) note("That line is unavailable. Try this mix instead.");

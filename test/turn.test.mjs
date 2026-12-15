@@ -100,8 +100,36 @@ test("Optional greetings keep the same target, contrast and name-only links",()=
     assert.equal(phrase("iterate","negative",line.text),undefined);
     assert.equal(phrase("iterate","positive",prefix+"Hey, play a song."),undefined);
   }
+  for (const line of ["hi iterate.", "Hey there Jeeves.", "okay, computer.", "Well, yo Iterate."])
+    assert.equal(phrase("iterate","negative",line),undefined,line);
   assert.equal(greeting("Oi, Iterate."),undefined);
   assert.equal(playableLine({word:"ok_iterate",text:"OK, Iterate."}),false);
+});
+
+test("Greeting invitations continue through the whole bank with all detectors eligible",()=>{
+  for (const names of [["iterate"],["tuckle"],["computer","jeeves"],plainWords]) {
+    const game=practice(names,null,"greetings"), heard=new Set();
+    const spoken=Array.from({length:6},(_,i)=>greeting(game.line(i).text));
+    assert.deepEqual(spoken,["Yo, ","Yo, ","Hey, ","Hey, ","OK, ","OK, "]);
+    for(let pass=0;pass<Math.ceil(names.length*38/6)+3;pass++) {
+      game.start();
+      assert.equal(game.size(),6);
+      for(let j=0;j<6;j+=2) {
+        const a=game.line(j),b=game.line(j+1);
+        assert.ok(names.includes(a.word) && a.word===b.word);
+        assert.ok(greeting(a.text));
+        assert.equal(greeting(a.text),greeting(b.text));
+        assert.notEqual(a.kind,b.kind);
+        for(const i of [j,j+1]) {
+          const line=game.line(i);
+          game.shown(i);game.judged(i,[[line.word,"fn"]]);
+          if (names.length===1 && pass*6+i<38) assert.ok(!heard.has(line.id),line.text);
+          heard.add(line.id);
+        }
+      }
+    }
+    assert.equal(heard.size,names.length*38);
+  }
 });
 
 test("A conversation contrasts an address and a mention or near sound in sentence two",()=>{

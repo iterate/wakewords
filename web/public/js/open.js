@@ -248,6 +248,7 @@ async function practice() {
   const preview=draw([word],fresh,[],"",()=>0,data.practice).filter(p=>fresh.includes(p));
   const lines=[...new Set([...preview,...fresh])].slice(0,6);
   $("new-lines").replaceChildren(...lines.map(troubleRow),link("Try a mix",test,"button primary"));
+  $("new-lines").append(link("Try greetings",quickPath([word],"greetings")+"#mic","button good"));
   if (word==="iterate")
     $("new-lines").append(link("Compare endings","/?test=endings&words="+word,"button good"));
 }

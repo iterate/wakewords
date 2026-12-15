@@ -18,6 +18,8 @@ Each cell counts activations of the intended detector in 272 trials. For a call,
 
 ## Try it with your voice
 
+[Play the greeting pairs for *Iterate*](https://wakewords.iterate.com/?test=greetings&words=iterate#mic), [try three names](https://wakewords.iterate.com/?test=greetings&words=computer,iterate,jeeves#mic) or [try all 17](https://wakewords.iterate.com/?test=greetings#mic). A new game starts with “Yo”, “Hey” and “OK”. All the detectors listen so that you can also report a different name waking up.
+
 The game mixes direct calls and ordinary mentions after the same greeting. Each name gets 19 such pairs. Below are the results for *Iterate* alone as the target in a separate sweep, with all 17 detectors still listening. Each number is out of 16 calls. The detector woke for every bare call in both conditions and stayed quiet on every mention. The links open a matching exercise in the game. The exercise text varies so people can try more than one question.
 
 | Starter | Clean | Room | Call | Mention |

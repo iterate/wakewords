@@ -420,7 +420,7 @@
         function game() {
           const suffix=attempt ? "&attempt="+attempt : "";
           ++attempt;
-          load("/js/wake.js?v=47"+suffix).catch(()=>film.trainingFailed(game));
+          load("/js/wake.js?v=48"+suffix).catch(()=>film.trainingFailed(game));
         }
         game();
       },()=>{});

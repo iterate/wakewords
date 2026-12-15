@@ -117,7 +117,7 @@ test("Diverse banks, distinct IDs, bounded lines, no immediate repeats or arbitr
 });
 
 test("The frozen endings exercise is addressable one line at a time, including offline",()=>{
-  const pair=practice(endingWords,null,true);
+  const pair=practice(endingWords,null,"endings");
   assert.equal(pair.size(),4);
   for (const [index,line] of endings.entries()) {
     assert.deepEqual(pair.line(index),line);

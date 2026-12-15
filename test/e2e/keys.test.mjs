@@ -117,6 +117,10 @@ for(const engine of [webkit,chromium]) test(engine.name()+" · Space toggles mut
   assert.equal(await animation(),"none");
   await page.click("#mic-btn");
   assert.equal(await page.evaluate(()=>window.testTrack.readyState),"ended");
+  await page.goto(root+"/?test=greetings&words=iterate");
+  await page.waitForSelector("#mic-btn:enabled");
+  await page.click("#share");
+  assert.equal(await page.evaluate(()=>window.shared),root+"/?test=greetings&words=iterate");
   await page.goto(root+"/?test=endings&words=iterate");
   await page.waitForSelector("#mic-btn:enabled");
   assert.match(await page.innerText("#intro"),/4 short lines/);

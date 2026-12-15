@@ -95,6 +95,8 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mixed practice, 
   assert.equal(new Set(sample).size,6);
   assert.match(sample[4],/\S+\. \S/);
   assert.equal(sample[4].split(". ")[0],sample[5].split(". ")[0]);
+  const hello=page.getByRole("link",{name:"Try greetings"});
+  assert.equal(await hello.getAttribute("href"),"/?test=greetings&words=tuckle#mic");
   const link=page.getByRole("link",{name:"Try Circle the answer."});
   assert.equal(await link.getAttribute("href"),"/?test=mix&words=tuckle&phrase=p45495e73#mic");
   await shot("tuckle");
@@ -104,6 +106,23 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mixed practice, 
   await page.tap("#mic-btn:enabled");
   await page.waitForSelector("#live.on");
   assert.match(await page.innerText("#cue"),/Circle the answer/);
+  await page.tap("#mic-btn");
+  await page.goto(root+"/?test=greetings&words=tuckle#mic");
+  await page.tap("#mic-btn:enabled");
+  await page.waitForSelector("#live.on");
+  for(const [i,text] of ["Yo, Tuckle.","Yo, did you hear Tuckle?"].entries()){
+    assert.equal(await page.textContent("#cue"),"Say “"+text+"”");
+    await page.evaluate(()=>{window.speak(true);return window.finishedSpeaking;});
+    await page.waitForSelector("#judge");
+    const vote=page.waitForResponse(r=>r.url().includes("/api/events/"));
+    await page.tap(i===0 ? "#incorrect" : "#correct");
+    const ack=await vote;
+    assert.equal(ack.status(),200);
+    const data=ack.request().postDataJSON();
+    assert.equal(data.mode,"mix");
+    assert.equal(data.phrase,seeds("tuckle").find(p=>p.text===text).id);
+    assert.equal(data.label,i===0 ? "fn" : "tn");
+  }
   await page.tap("#mic-btn");
   for (const [text,rule] of [["OK, Iterate.","Calling by name"],["Hey, did you try Iterate?","Just a mention"]]) {
     const {id}=seeds("iterate").find(p=>p.text===text);

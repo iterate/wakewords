@@ -216,6 +216,13 @@ const archivedEndings=[
 ];
 export const endingWords=[...new Set(endings.map(p=>p.word))];
 
+// A planner may omit the comma or change the casing. A direct call
+// to *any* active detector should never become a negative example.
+const starters=new Set([...Object.keys(greetings).map(s=>words(s).join(" ")),"okay"]);
+function startsWithName([a,b,c]) {
+  return plainWords.includes(a) || starters.has(a) && plainWords.includes(b) ||
+    starters.has(a+" "+b) && plainWords.includes(c);
+}
 export function phrase(word,kind,body) {
   if (!/^[a-z0-9_]{2,24}$/.test(word) || !["positive","negative"].includes(kind) || typeof body!=="string") return;
   const clean=body.trim().replace(/ +/g," ");
@@ -230,7 +237,7 @@ export function phrase(word,kind,body) {
   if (!/^[a-zA-Z][a-zA-Z ,’']+[.?!]?$/.test(line) || !words(line).every(w=>lexicon.has(w))) return;
   const text=lead+(kind==="positive" ? spokenName(word)+", "+line[0].toLowerCase()+line.slice(1) : start ? line : capital(line));
   if (text.length>40 || words(line).length<2 || words(clean).length>8 ||
-      plainWords.includes(words(line.replace(/^ok(?:ay)?[, ]+/i, ""))[0])) return;
+      startsWithName(words(line))) return;
   return lineId(word,kind,text);
 }
 
@@ -395,16 +402,28 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random,plans={},fo
 
 // Keep one script fixed while the mic is hot. Only displayed lines
 // influence the next draw. A slow network never blocks microphone access.
-export function practice(names,focus,paired=false) {
+export function practice(names,focus,exercise) {
   const words=playableWords(names);
-  const lines=bank=>bank.filter(p=>words.includes(p.word) && playableLine(p));
+  const paired=exercise==="endings", greetingsOnly=exercise==="greetings";
+  const lines=bank=>bank.filter(p=>words.includes(p.word) && playableLine(p) &&
+    (!greetingsOnly || greeting(p.text)));
   let pool=lines(words.flatMap(seeds)), recent=[], plans={}, retried=0, lastRetry=-1;
   const base=new Map(pool.map(p=>[p.id,{...p,priority:priority()}]));
   try { recent=JSON.parse(sessionStorage.getItem("recent-lines") || "[]"); } catch {}
   if (!Array.isArray(recent)) recent=[];
   else recent=recent.filter(id=>typeof id==="string").slice(-3000);
-  const next=()=>paired ? endings.filter(p=>words.includes(p.word)) :
-    draw(words,pool,recent,focus,Math.random,plans);
+  const next=()=>{
+    if (paired) return endings.filter(p=>words.includes(p.word));
+    // Start a greeting invitation with three familiar contrasts. The same
+    // player, ratings, agent priorities and rotation take over from there.
+    if (greetingsOnly && words.length && !recent.some(id=>base.has(id))) {
+      return ["Yo, ","Hey, ","OK, "].flatMap((lead,i)=>{
+        const pair=addresses(words[i%words.length]).filter(p=>greeting(p.text)===lead);
+        return i===1 ? pair.reverse() : pair;
+      });
+    }
+    return draw(words,pool,recent,focus,Math.random,plans);
+  };
   let script=next(), started=false;
   return {
     async refresh(release) {
@@ -427,7 +446,7 @@ export function practice(names,focus,paired=false) {
     // Replace only an unseen line. An error in a follow-up cannot keep
     // someone in a retry loop. Other ratings stay local to this prompt.
     judged(step,ratings) {
-      if (paired || focus || step===lastRetry || retried>=2 || step+1>=script.length) return;
+      if (paired || greetingsOnly || focus || step===lastRetry || retried>=2 || step+1>=script.length) return;
       // A follow-up must leave both halves of a conversation together.
       if (frame(script[step+1])) return;
       for (const [word,label] of ratings) {
