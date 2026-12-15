@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="/character.css">
   <link rel="stylesheet" href="/lab.css">
   <link rel="stylesheet" href="/costs.css">
-  <script type="module" src="/js/open.js?v=4"></script>
+  <script type="module" src="/js/open.js?v=5"></script>
   <link rel="stylesheet" href="/rates.css">
   <link rel="stylesheet" href="/words.css">
   <link rel="stylesheet" href="/shortcuts.css">
@@ -136,9 +136,17 @@
       <p><a id="dataset">Labels and audio links (JSON)</a> · <a href="https://github.com/iterate/wakewords#download-a-release-or-dataset">Download all clips</a></p>
     </div>
     <div id="practice" role="tabpanel" aria-busy="true" hidden>
-      <h2>Where we stumble</h2>
-      <p id="practice-note"></p>
-      <div id="trouble"></div>
+      <div id="player-lines">
+        <h2>Player reports</h2>
+        <p id="practice-note"></p>
+        <div id="trouble"></div>
+      </div>
+      <section id="synthetic" hidden>
+        <h2>False wakes in the lab</h2>
+        <p>These lines should stay quiet. Try them in your own voice.</p>
+        <div id="test-lines"></div>
+        <small><a href="https://github.com/iterate/wakewords/blob/main/tools/bootstrap/CHALLENGES.md">How we tested 16 synthetic voices ↗</a></small>
+      </section>
       <section><h2>Try something new</h2><p id="lines"></p><div id="new-lines"></div></section>
     </div>
   </main>

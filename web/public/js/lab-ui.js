@@ -43,12 +43,17 @@ export async function get(url,body) {
   return r.json();
 }
 export function troubleRow(line) {
-  const row=el("div","","line"), title=el("div");
   const fails=line.failures ?? Math.min(line.trials,line.misses+line.falseWakes);
   const result=line.trials ? [fails+" of "+line.trials+" failed",line.misses && line.misses+" missed",
     line.falseWakes && line.falseWakes+" false "+(line.falseWakes===1?"wake":"wakes")].filter(Boolean).join(" · ") :
     (line.kind==="positive"?"Should wake":"Should stay quiet");
+  return tryLine(line,result);
+}
+export function tryLine(line,result) {
+  const row=el("div","","line"), title=el("div");
+  const button=link("Try","/?test=mix&words="+line.word+"&phrase="+line.id+"#mic","button good");
+  button.setAttribute("aria-label","Try "+unquote(line.text));
   title.append(el("b",unquote(line.text)),el("p",result));
-  row.append(title,link("Try","/?test=mix&words="+line.word+"&phrase="+line.id,"button good"));
+  row.append(title,button);
   return row;
 }

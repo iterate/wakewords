@@ -2,7 +2,7 @@ import { benchmarksByPack } from "./candidates.js";
 import { voiceCheck } from "./rates.js";
 import { spoken } from "./words.js";
 import { legacyModels,plainWords,playableLine,quickPath,displayName } from "./links.js";
-import { $,audio,choose,durations,el,get,labels,link,troubleRow } from "./lab-ui.js";
+import { $,audio,choose,durations,el,get,labels,link,troubleRow,tryLine } from "./lab-ui.js?v=2";
 import { liveQuery,reviewTime } from "./live.js";
 
 const query=new URLSearchParams(location.search);
@@ -225,19 +225,29 @@ async function practice() {
     $("lines").parentElement.hidden=true;
     return;
   }
-  const data=await get("/api/phrases?words="+word);
+  const [data,{challenges,draw}]=await Promise.all([get("/api/phrases?words="+word),import("./phrases.js")]);
   data.lines=data.lines.filter(playableLine);
   const rated=data.lines.filter(p=>p.trials);
-  const difficult=rated.filter(p=>p.failures ?? p.misses+p.falseWakes);
-  const fresh=data.lines.filter(p=>!p.trials);
+  const difficult=rated.filter(p=>p.failures ?? p.misses+p.falseWakes).slice(0,12);
+  // A player report takes precedence over a lab example on the same line.
+  const lab=challenges(word).filter(p=>!difficult.some(d=>d.id===p.id));
+  const fresh=data.lines.filter(p=>!p.trials && !lab.some(q=>q.id===p.id));
+  $("player-lines").hidden=!rated.length && lab.length>0;
+  $("synthetic").hidden=!lab.length;
+  $("test-lines").replaceChildren(...lab.map(p=>tryLine(p,
+    "Woke for "+(p.voices[0]+p.voices[1])+" of 16 synthetic voices")));
   $("practice-note").replaceChildren(spoken(difficult.length ? "Last 30 days · Recurring mistakes come first. Small counts are early clues." :
     rated.length ? "No reported errors on these lines in 30 days." : "No mixed practice ratings for "+name+" yet."));
-  $("trouble").replaceChildren(...difficult.slice(0,12).map(troubleRow));
+  $("trouble").replaceChildren(...difficult.map(troubleRow));
   const suggested=data.lines.filter(p=>p.suggested).length;
   const run=data.runs?.[word];
   $("lines").replaceChildren(spoken(data.lines.length+" practice lines for "+name+(suggested?" · "+suggested+" agent suggestions":"")+"."+
     (run?.state==="complete" ? " Updated "+new Date(run.at).toLocaleDateString()+"." : "")));
-  $("new-lines").replaceChildren(...fresh.slice(0,6).map(troubleRow),link("Try a mix",test,"button primary"));
+  // Preview the same balance and sentence pairs as the game. Resolve
+  // ties in deck order so a live update never shuffles the links.
+  const preview=draw([word],fresh,[],"",()=>0,data.practice).filter(p=>fresh.includes(p));
+  const lines=[...new Set([...preview,...fresh])].slice(0,6);
+  $("new-lines").replaceChildren(...lines.map(troubleRow),link("Try a mix",test,"button primary"));
   if (word==="iterate")
     $("new-lines").append(link("Compare endings","/?test=endings&words="+word,"button good"));
 }
