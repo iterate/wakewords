@@ -94,6 +94,38 @@ test("One durable training queue for all words, including retries, admin request
   assert.equal(claim("jeeves"),false);
 });
 
+test("Synthetic fits share the cooldown, keep the queue and cannot starve reviews",t=>{
+  const s=store(t), start=Date.UTC(2026,11,15), wait=1800000;
+  t.mock.timers.enable({apis:["Date"],now:start});
+  const a="a".repeat(64), b="b".repeat(64);
+  let c=new Agenda(s);
+  c.schedule("computer",0);
+  c.schedule("iterate",0);
+  assert.ok(c.start({word:"computer",kind:"schedule"}));
+  c.done("computer");
+  assert.equal(c.reserveLab(a,start),false);
+  t.mock.timers.tick(wait-60000);
+  assert.equal(c.reserveLab("anything",Date.now()),false);
+  assert.equal(c.reserveLab(a,start),false);
+  assert.equal(c.reserveLab(a,NaN),false);
+  assert.ok(c.reserveLab(a,Date.now()));
+  const until=start+wait+90000;
+  assert.deepEqual(s.kv.get("lab-slot"),{recipe:a,after:start+wait,until,next:until+wait});
+  c=new Agenda(s);
+  assert.equal(c.reserveLab(b,Date.now()),false);
+  assert.deepEqual(c.queue(),[{word:"iterate",due:until+wait}]);
+  t.mock.timers.tick(60000+90000+wait-1);
+  assert.equal(c.start({word:"iterate",kind:"schedule"}),false);
+  assert.equal(c.reserveLab(b,Date.now()),false);
+  t.mock.timers.tick(1);
+  assert.ok(c.start({word:"iterate",kind:"schedule"}));
+  c.done("iterate");
+  t.mock.timers.tick(wait+1);
+  assert.equal(c.reserveLab(a,Date.now()),false);
+  assert.ok(c.reserveLab(b,Date.now()));
+  assert.equal(s.kv.get("lab-slot").after,Date.now());
+});
+
 test("Legacy scheduled replies keep their exact time and number, without owner turns or provider errors",t=>{
   const s=store(t),c=new Agenda(s);
   const now=Date.UTC(2026,11,14,1,2,3,456);

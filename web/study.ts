@@ -163,6 +163,11 @@ export class Study {
           if (key) sql.exec("INSERT OR IGNORE INTO job(key) VALUES(?)",key);
           break;
         }
+        case types.lab:
+          // Only a member can append this event. The public API cannot
+          // create a slot, name a command or start a lab process.
+          if (this.agenda.reserveLab(p.recipe,at)) this.shared.clear();
+          break;
         case types.review: this.agenda.schedule(p.word,p.delay); this.shared.clear();break;
         case types.edited: {
           if(this.data.edit(p.word,p.id,p.action)) {

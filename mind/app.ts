@@ -170,7 +170,7 @@ export class WakeWords extends StreamProcessorTarget<State> {
     const {kv,sql}=this.caps;
     return {active:!!kv.get("coach"),release,trainer:TRAINER_ID,
       pending:sql.exec("SELECT count(*) n FROM agenda").one().n,
-      next:kv.get("next-run"),live:await this.liveSnapshot()};
+      next:kv.get("next-run"),lab:kv.get("lab-slot"),live:await this.liveSnapshot()};
   }
   async detector() {
     const {pack}=await loadDetector(asset);

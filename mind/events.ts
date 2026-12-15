@@ -9,6 +9,7 @@ export const types={
   archive:"wakewords/proposal-archived",
   edited:"wakewords/sample-edited",
   review:"wakewords/review-queued",
+  lab:"wakewords/lab-slot-requested",
   tick:"wakewords/clock",
   finished:"wakewords/review-completed",
   question:"wakewords/owner-asked",

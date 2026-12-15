@@ -8,6 +8,12 @@ One game, one shared log at `/wakewords`, one clock and one reusable [trainer](.
 - The audio check runs separately on eligible public training clips. It sends only numbered examples to the reviewer. Storing the waveform in an LLM request event would copy voice data into the log. The app records the outcome and usage. [The trainer](../container/invoke.py) runs fixed code in `/wakewords/trainer`. [Public logs](../web/journal.ts) expose measured steps, model IDs, counters and times. Private owner text and raw provider messages stay out.
 - [The edge](../web/worker.ts) serves static files and connects the app to existing R2, owner grants and a write-only metrics binding. The mind runs every chart query through its Analytics SQL reader. Its private [file adapter](../web/files.ts) uses a separate origin-bound secret. The old database remains intact and disconnected. The one-off importer is in [the migration revision](https://github.com/iterate/wakewords/commit/300cf20453e97292cf9e81d8234cf136616f6c97).
 
+## Manual synthetic fits
+
+One clock covers agent reviews and the lab's manual fits. A maintainer can run `node tools/bootstrap/slot.mjs experiment.json` within two minutes of an available start. Only the manifest’s SHA-256 reaches the mind. The returned `after` and `until` are UTC milliseconds. Start the fit once within that 90-second window. If it expires, record a missed slot and include a new attempt number in the next manifest. The script starts no job.
+
+The processor accepts one claim at a time. It keeps all queued words in order, defers new starts until at least half an hour after the window closes and gives waiting reviews the next turn. This also holds if the lab goes offline. Claims require write access to the mind context. No public endpoint accepts them. An independent reproduction outside this project does not use the site's clock.
+
 ## Public access
 
 The website supplies no mind session or general RPC client to a player. Its stateless fetch route targets one method on `/wakewords`. The [HTTP policy](../web/access.ts) checks the path, verb and body size at the edge and again inside the app. Only the fields needed for each operation reach the host.

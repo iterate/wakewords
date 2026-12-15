@@ -130,6 +130,20 @@ export class Agenda {
     });
   }
   next() { return this.queue()[0]; }
+  // A manually started synthetic fit shares the scheduled review clock.
+  // Keep the full half hour even if it starts at the end of its allowance.
+  reserveLab(recipe:string,requested:number) {
+    const now=Date.now(),after=Math.max(this.kv.get<number>("next-run")||0,now);
+    if(typeof recipe!=="string" || !/^[0-9a-f]{64}$/.test(recipe) ||
+       !Number.isFinite(requested) || Math.abs(now-requested)>30000 || after>now+120000) return false;
+    const last=this.kv.get<{next:number,recipe:string}>("lab-slot");
+    // Don't displace two consecutive reviews when players are waiting.
+    if(last && (last.recipe===recipe || this.next() && this.kv.get("next-run")===last.next)) return false;
+    const until=after+90000, next=until+halfHour;
+    this.kv.put("lab-slot",{recipe,after,until,next});
+    this.kv.put("next-run",next);
+    return true;
+  }
   start({word,kind}:Run) {
     const now=Date.now();
     if ((this.kv.get<number>("busy/"+word)||0)>now) return false;
