@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { chromium, webkit } from "playwright-core";
 import { testWorker } from "../lib/worker.mjs";
 import { findChromium } from "../lib/browser-e2e.mjs";
+import { gameFiles } from "../lib/roster.mjs";
 import { fakeInput } from "../lib/fake-input.mjs";
 import { waitForFilmTime } from "../lib/film.mjs";
 
@@ -41,7 +42,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · constrained mobi
   });
   const first=gate(), second=gate(), pack=gate(), requests=[], errors=[];
   t.after(()=>{first.open();second.open();pack.open();});
-  let offline=false, breakOnce=true;
+  let offline=false, attempts=0;
   page.on("pageerror",e=>errors.push(e.message));
   await page.route("**/*",async route=>{
     const path=new URL(route.request().url()).pathname;
@@ -49,10 +50,12 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · constrained mobi
     if (offline) return route.abort();
     if (path==="/film/line-0.mp3") await first.wait;
     if (path==="/film/line-1.mp3") await second.wait;
-    if (path==="/packs/names.ikww" && breakOnce) {
-      breakOnce=false;
-      await pack.wait;
-      return route.fulfill({status:503,body:"offline"});
+    if (path==="/packs/names.ikww") {
+      if (++attempts===1) {
+        await pack.wait;
+        return route.fulfill({status:503,body:"offline"});
+      }
+      if (attempts===2) return route.fulfill({status:200,body:"truncated file"});
     }
     return route.continue();
   });
@@ -80,26 +83,32 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · constrained mobi
   await page.waitForFunction(()=>window.lines.length===5);
   const starts=await page.evaluate(()=>window.lines.map(([,offset])=>offset));
   assert.ok(starts.every(offset=>offset<.025),"Audio offsets "+starts.join(", "));
-  const packs=()=>requests.filter(p=>p.endsWith(".ikww"));
-  for(let i=0;i<100 && packs().length<3;i++) await page.waitForTimeout(40);
-  assert.equal(packs().length,3);
+  const packs=()=>requests.filter(p=>p.endsWith(".ikww")).sort();
+  for(let i=0;i<100 && packs().length<gameFiles.length;i++) await page.waitForTimeout(40);
+  assert.deepEqual(packs(),gameFiles,"Every active detector starts loading exactly once");
   await page.tap("#skip-film");
   await page.waitForSelector(".setup #mic-btn[aria-busy]");
   const ring=page.locator("#mic-btn[data-percent]");
-  await ring.waitFor();
+  const ready=Math.floor(100*(gameFiles.length-1)/gameFiles.length);
+  await page.waitForSelector('#mic-btn[data-percent="'+ready+'%"]');
   const percent=parseInt(await ring.getAttribute("data-percent"));
   assert.ok(percent>0 && percent<100);
   assert.match(await ring.getAttribute("aria-label"),new RegExp(percent+"%"));
   assert.match(await page.innerText("#preflight p"),/Loading wake words/);
-  assert.equal(packs().length,3,"Skip joins the active download");
+  assert.deepEqual(packs(),gameFiles,"Skip joins the active download");
   pack.open();
   await page.waitForSelector("#mic-btn.retry:enabled");
   assert.equal(await ring.count(),0);
   assert.equal(await page.isVisible("#mic-help"),false);
   await page.tap("#mic-btn");
+  await page.waitForSelector("#mic-btn.retry:enabled");
+  assert.equal(attempts,2,"An incomplete file must fail validation");
+  await page.tap("#mic-btn");
   await page.waitForSelector("body.setup #mic-btn:enabled:not(.retry)");
   assert.equal(await page.evaluate(()=>!!window.testTrack),false,"Retry cannot grant mic access");
-  assert.equal(requests.filter(p=>p==="/wakeword.wasm").length,2,"one wasm per attempt");
+  assert.equal(requests.filter(p=>p==="/wakeword.wasm").length,1,"Keep compiled code across retries");
+  assert.deepEqual(packs(),[...gameFiles,"/packs/names.ikww","/packs/names.ikww"].sort(),
+    "Only the failed file should be downloaded again");
   // A slow permission sheet must never leave "Tap the mic" on screen.
   await page.evaluate(()=>{
     const capture=navigator.mediaDevices.getUserMedia;

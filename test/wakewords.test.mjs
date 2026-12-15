@@ -477,3 +477,26 @@ test("every nonempty selection is byte-identical from one shared download", asyn
   pack[42] ^= 1;
   assert.throws(() => unpackSelection(pack,MODELS,names),/Invalid/);
 });
+
+test("a bad runtime can be retried without trusting bytes for a changed selection",async t=>{
+  const {loadSelection}=await import("../web/public/js/detector.js");
+  const release=manifest.packs.find(p=>p.id==="iterate-pack");
+  const model=manifest.models.find(m=>m.name==="computer");
+  let files=0,code=0;
+  t.mock.method(globalThis,"fetch",async path=>{
+    if (path.startsWith("/wakeword.wasm")) {
+      code++;
+      return new Response("partial wasm");
+    }
+    files++;
+    return new Response(readPack(path.split("/").at(-1)));
+  });
+  for (const current of [model,model,{...model,pack_sha256:"0".repeat(64)}]) {
+    const updates=[];
+    await assert.rejects(loadSelection([current],release,n=>updates.push(n)),WebAssembly.CompileError);
+    if (current===model) assert.equal(updates.at(-1),100,"Retry waits for verification to settle");
+    else assert.notEqual(updates.at(-1),100,"A mismatched digest must not count as ready");
+  }
+  assert.equal(code,3);
+  assert.equal(files,2);
+});

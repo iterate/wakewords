@@ -2,7 +2,7 @@ import { assemble, unpackSelection } from "./bundle.js";
 import { sha256 as fingerprint } from "./recording.js";
 import { groupByPack, groupNames, selectionHash } from "./groups.js";
 
-// Bound time without progress. Three packs can share a slow connection
+// Bound time without progress. Several packs can share a slow connection
 // for much longer than 15 seconds while every request is still healthy.
 async function download(url,report,controller=new AbortController()) {
   let timer;
@@ -26,7 +26,6 @@ async function download(url,report,controller=new AbortController()) {
       loaded+=value.byteLength;
       if (size) report?.(Math.min(.99,loaded/size));
     }
-    report?.(1);
     return new Uint8Array(await new Blob(chunks).arrayBuffer());
   } finally { clearTimeout(timer); }
 }
@@ -49,14 +48,21 @@ async function groupPack(id, models, release, routes, report, controller) {
   return {...result, name, names, sha256:await fingerprint(result.bytes)};
 }
 
-export async function downloadGroups(models, release, routes = {}, report) {
+export async function downloadGroups(models, release, routes = {}, report, verified = []) {
   const groups=groupByPack(models), controller=new AbortController();
   const done=groups.map(()=>0);
   try {
-    return await Promise.all(groups.map(([id,group],i)=>groupPack(id,group,release,routes,fraction=>{
-      done[i]=fraction;
-      report?.(Math.floor(done.reduce((sum,n)=>sum+n,0)*100/groups.length));
-    },controller)));
+    return await Promise.all(groups.map(async ([id,group],i)=>{
+      function progress(fraction) {
+        if (controller.signal.aborted) return;
+        done[i]=fraction;
+        report?.(Math.floor(done.reduce((sum,n)=>sum+n,0)*100/groups.length));
+      }
+      // A partially downloaded or rejected file can never satisfy a retry.
+      verified[i] ??= await groupPack(id,group,release,routes,progress,controller);
+      progress(1);
+      return verified[i];
+    }));
   } catch (error) {
     controller.abort();
     throw error;
@@ -69,13 +75,27 @@ export async function selectedPack(models, release, routes) {
   return groups[0];
 }
 
+// Keep just the interrupted selection in this tab, scoped to its catalog.
+// A retry can reuse checked bytes, never the detectors' mutable audio state.
+const retries=new WeakMap();
 export async function loadSelection(models, release, report) {
-  // Share the download and compiled code. Each network still owns all of
-  // its mutable state, including its WebAssembly memory.
-  const [files,code]=await Promise.all([
-    downloadGroups(models,release,{},report),
-    download("/wakeword.wasm?v=3").then(bytes=>WebAssembly.compile(bytes)),
+  const key=JSON.stringify([release.sha256,models.map(m=>[m.name,m.pack_sha256,m.pack_url])]);
+  let pending=retries.get(release);
+  if (pending?.key!==key) {
+    pending={key,verified:[]};
+    retries.set(release,pending);
+  }
+  // Let the other download settle before enabling Retry, so a late progress
+  // callback cannot overwrite the button and leave the mic stuck on Loading.
+  const [packs,wasm]=await Promise.allSettled([
+    downloadGroups(models,release,{},report,pending.verified),
+    pending.code ?? download("/wakeword.wasm?v=3").then(bytes=>WebAssembly.compile(bytes)),
   ]);
+  if (wasm.status==="rejected") throw wasm.reason;
+  pending.code=wasm.value;
+  if (packs.status==="rejected") throw packs.reason;
+  const files=packs.value, code=wasm.value;
+  if (retries.get(release)===pending) retries.delete(release);
   const engines=await Promise.all(files.map(f=>createDetector(f.bytes,f.names,undefined,files.length>1,code)));
   if (engines.length === 1) return engines[0];
   const names = models.map(m => m.name);
