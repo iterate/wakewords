@@ -87,6 +87,25 @@ def contexts(spec, turns):
     return {key: spec[key] for key in ["cueHops", "longestMs", "contexts", "backgrounds", "snrDb", "gapHops"]}
 
 
+def reservation(folder, entry):
+    """Reconcile the shared clock with the actual start, logged to whole seconds."""
+    args = entry["args"]
+    slot = folder / (args[0] + ".slot.json")
+    path = folder / (args[0] + ".manifest.json")
+    if not slot.exists() and not path.exists():
+        return {}
+    r = read(slot)
+    manifest = read(path)
+    start = ms(entry["start"])
+    if (r["recipe"] != sha256(path.read_bytes()).hexdigest() or
+            manifest["spec"] != entry["recipe"] or manifest["command"][-len(args):] != args or
+            not all(type(r[k]) is int for k in ("after","until","next")) or
+            r["until"] - r["after"] != 90000 or r["next"] < r["until"] + 1800000 or
+            start + 999 < r["after"] or start >= r["until"]):
+        raise ValueError("Fit does not match its reserved training interval")
+    return {"slot": {k: r[k] for k in ("recipe","after","until","next")}}
+
+
 def stages(folders):
     """Allow-list event fields. Drop machine paths and keep failed attempts."""
     results = {}
@@ -104,6 +123,8 @@ def stages(folders):
             row.update(words=names, args=switches, wallMs=round(1000*entry["seconds"]))
             if task in ("train", "mix", "exchanges", "greetings", "calibrate", "mine", "report"):
                 row["run"] = args[0]
+            if task == "train" and switches[0] == args[0]:
+                row.update(reservation(folder, entry))
             if task == "train" and entry["success"]:
                 trained = folder / "runs" / row["run"]
                 row.update(weights(trained))
@@ -251,7 +272,9 @@ def comparison(paths, original, runs, words, tasks, snapshot):
     """Repeat the same benchmarks without changing the detector served to players."""
     # A replay must follow the decision that introduced its detector. Later
     # freezes keep that deadline, even when they select a different winner.
-    choice, decisions = read(original), {}
+    choice = read(original)
+    name = choice["release"] + "-selection.json"
+    decisions = {row["sha256"]: name for row in choice["models"]}
     for path in paths:
         previous, choice = choice, read(path)
         name = publish_choice(path, runs, choice["release"], tasks, previous)
@@ -278,7 +301,9 @@ def comparison(paths, original, runs, words, tasks, snapshot):
             if report["name"] != model or report["sha256"] != key or report["split"] != split:
                 raise ValueError("Mismatched report for " + model)
             identity = (report["cohort"], report.get("tests"), report.get("listening"))
-            if (tag not in references and models) or references.setdefault(tag, identity) != identity:
+            # Some cohorts were first acquired after the first fit. Compare
+            # only exports evaluated on them. Missing entries stay missing.
+            if references.setdefault(tag, identity) != identity:
                 raise ValueError("Cannot compare different " + tag + " slices")
             if split in ("test", "independent"):
                 if not any(t.get("run") == model and t["action"] == "report" and t["success"]
@@ -352,8 +377,8 @@ def main():
     release = snapshots[-1]["sha256"]
     choice = publish_choice(args.choice, args.runs, release, tasks)
     extra = {}
-    if args.comparison:
-        extra["comparison"] = comparison(args.comparison, args.choice, args.runs, words, tasks, snapshot)
+    if args.comparison or args.pack == "originals":
+        extra["comparison"] = comparison(args.comparison or [], args.choice, args.runs, words, tasks, snapshot)
     fits = [dict(fit=t["run"], at=ms(t["end"]), wallMs=t["wallMs"], heads=len(t["words"]),
                  words=t["words"], success=t["success"], weights=t.get("weights"), pack=t.get("pack"),
                  settings=t.get("settings")) for t in tasks if t["action"] == "train"]

@@ -1,0 +1,50 @@
+{
+  "name": "foundation",
+  "split": "dev",
+  "sha256": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987",
+  "microphones": {
+    "gain_36": {
+      "computer": {
+        "reject": 81,
+        "hit": 78,
+        "miss": 6,
+        "false": 3
+      },
+      "iterate": {
+        "reject": 81,
+        "hit": 73,
+        "miss": 9,
+        "late": 2,
+        "false": 3
+      },
+      "jeeves": {
+        "reject": 83,
+        "hit": 69,
+        "miss": 14,
+        "early": 1,
+        "false": 1
+      }
+    },
+    "snr_6": {
+      "computer": {
+        "reject": 83,
+        "miss": 25,
+        "hit": 59,
+        "false": 1
+      },
+      "iterate": {
+        "reject": 83,
+        "miss": 41,
+        "hit": 41,
+        "false": 1,
+        "late": 2
+      },
+      "jeeves": {
+        "reject": 84,
+        "miss": 84
+      }
+    }
+  },
+  "cohort": "d78b4a930959de996117b0a6526dd930681d870575d48c8dc1353dfac4d3fb5a",
+  "examples": 504
+}

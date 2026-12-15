@@ -13,7 +13,7 @@ import numpy as np
 
 parser = ArgumentParser(description=__doc__)
 source = parser.add_mutually_exclusive_group()
-for name in ["levels", "pauses", "background", "negatives", "boundary"]:
+for name in ["levels", "pauses", "background", "continuous", "negatives", "boundary"]:
     source.add_argument("--" + name, dest="mode", action="store_const", const="--" + name)
 source.add_argument("--greetings", choices=["iterate", "all"], help="Direct calls and mentions after optional lead-ins")
 source.add_argument("--situations", choices=["build","replay"], help="Freeze or replay the degraded address pairs")
@@ -23,9 +23,10 @@ parser.add_argument("--substitute", action="append", default=[], metavar="GROUP=
 parser.add_argument("--other-voices", action="store_true", help="Replay eight different development voices")
 parser.add_argument("--room", action="store_true", help="Add the same development room and noise to all four gaps")
 parser.add_argument("--strict", action="store_true", help="Compare higher thresholds immediately after each reset")
+parser.add_argument("--no-onset", action="store_true", help="Replay with only the pause penalty removed")
 args = parser.parse_args()
 mode = args.mode
-if (args.room or args.other_voices) and mode == "--background":
+if (args.room or args.other_voices) and mode in ("--background", "--continuous"):
     parser.error("--room and --other-voices are only for paired examples")
 if args.voice_index is not None and not args.situations:
     parser.error("--voice-index requires --situations")
@@ -33,6 +34,8 @@ if args.situations and args.room:
     parser.error("--situations already includes all acoustic conditions")
 if args.strict and mode not in ("--pauses", "--background"):
     parser.error("--strict requires --pauses or --background")
+if args.no_onset and args.situations != "replay" and mode not in ("--continuous", "--boundary"):
+    parser.error("Use --no-onset with --situations replay, --continuous or --boundary")
 here = Path(__file__).resolve().parent
 root = here.parents[1]
 work = Path(os.environ["WAKE_WORK"]).resolve() / "conversation"
@@ -73,15 +76,19 @@ for item in args.substitute:
         parser.error("Use one GROUP=FILE per group during replay")
     packs[groups.index(group)] = Path(path).read_bytes()
     changed.add(group)
+if args.no_onset:
+    from restarts import without_onset
+    packs = [without_onset(b) for b in packs]
 game = Game(packs)
 for group, (_, models) in zip(groups, game.engines, strict=True):
     if set(models) != set(json.loads((here / f"{group}.json").read_text())):
         raise ValueError(f"Wrong names in {group} bundle")
-if mode in ("--pauses", "--background"):
+if mode in ("--pauses", "--background", "--continuous"):
     from restarts import compare, background
-    if mode == "--background":
+    if mode != "--pauses":
         print(json.dumps(dict(packs=[sha256(b).hexdigest() for b in packs],
-                              results=background(game, os.environ["WAKE_LAB"], args.strict)), indent=2))
+                              results=background(game, os.environ["WAKE_LAB"], args.strict,
+                                                 continuous=mode == "--continuous")), indent=2))
         raise SystemExit(0)
 pairs = Counter((p["word"], p["lead"], p["kind"]) for p in lines)
 if set(game.names) != {p["word"] for p in lines} or any(

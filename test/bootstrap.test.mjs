@@ -20,6 +20,56 @@ const companionWords=["computer","iterate","jeeves"];
 const starter=packs.find(p=>p.id==="iterate-pack");
 const heads=unpackSelection(readFileSync("packs/"+starter.filename),starter.models,companionWords);
 const packHashes=[digest(assemble(heads).bytes)];
+test("The three-name study publishes verified weights and preserves the six-name history",()=>{
+  const original=JSON.parse(readFileSync("web/initial-usage.json"));
+  const a=initial("iterate");
+  assert.equal(a.heads,6);
+  assert.deepEqual(a.fits,original.fits);
+  assert.equal(initial("ok_iterate")?.study,undefined);
+  assert.ok(a.study.fits.length>0);
+  assert.equal(a.study.speakers.dev,84);
+  assert.notEqual(a.study.release,packHashes[0]);
+  const history=read(a.study.release+"-log.json");
+  assert.deepEqual(history.comparison,a.comparison);
+  assert.deepEqual(Object.keys(history.units),["computer","iterate","jeeves"]);
+  assert.deepEqual(read(history.speech),[]);
+  assert.doesNotMatch(JSON.stringify(history),/\/Users\/|\/tmp\/|\/home\/|api[_-]?key|"text"|"donor"/i);
+  const fits=history.events.filter(e=>e.action==="train");
+  assert.equal(fits.length,a.study.fits.length);
+  for (const [i,r] of fits.entries()) {
+    const start=Date.parse(r.start);
+    assert.ok(r.slot.after<=start+999 && start<r.slot.until);
+    if (i) assert.ok(r.slot.after>=fits[i-1].slot.next);
+    assert.equal(r.slot.next-r.slot.until,1800000);
+    if (r.success) assert.equal(digest(readFileSync(dir+r.weights+".npz")),r.weights);
+  }
+  const training=history.events.find(e=>e.action==="greetings" && e.run==="inside" && e.success).settings;
+  assert.equal(training.pairs,4032);
+  assert.equal(training.count,64512);
+  assert.ok(training.longestMs.every(n=>n<=1920));
+  assert.equal(Object.values(training.backgrounds).reduce((a,b)=>a+b,0)*2,training.count/4);
+  const frozen=read(a.comparison.selection);
+  for (const {sha256,scores,model,at} of a.comparison.models) {
+    assert.ok(at<=Date.parse(frozen.frozenAt));
+    assert.equal(digest(readFileSync(dir+sha256+".ikww")),sha256);
+    const dev=read(sha256+"-dev.json");
+    assert.equal(dev.name,model);
+    for (const w of Object.keys(history.units)) {
+      const rates=timed(dev.tests[w],dev.counts[w]);
+      assert.equal(initial(w).study.release,a.study.release);
+      for (const key of ["signals","negatives","correct","quiet"]) assert.equal(scores[w].dev[key],rates[key]);
+    }
+  }
+  const charts=cohorts({word:"iterate",initial:a,models:[]});
+  if (a.comparison.models.length>1) {
+    for (const key of ["Development","Noise"]) {
+      const points=charts.get(key);
+      assert.equal(points.length,a.comparison.models.length);
+      assert.ok(points.every(p=>p.title!=="Live" && p.usd===0 && p.fit>0));
+    }
+  }
+});
+
 for (const candidateHistory of benchmarksByPack) {
   const candidateWords=Object.keys(candidateHistory.tests);
   const id=candidates.find(c=>c.name===candidateWords[0]).pack;

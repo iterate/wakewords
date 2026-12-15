@@ -17,6 +17,29 @@ import receipts
 
 
 class SpeechInputs(unittest.TestCase):
+    def test_training_clock_is_private_and_enforced(self):
+        with TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            args = ["first", "--epochs", "5"]
+            item = dict(start="2026-12-15T10:00:00+00:00", args=args, recipe="a"*64)
+            self.assertEqual(receipts.reservation(p, item), {})
+            manifest = p / "first.manifest.json"
+            receipts.save(manifest, dict(spec=item["recipe"], command=["train", *args]))
+            at = receipts.ms(item["start"]) + 321
+            slot = dict(after=at, until=at+90000, next=at+1890000, private="omit",
+                        recipe=sha256(manifest.read_bytes()).hexdigest())
+            receipts.save(p / "first.slot.json", slot)
+            public = receipts.reservation(p, item)["slot"]
+            self.assertEqual(set(public), {"after","until","next","recipe"})
+            for late in (dict(start="2026-12-15T10:01:31+00:00"),
+                         dict(start="2026-12-15T09:59:59+00:00"),
+                         dict(args=["first","--epochs","7"]), dict(recipe="b"*64)):
+                with self.assertRaises(ValueError):
+                    receipts.reservation(p, dict(item, **late))
+            receipts.save(p / "first.slot.json", dict(slot, next=slot["next"]-1))
+            with self.assertRaises(ValueError):
+                receipts.reservation(p, item)
+
     def test_unknown_phones_cannot_silently_change_a_word(self):
         spec = {"sir": {"phones": ["sˈɜː", "sˈɝ"]}}
         with self.assertRaisesRegex(ValueError, "sir.*ɝ"):
@@ -223,8 +246,10 @@ class FrozenComparisons(unittest.TestCase):
                                    self.root, ["sir"], self.tasks, snapshot)
 
     def test_replay_uses_first_decision_for_each_detector(self):
+        first = self.compare()
         previous = self.compare(1)
         combined = self.compare(1, 2)
+        self.assertEqual(combined["models"][0]["selection"], first["selection"])
         self.assertEqual(combined["models"][1]["selection"], previous["selection"])
         self.assertEqual(combined["selected"], self.tasks[-1]["args"][-1])
         self.assertEqual(receipts.read(receipts.PUBLIC / previous["selection"]), receipts.read(self.choices[1]))
@@ -233,6 +258,16 @@ class FrozenComparisons(unittest.TestCase):
             self.compare(2)
         with self.assertRaisesRegex(ValueError, "extend"):
             self.compare(1, 1)
+
+    def test_later_cohorts_cannot_fill_in_old_results(self):
+        (self.root / "first/test.json").unlink()
+        decisions = self.compare(1, 2)
+        self.assertNotIn("test", decisions["models"][0]["scores"]["sir"])
+        self.assertIn("test", decisions["models"][1]["scores"]["sir"])
+        file = self.root / "third/test.json"
+        receipts.save(file, dict(receipts.read(file), cohort="different"))
+        with self.assertRaisesRegex(ValueError, "different test slices"):
+            self.compare(1, 2)
 
     def test_no_retroactive_decisions(self):
         for i in (0, 1):

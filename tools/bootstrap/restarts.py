@@ -7,6 +7,22 @@ import numpy as np
 from corpus import HOP, RATE
 
 
+def without_onset(data):
+    """Set the post-network onset gain to one. Never rewrite a source file."""
+    from bundle import HEAD, HEADER, layout
+    from zlib import crc32
+    _, stride = layout(data)
+    magic, version, count, length, crc = HEADER.unpack_from(data)
+    if (magic.rstrip(b"\0") != b"IKWW2" or version != 2 or length != len(data)
+            or crc32(data[HEADER.size:]) != crc):
+        raise ValueError("Expected an intact IKWW2 pack")
+    result = bytearray(data)
+    for start in range(length - count * stride, length, stride):
+        result[start + HEAD.size - 3] = 0
+    result[20:24] = crc32(result[HEADER.size:]).to_bytes(4, "little")
+    return bytes(result)
+
+
 def boundaries(x):
     # Causal, speech-dependent cuts. Never consult the prompt or its timing.
     floor, quiet, voiced = 0.002, 0, 0
@@ -90,14 +106,15 @@ def compare(game, audio, original=False, strict=False):
         yield kind, events
 
 
-def background(game, lab, strict=False):
+def background(game, lab, strict=False, continuous=False):
     result = {}
     for source in ["dev-clean", "dev-other"]:
         path = Path(lab) / "data" / "astra" / "speech" / (source + ".pcm")
         x = np.memmap(path, dtype="<i2", mode="r")
         x = x[:len(x) // HOP * HOP]
         row = dict(hours=len(x) / RATE / 3600, pcm=sha256(memoryview(x)).hexdigest())
-        for kind, events in compare(game, x, original=True, strict=strict):
+        streams = [("continuous", game.events(x))] if continuous else compare(game, x, original=True, strict=strict)
+        for kind, events in streams:
             row[kind] = dict(hits=len(events), byName=Counter(w for _, w in events))
         result[source] = row
     return result

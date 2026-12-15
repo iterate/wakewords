@@ -242,3 +242,24 @@ tuckle greetings hello --repeats 64 --copies 8 --seed 121505
 For each of 18 starters the script chooses 64 training voices per name, reusing a voice only after that starter has cycled through the pool. Each voice makes two continuous Piper readings. A direct call gets a target at the end of the name. A mention or a similar sound gets no target. Half the pairs have a written comma. The renderer must find the exact name’s phonemes after the greeting before a positive can enter the mix. The same synthesizer speaks both parts in one pass. This keeps the rhythm of a real phrase. We leave “Psst” and “Yoo-hoo” out of this bank and reserve *Oi* for its own detector.
 
 Each name adds 1,152 pairs, 2,304 readings and 18,432 training windows with independent changes in speed, level, room response, filtering and background sound. Allow 203 MiB per name. The receipt separates source readings from augmented windows and includes the ordered audio digest and code hash. Pass `--supplement hello` to `train` without `--match`. Keep the baseline, check both calls and mentions with the same lead-in, and measure false wakes during continuous speech before considering a change to the game.
+
+### Hearing a name in conversation
+
+Start the [three-name comparison](SITUATIONS.md) with a fresh `WAKE_WORK` and the same pinned lab. The historical six-name tests used different audio. The three-name baseline is a new training run. It does not change the model served to players.
+
+```sh
+trio() { python tools/bootstrap/bootstrap.py --spec tools/bootstrap/originals.json "$@"; }
+for part in 0 1 2; do trio synth --parts 3 --part "$part"; done
+trio audit
+trio mix scenes --count 98304 --seed 121510 --music --conversations
+trio greetings inside --turns --repeats 48 --copies 8 --seed 121511
+trio train foundation --samples scenes --warp --window-loss .36 --delay 1 \
+  --epochs 16 --qat 4 --device mps --seed 1881
+trio calibrate foundation --onset --adaptive --denoise --dialogue --budget .20 --minimum .22 --penalty 1.12
+trio report foundation --split dev --streams dev-clean dev-other arguments
+trio report foundation --split dev --stress
+```
+
+The baseline uses only `scenes`. The next fit draws a quarter of each batch from `inside`. The [mixture rules](GREETINGS.md#names-inside-a-sentence) keep the caller’s cue within 1.92 seconds even when the audio is slowed down. The [invitation experiment](BOUNDARY.md) separately asks whether to accept every “Let’s get *Iterate*” opening. The game leaves that choice to the player.
+
+The public stage log records training time, the speech sources, the counts of hard mixes and the training slot for each new fit. Only the website’s own queue needs a reservation. Anyone reproducing the experiments locally can run these commands without signing in.

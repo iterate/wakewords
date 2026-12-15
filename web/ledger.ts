@@ -55,9 +55,16 @@ export function initial(word:string) {
   const units=archive.banks[word as keyof typeof archive.banks];
   if (archive.release!==release || !units) return null;
   const heads=Object.keys(archive.banks).length;
+  // The new three-name experiment has a different dataset and no paid
+  // speech. Keep it out of the original six-head history and cost curve.
+  const lab=bootstraps.originals;
+  const study=Object.hasOwn(lab.banks,word) ? {
+    release:lab.release,fits:lab.fits,speakers:lab.speakers
+  } : undefined;
   // All saved speech predates the first evaluation. A missing compute
   // price stays missing. Never allocate a new speech charge per checkpoint.
   return {heads,units,shared:archive.shared,...originalSpeech,estimatedNanoUSD:quote(units,originalSpeech.rates),fits:archive.fits,
+    study,comparison:study ? lab.comparison : undefined,
     history:archive.captures.map(r=>({...r,allocatedMs:Math.round(archive.fits.filter(f=>f.at<=r.at)
       .reduce((sum,f)=>sum+f.wallMs,0)/heads)}))};
 }

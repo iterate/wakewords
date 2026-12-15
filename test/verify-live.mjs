@@ -13,6 +13,7 @@ import { checkRelease } from "./lib/community-release.mjs";
 const folder = path.join(ROOT, "web/public");
 const local = async (file) => readFile(path.join(folder, file));
 const catalog = JSON.parse(await local("packs/index.json"));
+const labs = JSON.parse(await readFile(path.join(ROOT,"web/bootstrap-usage.json"),"utf8"));
 const origin = new URL(process.env.WAKEWORDS_URL || catalog.base_url).origin;
 const digest = (data) => createHash("sha256").update(data).digest("hex");
 const aggregate = catalog.packs.find((p) => p.id === "iterate-pack");
@@ -90,8 +91,10 @@ for (const script of ["free", "words", "commands", "full-suite", "british-t", "c
 }
 for (const path of ["bootstrap.md","skills/bootstrap-wake-word/SKILL.md","js/lesson.js","js/candidates.js",
     "js/propose.js","propose.css",...gameWords.slice(1).map(w=>"runs-card-"+w+".png")]) assets.set("/"+path,path);
-for (const {release:names,history:candidateHistory} of groups) {
-  for (const {sha256,diagnostics=[]} of candidateHistory.runs)
+for (const [id,lab] of Object.entries(labs)) {
+  const names={sha256:lab.release};
+  const history=groups.find(g=>g.release.id===id)?.history;
+  for (const {sha256,diagnostics=[]} of history?.runs || [])
     for (const suffix of [".ikww",".json",...diagnostics.map(d=>"-"+d+".json")]) {
       const path="packs/bootstrap/"+sha256+suffix;
       assets.set("/"+path,path);
@@ -324,9 +327,9 @@ for(const word of monitored) {
   assert.doesNotMatch(JSON.stringify(page),/private-|speaker|participant|transcript|sessionId|receipt/);
   const issued=await (await get("/api/open/releases/"+word)).json();
   assert.equal(issued.word,word);
-  if (word==="tuckle") {
-    const stable=groups.find(g=>g.release.id===word).release.sha256;
-    const stages=JSON.parse(await local("packs/bootstrap/"+stable+"-log.json"));
+  const lab=Object.values(labs).find(l=>Object.hasOwn(l.banks,word));
+  if (lab?.comparison) {
+    const stages=JSON.parse(await local("packs/bootstrap/"+lab.release+"-log.json"));
     assert.deepEqual(issued.comparison,stages.comparison);
   }
   const checked=new Set();

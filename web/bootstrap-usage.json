@@ -1014,5 +1014,161 @@
         }
       ]
     }
+  },
+  "originals": {
+    "release": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987",
+    "banks": {
+      "computer": {
+        "piperClips": 8432,
+        "piperSamples": 145166699,
+        "train": 6800,
+        "dev": 672,
+        "test": 952,
+        "fixture": 8,
+        "edgeClips": 0,
+        "geminiClips": 0,
+        "geminiCalls": 0,
+        "inputTokens": 0,
+        "audioTokens": 0,
+        "missing": 0,
+        "estimatedNanoUSD": 0
+      },
+      "iterate": {
+        "piperClips": 8432,
+        "piperSamples": 135788010,
+        "train": 6800,
+        "dev": 672,
+        "test": 952,
+        "fixture": 8,
+        "edgeClips": 0,
+        "geminiClips": 0,
+        "geminiCalls": 0,
+        "inputTokens": 0,
+        "audioTokens": 0,
+        "missing": 0,
+        "estimatedNanoUSD": 0
+      },
+      "jeeves": {
+        "piperClips": 8425,
+        "piperSamples": 125444545,
+        "train": 6793,
+        "dev": 672,
+        "test": 952,
+        "fixture": 8,
+        "excludedNear": 7,
+        "edgeClips": 0,
+        "geminiClips": 0,
+        "geminiCalls": 0,
+        "inputTokens": 0,
+        "audioTokens": 0,
+        "missing": 0,
+        "estimatedNanoUSD": 0
+      }
+    },
+    "captures": [
+      {
+        "model": "foundation",
+        "at": 1797326553000,
+        "sha256": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987",
+        "paid": {
+          "computer": 0,
+          "iterate": 0,
+          "jeeves": 0
+        }
+      }
+    ],
+    "fits": [
+      {
+        "fit": "foundation",
+        "at": 1797326455000,
+        "wallMs": 378660,
+        "heads": 3,
+        "words": [
+          "computer",
+          "iterate",
+          "jeeves"
+        ],
+        "success": true,
+        "weights": "a8d3c9bb7d858fe1ec5affe63d8cda291c836a3eb03cb569fc9ea51c9435b83e",
+        "pack": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987",
+        "settings": {
+          "samples": "scenes",
+          "init": null,
+          "seed": 1881,
+          "device": "mps",
+          "epochs": 16,
+          "qat": 4,
+          "lr": 0.003,
+          "batch": 128
+        }
+      }
+    ],
+    "speakers": {
+      "train": 850,
+      "dev": 84,
+      "test": 119,
+      "fixture": 1
+    },
+    "comparison": {
+      "selection": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987-selection.json",
+      "selected": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987",
+      "models": [
+        {
+          "model": "foundation",
+          "at": 1797326553000,
+          "sha256": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987",
+          "paid": {
+            "computer": 0,
+            "iterate": 0,
+            "jeeves": 0
+          },
+          "weights": "a8d3c9bb7d858fe1ec5affe63d8cda291c836a3eb03cb569fc9ea51c9435b83e",
+          "scores": {
+            "computer": {
+              "dev": {
+                "signals": 672,
+                "negatives": 672,
+                "correct": 556,
+                "quiet": 666
+              },
+              "stress": {
+                "signals": 84,
+                "negatives": 84,
+                "correct": 59,
+                "quiet": 83
+              }
+            },
+            "iterate": {
+              "dev": {
+                "signals": 672,
+                "negatives": 672,
+                "correct": 506,
+                "quiet": 655
+              },
+              "stress": {
+                "signals": 84,
+                "negatives": 84,
+                "correct": 41,
+                "quiet": 83
+              }
+            },
+            "jeeves": {
+              "dev": {
+                "signals": 672,
+                "negatives": 672,
+                "correct": 497,
+                "quiet": 660
+              },
+              "stress": {
+                "signals": 84,
+                "negatives": 84,
+                "correct": 0,
+                "quiet": 84
+              }
+            }
+          }
+        }
+      ]
+    }
   }
 }

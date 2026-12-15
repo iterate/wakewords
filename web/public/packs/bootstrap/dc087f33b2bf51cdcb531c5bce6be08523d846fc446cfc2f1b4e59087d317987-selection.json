@@ -1,0 +1,22 @@
+{
+  "frozenAt": "2026-12-15T09:24:17+00:00",
+  "release": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987",
+  "models": [
+    {
+      "name": "foundation",
+      "sha256": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987",
+      "cohort": "866d01f06b3e45c19b050609dcba67bdd0f36d60828b4c3152c40fc4d9139340",
+      "stressCohort": "d78b4a930959de996117b0a6526dd930681d870575d48c8dc1353dfac4d3fb5a",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 5,
+      "backgroundPerHour": 0.22931350162226566,
+      "balanced": 0.8779761904761905,
+      "noisy": 0.6944444444444444,
+      "objective": 0.832093253968254
+    }
+  ]
+}

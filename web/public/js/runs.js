@@ -262,9 +262,15 @@ function activity(data,groups) {
       if (a.comparison) note.append(" · ",link("Compare experiments","/packs/bootstrap/"+a.comparison.selection),
         " · ",link("All detectors",open+"#models"));
     }
-    $("fits").replaceChildren(...a.fits.slice().reverse().map(f=>{
+    if (a.study) {
+      $("original").querySelector("summary").textContent="Synthetic training · "+(a.fits.length+a.study.fits.length)+" attempts";
+      $("fit-note").replaceChildren("The new three-name runs use different speech from the original six-name runs. ",
+        link("Stage log","/packs/bootstrap/"+a.study.release+"-log.json")," · ",
+        link("Detectors and benchmarks",open+"#models"));
+    }
+    $("fits").replaceChildren(...[...a.fits,...(a.study?.fits||[])].reverse().map(f=>{
       const row=el("div",null,"line");
-      if (a.family!=="names") {
+      if (a.family!=="names" && !f.heads) {
         row.append(link(f.fit,build(f.fit)),el("small",date(f.at)),el("b",minutes(f.wallMs)));
         return row;
       }

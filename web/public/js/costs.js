@@ -126,6 +126,13 @@ function summary(data) {
       a.fits.length+" logged fits. "+number(u.piperClips+u.kokoroClips+u.edgeCalls)+" other speech clips"+extracted+
       ". "+number(a.shared.extractedClips)+" additional clips shared by all six words.");
     breakdown.unshift(speech,local);
+    if (a.study) {
+      const ms=a.study.fits.reduce((n,f)=>n+f.wallMs/f.heads,0);
+      const calls=bill("Names in sentences",null,minutes(ms)+
+        " allocated to this name in the three-name experiment. Local synthesis used no paid speech service.");
+      calls.append(link("Training log","/packs/bootstrap/"+a.study.release+"-log.json"));
+      breakdown.push(calls);
+    }
   }
   replaceItems($("breakdown"),breakdown);
   $("unpriced").textContent="We count measured work before credits. Earlier API bills, machine power, idle capacity, CPU usage and ongoing storage are unknown.";

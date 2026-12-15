@@ -1,0 +1,657 @@
+{
+  "release": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987",
+  "selection": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987-selection.json",
+  "captures": [
+    {
+      "model": "foundation",
+      "at": 1797326553000,
+      "sha256": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987",
+      "paid": {
+        "computer": 0,
+        "iterate": 0,
+        "jeeves": 0
+      }
+    }
+  ],
+  "events": [
+    {
+      "start": "2026-12-15T07:59:09+00:00",
+      "end": "2026-12-15T08:08:31+00:00",
+      "action": "synth",
+      "seconds": 561.66,
+      "success": true,
+      "recipe": "87b5b10c203fdc749c91a534500cbf0812a121c088389237d2cefb620ba52d89",
+      "words": [
+        "computer",
+        "iterate",
+        "jeeves"
+      ],
+      "args": [
+        "--parts",
+        "3",
+        "--part",
+        "0"
+      ],
+      "wallMs": 561660
+    },
+    {
+      "start": "2026-12-15T08:19:50+00:00",
+      "end": "2026-12-15T08:28:52+00:00",
+      "action": "synth",
+      "seconds": 542.01,
+      "success": true,
+      "recipe": "87b5b10c203fdc749c91a534500cbf0812a121c088389237d2cefb620ba52d89",
+      "words": [
+        "computer",
+        "iterate",
+        "jeeves"
+      ],
+      "args": [
+        "--parts",
+        "3",
+        "--part",
+        "1"
+      ],
+      "wallMs": 542010
+    },
+    {
+      "start": "2026-12-15T08:33:17+00:00",
+      "end": "2026-12-15T08:42:38+00:00",
+      "action": "synth",
+      "seconds": 561.81,
+      "success": true,
+      "recipe": "87b5b10c203fdc749c91a534500cbf0812a121c088389237d2cefb620ba52d89",
+      "words": [
+        "computer",
+        "iterate",
+        "jeeves"
+      ],
+      "args": [
+        "--parts",
+        "3",
+        "--part",
+        "2"
+      ],
+      "wallMs": 561810
+    },
+    {
+      "start": "2026-12-15T08:42:42+00:00",
+      "end": "2026-12-15T08:42:46+00:00",
+      "action": "audit",
+      "seconds": 4.83,
+      "success": true,
+      "recipe": "87b5b10c203fdc749c91a534500cbf0812a121c088389237d2cefb620ba52d89",
+      "words": [
+        "computer",
+        "iterate",
+        "jeeves"
+      ],
+      "args": [],
+      "wallMs": 4830
+    },
+    {
+      "start": "2026-12-15T08:47:25+00:00",
+      "end": "2026-12-15T08:51:21+00:00",
+      "action": "mix",
+      "seconds": 235.28,
+      "success": true,
+      "recipe": "87b5b10c203fdc749c91a534500cbf0812a121c088389237d2cefb620ba52d89",
+      "words": [
+        "computer",
+        "iterate",
+        "jeeves"
+      ],
+      "args": [
+        "scenes",
+        "--count",
+        "98304",
+        "--seed",
+        "121510",
+        "--music",
+        "--conversations"
+      ],
+      "wallMs": 235280,
+      "run": "scenes",
+      "settings": {
+        "count": 98304,
+        "seed": 121510,
+        "conversations": true,
+        "music": true,
+        "paired": false,
+        "focus": [],
+        "synth": [
+          "en_GB-alan-0000.jsonl",
+          "en_GB-alba-0000.jsonl",
+          "en_GB-aru-0000.jsonl",
+          "en_GB-cori-0000.jsonl",
+          "en_GB-jenny_dioco-0000.jsonl",
+          "en_GB-northern_english_male-0000.jsonl",
+          "en_GB-vctk-0000.jsonl",
+          "en_GB-vctk-0016.jsonl",
+          "en_GB-vctk-0032.jsonl",
+          "en_GB-vctk-0048.jsonl",
+          "en_GB-vctk-0064.jsonl",
+          "en_GB-vctk-0080.jsonl",
+          "en_GB-vctk-0096.jsonl",
+          "en_US-l2arctic-0000.jsonl",
+          "en_US-l2arctic-0016.jsonl",
+          "en_US-libritts_r-0000.jsonl",
+          "en_US-libritts_r-0016.jsonl",
+          "en_US-libritts_r-0032.jsonl",
+          "en_US-libritts_r-0048.jsonl",
+          "en_US-libritts_r-0064.jsonl",
+          "en_US-libritts_r-0080.jsonl",
+          "en_US-libritts_r-0096.jsonl",
+          "en_US-libritts_r-0112.jsonl",
+          "en_US-libritts_r-0128.jsonl",
+          "en_US-libritts_r-0144.jsonl",
+          "en_US-libritts_r-0160.jsonl",
+          "en_US-libritts_r-0176.jsonl",
+          "en_US-libritts_r-0192.jsonl",
+          "en_US-libritts_r-0208.jsonl",
+          "en_US-libritts_r-0224.jsonl",
+          "en_US-libritts_r-0240.jsonl",
+          "en_US-libritts_r-0256.jsonl",
+          "en_US-libritts_r-0272.jsonl",
+          "en_US-libritts_r-0288.jsonl",
+          "en_US-libritts_r-0304.jsonl",
+          "en_US-libritts_r-0320.jsonl",
+          "en_US-libritts_r-0336.jsonl",
+          "en_US-libritts_r-0352.jsonl",
+          "en_US-libritts_r-0368.jsonl",
+          "en_US-libritts_r-0384.jsonl",
+          "en_US-libritts_r-0400.jsonl",
+          "en_US-libritts_r-0416.jsonl",
+          "en_US-libritts_r-0432.jsonl",
+          "en_US-libritts_r-0448.jsonl",
+          "en_US-libritts_r-0464.jsonl",
+          "en_US-libritts_r-0480.jsonl",
+          "en_US-libritts_r-0496.jsonl",
+          "en_US-libritts_r-0512.jsonl",
+          "en_US-libritts_r-0528.jsonl",
+          "en_US-libritts_r-0544.jsonl",
+          "en_US-libritts_r-0560.jsonl",
+          "en_US-libritts_r-0576.jsonl",
+          "en_US-libritts_r-0592.jsonl",
+          "en_US-libritts_r-0608.jsonl",
+          "en_US-libritts_r-0624.jsonl",
+          "en_US-libritts_r-0640.jsonl",
+          "en_US-libritts_r-0656.jsonl",
+          "en_US-libritts_r-0672.jsonl",
+          "en_US-libritts_r-0688.jsonl",
+          "en_US-libritts_r-0704.jsonl",
+          "en_US-libritts_r-0720.jsonl",
+          "en_US-libritts_r-0736.jsonl",
+          "en_US-libritts_r-0752.jsonl",
+          "en_US-libritts_r-0768.jsonl",
+          "en_US-libritts_r-0784.jsonl",
+          "en_US-libritts_r-0800.jsonl",
+          "en_US-libritts_r-0816.jsonl",
+          "en_US-libritts_r-0832.jsonl",
+          "en_US-libritts_r-0848.jsonl",
+          "en_US-libritts_r-0864.jsonl",
+          "en_US-libritts_r-0880.jsonl",
+          "en_US-libritts_r-0896.jsonl"
+        ]
+      }
+    },
+    {
+      "start": "2026-12-15T08:52:10+00:00",
+      "end": "2026-12-15T09:06:37+00:00",
+      "action": "greetings",
+      "seconds": 867.36,
+      "success": true,
+      "recipe": "87b5b10c203fdc749c91a534500cbf0812a121c088389237d2cefb620ba52d89",
+      "words": [
+        "computer",
+        "iterate",
+        "jeeves"
+      ],
+      "args": [
+        "inside",
+        "--turns",
+        "--repeats",
+        "48",
+        "--copies",
+        "8",
+        "--seed",
+        "121511"
+      ],
+      "wallMs": 867360,
+      "run": "inside",
+      "settings": {
+        "count": 64512,
+        "seed": 121511,
+        "conversations": true,
+        "music": true,
+        "paired": false,
+        "focus": [],
+        "synth": [
+          "en_GB-alan-0000.jsonl",
+          "en_GB-alba-0000.jsonl",
+          "en_GB-aru-0000.jsonl",
+          "en_GB-cori-0000.jsonl",
+          "en_GB-jenny_dioco-0000.jsonl",
+          "en_GB-northern_english_male-0000.jsonl",
+          "en_GB-vctk-0000.jsonl",
+          "en_GB-vctk-0016.jsonl",
+          "en_GB-vctk-0032.jsonl",
+          "en_GB-vctk-0048.jsonl",
+          "en_GB-vctk-0064.jsonl",
+          "en_GB-vctk-0080.jsonl",
+          "en_GB-vctk-0096.jsonl",
+          "en_US-l2arctic-0000.jsonl",
+          "en_US-l2arctic-0016.jsonl",
+          "en_US-libritts_r-0000.jsonl",
+          "en_US-libritts_r-0016.jsonl",
+          "en_US-libritts_r-0032.jsonl",
+          "en_US-libritts_r-0048.jsonl",
+          "en_US-libritts_r-0064.jsonl",
+          "en_US-libritts_r-0080.jsonl",
+          "en_US-libritts_r-0096.jsonl",
+          "en_US-libritts_r-0112.jsonl",
+          "en_US-libritts_r-0128.jsonl",
+          "en_US-libritts_r-0144.jsonl",
+          "en_US-libritts_r-0160.jsonl",
+          "en_US-libritts_r-0176.jsonl",
+          "en_US-libritts_r-0192.jsonl",
+          "en_US-libritts_r-0208.jsonl",
+          "en_US-libritts_r-0224.jsonl",
+          "en_US-libritts_r-0240.jsonl",
+          "en_US-libritts_r-0256.jsonl",
+          "en_US-libritts_r-0272.jsonl",
+          "en_US-libritts_r-0288.jsonl",
+          "en_US-libritts_r-0304.jsonl",
+          "en_US-libritts_r-0320.jsonl",
+          "en_US-libritts_r-0336.jsonl",
+          "en_US-libritts_r-0352.jsonl",
+          "en_US-libritts_r-0368.jsonl",
+          "en_US-libritts_r-0384.jsonl",
+          "en_US-libritts_r-0400.jsonl",
+          "en_US-libritts_r-0416.jsonl",
+          "en_US-libritts_r-0432.jsonl",
+          "en_US-libritts_r-0448.jsonl",
+          "en_US-libritts_r-0464.jsonl",
+          "en_US-libritts_r-0480.jsonl",
+          "en_US-libritts_r-0496.jsonl",
+          "en_US-libritts_r-0512.jsonl",
+          "en_US-libritts_r-0528.jsonl",
+          "en_US-libritts_r-0544.jsonl",
+          "en_US-libritts_r-0560.jsonl",
+          "en_US-libritts_r-0576.jsonl",
+          "en_US-libritts_r-0592.jsonl",
+          "en_US-libritts_r-0608.jsonl",
+          "en_US-libritts_r-0624.jsonl",
+          "en_US-libritts_r-0640.jsonl",
+          "en_US-libritts_r-0656.jsonl",
+          "en_US-libritts_r-0672.jsonl",
+          "en_US-libritts_r-0688.jsonl",
+          "en_US-libritts_r-0704.jsonl",
+          "en_US-libritts_r-0720.jsonl",
+          "en_US-libritts_r-0736.jsonl",
+          "en_US-libritts_r-0752.jsonl",
+          "en_US-libritts_r-0768.jsonl",
+          "en_US-libritts_r-0784.jsonl",
+          "en_US-libritts_r-0800.jsonl",
+          "en_US-libritts_r-0816.jsonl",
+          "en_US-libritts_r-0832.jsonl",
+          "en_US-libritts_r-0848.jsonl",
+          "en_US-libritts_r-0864.jsonl",
+          "en_US-libritts_r-0880.jsonl",
+          "en_US-libritts_r-0896.jsonl"
+        ],
+        "labels": {
+          "cmd": 1896,
+          "solo": 2136,
+          "near": 1302,
+          "mid": 2730
+        },
+        "pcmSHA256": "885b319e1cb71f09e27224e86b2b55509c6de73ae3928c7f7c33c675040bba55",
+        "mixerSHA256": "d7ca5bfc0e4a80929272a277adc64567c99ce4c1490b20de218418520093f6df",
+        "cueHops": 96,
+        "longestMs": [
+          1901.188,
+          1920.0
+        ],
+        "contexts": {
+          "greeting": 16128,
+          "greetingSecond": 8064,
+          "bareSecond": 8064
+        },
+        "backgrounds": {
+          "speech": 2722,
+          "music": 2693,
+          "noise": 2649
+        },
+        "snrDb": {
+          "-6": 1658,
+          "-3": 1599,
+          "0": 1576,
+          "3": 1670,
+          "6": 1561
+        },
+        "gapHops": {
+          "6": 377,
+          "7": 363,
+          "8": 371,
+          "9": 390,
+          "10": 405,
+          "11": 388,
+          "12": 370,
+          "13": 372,
+          "14": 391,
+          "15": 411,
+          "16": 393,
+          "17": 390,
+          "18": 410,
+          "19": 417,
+          "20": 376,
+          "21": 380,
+          "22": 402,
+          "23": 410,
+          "24": 387,
+          "25": 367,
+          "26": 358,
+          "27": 372,
+          "28": 394,
+          "29": 382,
+          "30": 366,
+          "31": 399,
+          "32": 354,
+          "33": 362,
+          "34": 392,
+          "35": 366,
+          "36": 378,
+          "37": 366,
+          "38": 368,
+          "39": 347,
+          "40": 356,
+          "41": 339,
+          "42": 356,
+          "43": 341,
+          "44": 343,
+          "45": 342,
+          "46": 401,
+          "47": 329,
+          "48": 347
+        },
+        "pairs": 4032,
+        "copies": 8,
+        "speakers": 843,
+        "starters": [
+          "Hey",
+          "Yo",
+          "OK",
+          "Okay",
+          "Hi",
+          "Hello",
+          "Um",
+          "Uh",
+          "Oh",
+          "Well",
+          "So",
+          "Right",
+          "Listen",
+          "Excuse me",
+          "Alright",
+          "Hey there",
+          "Erm",
+          "Hiya",
+          "Are you there",
+          "Can you hear me",
+          "Over to you",
+          "Your turn",
+          "One more thing",
+          "I need you",
+          "Wake up",
+          "Good morning",
+          "Listen up",
+          "Go ahead"
+        ],
+        "repeats": 48
+      }
+    },
+    {
+      "start": "2026-12-15T09:14:36+00:00",
+      "end": "2026-12-15T09:20:55+00:00",
+      "action": "train",
+      "seconds": 378.66,
+      "success": true,
+      "recipe": "87b5b10c203fdc749c91a534500cbf0812a121c088389237d2cefb620ba52d89",
+      "words": [
+        "computer",
+        "iterate",
+        "jeeves"
+      ],
+      "args": [
+        "foundation",
+        "--samples",
+        "scenes",
+        "--warp",
+        "--window-loss",
+        ".36",
+        "--delay",
+        "1",
+        "--epochs",
+        "16",
+        "--qat",
+        "4",
+        "--device",
+        "mps",
+        "--seed",
+        "1881"
+      ],
+      "wallMs": 378660,
+      "run": "foundation",
+      "slot": {
+        "recipe": "256293283496ad0c910a4943123e9714b2285162dbd0fda2c6e1e01cd3c197b6",
+        "after": 1797326074265,
+        "until": 1797326164265,
+        "next": 1797327964265
+      },
+      "weights": "a8d3c9bb7d858fe1ec5affe63d8cda291c836a3eb03cb569fc9ea51c9435b83e",
+      "pack": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987",
+      "settings": {
+        "samples": "scenes",
+        "init": null,
+        "seed": 1881,
+        "device": "mps",
+        "epochs": 16,
+        "qat": 4,
+        "lr": 0.003,
+        "batch": 128
+      }
+    },
+    {
+      "start": "2026-12-15T09:21:07+00:00",
+      "end": "2026-12-15T09:22:33+00:00",
+      "action": "calibrate",
+      "seconds": 85.41,
+      "success": true,
+      "recipe": "87b5b10c203fdc749c91a534500cbf0812a121c088389237d2cefb620ba52d89",
+      "words": [
+        "computer",
+        "iterate",
+        "jeeves"
+      ],
+      "args": [
+        "foundation",
+        "--onset",
+        "--adaptive",
+        "--denoise",
+        "--dialogue",
+        "--budget",
+        ".20",
+        "--minimum",
+        ".22",
+        "--penalty",
+        "1.12"
+      ],
+      "wallMs": 85410,
+      "run": "foundation"
+    },
+    {
+      "start": "2026-12-15T09:22:33+00:00",
+      "end": "2026-12-15T09:24:09+00:00",
+      "action": "report",
+      "seconds": 95.61,
+      "success": true,
+      "recipe": "87b5b10c203fdc749c91a534500cbf0812a121c088389237d2cefb620ba52d89",
+      "words": [
+        "computer",
+        "iterate",
+        "jeeves"
+      ],
+      "args": [
+        "foundation",
+        "--split",
+        "dev",
+        "--streams",
+        "dev-clean",
+        "dev-other",
+        "arguments"
+      ],
+      "wallMs": 95610,
+      "run": "foundation"
+    },
+    {
+      "start": "2026-12-15T09:24:10+00:00",
+      "end": "2026-12-15T09:24:16+00:00",
+      "action": "report",
+      "seconds": 6.82,
+      "success": true,
+      "recipe": "87b5b10c203fdc749c91a534500cbf0812a121c088389237d2cefb620ba52d89",
+      "words": [
+        "computer",
+        "iterate",
+        "jeeves"
+      ],
+      "args": [
+        "foundation",
+        "--split",
+        "dev",
+        "--stress"
+      ],
+      "wallMs": 6820,
+      "run": "foundation"
+    }
+  ],
+  "speakers": {
+    "train": 850,
+    "dev": 84,
+    "test": 119,
+    "fixture": 1
+  },
+  "units": {
+    "computer": {
+      "piperClips": 8432,
+      "piperSamples": 145166699,
+      "train": 6800,
+      "dev": 672,
+      "test": 952,
+      "fixture": 8,
+      "edgeClips": 0,
+      "geminiClips": 0,
+      "geminiCalls": 0,
+      "inputTokens": 0,
+      "audioTokens": 0,
+      "missing": 0,
+      "estimatedNanoUSD": 0
+    },
+    "iterate": {
+      "piperClips": 8432,
+      "piperSamples": 135788010,
+      "train": 6800,
+      "dev": 672,
+      "test": 952,
+      "fixture": 8,
+      "edgeClips": 0,
+      "geminiClips": 0,
+      "geminiCalls": 0,
+      "inputTokens": 0,
+      "audioTokens": 0,
+      "missing": 0,
+      "estimatedNanoUSD": 0
+    },
+    "jeeves": {
+      "piperClips": 8425,
+      "piperSamples": 125444545,
+      "train": 6793,
+      "dev": 672,
+      "test": 952,
+      "fixture": 8,
+      "excludedNear": 7,
+      "edgeClips": 0,
+      "geminiClips": 0,
+      "geminiCalls": 0,
+      "inputTokens": 0,
+      "audioTokens": 0,
+      "missing": 0,
+      "estimatedNanoUSD": 0
+    }
+  },
+  "speech": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987-speech.json",
+  "volunteerSeconds": 0,
+  "electricityUsd": null,
+  "comparison": {
+    "selection": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987-selection.json",
+    "selected": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987",
+    "models": [
+      {
+        "model": "foundation",
+        "at": 1797326553000,
+        "sha256": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987",
+        "paid": {
+          "computer": 0,
+          "iterate": 0,
+          "jeeves": 0
+        },
+        "weights": "a8d3c9bb7d858fe1ec5affe63d8cda291c836a3eb03cb569fc9ea51c9435b83e",
+        "scores": {
+          "computer": {
+            "dev": {
+              "signals": 672,
+              "negatives": 672,
+              "correct": 556,
+              "quiet": 666
+            },
+            "stress": {
+              "signals": 84,
+              "negatives": 84,
+              "correct": 59,
+              "quiet": 83
+            }
+          },
+          "iterate": {
+            "dev": {
+              "signals": 672,
+              "negatives": 672,
+              "correct": 506,
+              "quiet": 655
+            },
+            "stress": {
+              "signals": 84,
+              "negatives": 84,
+              "correct": 41,
+              "quiet": 83
+            }
+          },
+          "jeeves": {
+            "dev": {
+              "signals": 672,
+              "negatives": 672,
+              "correct": 497,
+              "quiet": 660
+            },
+            "stress": {
+              "signals": 84,
+              "negatives": 84,
+              "correct": 0,
+              "quiet": 84
+            }
+          }
+        }
+      }
+    ]
+  }
+}

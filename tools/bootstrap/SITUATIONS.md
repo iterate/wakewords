@@ -34,6 +34,10 @@ Use `--voice-index` with one index from 0 to 7 to build or replay just one voice
 
 ## What counts
 
+One useful control keeps every weight, threshold, averaging window and verifier unchanged. Add `--no-onset` to a replay to set the attenuation for recent speech to zero in memory. This tests the effect of the pause rule alone. The resulting bundle hashes differ from those in the game.
+
+For a separate check, run `python tools/bootstrap/conversations.py --continuous`, then repeat with `--no-onset`. Each run plays the complete development streams without resetting between sentences. The output includes duration, waveform hashes and counts by detector. Check the hashes and duration before comparing. These are background activations per hour on recorded speech. A false positive per deliberately difficult mention has a different denominator.
+
 Each voice reads 10 calls and 10 mentions per name, plus two questions about personal preference. The [prompt list](situations.py) includes a bare command, four starters, three direct addresses and two second sentences. Each second sentence follows “I’m on my way.” The gap is 240 ms for the bare name and 640 ms for the greeting. The name is scored at the end of its own phones even if there is more speech. Strip stress for alignment only. Keep a linking r or glide when the synthesizer adds it. Require the cue through the name to fit in 1.92 seconds. Retry a reading that exceeds that bound before measuring any detector.
 
 The four versions of a reading share the caller audio.

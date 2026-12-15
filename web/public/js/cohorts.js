@@ -20,13 +20,13 @@ function cost(r,base) {
 export function cohorts(data,benchmark,trial,standalone=[]) {
   const result=new Map(), a=data.initial;
   const models=a?.comparison?.models;
-  if (models?.some(m=>m.sha256===a.release)) {
+  if (models?.some(m=>m.sha256===(a.study?.release||a.release))) {
     for (const [key,{tag}] of Object.entries(checks)) {
       const rows=models.filter(m=>m.scores[data.word]?.[tag]);
       if (rows.length<2) continue;
       result.set(key,rows.map(m=>{
         const stats=m.scores[data.word][tag], live=m.sha256===a.release;
-        const fit=a.fits.reduce((n,f)=>n+(f.at<=m.at ? f.wallMs/f.heads : 0),0);
+        const fit=(a.study?.fits||a.fits).reduce((n,f)=>n+(f.at<=m.at ? f.wallMs/f.heads : 0),0);
         return {...stats,...errors(stats),score:balanced(stats),at:m.at,fit:Math.round(fit),
           id:m.sha256,title:live ? "Live" : m.model[0].toUpperCase()+m.model.slice(1),
           usd:m.paid[data.word],time:0,

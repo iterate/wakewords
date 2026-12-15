@@ -7,6 +7,7 @@ import { gameWords } from "../lib/roster.mjs";
 import { testWorker } from "../lib/worker.mjs";
 import { charts } from "../../web/insights.ts";
 import trial from "../../web/public/packs/replay.json" with { type:"json" };
+import usage from "../../web/bootstrap-usage.json" with { type:"json" };
 
 for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
   test(engine.name()+" · public runs, matched scores and durable links",{timeout:45000},async t=>{
@@ -74,8 +75,14 @@ for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
     assert.match(await page.innerText("#metrics"),/91 → 130 of 1,654/);
     assert.equal(await page.locator("#scores .line").count(),11);
     assert.match(await page.innerText("#run-3 summary"),/Chose to wait/);
-    assert.equal(await page.locator("#fits .line").count(),bill.initial.fits.length);
-    assert.equal(await page.locator("#fits a").first().getAttribute("href"),"/open?word=computer&build="+bill.initial.fits.at(-1).fit+"#models");
+    const study=bill.initial.study.fits;
+    assert.equal(await page.locator("#fits .line").count(),bill.initial.fits.length+study.length);
+    assert.equal(await page.locator("#fits .fit").count(),study.length);
+    for(const suffix of ["ikww","npz"]) {
+      const href=await page.locator('#fits .fit a[href$=".'+suffix+'"]').first().getAttribute("href");
+      assert.match(href,new RegExp("^/packs/bootstrap/[a-f0-9]{64}\\."+suffix+"$"));
+    }
+    assert.equal(await page.locator("#fits .line:not(.fit) a").first().getAttribute("href"),"/open?word=computer&build="+bill.initial.fits.at(-1).fit+"#models");
     await shot("list");
     await page.locator("#chart").press("Home");
     assert.match(await page.innerText("#model"),/Model 1 ↗/);
@@ -160,7 +167,9 @@ for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
     await page.selectOption("#comparison","Noise");
     assert.match(await page.innerText("#protocol"),/\+6 dB/);
     assert.equal(await page.innerText("#first"),"Live");
-    assert.equal(await page.innerText("#last"),"Accent");
+    const candidates=usage.tuckle.comparison.models;
+    const latest=candidates.at(-1).model;
+    assert.equal(await page.innerText("#last"),latest[0].toUpperCase()+latest.slice(1));
     assert.match(await page.getAttribute("#model","href"),/-stress\.json$/);
     await shot("noise");
     // A slow catalog must never let someone following this link download
@@ -180,7 +189,7 @@ for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
     await page.waitForSelector("#candidates details");
     assert.equal(await page.isVisible("#loading"),false);
     assert.match(await page.getAttribute("#pack","href"),/\/packs\/tuckle\.ikww$/);
-    assert.equal(await page.locator("#candidates > details").count(),2);
+    assert.equal(await page.locator("#candidates > details").count(),candidates.length-1);
     const firstTrial=page.locator("#candidates details").first();
     await firstTrial.locator(":scope > summary").click();
     const href=await firstTrial.locator('a[href*="&build="]').getAttribute("href");
