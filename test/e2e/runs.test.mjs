@@ -144,6 +144,37 @@ for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
       assert.ok((await response.arrayBuffer()).byteLength>100000);
     }
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+    await page.click('#words a[href$="tuckle"]');
+    await page.waitForSelector("#original");
+    await page.selectOption("#comparison","Noise");
+    assert.match(await page.innerText("#protocol"),/\+6 dB/);
+    assert.equal(await page.innerText("#first"),"Live");
+    assert.equal(await page.innerText("#last"),"Accent");
+    assert.match(await page.getAttribute("#model","href"),/-stress\.json$/);
+    await shot("noise");
+    await page.click("#models");
+    await page.waitForSelector("#candidates details");
+    assert.equal(await page.locator("#candidates > details").count(),2);
+    const firstTrial=page.locator("#candidates details").first();
+    await firstTrial.locator(":scope > summary").click();
+    const href=await firstTrial.locator('a[href*="&build="]').getAttribute("href");
+    await page.goto(root+href);
+    await page.waitForSelector("#candidates details[open]");
+    for(const suffix of ["ikww","npz"]) {
+      const path=await page.locator('#candidates details[open] a[href$=".'+suffix+'"]').getAttribute("href");
+      const response=await mf.dispatchFetch(root+path);
+      assert.equal(response.status,200);
+      assert.ok((await response.arrayBuffer()).byteLength>100000);
+    }
+    await shot("downloads");
+    await page.goto(root+"/open?word=tuckle#costs");
+    await page.click('#cohorts [data-key="Development"]');
+    await page.selectOption("#axis","usd");
+    assert.match(await page.innerText("#scored-on"),/Synthetic voices/);
+    assert.doesNotMatch(await page.innerText("#scored-on"),/volunteer/);
+    assert.match(await page.innerText("#result"),/\$0.023/);
+    assert.equal(await page.isVisible("#six"),false);
+    await shot("spending");
     assert.deepEqual(requests.filter(r=>!r.startsWith("GET ") || /owner|sessions|clips|phrases|recordings/.test(r)),[]);
     assert.deepEqual(errors,[]);
   });

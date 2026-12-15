@@ -1,0 +1,54 @@
+{
+  "frozenAt": "2026-12-15T01:23:03+00:00",
+  "release": "939d12ce4e50df5f05976c0bb8be773fa1c841e2f8ce77b53059d3544e1ed207",
+  "models": [
+    {
+      "name": "tuck",
+      "sha256": "696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563",
+      "cohort": "558dfbe8c4fe3e1019fd8d855ee7b9933ea53a30358932157a429e79193d01df",
+      "stressCohort": "336bd0122a12454cca7c31d4b40f08b70d17e98886ce65d82bd19e4173875472",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 4,
+      "backgroundPerHour": 0.18345080129781252,
+      "balanced": 0.8638392857142858,
+      "noisy": 0.5,
+      "objective": 0.7728794642857144
+    },
+    {
+      "name": "filtered",
+      "sha256": "0acac1edb4d504f9ba99b93618932d4f418a0ebc47359cecda27346344f94a0e",
+      "cohort": "558dfbe8c4fe3e1019fd8d855ee7b9933ea53a30358932157a429e79193d01df",
+      "stressCohort": "336bd0122a12454cca7c31d4b40f08b70d17e98886ce65d82bd19e4173875472",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 4,
+      "backgroundPerHour": 0.18345080129781252,
+      "balanced": 0.8608630952380952,
+      "noisy": 0.5,
+      "objective": 0.7706473214285714
+    },
+    {
+      "name": "accent",
+      "sha256": "939d12ce4e50df5f05976c0bb8be773fa1c841e2f8ce77b53059d3544e1ed207",
+      "cohort": "558dfbe8c4fe3e1019fd8d855ee7b9933ea53a30358932157a429e79193d01df",
+      "stressCohort": "336bd0122a12454cca7c31d4b40f08b70d17e98886ce65d82bd19e4173875472",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 0,
+      "backgroundPerHour": 0.0,
+      "balanced": 0.9017857142857143,
+      "noisy": 0.7797619047619048,
+      "objective": 0.8712797619047619
+    }
+  ]
+}

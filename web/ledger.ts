@@ -46,6 +46,7 @@ export function initial(word:string) {
     const names=Object.keys(bootstrap.banks);
     const fits=bootstrap.fits.filter(f=>f.words.includes(word));
     return {family:"names",release:bootstrap.release,heads:names.length,units,fits,speakers:bootstrap.speakers,
+      comparison:"comparison" in bootstrap ? bootstrap.comparison : undefined,
       estimatedNanoUSD:units.estimatedNanoUSD,
       history:bootstrap.captures.map(({model,at,sha256,paid})=>({model,at,sha256,estimatedNanoUSD:(paid as Record<string,number>)[word],
         allocatedMs:Math.round(fits.filter(f=>f.at<=at).reduce((sum,f)=>sum+f.wallMs/f.heads,0))}))};

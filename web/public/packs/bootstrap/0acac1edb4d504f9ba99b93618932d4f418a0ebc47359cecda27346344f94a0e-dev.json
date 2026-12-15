@@ -1,0 +1,81 @@
+{
+  "name": "filtered",
+  "split": "dev",
+  "sha256": "0acac1edb4d504f9ba99b93618932d4f418a0ebc47359cecda27346344f94a0e",
+  "bytes": 109768,
+  "tests": {
+    "tuckle": [
+      336,
+      168,
+      168,
+      336,
+      168,
+      168
+    ]
+  },
+  "counts": {
+    "tuckle": [
+      278,
+      167,
+      168,
+      211,
+      165,
+      168
+    ]
+  },
+  "failures": {
+    "tuckle": {
+      "miss": 177,
+      "wrong": 0,
+      "early": 2,
+      "late": 4,
+      "multiple": 0
+    }
+  },
+  "falseTriggers": {
+    "tuckle": {
+      "tuckle": 4
+    }
+  },
+  "engines": {
+    "piper/tuckle": {
+      "reject": 668,
+      "mid": 336,
+      "hit": 489,
+      "solo": 336,
+      "near": 336,
+      "cmd": 336,
+      "miss": 177,
+      "false": 4,
+      "early": 2,
+      "late": 4
+    }
+  },
+  "pronunciations": {},
+  "speakers": 84,
+  "cohort": "558dfbe8c4fe3e1019fd8d855ee7b9933ea53a30358932157a429e79193d01df",
+  "medianHitMs": {
+    "tuckle": 39.8
+  },
+  "streams": {
+    "dev-clean": {
+      "hours": 5.387811111111111,
+      "events": 2,
+      "byWord": {
+        "tuckle": 2
+      }
+    },
+    "dev-other": {
+      "hours": 5.121183333333333,
+      "events": 0,
+      "byWord": {}
+    },
+    "arguments": {
+      "hours": 11.295216666666667,
+      "events": 2,
+      "byWord": {
+        "tuckle": 2
+      }
+    }
+  }
+}

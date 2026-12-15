@@ -3,7 +3,8 @@ import { plainWords,displayName,quickPath } from "./links.js";
 import { spoken } from "./words.js";
 import { listener } from "./character.js";
 import { liveQuery,reviewTime } from "./live.js";
-import { cohorts,minutes,money } from "./costs.js";
+import { checks,cohorts } from "./cohorts.js";
+import { minutes,money } from "./costs.js";
 import { logEntry,runNumber,runPath,tokenUsage } from "./run-log.js";
 import { explore,ceiling,describeRates,markers,percent,showRates } from "./rates.js";
 
@@ -47,7 +48,7 @@ $("share").onclick=async()=>{
 const comparisons={History:"Model history",Detectors:"Network vs live",Clips:"Calibration vs live",Calibration:"Calibrations"};
 function compare(groups,ids) {
   const menu=$("comparison"), previous=menu.value;
-  menu.replaceChildren(...[...groups.keys()].map(key=>new Option(comparisons[key] || "Networks · "+key.split(" · ")[1].slice(0,7),key)));
+  menu.replaceChildren(...[...groups.keys()].map(key=>new Option(comparisons[key] || (key.startsWith("Network · ") ? key.slice(0,17) : key),key)));
   if (groups.has(previous)) menu.value=previous;
   menu.disabled=groups.size===1;
   $("progress").hidden=!groups.size;
@@ -57,7 +58,7 @@ function compare(groups,ids) {
     const chart=$("chart"),target=$("plot"),high=ceiling(rows),first=rows[0],last=rows.at(-1);
     const label=p=>history && p===last ? p.title+" · Live" : p.title;
     const protocol=history ? "Same synthetic tests" : key==="Detectors" ? "Synthetic speech with timing" :
-      key==="Clips" ? "Synthetic clips without timing" : "Same volunteer validation set";
+      key==="Clips" ? "Synthetic clips without timing" : checks[key]?.hint || "Same volunteer validation set";
     $("protocol").textContent=protocol+" · Lower is better";
     $("first").textContent=first.title;
     $("last").textContent=rows.length>1 ? label(last) : "";
@@ -261,6 +262,8 @@ function activity(data,groups) {
         " audio tokens for this name. ",link("Speech receipts",path+"-speech.json")," · "
       ] : ["Trained locally with synthetic speech. No paid speech requests. "]),
         link("Stage log",path+"-log.json")," · ",link("Model selection",path+"-selection.json"));
+      if (a.comparison) note.append(" · ",link("Compare experiments","/packs/bootstrap/"+a.comparison.selection),
+        " · ",link("All detectors",open+"#models"));
     }
     $("fits").replaceChildren(...a.fits.slice().reverse().map(f=>{
       const row=el("div",null,"line");
@@ -277,6 +280,9 @@ function activity(data,groups) {
       const base="/packs/bootstrap/";
       if (f.weights) entry.append(link("Weights",base+f.weights+".npz"));
       if (f.pack) entry.append(" · ",link("Detector",base+f.pack+".ikww"));
+      const trial=a.comparison?.models.find(m=>m.sha256===f.pack)?.scores[word];
+      if (trial?.independent) entry.append(" · ",link("Other voices",base+f.pack+"-independent.json"));
+      if (trial?.["game-test"]) entry.append(" · ",link("All words",base+f.pack+"-game-test.json"));
       row.classList.add("fit");
       row.append(entry,el("b",minutes(f.wallMs)));
       return row;

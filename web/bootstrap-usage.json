@@ -817,20 +817,21 @@
       "tuckle": {
         "piperClips": 8432,
         "piperSamples": 120275417,
-        "train": 6800,
+        "train": 6897,
         "dev": 672,
         "test": 952,
         "fixture": 8,
+        "geminiClips": 97,
+        "geminiSamples": 1537440,
         "kokoroClips": 306,
         "kokoroSamples": 7428400,
         "independent": 306,
-        "edgeClips": 0,
-        "geminiClips": 0,
-        "geminiCalls": 0,
-        "inputTokens": 0,
-        "audioTokens": 0,
+        "geminiCalls": 100,
+        "inputTokens": 453,
+        "audioTokens": 2540,
         "missing": 0,
-        "estimatedNanoUSD": 0
+        "estimatedNanoUSD": 23086500,
+        "edgeClips": 0
       }
     },
     "captures": [
@@ -865,14 +866,153 @@
           "lr": 0.003,
           "batch": 128
         }
+      },
+      {
+        "fit": "accent",
+        "at": 1797297625000,
+        "wallMs": 114430,
+        "heads": 1,
+        "words": [
+          "tuckle"
+        ],
+        "success": true,
+        "weights": "a93744f221f889c96246b34edf66441cac3d6350da31cf33a754bf70a9a253e2",
+        "pack": "939d12ce4e50df5f05976c0bb8be773fa1c841e2f8ce77b53059d3544e1ed207",
+        "settings": {
+          "samples": "voices",
+          "init": "tuck",
+          "seed": 1718,
+          "device": "mps",
+          "epochs": 8,
+          "qat": 3,
+          "lr": 0.00068,
+          "batch": 128
+        }
       }
     ],
     "speakers": {
-      "train": 850,
+      "train": 870,
       "dev": 84,
       "test": 119,
       "fixture": 1,
       "independent": 17
+    },
+    "comparison": {
+      "selection": "939d12ce4e50df5f05976c0bb8be773fa1c841e2f8ce77b53059d3544e1ed207-comparison.json",
+      "selected": "939d12ce4e50df5f05976c0bb8be773fa1c841e2f8ce77b53059d3544e1ed207",
+      "models": [
+        {
+          "model": "tuck",
+          "at": 1797294435000,
+          "sha256": "696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563",
+          "paid": {
+            "tuckle": 0
+          },
+          "weights": "c8552758f1b005793b142ae8117d4c594ba56261cb20c5e7816d7b377e838a4e",
+          "scores": {
+            "tuckle": {
+              "dev": {
+                "signals": 672,
+                "negatives": 672,
+                "correct": 495,
+                "quiet": 666
+              },
+              "stress": {
+                "signals": 84,
+                "negatives": 84,
+                "correct": 0,
+                "quiet": 84
+              },
+              "test": {
+                "signals": 952,
+                "negatives": 952,
+                "correct": 709,
+                "quiet": 831
+              },
+              "game-test": {
+                "signals": 952,
+                "negatives": 952,
+                "correct": 648,
+                "quiet": 814
+              },
+              "independent": {
+                "signals": 119,
+                "negatives": 187,
+                "correct": 23,
+                "quiet": 179
+              }
+            }
+          }
+        },
+        {
+          "model": "filtered",
+          "at": 1797297422000,
+          "sha256": "0acac1edb4d504f9ba99b93618932d4f418a0ebc47359cecda27346344f94a0e",
+          "paid": {
+            "tuckle": 23086500
+          },
+          "weights": "c8552758f1b005793b142ae8117d4c594ba56261cb20c5e7816d7b377e838a4e",
+          "scores": {
+            "tuckle": {
+              "dev": {
+                "signals": 672,
+                "negatives": 672,
+                "correct": 489,
+                "quiet": 668
+              },
+              "stress": {
+                "signals": 84,
+                "negatives": 84,
+                "correct": 0,
+                "quiet": 84
+              }
+            }
+          }
+        },
+        {
+          "model": "accent",
+          "at": 1797297696000,
+          "sha256": "939d12ce4e50df5f05976c0bb8be773fa1c841e2f8ce77b53059d3544e1ed207",
+          "paid": {
+            "tuckle": 23086500
+          },
+          "weights": "a93744f221f889c96246b34edf66441cac3d6350da31cf33a754bf70a9a253e2",
+          "scores": {
+            "tuckle": {
+              "dev": {
+                "signals": 672,
+                "negatives": 672,
+                "correct": 548,
+                "quiet": 664
+              },
+              "stress": {
+                "signals": 84,
+                "negatives": 84,
+                "correct": 49,
+                "quiet": 82
+              },
+              "test": {
+                "signals": 952,
+                "negatives": 952,
+                "correct": 780,
+                "quiet": 795
+              },
+              "game-test": {
+                "signals": 952,
+                "negatives": 952,
+                "correct": 712,
+                "quiet": 779
+              },
+              "independent": {
+                "signals": 119,
+                "negatives": 187,
+                "correct": 41,
+                "quiet": 165
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }

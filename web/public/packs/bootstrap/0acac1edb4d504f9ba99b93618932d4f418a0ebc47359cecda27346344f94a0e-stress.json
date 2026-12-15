@@ -1,0 +1,22 @@
+{
+  "name": "filtered",
+  "split": "dev",
+  "sha256": "0acac1edb4d504f9ba99b93618932d4f418a0ebc47359cecda27346344f94a0e",
+  "microphones": {
+    "gain_36": {
+      "tuckle": {
+        "reject": 84,
+        "hit": 75,
+        "miss": 9
+      }
+    },
+    "snr_6": {
+      "tuckle": {
+        "reject": 84,
+        "miss": 84
+      }
+    }
+  },
+  "cohort": "336bd0122a12454cca7c31d4b40f08b70d17e98886ce65d82bd19e4173875472",
+  "examples": 168
+}

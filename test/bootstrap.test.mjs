@@ -6,7 +6,8 @@ import {gameWords} from "./lib/roster.mjs";
 import {initial} from "../web/ledger.ts";
 import {plainWords} from "../web/public/js/links.js";
 import {benchmarksByPack,candidates} from "../web/public/js/candidates.js";
-import {series,voiceCheck} from "../web/public/js/rates.js";
+import {cohorts,checks} from "../web/public/js/cohorts.js";
+import {series,timed,voiceCheck} from "../web/public/js/rates.js";
 import {assemble,unpackSelection} from "../web/public/js/bundle.js";
 import {testWorker} from "./lib/worker.mjs";
 
@@ -34,7 +35,11 @@ for (const candidateHistory of benchmarksByPack) {
     assert.equal(history.volunteerSeconds,0);
     if (id==="names") assert.equal(speech.length,1051);
     if (id==="tuckle") {
-      assert.deepEqual(speech,[]);
+      assert.equal(history.captures[0].paid.tuckle,0);
+      assert.equal(speech.length,100);
+      assert.equal(new Set(speech.map(r=>r.voice)).size,20);
+      assert.ok(speech.every(r=>r.split==="train"));
+      assert.equal(new Set(speech.map(r=>r.accent)).size,15);
       assert.deepEqual(candidateWords,["tuckle"]);
       assert.ok(history.speakers.train>=850 && history.speakers.test>=119);
     } else assert.ok(speech.length>0);
@@ -62,8 +67,10 @@ for (const candidateHistory of benchmarksByPack) {
       assert.ok(a.units.piperClips>0);
       if (id==="tuckle") {
         assert.equal(a.units.edgeClips,0);
-        assert.equal(a.units.geminiClips,0);
-        assert.equal(a.units.train,6800);
+        assert.equal(a.units.geminiClips,97);
+        assert.equal(a.units.train,6800+a.units.geminiClips);
+        assert.equal(a.estimatedNanoUSD,23086500);
+        assert.equal(a.history[0].estimatedNanoUSD,0);
       } else assert.ok(a.units.geminiClips>0 && a.units.edgeClips>0);
       assert.ok(a.units.independent>0 && a.units.fixture>0);
       const total=calls.reduce((n,c)=>n+c.nanoUsd,0);
@@ -136,6 +143,66 @@ for (const candidateHistory of benchmarksByPack) {
       if(item.args.some(a=>["test","independent"].includes(a))) {
         assert.ok(Date.parse(item.start)>=Date.parse(choice.frozenAt));
         assert.ok(item.args.includes(choice.models.find(m=>m.name===item.run).sha256));
+      }
+    }
+  });
+
+  if (id==="tuckle") test("Follow-up experiments keep the original detector and compare identical inputs",()=>{
+    const history=read(release+"-log.json");
+    const original=read(history.selection),a=initial(id);
+    assert.deepEqual(a.comparison,history.comparison);
+    const {selection,selected,models}=a.comparison;
+    const next=read(selection);
+    assert.ok(Date.parse(next.frozenAt)>Date.parse(original.frozenAt));
+    assert.deepEqual(original.models,next.models.slice(0,original.models.length));
+    assert.equal(selected,next.release);
+    assert.equal(models[0].sha256,release);
+    assert.equal(models[0].paid.tuckle,0);
+    assert.equal(models.at(-1).paid.tuckle,a.estimatedNanoUSD);
+    const eligible=next.models.filter(r=>r.backgroundPerHour<=.25)
+      .sort((a,b)=>b.objective-a.objective || a.backgroundPerHour-b.backgroundPerHour);
+    assert.equal(eligible[0].sha256,selected);
+    const charts=cohorts({word:id,initial:a,models:[]},candidateHistory);
+    const reference=new Map();
+    assert.ok(models.length>1);
+    for (const [i,row] of models.entries()) {
+      const {sha256,model,scores}=row;
+      const decision=next.models[i];
+      assert.equal(sha256,decision.sha256);
+      assert.equal(digest(readFileSync(dir+sha256+".ikww")),sha256);
+      assert.ok(row.at<=Date.parse((i?next:original).frozenAt));
+      for (const [tag,stats] of Object.entries(scores.tuckle)) {
+        const report=read(sha256+(tag==="test"?"":"-"+tag)+".json");
+        assert.equal(report.name,model);
+        assert.equal(report.sha256,sha256);
+        const inputs=[report.cohort,report.tests,report.listening];
+        if (!i) reference.set(tag,inputs);
+        assert.deepEqual(inputs,reference.get(tag));
+        if (tag==="stress") {
+          const mic=report.microphones.snr_6.tuckle;
+          assert.equal(stats.correct,mic.hit||0);
+          assert.equal(stats.quiet,mic.reject||0);
+          assert.equal(stats.negatives,(mic.reject||0)+(mic.false||0));
+          assert.equal(stats.signals+stats.negatives,Object.values(mic).reduce((a,b)=>a+b,0));
+        } else {
+          const rates=timed(report.tests.tuckle,report.counts.tuckle);
+          for(const k of ["signals","negatives","correct","quiet"]) assert.equal(stats[k],rates[k]);
+        }
+        if (!["dev","stress"].includes(tag)) {
+          const log=history.events.find(e=>e.run===model && e.action==="report" && e.success &&
+            e.args.includes(report.split) && e.args.includes("--game")===(tag==="game-test"));
+          assert.ok(log.args.includes(sha256));
+          assert.ok(Date.parse(log.start)>=Date.parse((i?next:original).frozenAt));
+        }
+      }
+      for (const [group,{tag}] of Object.entries(checks)) {
+        if (models.filter(m=>m.scores.tuckle[tag]).length<2) continue;
+        const point=charts.get(group).find(p=>p.id===sha256);
+        if (!scores.tuckle[tag]) { assert.equal(point,undefined);continue; }
+        assert.equal(point.usd,row.paid.tuckle);
+        assert.equal(point.fit,Math.round(a.fits.filter(f=>f.at<=row.at).reduce((n,f)=>n+f.wallMs/f.heads,0)));
+        assert.equal(point.time,0);
+        if (tag!=="test") assert.ok(Math.abs(point.score/100-decision[tag==="dev"?"balanced":"noisy"])<1e-10);
       }
     }
   });

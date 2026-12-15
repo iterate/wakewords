@@ -1,0 +1,25 @@
+{
+  "name": "accent",
+  "split": "dev",
+  "sha256": "939d12ce4e50df5f05976c0bb8be773fa1c841e2f8ce77b53059d3544e1ed207",
+  "microphones": {
+    "gain_36": {
+      "tuckle": {
+        "reject": 82,
+        "hit": 77,
+        "miss": 7,
+        "false": 2
+      }
+    },
+    "snr_6": {
+      "tuckle": {
+        "reject": 82,
+        "miss": 35,
+        "hit": 49,
+        "false": 2
+      }
+    }
+  },
+  "cohort": "336bd0122a12454cca7c31d4b40f08b70d17e98886ce65d82bd19e4173875472",
+  "examples": 168
+}

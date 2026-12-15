@@ -56,6 +56,25 @@ Changing the voice generator made a big difference. With [17 Kokoro voices](http
 
 With [all 17 detectors listening](https://wakewords.iterate.com/packs/bootstrap/696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563-game-test.json), 648 of the 952 Piper calls produced only the right wake at the right time. A trigger from another detector can spoil a correct call in the game. [Download the weights](https://wakewords.iterate.com/packs/bootstrap/696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563.ikww) or [reproduce this run](https://git.iterate.com/repos/wakewords/tree/main/tools/bootstrap#tuckle-as-a-single-detector).
 
+### Can *Tuckle* hear you over background noise?
+
+The live detector missed all 84 calls in a check with steady noise. We tried the [same weights with a noise filter](https://wakewords.iterate.com/packs/bootstrap/0acac1edb4d504f9ba99b93618932d4f418a0ebc47359cecda27346344f94a0e.ikww). That didn’t help. We then retrained with 97 extra synthetic clips from 20 voices, 1,400 hard negatives mined from training audio and 24,576 paired clean and noisy examples. The new detector, [Accent](https://wakewords.iterate.com/open?word=tuckle&build=939d12ce4e50df5f05976c0bb8be773fa1c841e2f8ce77b53059d3544e1ed207#models), caught **49 of the 84 noisy calls**. It woke on two of the 84 similar sounds. The live detector stayed quiet on all of them.
+
+We [chose the experiment](https://wakewords.iterate.com/packs/bootstrap/939d12ce4e50df5f05976c0bb8be773fa1c841e2f8ce77b53059d3544e1ed207-comparison.json) on development data, then replayed the original tests. Both detectors heard the same audio. These are repeated synthetic benchmarks. Human recordings remain a separate test.
+
+| Repeated test | Live | Accent |
+| --- | ---: | ---: |
+| False positives | 121 of 952 (12.7%) | 157 of 952 (16.5%) |
+| False negatives | 243 of 952 (25.5%) | 172 of 952 (18.1%) |
+| Wakes during 20.6 hours of background speech | 4 | 0 |
+| Correct calls with all 17 detectors running | 648 of 952 | 712 of 952 |
+| Correct calls on 17 Kokoro voices | 23 of 119 | 41 of 119 |
+| False positives on those voices | 8 of 187 | 22 of 187 |
+
+Accent heard more calls, but more similar sounds fooled it. We kept the original in the game. [Compare the error rates](https://wakewords.iterate.com/runs?word=tuckle) or download the [detector](https://wakewords.iterate.com/packs/bootstrap/939d12ce4e50df5f05976c0bb8be773fa1c841e2f8ce77b53059d3544e1ed207.ikww) and [numeric weights](https://wakewords.iterate.com/packs/bootstrap/a93744f221f889c96246b34edf66441cac3d6350da31cf33a754bf70a9a253e2.npz).
+
+The extra speech cost an estimated **$0.0231** at list prices. All [100 requests](https://wakewords.iterate.com/packs/bootstrap/696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563-speech.json) count, including three clips that didn’t pass screening. The second fit took 114 seconds. We used no volunteer recordings for it. We don’t have a price for local computing time.
+
 ## How well do the six new names work?
 
 On the [133 test voices](https://wakewords.iterate.com/packs/bootstrap/b8680dc07e98adbadce1481f2ff73e7ac93e10b9af1abbb07fdf6985265e0971.json), the six names averaged **91.5%**. When we switched to [17 voices from another speech generator](https://wakewords.iterate.com/packs/bootstrap/b8680dc07e98adbadce1481f2ff73e7ac93e10b9af1abbb07fdf6985265e0971-independent.json), that fell to **75.2%**. *Oi* caught just 28 of 119 calls on time. [Try it with your voice](https://wakewords.iterate.com/?test=mix&words=oi).

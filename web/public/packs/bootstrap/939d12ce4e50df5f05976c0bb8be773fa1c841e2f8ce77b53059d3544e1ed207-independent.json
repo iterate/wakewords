@@ -1,0 +1,59 @@
+{
+  "name": "accent",
+  "split": "independent",
+  "sha256": "939d12ce4e50df5f05976c0bb8be773fa1c841e2f8ce77b53059d3544e1ed207",
+  "bytes": 109768,
+  "tests": {
+    "tuckle": [
+      119,
+      119,
+      68,
+      0,
+      0,
+      0
+    ]
+  },
+  "counts": {
+    "tuckle": [
+      41,
+      97,
+      68,
+      0,
+      0,
+      0
+    ]
+  },
+  "failures": {
+    "tuckle": {
+      "miss": 77,
+      "wrong": 0,
+      "early": 1,
+      "late": 0,
+      "multiple": 0
+    }
+  },
+  "falseTriggers": {
+    "tuckle": {
+      "tuckle": 22
+    }
+  },
+  "engines": {
+    "kokoro/tuckle": {
+      "hit": 41,
+      "solo": 119,
+      "miss": 77,
+      "reject": 165,
+      "near": 119,
+      "false": 22,
+      "mid": 68,
+      "early": 1
+    }
+  },
+  "pronunciations": {},
+  "speakers": 17,
+  "cohort": "a46ac6ad2c778e29bde7729cce5c5874c16e329429ca5bdca86c448d426f07c8",
+  "medianHitMs": {
+    "tuckle": -30.0
+  },
+  "streams": {}
+}

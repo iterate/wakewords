@@ -370,10 +370,611 @@
       ],
       "wallMs": 2240,
       "run": "tuck"
+    },
+    {
+      "start": "2026-12-15T00:57:54+00:00",
+      "end": "2026-12-15T01:01:06+00:00",
+      "action": "gemini",
+      "seconds": 191.76,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "--budget-usd",
+        "0.12",
+        "--limit",
+        "20"
+      ],
+      "wallMs": 191760
+    },
+    {
+      "start": "2026-12-15T01:01:06+00:00",
+      "end": "2026-12-15T01:01:08+00:00",
+      "action": "audit",
+      "seconds": 1.96,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [],
+      "wallMs": 1960
+    },
+    {
+      "start": "2026-12-15T01:03:27+00:00",
+      "end": "2026-12-15T01:03:31+00:00",
+      "action": "audit",
+      "seconds": 3.48,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [],
+      "wallMs": 3480
+    },
+    {
+      "start": "2026-12-15T01:03:31+00:00",
+      "end": "2026-12-15T01:09:21+00:00",
+      "action": "mine",
+      "seconds": 350.11,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "tuck",
+        "--each",
+        "1400",
+        "--sources",
+        "train-clean-100",
+        "houston"
+      ],
+      "wallMs": 350110,
+      "run": "tuck"
+    },
+    {
+      "start": "2026-12-15T01:09:22+00:00",
+      "end": "2026-12-15T01:11:26+00:00",
+      "action": "mix",
+      "seconds": 123.71,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "voices",
+        "--count",
+        "61440",
+        "--seed",
+        "121502",
+        "--music",
+        "--conversations"
+      ],
+      "wallMs": 123710,
+      "run": "voices",
+      "settings": {
+        "count": 61440,
+        "seed": 121502,
+        "conversations": true,
+        "music": true,
+        "paired": false,
+        "focus": [],
+        "synth": [
+          "en_GB-alan-0000.jsonl",
+          "en_GB-alba-0000.jsonl",
+          "en_GB-aru-0000.jsonl",
+          "en_GB-cori-0000.jsonl",
+          "en_GB-jenny_dioco-0000.jsonl",
+          "en_GB-northern_english_male-0000.jsonl",
+          "en_GB-vctk-0000.jsonl",
+          "en_GB-vctk-0016.jsonl",
+          "en_GB-vctk-0032.jsonl",
+          "en_GB-vctk-0048.jsonl",
+          "en_GB-vctk-0064.jsonl",
+          "en_GB-vctk-0080.jsonl",
+          "en_GB-vctk-0096.jsonl",
+          "en_US-l2arctic-0000.jsonl",
+          "en_US-l2arctic-0016.jsonl",
+          "en_US-libritts_r-0000.jsonl",
+          "en_US-libritts_r-0016.jsonl",
+          "en_US-libritts_r-0032.jsonl",
+          "en_US-libritts_r-0048.jsonl",
+          "en_US-libritts_r-0064.jsonl",
+          "en_US-libritts_r-0080.jsonl",
+          "en_US-libritts_r-0096.jsonl",
+          "en_US-libritts_r-0112.jsonl",
+          "en_US-libritts_r-0128.jsonl",
+          "en_US-libritts_r-0144.jsonl",
+          "en_US-libritts_r-0160.jsonl",
+          "en_US-libritts_r-0176.jsonl",
+          "en_US-libritts_r-0192.jsonl",
+          "en_US-libritts_r-0208.jsonl",
+          "en_US-libritts_r-0224.jsonl",
+          "en_US-libritts_r-0240.jsonl",
+          "en_US-libritts_r-0256.jsonl",
+          "en_US-libritts_r-0272.jsonl",
+          "en_US-libritts_r-0288.jsonl",
+          "en_US-libritts_r-0304.jsonl",
+          "en_US-libritts_r-0320.jsonl",
+          "en_US-libritts_r-0336.jsonl",
+          "en_US-libritts_r-0352.jsonl",
+          "en_US-libritts_r-0368.jsonl",
+          "en_US-libritts_r-0384.jsonl",
+          "en_US-libritts_r-0400.jsonl",
+          "en_US-libritts_r-0416.jsonl",
+          "en_US-libritts_r-0432.jsonl",
+          "en_US-libritts_r-0448.jsonl",
+          "en_US-libritts_r-0464.jsonl",
+          "en_US-libritts_r-0480.jsonl",
+          "en_US-libritts_r-0496.jsonl",
+          "en_US-libritts_r-0512.jsonl",
+          "en_US-libritts_r-0528.jsonl",
+          "en_US-libritts_r-0544.jsonl",
+          "en_US-libritts_r-0560.jsonl",
+          "en_US-libritts_r-0576.jsonl",
+          "en_US-libritts_r-0592.jsonl",
+          "en_US-libritts_r-0608.jsonl",
+          "en_US-libritts_r-0624.jsonl",
+          "en_US-libritts_r-0640.jsonl",
+          "en_US-libritts_r-0656.jsonl",
+          "en_US-libritts_r-0672.jsonl",
+          "en_US-libritts_r-0688.jsonl",
+          "en_US-libritts_r-0704.jsonl",
+          "en_US-libritts_r-0720.jsonl",
+          "en_US-libritts_r-0736.jsonl",
+          "en_US-libritts_r-0752.jsonl",
+          "en_US-libritts_r-0768.jsonl",
+          "en_US-libritts_r-0784.jsonl",
+          "en_US-libritts_r-0800.jsonl",
+          "en_US-libritts_r-0816.jsonl",
+          "en_US-libritts_r-0832.jsonl",
+          "en_US-libritts_r-0848.jsonl",
+          "en_US-libritts_r-0864.jsonl",
+          "en_US-libritts_r-0880.jsonl",
+          "en_US-libritts_r-0896.jsonl",
+          "gemini-Achernar.jsonl",
+          "gemini-Algenib.jsonl",
+          "gemini-Algieba.jsonl",
+          "gemini-Aoede.jsonl",
+          "gemini-Autonoe.jsonl",
+          "gemini-Callirrhoe.jsonl",
+          "gemini-Charon.jsonl",
+          "gemini-Despina.jsonl",
+          "gemini-Enceladus.jsonl",
+          "gemini-Erinome.jsonl",
+          "gemini-Fenrir.jsonl",
+          "gemini-Iapetus.jsonl",
+          "gemini-Kore.jsonl",
+          "gemini-Laomedeia.jsonl",
+          "gemini-Leda.jsonl",
+          "gemini-Orus.jsonl",
+          "gemini-Puck.jsonl",
+          "gemini-Rasalgethi.jsonl",
+          "gemini-Umbriel.jsonl",
+          "gemini-Zephyr.jsonl"
+        ]
+      }
+    },
+    {
+      "start": "2026-12-15T01:11:26+00:00",
+      "end": "2026-12-15T01:12:30+00:00",
+      "action": "mix",
+      "seconds": 63.91,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "matched",
+        "--count",
+        "24576",
+        "--seed",
+        "121503",
+        "--music",
+        "--conversations",
+        "--paired"
+      ],
+      "wallMs": 63910,
+      "run": "matched",
+      "settings": {
+        "count": 24576,
+        "seed": 121503,
+        "conversations": true,
+        "music": true,
+        "paired": true,
+        "focus": [],
+        "synth": [
+          "en_GB-alan-0000.jsonl",
+          "en_GB-alba-0000.jsonl",
+          "en_GB-aru-0000.jsonl",
+          "en_GB-cori-0000.jsonl",
+          "en_GB-jenny_dioco-0000.jsonl",
+          "en_GB-northern_english_male-0000.jsonl",
+          "en_GB-vctk-0000.jsonl",
+          "en_GB-vctk-0016.jsonl",
+          "en_GB-vctk-0032.jsonl",
+          "en_GB-vctk-0048.jsonl",
+          "en_GB-vctk-0064.jsonl",
+          "en_GB-vctk-0080.jsonl",
+          "en_GB-vctk-0096.jsonl",
+          "en_US-l2arctic-0000.jsonl",
+          "en_US-l2arctic-0016.jsonl",
+          "en_US-libritts_r-0000.jsonl",
+          "en_US-libritts_r-0016.jsonl",
+          "en_US-libritts_r-0032.jsonl",
+          "en_US-libritts_r-0048.jsonl",
+          "en_US-libritts_r-0064.jsonl",
+          "en_US-libritts_r-0080.jsonl",
+          "en_US-libritts_r-0096.jsonl",
+          "en_US-libritts_r-0112.jsonl",
+          "en_US-libritts_r-0128.jsonl",
+          "en_US-libritts_r-0144.jsonl",
+          "en_US-libritts_r-0160.jsonl",
+          "en_US-libritts_r-0176.jsonl",
+          "en_US-libritts_r-0192.jsonl",
+          "en_US-libritts_r-0208.jsonl",
+          "en_US-libritts_r-0224.jsonl",
+          "en_US-libritts_r-0240.jsonl",
+          "en_US-libritts_r-0256.jsonl",
+          "en_US-libritts_r-0272.jsonl",
+          "en_US-libritts_r-0288.jsonl",
+          "en_US-libritts_r-0304.jsonl",
+          "en_US-libritts_r-0320.jsonl",
+          "en_US-libritts_r-0336.jsonl",
+          "en_US-libritts_r-0352.jsonl",
+          "en_US-libritts_r-0368.jsonl",
+          "en_US-libritts_r-0384.jsonl",
+          "en_US-libritts_r-0400.jsonl",
+          "en_US-libritts_r-0416.jsonl",
+          "en_US-libritts_r-0432.jsonl",
+          "en_US-libritts_r-0448.jsonl",
+          "en_US-libritts_r-0464.jsonl",
+          "en_US-libritts_r-0480.jsonl",
+          "en_US-libritts_r-0496.jsonl",
+          "en_US-libritts_r-0512.jsonl",
+          "en_US-libritts_r-0528.jsonl",
+          "en_US-libritts_r-0544.jsonl",
+          "en_US-libritts_r-0560.jsonl",
+          "en_US-libritts_r-0576.jsonl",
+          "en_US-libritts_r-0592.jsonl",
+          "en_US-libritts_r-0608.jsonl",
+          "en_US-libritts_r-0624.jsonl",
+          "en_US-libritts_r-0640.jsonl",
+          "en_US-libritts_r-0656.jsonl",
+          "en_US-libritts_r-0672.jsonl",
+          "en_US-libritts_r-0688.jsonl",
+          "en_US-libritts_r-0704.jsonl",
+          "en_US-libritts_r-0720.jsonl",
+          "en_US-libritts_r-0736.jsonl",
+          "en_US-libritts_r-0752.jsonl",
+          "en_US-libritts_r-0768.jsonl",
+          "en_US-libritts_r-0784.jsonl",
+          "en_US-libritts_r-0800.jsonl",
+          "en_US-libritts_r-0816.jsonl",
+          "en_US-libritts_r-0832.jsonl",
+          "en_US-libritts_r-0848.jsonl",
+          "en_US-libritts_r-0864.jsonl",
+          "en_US-libritts_r-0880.jsonl",
+          "en_US-libritts_r-0896.jsonl",
+          "gemini-Achernar.jsonl",
+          "gemini-Algenib.jsonl",
+          "gemini-Algieba.jsonl",
+          "gemini-Aoede.jsonl",
+          "gemini-Autonoe.jsonl",
+          "gemini-Callirrhoe.jsonl",
+          "gemini-Charon.jsonl",
+          "gemini-Despina.jsonl",
+          "gemini-Enceladus.jsonl",
+          "gemini-Erinome.jsonl",
+          "gemini-Fenrir.jsonl",
+          "gemini-Iapetus.jsonl",
+          "gemini-Kore.jsonl",
+          "gemini-Laomedeia.jsonl",
+          "gemini-Leda.jsonl",
+          "gemini-Orus.jsonl",
+          "gemini-Puck.jsonl",
+          "gemini-Rasalgethi.jsonl",
+          "gemini-Umbriel.jsonl",
+          "gemini-Zephyr.jsonl"
+        ]
+      }
+    },
+    {
+      "start": "2026-12-15T01:15:40+00:00",
+      "end": "2026-12-15T01:15:43+00:00",
+      "action": "calibrate",
+      "seconds": 3.13,
+      "success": false,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "filtered",
+        "--onset",
+        "--adaptive",
+        "--denoise",
+        "--dialogue",
+        "--budget",
+        ".20",
+        "--minimum",
+        ".22",
+        "--penalty",
+        "1.12"
+      ],
+      "wallMs": 3130,
+      "run": "filtered"
+    },
+    {
+      "start": "2026-12-15T01:15:53+00:00",
+      "end": "2026-12-15T01:17:02+00:00",
+      "action": "calibrate",
+      "seconds": 69.0,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "filtered",
+        "--onset",
+        "--adaptive",
+        "--denoise",
+        "--dialogue",
+        "--budget",
+        ".20",
+        "--minimum",
+        ".22",
+        "--penalty",
+        "1.12"
+      ],
+      "wallMs": 69000,
+      "run": "filtered"
+    },
+    {
+      "start": "2026-12-15T01:17:03+00:00",
+      "end": "2026-12-15T01:18:21+00:00",
+      "action": "report",
+      "seconds": 77.68,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "filtered",
+        "--split",
+        "dev",
+        "--streams",
+        "dev-clean",
+        "dev-other",
+        "arguments"
+      ],
+      "wallMs": 77680,
+      "run": "filtered"
+    },
+    {
+      "start": "2026-12-15T01:18:21+00:00",
+      "end": "2026-12-15T01:18:25+00:00",
+      "action": "report",
+      "seconds": 3.6,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "filtered",
+        "--split",
+        "dev",
+        "--stress"
+      ],
+      "wallMs": 3600,
+      "run": "filtered"
+    },
+    {
+      "start": "2026-12-15T01:18:30+00:00",
+      "end": "2026-12-15T01:20:25+00:00",
+      "action": "train",
+      "seconds": 114.43,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "accent",
+        "--samples",
+        "voices",
+        "--mined",
+        "tuck",
+        "--supplement",
+        "matched",
+        "--match",
+        ".29",
+        "--init",
+        "tuck",
+        "--warp",
+        "--tempo",
+        "--window-loss",
+        ".26",
+        "--delay",
+        "1",
+        "--epochs",
+        "8",
+        "--qat",
+        "3",
+        "--lr",
+        ".00068",
+        "--qat-lr",
+        ".00018",
+        "--device",
+        "mps",
+        "--seed",
+        "1718"
+      ],
+      "wallMs": 114430,
+      "run": "accent",
+      "weights": "a93744f221f889c96246b34edf66441cac3d6350da31cf33a754bf70a9a253e2",
+      "pack": "939d12ce4e50df5f05976c0bb8be773fa1c841e2f8ce77b53059d3544e1ed207",
+      "settings": {
+        "samples": "voices",
+        "init": "tuck",
+        "seed": 1718,
+        "device": "mps",
+        "epochs": 8,
+        "qat": 3,
+        "lr": 0.00068,
+        "batch": 128
+      }
+    },
+    {
+      "start": "2026-12-15T01:20:29+00:00",
+      "end": "2026-12-15T01:21:36+00:00",
+      "action": "calibrate",
+      "seconds": 66.97,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "accent",
+        "--onset",
+        "--adaptive",
+        "--denoise",
+        "--dialogue",
+        "--budget",
+        ".20",
+        "--minimum",
+        ".22",
+        "--penalty",
+        "1.12"
+      ],
+      "wallMs": 66970,
+      "run": "accent"
+    },
+    {
+      "start": "2026-12-15T01:21:36+00:00",
+      "end": "2026-12-15T01:22:54+00:00",
+      "action": "report",
+      "seconds": 77.87,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "accent",
+        "--split",
+        "dev",
+        "--streams",
+        "dev-clean",
+        "dev-other",
+        "arguments"
+      ],
+      "wallMs": 77870,
+      "run": "accent"
+    },
+    {
+      "start": "2026-12-15T01:22:55+00:00",
+      "end": "2026-12-15T01:22:59+00:00",
+      "action": "report",
+      "seconds": 4.25,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "accent",
+        "--split",
+        "dev",
+        "--stress"
+      ],
+      "wallMs": 4250,
+      "run": "accent"
+    },
+    {
+      "start": "2026-12-15T01:23:08+00:00",
+      "end": "2026-12-15T01:24:22+00:00",
+      "action": "report",
+      "seconds": 74.37,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "accent",
+        "--split",
+        "test",
+        "--sha256",
+        "939d12ce4e50df5f05976c0bb8be773fa1c841e2f8ce77b53059d3544e1ed207",
+        "--streams",
+        "test-clean",
+        "test-other",
+        "linuxmatters"
+      ],
+      "wallMs": 74370,
+      "run": "accent"
+    },
+    {
+      "start": "2026-12-15T01:24:23+00:00",
+      "end": "2026-12-15T01:24:58+00:00",
+      "action": "report",
+      "seconds": 34.94,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "accent",
+        "--split",
+        "test",
+        "--sha256",
+        "939d12ce4e50df5f05976c0bb8be773fa1c841e2f8ce77b53059d3544e1ed207",
+        "--game",
+        "trio.ikww",
+        "--game",
+        "names.ikww",
+        "--game",
+        "friends.ikww",
+        "--streams"
+      ],
+      "wallMs": 34940,
+      "run": "accent"
+    },
+    {
+      "start": "2026-12-15T01:25:02+00:00",
+      "end": "2026-12-15T01:25:04+00:00",
+      "action": "report",
+      "seconds": 1.46,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "accent",
+        "--split",
+        "independent",
+        "--sha256",
+        "939d12ce4e50df5f05976c0bb8be773fa1c841e2f8ce77b53059d3544e1ed207"
+      ],
+      "wallMs": 1460,
+      "run": "accent"
     }
   ],
   "speakers": {
-    "train": 850,
+    "train": 870,
     "dev": 84,
     "test": 119,
     "fixture": 1,
@@ -383,23 +984,141 @@
     "tuckle": {
       "piperClips": 8432,
       "piperSamples": 120275417,
-      "train": 6800,
+      "train": 6897,
       "dev": 672,
       "test": 952,
       "fixture": 8,
+      "geminiClips": 97,
+      "geminiSamples": 1537440,
       "kokoroClips": 306,
       "kokoroSamples": 7428400,
       "independent": 306,
-      "edgeClips": 0,
-      "geminiClips": 0,
-      "geminiCalls": 0,
-      "inputTokens": 0,
-      "audioTokens": 0,
+      "geminiCalls": 100,
+      "inputTokens": 453,
+      "audioTokens": 2540,
       "missing": 0,
-      "estimatedNanoUSD": 0
+      "estimatedNanoUSD": 23086500,
+      "edgeClips": 0
     }
   },
   "speech": "696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563-speech.json",
   "volunteerSeconds": 0,
-  "electricityUsd": null
+  "electricityUsd": null,
+  "comparison": {
+    "selection": "939d12ce4e50df5f05976c0bb8be773fa1c841e2f8ce77b53059d3544e1ed207-comparison.json",
+    "selected": "939d12ce4e50df5f05976c0bb8be773fa1c841e2f8ce77b53059d3544e1ed207",
+    "models": [
+      {
+        "model": "tuck",
+        "at": 1797294435000,
+        "sha256": "696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563",
+        "paid": {
+          "tuckle": 0
+        },
+        "weights": "c8552758f1b005793b142ae8117d4c594ba56261cb20c5e7816d7b377e838a4e",
+        "scores": {
+          "tuckle": {
+            "dev": {
+              "signals": 672,
+              "negatives": 672,
+              "correct": 495,
+              "quiet": 666
+            },
+            "stress": {
+              "signals": 84,
+              "negatives": 84,
+              "correct": 0,
+              "quiet": 84
+            },
+            "test": {
+              "signals": 952,
+              "negatives": 952,
+              "correct": 709,
+              "quiet": 831
+            },
+            "game-test": {
+              "signals": 952,
+              "negatives": 952,
+              "correct": 648,
+              "quiet": 814
+            },
+            "independent": {
+              "signals": 119,
+              "negatives": 187,
+              "correct": 23,
+              "quiet": 179
+            }
+          }
+        }
+      },
+      {
+        "model": "filtered",
+        "at": 1797297422000,
+        "sha256": "0acac1edb4d504f9ba99b93618932d4f418a0ebc47359cecda27346344f94a0e",
+        "paid": {
+          "tuckle": 23086500
+        },
+        "weights": "c8552758f1b005793b142ae8117d4c594ba56261cb20c5e7816d7b377e838a4e",
+        "scores": {
+          "tuckle": {
+            "dev": {
+              "signals": 672,
+              "negatives": 672,
+              "correct": 489,
+              "quiet": 668
+            },
+            "stress": {
+              "signals": 84,
+              "negatives": 84,
+              "correct": 0,
+              "quiet": 84
+            }
+          }
+        }
+      },
+      {
+        "model": "accent",
+        "at": 1797297696000,
+        "sha256": "939d12ce4e50df5f05976c0bb8be773fa1c841e2f8ce77b53059d3544e1ed207",
+        "paid": {
+          "tuckle": 23086500
+        },
+        "weights": "a93744f221f889c96246b34edf66441cac3d6350da31cf33a754bf70a9a253e2",
+        "scores": {
+          "tuckle": {
+            "dev": {
+              "signals": 672,
+              "negatives": 672,
+              "correct": 548,
+              "quiet": 664
+            },
+            "stress": {
+              "signals": 84,
+              "negatives": 84,
+              "correct": 49,
+              "quiet": 82
+            },
+            "test": {
+              "signals": 952,
+              "negatives": 952,
+              "correct": 780,
+              "quiet": 795
+            },
+            "game-test": {
+              "signals": 952,
+              "negatives": 952,
+              "correct": 712,
+              "quiet": 779
+            },
+            "independent": {
+              "signals": 119,
+              "negatives": 187,
+              "correct": 41,
+              "quiet": 165
+            }
+          }
+        }
+      }
+    ]
+  }
 }

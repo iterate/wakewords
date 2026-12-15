@@ -44,7 +44,7 @@ try {
         main.querySelector(".legend").remove();
         document.getElementById("spark").innerHTML=`<div class="legend"><span class="rate-key fpr">False positives</span><b>${percent(row.fpr)}</b></div>
           <div class="legend"><span class="rate-key fnr">False negatives</span><b>${percent(row.fnr)}</b></div>
-          <div class="legend">First model · Synthetic speech</div>`;
+          <div class="legend">Live model · Synthetic speech</div>`;
       } else {
         plot(document.getElementById("spark"),rows,{large:true,domain:[0,rows.length-1],high:ceiling(rows)});
       }

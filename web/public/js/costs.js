@@ -1,4 +1,4 @@
-import { cohorts, historyGroup, pack, clips, title } from "./cohorts.js";
+import { checks, cohorts, historyGroup, pack, clips, title } from "./cohorts.js";
 export { cohorts } from "./cohorts.js";
 import { percent, describeRates, showRates } from "./rates.js";
 import { coordinates, curve, minutes, money, number } from "./curve.js";
@@ -78,7 +78,7 @@ function summary(data) {
   const review=reviewTime(data.review);
   $("next-review").hidden=!review;
   $("next-review").textContent=review;
-  $("six").hidden=!data.pack;
+  $("six").hidden=!data.pack || data.pack.words?.length===1;
   if (data.pack) {
     const all=data.pack.volunteers;
     const count=data.pack.words?.length || 6;
@@ -105,7 +105,7 @@ function summary(data) {
     const speech=bill("Gemini speech",a.estimatedNanoUSD,
       number(u.geminiCalls)+" requests · "+number(u.inputTokens)+" text and "+number(u.audioTokens)+" audio tokens. "+
       number(u.geminiClips)+" clips passed screening. Includes the cost of rejected takes.");
-    const compute=bill("Local training",null,minutes(a.history.at(-1).allocatedMs)+
+    const compute=bill("Local training",null,minutes(a.fits.reduce((n,f)=>n+f.wallMs/f.heads,0))+
       (a.heads===1 ? " for this name." : " across "+a.fits.length+" attempts. Each shares its time equally among its names.")+
       " Machine power is unpriced.");
     const samples=bill("Synthetic examples",u.geminiCalls ? null : 0,number(u.piperClips)+" Piper · "+
@@ -172,7 +172,9 @@ function trace(points) {
   $("scale-hi").textContent=high+"%";
   $("scale-lo").textContent="0%";
   $("range").replaceChildren(...ticks.map(t=>el("small",t)));
-  $("comparison-note").textContent=group===historyGroup ?
+  $("comparison-note").textContent=checks[group] ?
+    "These are experiments. The game still uses the live detector. Costs include speech through each export, excluding machine power." :
+    group===historyGroup ?
     rows[0].href ? "Cumulative spending through each export. Fit time is shared among the names trained together. Compute costs are unknown." :
     axis==="usd" ? "All builds reused the same generated speech. We have no separate machine bill for each fit." :
     "Fit minutes split logged training time evenly across six words. Dates come from the original model files." :
@@ -230,7 +232,7 @@ export async function costs(current,requested) {
       group===historyGroup ? set.get(group).length+" builds · Synthetic speech · Lower is better" :
       group===pack ? "Live vs "+set.get(group)[1].title+" · All six on synthetic speech" :
       group===clips ? "Live vs "+set.get(group)[1].title+" · Synthetic clips without timing" :
-      group.slice(0,20)+" · Same volunteer validation set";
+      checks[group]?.hint || group.slice(0,20)+" · Same volunteer validation set";
     if (available) trace(set.get(group));
     for(const btn of controls.children) btn.setAttribute("aria-pressed",String(btn.dataset.key===group));
   };

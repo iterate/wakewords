@@ -154,26 +154,88 @@ def speech(folders, kept):
     return sorted(receipts, key=lambda r: r["start"])
 
 
-def publish_choice(path, runs, release, tasks):
+def publish_choice(path, runs, release, tasks, previous=None):
     from freeze import results, select
     choice = read(path)
     expected = choice["models"]
     rows = [results(runs / r["name"]) for r in expected]
     if rows != expected or select(rows)["sha256"] != release or release != choice["release"]:
         raise ValueError("The frozen choice must match the development evidence and the release")
+    # Keep a shipped model's original decision and its earlier test intact.
+    # Only new candidates may enter a later, explicitly labelled comparison.
+    prior = previous["models"] if previous else []
+    if previous and (ms(previous["frozenAt"]) >= ms(choice["frozenAt"]) or rows[:len(prior)] != prior
+                     or len(rows) == len(prior) or len({r["name"] for r in rows}) != len(rows)
+                     or len({r["sha256"] for r in rows}) != len(rows)):
+        raise ValueError("A comparison must extend the original frozen decision")
+    new = {r["name"]: r["sha256"] for r in rows[len(prior):]}
     for task in tasks:
-        if task["action"] != "report" or task.get("run") not in {r["name"] for r in rows}:
+        if task["action"] != "report" or task.get("run") not in new:
             continue
-        if set(task["args"]) & {"test", "independent"} and ms(task["start"]) < ms(choice["frozenAt"]):
-            raise ValueError("Test evaluation predates the development decision")
+        if set(task["args"]) & {"test", "independent"}:
+            if ms(task["start"]) < ms(choice["frozenAt"]) or new[task["run"]] not in task["args"]:
+                raise ValueError("Test evaluation must pin the export after its development decision")
     for row in rows:
         folder = runs / row["name"]
         key = artifact((folder / "candidate.ikww").read_bytes(), "ikww")
         for tag in ("dev", "stress"):
             save(PUBLIC / f"{key}-{tag}.json", read(folder / f"{tag}.json"))
-    name = release + "-selection.json"
+    name = (rows[-1]["sha256"] + "-comparison.json") if previous else release + "-selection.json"
     save(PUBLIC / name, choice)
     return name
+
+
+def comparison(path, original, runs, words, tasks, snapshot):
+    """Repeat the same benchmarks without changing the detector served to players."""
+    choice = read(path)
+    name = publish_choice(path, runs, choice["release"], tasks, previous=read(original))
+    models, references = [], {}
+    for row in choice["models"]:
+        model, key = row["name"], row["sha256"]
+        folder = runs / model
+        point = snapshot(model)
+        if (folder / "net.pt").exists():
+            point["weights"] = weights(folder)["weights"]
+            if not any(t.get("weights") == point["weights"] for t in tasks):
+                raise ValueError("A recalibration must identify an original fit")
+        scores = {word: {} for word in words}
+        for tag in ("dev", "stress", "test", "game-test", "independent"):
+            file = folder / (tag + ".json")
+            if not file.exists():
+                continue
+            report = read(file)
+            split = {"stress": "dev", "game-test": "test"}.get(tag, tag)
+            if report["name"] != model or report["sha256"] != key or report["split"] != split:
+                raise ValueError("Mismatched report for " + model)
+            identity = (report["cohort"], report.get("tests"), report.get("listening"))
+            if (tag not in references and models) or references.setdefault(tag, identity) != identity:
+                raise ValueError("Cannot compare different " + tag + " slices")
+            if split in ("test", "independent"):
+                if not any(t.get("run") == model and t["action"] == "report" and t["success"]
+                           and split in t["args"] and key in t["args"] and ("--game" in t["args"]) == (tag == "game-test")
+                           for t in tasks):
+                    raise ValueError("Missing benchmark receipt")
+                target = PUBLIC / (key + ("" if tag == "test" else "-" + tag) + ".json")
+                if target.exists():
+                    if read(target) != report:
+                        raise ValueError("Cannot rewrite previously released test results")
+                else:
+                    save(target, report)
+            for word in words:
+                if tag == "stress":
+                    mic = Counter(report["microphones"]["snr_6"][word])
+                    hit, quiet = mic["hit"], mic["reject"]
+                    negatives = quiet + mic["false"]
+                    signals = sum(mic.values()) - negatives
+                else:
+                    n, c = report["tests"][word], report["counts"][word]
+                    signals, hit = n[0]+n[3], c[0]+c[3]
+                    negatives, quiet = sum(n)-signals, sum(c)-hit
+                if not (signals and negatives and 0 <= hit <= signals and 0 <= quiet <= negatives):
+                    raise ValueError("Invalid " + tag + " counts")
+                scores[word][tag] = dict(signals=signals, negatives=negatives, correct=hit, quiet=quiet)
+        models.append(dict(**point, scores=scores))
+    return dict(selection=name, selected=choice["release"], models=models)
 
 
 def main():
@@ -181,6 +243,7 @@ def main():
     parser.add_argument("--manifests", type=Path, required=True, help="Contains synth/ and variety/ metadata")
     parser.add_argument("--runs", type=Path, required=True)
     parser.add_argument("--choice", type=Path, required=True, help="Decision saved before any test replay")
+    parser.add_argument("--comparison", type=Path, help="Later development decision including the original candidates")
     parser.add_argument("--log", type=Path, action="append", required=True, help="Work area. Repeat for distributed runs.")
     parser.add_argument("--pack", default="names", help="Identifier of the bootstrap specification and release")
     parser.add_argument("models", nargs="+")
@@ -207,28 +270,32 @@ def main():
         for key in ("edgeClips", "geminiClips", "geminiCalls", "inputTokens",
                     "audioTokens", "missing", "estimatedNanoUSD"):
             unit.setdefault(key, 0)
-    snapshots = []
-    for model in args.models:
+    def snapshot(model):
         digest = sha256((args.runs / model / "candidate.ikww").read_bytes()).hexdigest()
         finished = max(ms(e["end"]) for e in tasks if e["action"] == "calibrate" and e["success"]
                        and e["words"] == words and e["run"] == model)
         # Costs accrued at export. Some test voices may arrive after a
         # checkpoint is frozen. The overall ledger also counts those calls.
         paid = {w: sum(c["nanoUsd"] for c in calls if c["word"] == w and ms(c["end"]) <= finished) for w in words}
-        snapshots.append(dict(model=model, at=finished, sha256=digest, paid=paid))
+        return dict(model=model, at=finished, sha256=digest, paid=paid)
+
+    snapshots = [snapshot(model) for model in args.models]
     if snapshots != sorted(snapshots, key=lambda s: s["at"]):
         raise ValueError("Supply checkpoints in chronological order")
     release = snapshots[-1]["sha256"]
     choice = publish_choice(args.choice, args.runs, release, tasks)
+    extra = {}
+    if args.comparison:
+        extra["comparison"] = comparison(args.comparison, args.choice, args.runs, words, tasks, snapshot)
     fits = [dict(fit=t["run"], at=ms(t["end"]), wallMs=t["wallMs"], heads=len(t["words"]),
                  words=t["words"], success=t["success"], weights=t.get("weights"), pack=t.get("pack"),
                  settings=t.get("settings")) for t in tasks if t["action"] == "train"]
     ledger = ROOT / "web/bootstrap-usage.json"
     groups = read(ledger) if ledger.exists() else {}
-    groups[args.pack] = dict(release=release, banks=units, captures=snapshots, fits=fits, speakers=speakers)
+    groups[args.pack] = dict(release=release, banks=units, captures=snapshots, fits=fits, speakers=speakers, **extra)
     save(ledger, groups)
     save(PUBLIC / (release + "-log.json"), dict(release=release, selection=choice, captures=snapshots, events=tasks,
-         speakers=speakers, units=units, speech=release+"-speech.json", volunteerSeconds=0, electricityUsd=None))
+         speakers=speakers, units=units, speech=release+"-speech.json", volunteerSeconds=0, electricityUsd=None, **extra))
     save(PUBLIC / (release + "-speech.json"), calls)
     print(len(tasks), "stages,", len(calls), "requests,", sum(c["nanoUsd"] for c in calls), "nanoUSD", dict(speakers))
 

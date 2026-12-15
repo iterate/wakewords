@@ -3,7 +3,7 @@ import { publicLogs } from "./journal";
 import { model,prompt,decision,Agenda } from "./agent";
 import { trainNetwork } from "./network";
 import { screen } from "./screening";
-import { Ledger } from "./ledger";
+import { initial, Ledger } from "./ledger";
 import { Meter,trackedStorage,trackedBucket,planMeter } from "./meter";
 import type { Units } from "./pricing";
 import { Activity, type Rating } from "./activity";
@@ -230,8 +230,10 @@ export class Study {
   }
   releases(word:string,after:string,requested=""):object {
     const page=this.data.releases(word,after,requested);
-    const review=this.announced(word) ? this.review(word) : null;
-    return {...page,review};
+    const announced=this.announced(word);
+    const archived=announced && !after ? initial(word) : null;
+    const comparison=archived && "comparison" in archived ? archived.comparison : undefined;
+    return {...page,review:announced ? this.review(word) : null,comparison};
   }
   published(word:string,id:string,ext:string) { return this.data.published(word,id,ext); }
 

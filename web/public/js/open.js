@@ -97,7 +97,7 @@ async function inventory() {
         const check=voiceCheck(candidateHistory.runs.at(-1),word);
         if (check) box.append(el("p",check));
         const shelf=el("details",null,"item");
-        shelf.append(el("summary","All tested versions ("+candidateHistory.runs.length+")"),
+        shelf.append(el("summary","Original releases ("+candidateHistory.runs.length+")"),
           link("How we chose the model","/packs/bootstrap/"+group.sha256+"-selection.json"));
         for (const {name:run,sha256,diagnostics=[]} of [...candidateHistory.runs].reverse()) {
           const row=el("p"),url="/packs/bootstrap/"+sha256;
@@ -150,12 +150,33 @@ async function previous() {
   $("previous").hidden=!links.length;
   $("previous-list").replaceChildren(...links);
 }
+function experiment(model,comparison) {
+  const {sha256:id,scores,weights}=model, root="/packs/bootstrap/", file=root+id;
+  const status=id===comparison.selected ? "Selected for testing" : "Experiment";
+  const title=model.model[0].toUpperCase()+model.model.slice(1);
+  const box=item(title+" · "+id.slice(0,8),status,id);
+  box.append(el("p","Synthetic speech · "+new Date(model.at).toISOString().slice(0,10)));
+  box.append(link("Download detector",file+".ikww"));
+  if (weights) box.append(link("Weights",root+weights+".npz"));
+  const names={dev:"Development",stress:"Noise",test:"Repeated test","game-test":"Game replay",independent:"Other voices"};
+  const reports=el("details");
+  reports.append(el("summary","Benchmark reports"));
+  for (const tag of Object.keys(scores[word]))
+    reports.append(link(names[tag],file+(tag==="test"?"":"-"+tag)+".json"));
+  reports.append(link("Model selection",root+comparison.selection),el("code","SHA-256 "+id));
+  box.append(link("Release link",drill(id)),reports);
+  return box;
+}
 async function releases(after="") {
   const pin=requested && /^[a-f0-9]{64}$/.test(requested) ? requested : "";
   const page=await get(route("releases")+"?after="+after+(!after && pin ? "&build="+pin : ""));
   if (!after) {
     $("candidates").replaceChildren();
-    const info=page.releases.length ? "Experiments for "+name+". The live model stays separate." : "";
+    const active=index.packs?.find(p=>p.id===optional?.pack)?.sha256;
+    const trials=page.comparison?.models.filter(m=>m.sha256!==active) || [];
+    if (trials.length && $("release-title")) $("release-title").textContent="Model experiments";
+    for (const model of trials.reverse()) $("candidates").append(experiment(model,page.comparison));
+    const info=page.releases.length || trials.length ? "Experiments for "+name+". The live model stays separate." : "";
     $("release-info").replaceChildren(spoken([info,reviewTime(page.review)].filter(Boolean).join(" ") ||
       "The first fit needs both wake and quiet examples."));
     if (shared && page.releases.length) $("release-info").append(" ",

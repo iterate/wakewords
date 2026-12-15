@@ -173,3 +173,44 @@ node tools/runs-card.mjs tuckle
 ```
 
 The empty `--streams` on the second replay keeps the multi-detector check on the matched clips. Background hours belong to the first replay only. One pack identifier serves as the file name and the name of its sole detector. For a distributed fit, pass one `--log` per work area and keep its matching run metadata.
+
+### A second pass without changing the game
+
+Run the first experiment above before adding voices. Its model, timestamp and held-out score stay fixed. This next pass tests filtering by itself, then retrains with a wider range of speech. The script uses the first 20 Gemini voices for training only. The speech step needs `GEMINI_API_KEY` and incurs charges. The $0.12 limit applies to the cumulative list-price estimate. Regenerated speech and hardware-dependent fits can differ.
+
+```sh
+tuckle gemini --budget-usd 0.12 --limit 20
+tuckle audit
+tuckle mine tuck --each 1400 --sources train-clean-100 houston
+tuckle mix voices --count 61440 --seed 121502 --music --conversations
+tuckle mix matched --count 24576 --seed 121503 --music --conversations --paired
+
+# Control with exactly the same tensors as the current detector.
+mkdir "$WAKE_WORK/runs/filtered"
+cp "$WAKE_WORK/runs/tuck/net.pt" "$WAKE_WORK/runs/tuck/train.json" "$WAKE_WORK/runs/filtered/"
+check_tuckle() {
+  tuckle calibrate "$1" --onset --adaptive --denoise --dialogue --budget .20 --minimum .22 --penalty 1.12
+  tuckle report "$1" --split dev --streams dev-clean dev-other arguments
+  tuckle report "$1" --split dev --stress
+}
+check_tuckle filtered
+tuckle train accent --samples voices --mined tuck --supplement matched --match .29 --init tuck \
+  --warp --tempo --window-loss .26 --delay 1 --epochs 8 --qat 3 --lr .00068 --qat-lr .00018 --device mps --seed 1718
+check_tuckle accent
+choice="$WAKE_WORK/second-choice.json"
+python tools/bootstrap/freeze.py --runs "$WAKE_WORK/runs" --out "$choice" tuck filtered accent
+digest=$(node -p 'require(process.argv[1]).release' "$choice")
+winner=$(node -p 'const c=require(process.argv[1]); c.models.find(m=>m.sha256===c.release).name' "$choice")
+if [ "$winner" != tuck ]; then
+  tuckle report "$winner" --split test --sha256 "$digest" --streams test-clean test-other linuxmatters
+  tuckle report "$winner" --split test --sha256 "$digest" --game "$WAKE_WORK/trio.ikww" \
+    --game packs/names.ikww --game packs/friends.ikww --streams
+  tuckle report "$winner" --split independent --sha256 "$digest"
+fi
+python tools/bootstrap/receipts.py --pack tuckle --choice "$WAKE_WORK/choice.json" --comparison "$choice" \
+  --log "$WAKE_WORK" --runs "$WAKE_WORK/runs" --manifests "$WAKE_WORK/data" tuck
+```
+
+The development score weights the clean and simulated-room benchmark three times as heavily as the stationary-noise check. Each benchmark averages call recall and the correct rejection rate. A candidate must also stay at or below 0.25 background wakes per hour. Compare on the same dev inputs, freeze a winner, then replay only a new winner on the original test audio. Those repeat tests are diagnostic. Keep the next independent evaluation separate.
+
+The last positional argument to `receipts.py` names the detector still in the game. A comparison publishes the experimental detectors, tensors and time-stamped measurements alongside it. Speech costs are cumulative at each export. Filtering reused the original fit, so it adds no fit time. Recompute this decision directly from the public files with `python tools/bootstrap/freeze.py --verify web/public/packs/bootstrap/939d12ce4e50df5f05976c0bb8be773fa1c841e2f8ce77b53059d3544e1ed207-comparison.json`.

@@ -101,6 +101,12 @@ for (const {release:names,history:candidateHistory} of groups) {
     assets.set("/"+path,path);
   }
   const stages=JSON.parse(await local("packs/bootstrap/"+names.sha256+"-log.json"));
+  if (stages.comparison) {
+    const {models,selection}=stages.comparison;
+    const paths=[selection,...models.flatMap(m=>[m.sha256+".ikww",...Object.keys(Object.values(m.scores)[0])
+      .map(k=>m.sha256+(k==="test"?"":"-"+k)+".json")])];
+    for (const name of paths) assets.set("/packs/bootstrap/"+name,"packs/bootstrap/"+name);
+  }
   for (const {weights,pack} of stages.events) {
     for (const [key,ext] of [[weights,"npz"],[pack,"ikww"]]) if (key) {
       const path="packs/bootstrap/"+key+"."+ext;
@@ -318,6 +324,11 @@ for(const word of monitored) {
   assert.doesNotMatch(JSON.stringify(page),/private-|speaker|participant|transcript|sessionId|receipt/);
   const issued=await (await get("/api/open/releases/"+word)).json();
   assert.equal(issued.word,word);
+  if (word==="tuckle") {
+    const stable=groups.find(g=>g.release.id===word).release.sha256;
+    const stages=JSON.parse(await local("packs/bootstrap/"+stable+"-log.json"));
+    assert.deepEqual(issued.comparison,stages.comparison);
+  }
   const checked=new Set();
   for (const build of issued.releases) {
     if (!build.method || checked.has(build.kind)) continue;
@@ -353,9 +364,16 @@ for(const word of [...monitored,"shared"]) {
       assert.equal(bill.initial.release,extra.release.sha256);
       assert.ok(bill.initial.fits.some(f=>f.weights && f.pack));
       if (extra.release.id==="tuckle") {
-        assert.equal(bill.initial.units.train,6800);
-        assert.equal(bill.initial.units.geminiCalls,0);
-        assert.equal(bill.initial.estimatedNanoUSD,0);
+        assert.equal(bill.initial.units.train,6897);
+        assert.equal(bill.initial.units.geminiCalls,100);
+        assert.equal(bill.initial.estimatedNanoUSD,23086500);
+        assert.equal(bill.initial.history[0].estimatedNanoUSD,0);
+        const {models}=bill.initial.comparison;
+        for (const group of ["Development","Noise"]) {
+          assert.deepEqual(bill.series[group].map(p=>p.id),models.map(m=>m.sha256));
+          assert.equal(bill.series[group][0].usd,0);
+          assert.equal(bill.series[group].at(-1).usd,bill.initial.estimatedNanoUSD);
+        }
         assert.equal(bill.initial.speakers.test,119);
       } else assert.ok(bill.initial.units.geminiClips>0);
     }

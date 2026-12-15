@@ -3,10 +3,31 @@ import { cohort, errors, series, balanced, timed } from "./rates.js";
 export const historyGroup="History", pack="Detectors", clips="Clips";
 export const title=r=>r.kind==="ikww1" ? "Network "+r.id.slice(0,7) : "Calibration "+r.version;
 
+export const checks={
+  Retest:{tag:"test",hint:"Repeated synthetic test · Same voices and rooms"},
+  Development:{tag:"dev",hint:"Synthetic voices used to select the model"},
+  Noise:{tag:"stress",hint:"Same development calls and decoys at +6 dB SNR"},
+};
+
 // The historical protocol and each validation cohort get their own series.
 // A change of baseline or withheld examples must never look like a gain.
 export function cohorts(data,benchmark,trial) {
   const result=new Map(), a=data.initial;
+  const models=a?.comparison?.models;
+  if (models?.some(m=>m.sha256===a.release)) {
+    for (const [key,{tag}] of Object.entries(checks)) {
+      const rows=models.filter(m=>m.scores[data.word]?.[tag]);
+      if (rows.length<2) continue;
+      result.set(key,rows.map(m=>{
+        const stats=m.scores[data.word][tag], live=m.sha256===a.release;
+        const fit=a.fits.reduce((n,f)=>n+(f.at<=m.at ? f.wallMs/f.heads : 0),0);
+        return {...stats,...errors(stats),score:balanced(stats),at:m.at,fit:Math.round(fit),
+          id:m.sha256,title:live ? "Live" : m.model[0].toUpperCase()+m.model.slice(1),
+          usd:m.paid[data.word],time:0,
+          href:"/packs/bootstrap/"+m.sha256+(tag==="test"?"":"-"+tag)+".json"};
+      }));
+    }
+  }
   if (benchmark) benchmark=cohort(benchmark,data.word);
   const same=benchmark?.runs?.length===a?.history.length &&
     benchmark?.runs?.every((run,i)=>!a.history[i].sha256 || run.sha256===a.history[i].sha256);
@@ -16,7 +37,7 @@ export function cohorts(data,benchmark,trial) {
       usd:a.history[i].estimatedNanoUSD??a.estimatedNanoUSD,time:null,
       href:a.history[i].sha256 ? "/packs/bootstrap/"+r.sha+".json" : undefined,
     }));
-    result.set(historyGroup,points);
+    if (points.length>1 || !result.has("Retest")) result.set(historyGroup,points);
     // Pin both sides. A newer network for this word has no result until
     // it has actually been replayed with the other five on these trials.
     const test=trial?.words?.[data.word], base=points.at(-1);
