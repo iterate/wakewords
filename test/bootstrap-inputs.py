@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1] / "tools/bootstrap"
 sys.path.insert(0, str(ROOT))
 from bootstrap import check_phones, excluded_near, check_context
 from exchanges import pool, exchange
-from greetings import STARTS, INSIDE, CUE_HOPS, aligned, schedule, placement, cue_span, line_for
+from greetings import STARTS, INSIDE, INVITATIONS, CUE_HOPS, aligned, schedule, placement, cue_span, line_for
 from freeze import results
 import receipts
 
@@ -68,6 +68,20 @@ class SpeechInputs(unittest.TestCase):
             plan(rows("piper/en_GB-cori/0"))
         with self.assertRaises(ValueError):
             plan([dict(r, split="test") for r in source])
+
+    def test_invitations_have_no_decision_after_the_name(self):
+        self.assertFalse(set(INVITATIONS).intersection(STARTS + tuple(INSIDE)))
+        for lead in INVITATIONS:
+            for gap in (" ", ", "):
+                def make(kind, body="Iterate."):
+                    return line_for(lead+gap, "iterate", dict(text=body, kind=kind), kind in ("solo", "cmd"))
+
+                cue = lead + " Iterate"
+                self.assertEqual(make("solo").rstrip(".?"), cue)
+                self.assertEqual(make("cmd").rstrip(".?"), cue + " to help")
+                self.assertIn("Iterate", make("mid"))
+                self.assertNotIn(cue, make("mid"))
+                self.assertEqual(make("near", "At a rate."), lead + " at a rate.")
 
     def test_greeting_does_not_inherit_the_name_label(self):
         class Voice:
@@ -136,6 +150,14 @@ class SpeechInputs(unittest.TestCase):
             for bad in (dict(copies=1), dict(speakers=5), dict(labels=dict(mid=8)), dict(starters=["Hi","Hi"])):
                 with self.assertRaises(ValueError):
                     read(**bad)
+            entry["args"] += ["--turns", "--invitations"]
+            (root / "stages.jsonl").write_text(json.dumps(entry)+"\n")
+            extra = dict(repeats=1, starters=list(INVITATIONS), cueHops=CUE_HOPS, longestMs=[1250, 1600],
+                         contexts=dict(greeting=8, greetingSecond=4, bareSecond=4),
+                         backgrounds=dict(speech=4), snrDb={"-6": 4}, gapHops={"6": 8})
+            self.assertEqual(read(**extra)["starters"], list(INVITATIONS))
+            with self.assertRaisesRegex(ValueError, "invitation"):
+                read(**dict(extra, starters=["Hi", "Yo", "Yes", "No"]))
 
     def test_cross_head_negatives_and_probe_suffixes(self):
         excluded = excluded_near(json.loads((ROOT / "friends.json").read_text()))
@@ -235,6 +257,40 @@ class FrozenComparisons(unittest.TestCase):
 
 
 class SituationTests(unittest.TestCase):
+    def test_pairing_keeps_silences_and_separates_same_prefix_probes(self):
+        from paired import TURNS, paired, voice
+        from situations import assess
+        empty = [dict(word=w, key=k, call=c, condition=p, index=i, events=[], **assess(w, 0, []))
+                 for w, k, c, p, i in TURNS]
+        self.assertEqual(voice(empty), {})
+        with self.assertRaises(ValueError):
+            voice(empty[:-1])
+        word = "iterate"
+        def index(k, i):
+            call = None if k == "opinion" else not i
+            return TURNS.index((word, k, call, "clean", i))
+
+        first = dict(cohort="same", generator="same", audio={"a":"one", "b":"two"}, events={"a":{}, "b":{}})
+        with self.assertRaisesRegex(ValueError, "same audio"):
+            paired(first, dict(first, audio={"a":"one"}))
+        turns = empty.copy()
+        for key, i, name in [("bare",0,word), ("bare",1,"mom"), ("opinion",0,word), ("opinion",1,word)]:
+            j = index(key, i)
+            events = [[12,name]]
+            turns[j] = dict(turns[j], events=events, **assess(word, 0, events))
+        second = dict(first, events={"a":voice(turns), "b":{}})
+        counts = paired(first, second, words=[word], keys=["bare","opinion"], conditions=["clean"])
+        for k in ("calls","mentions","case","slide"):
+            self.assertEqual((counts[k],counts["second",k],counts["gain",k]), (2,1,1))
+        self.assertEqual(counts["second","mentions","target"], 0)
+        self.assertEqual(counts["second","mentions","other"], 1)
+        events = [[10, "mom"], [10, "computer"]]
+        turns[j] = dict(turns[j], events=events, **assess(word, 0, events))
+        self.assertEqual(voice(turns)[str(j)], events)
+        turns[j]["any"] = False
+        with self.assertRaisesRegex(ValueError, "verdict"):
+            voice(turns)
+
     def test_balanced_direct_pairs_and_unlabelled_opinions(self):
         from situations import CASES, prompts
         words = [w for spec in ("originals", "friends", "names", "tuckle")

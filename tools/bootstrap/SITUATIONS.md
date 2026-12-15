@@ -19,6 +19,17 @@ for voices in first other; do
 done
 ```
 
+Keep a compact record of each decision. The second command takes the same fixed recordings with the replacement detector.
+
+```sh
+python tools/bootstrap/paired.py --save live.json "$WAKE_WORK/live-first.json" "$WAKE_WORK/live-other.json"
+python tools/bootstrap/paired.py --save alternate.json "$WAKE_WORK/alternate-first.json" "$WAKE_WORK/alternate-other.json"
+python tools/bootstrap/paired.py live.json alternate.json
+python tools/bootstrap/paired.py live.json alternate.json --condition clean room --word iterate
+```
+
+The event file lists a digest per speaker and a sparse map of activations. Its keys are zero-based indices into `TURNS` in [paired.py](paired.py). Each activation gives the offset in 16 kHz samples from the end of the name and the detector that fired. An absent index means silence. The comparison checks every speaker and audio digest. Gains count calls that became timely. Losses count calls that stopped being timely. New and avoided false positives count mentions where the game changed between silence and any activation. The last six columns count how often the intended name fired on each continuation, without assigning a label.
+
 Use `--voice-index` with one index from 0 to 7 to build or replay just one voice in a group. Repeat `--substitute` for additional groups. Supported groups are `originals`, `names`, `friends` and `tuckle`. A pack must contain exactly the expected names. Check each reported pack hash against the candidate before comparing. A run without substitutions uses the unprefixed heads from the public packs checked out alongside the code.
 
 ## What counts

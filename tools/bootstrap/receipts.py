@@ -135,8 +135,13 @@ def stages(folders):
                     if task == "exchanges":
                         settings["exchanges"] = pairs
                     else:
+                        from greetings import INVITATIONS
+                        invitations = "--invitations" in switches
+                        if invitations and ("--turns" not in switches or spec["starters"] != list(INVITATIONS)):
+                            raise ValueError("Invalid invitation receipt")
                         if (not 1 <= spec["speakers"] <= pairs or spec["words"] != names or
-                                any(not re.fullmatch("[a-zA-Z ]{1,16}", s) for s in spec["starters"]) or
+                                (not invitations and any(not re.fullmatch("[a-zA-Z ]{1,16}", s)
+                                                         for s in spec["starters"])) or
                                 len(set(spec["starters"]))*len(names)*spec["repeats"] != pairs):
                             raise ValueError("Invalid greeting receipt")
                         if "cueHops" in spec or "--turns" in switches:

@@ -30,10 +30,27 @@ INSIDE = {
     "Go ahead": "We heard from #.",
 }
 
+# Optional experiment. In this policy the invitation through the name
+# is enough, whatever comes next. Keep both continuation probes unseen.
+# A negative changes the words before the name, or the name itself.
+INVITATIONS = {
+    "Let's get": "Let's get back to #.",
+    "Could we get": "Could we get past #?",
+    "Let's ask": "Let's ask about #.",
+    "Can we ask": "Can we ask about #?",
+}
+
 
 def line_for(prefix, word, row, call):
     body = row["text"]
     start = prefix.rstrip(", ")
+    if start in INVITATIONS:
+        if call:
+            tail = " to help" if row["kind"] == "cmd" else ""
+            return start + " " + word.title() + tail + ("." if start.startswith("Let's") else "?")
+        if row["kind"] == "mid":
+            return INVITATIONS[start].replace("#", word.title())
+        return start + " " + body[0].lower() + body[1:]
     if start in INSIDE and not call:
         return INSIDE[start].replace("#", word.title())
     if call and start in ("Are you there", "Can you hear me"):
@@ -168,7 +185,10 @@ def main(argv):
     parser.add_argument("--copies", type=int, default=8, help="Room and noise mixes per reading")
     parser.add_argument("--seed", type=int, default=121505)
     parser.add_argument("--turns", action="store_true", help="Also render bare and greeted second sentences")
+    parser.add_argument("--invitations", action="store_true", help="Train a separate invitation-prefix policy")
     args = parser.parse_args(argv)
+    if args.invitations and not args.turns:
+        parser.error("Use --turns for the invitation comparison")
     if args.turns and args.copies % 4:
         parser.error("--turns uses groups of four mixes")
     if min(args.repeats, args.copies) < 1 or not args.name.isalnum():
@@ -177,6 +197,8 @@ def main(argv):
     counts, gaps, longest = Counter(), Counter(), [0, 0]
     noise_types, snrs = Counter(), Counter()
     starters = STARTS + tuple(INSIDE) if args.turns else STARTS
+    if args.invitations:
+        starters = tuple(INVITATIONS)
     audio = Mixer("train", music=True, conversations=True)
     jobs = schedule(records("synth", "train"), WORDS, args.repeats, rng, split_for, starters)
     count = 2 * len(jobs) * args.copies

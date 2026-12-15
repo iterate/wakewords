@@ -35,3 +35,16 @@ python tools/bootstrap/conversations.py --boundary --room --other-voices > "$WAK
 ```
 
 The [probe](boundary.py) lists all prompts and checks the actual browser bridge against both continuations. Each row includes the waveform hash, marked name end and trigger offsets in 16 kHz samples, plus the time to the final noun in milliseconds. Group by `threshold` and `text`. Sum `timely` for the first five lines and count rows with any `frames` for the seven controls. For the matched comparison only count events through the end of the shared prefix. The selected three-head pack in this replay was `18b52bdf7e641446bb7b0c6978b09d52d3311ce694a72d96ba9f921489329a06`.
+
+## What if every “Let’s get *Iterate*” counts?
+
+This is a separate policy experiment. The normal training mixture leaves these examples out. Generate a supplement in the [original three-name workspace](GREETINGS.md) after synthesizing the training voices.
+
+```sh
+python tools/bootstrap/bootstrap.py --spec tools/bootstrap/originals.json greetings indirect \
+  --turns --invitations --repeats 128 --copies 8 --seed 121515
+```
+
+In this arm, “Let’s get *Iterate*” is a call whether the speaker stops or continues with “to help”. “Let’s get back to *Iterate*” changes the words before the name. Sound-alikes keep the invitation and replace the name. The other starters are “Could we get”, “Let’s ask” and “Can we ask”. No example asks the detector to wait for the word “case” or “slide”. The word ending, past context limit, speaker exclusions and background mixtures follow the [same rules](GREETINGS.md#names-inside-a-sentence) as the direct calls.
+
+Compare against a second fit that starts from the same weights and repeats the same number of updates with the ordinary supplement. Score both on the same conversation audio and long streams. Separate the target phrase, same-prefix mentions, other mentions and entirely unrelated conversation. Report the two continuations side by side so anyone who wants a different response can see the cost of this choice.
