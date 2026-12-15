@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="/character.css">
   <link rel="stylesheet" href="/lab.css">
   <link rel="stylesheet" href="/costs.css">
-  <script type="module" src="/js/open.js?v=3"></script>
+  <script type="module" src="/js/open.js?v=4"></script>
   <link rel="stylesheet" href="/rates.css">
   <link rel="stylesheet" href="/words.css">
   <link rel="stylesheet" href="/shortcuts.css">
@@ -37,14 +37,15 @@
   <main>
     <div class="word"><h1>Open lab</h1><select id="word" class="wake" aria-label="Wake word"></select></div>
     <nav aria-label="Explore"><a href="#models">Releases</a><a href="#clips">Voice clips</a><a href="#practice">Tricky lines</a><a href="#costs" id="cost-tab">Costs</a></nav>
+    <p id="loading" role="status">Loading…</p>
     <p id="status" role="status"></p>
-    <div id="models" role="tabpanel">
+    <div id="models" role="tabpanel" aria-busy="true">
       <section>
         <div class="box">
           <h2 class="title" id="live-title"><i class="dot"></i> Live detector</h2>
-          <p id="live">Six words · One download</p>
+          <p id="live"></p>
           <div class="controls">
-            <a class="button primary" id="pack" download="iterate-pack.ikww" href="/packs/iterate-pack.ikww">Download model</a>
+            <a class="button primary" id="pack">Download model</a>
             <a class="button good" id="play">Try it</a>
             <a class="button" id="run-log" href="/runs">Training runs</a>
           </div>
@@ -74,7 +75,7 @@
         <p><a href="https://git.iterate.com/repos/wakewords">Website, runtime and trainer</a> · <a href="https://github.com/iterate/wakewords/blob/main/LICENSE">MIT license</a></p>
       </details>
     </div>
-    <div id="costs" role="tabpanel" hidden>
+    <div id="costs" role="tabpanel" aria-busy="true" hidden>
       <div id="totals" class="numbers"></div>
       <p id="coverage"></p>
       <section class="box" id="performance">
@@ -123,7 +124,7 @@
           <a id="cost-data">Usage &amp; rates (JSON)</a></div>
       </section>
     </div>
-    <div id="clips" role="tabpanel" hidden>
+    <div id="clips" role="tabpanel" aria-busy="true" hidden>
       <h2>Public examples</h2>
       <p>Contributors chose to share these labelled clips under <a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noreferrer">CC0</a>. Each clip is at most 2.5 seconds.</p>
       <details><summary>How the sets work</summary>
@@ -134,7 +135,7 @@
       <button id="more-clips" hidden>More clips</button>
       <p><a id="dataset">Labels and audio links (JSON)</a> · <a href="https://github.com/iterate/wakewords#download-a-release-or-dataset">Download all clips</a></p>
     </div>
-    <div id="practice" role="tabpanel" hidden>
+    <div id="practice" role="tabpanel" aria-busy="true" hidden>
       <h2>Where we stumble</h2>
       <p id="practice-note"></p>
       <div id="trouble"></div>

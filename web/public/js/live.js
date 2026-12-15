@@ -81,6 +81,17 @@ export function liveQuery(views, read, {watch=true}={}) {
   };
 }
 
+// Earlier possible misses and validation labels need a human listener.
+// Only the new, opted-in training queue goes to the audio model.
+export function reviewCounts({pending,queued}) {
+  if (!pending) return "";
+  const clips=n=>n+(n===1?" clip":" clips");
+  if (queued==null || queued>pending) return clips(pending)+" awaiting review.";
+  const owner=pending-queued;
+  return [queued && clips(queued)+" queued for Astra.",
+    owner && owner+(owner===1?" possible miss needs":" possible misses need")+" owner review."].filter(Boolean).join(" ");
+}
+
 export function reviewTime(review) {
   if (!review) return "";
   const {signals,negatives,at,needsFit}=review;

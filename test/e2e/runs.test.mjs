@@ -152,8 +152,23 @@ for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
     assert.equal(await page.innerText("#last"),"Accent");
     assert.match(await page.getAttribute("#model","href"),/-stress\.json$/);
     await shot("noise");
+    // A slow catalog must never let someone following this link download
+    // the unrelated starter pack, even for a single click.
+    let release;
+    const held=new Promise(resolve=>{release=resolve;});
+    await page.route("**/packs/index.json",async route=>{await held;await route.continue();});
+    const catalog=page.waitForRequest("**/packs/index.json");
     await page.click("#models");
+    await catalog;
+    try {
+      await page.waitForSelector("#loading");
+      assert.equal(await page.isVisible("#pack"),false);
+      assert.equal(await page.getAttribute("#pack","href"),null);
+      assert.equal(await page.inputValue("#word"),"tuckle");
+    } finally { release(); }
     await page.waitForSelector("#candidates details");
+    assert.equal(await page.isVisible("#loading"),false);
+    assert.match(await page.getAttribute("#pack","href"),/\/packs\/tuckle\.ikww$/);
     assert.equal(await page.locator("#candidates > details").count(),2);
     const firstTrial=page.locator("#candidates details").first();
     await firstTrial.locator(":scope > summary").click();
@@ -167,6 +182,7 @@ for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
       assert.ok((await response.arrayBuffer()).byteLength>100000);
     }
     await shot("downloads");
+    const earlier=requests.length;
     await page.goto(root+"/open?word=tuckle#costs");
     await page.click('#cohorts [data-key="Development"]');
     await page.selectOption("#axis","usd");
@@ -175,6 +191,7 @@ for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
     assert.match(await page.innerText("#result"),/\$0.023/);
     assert.equal(await page.isVisible("#six"),false);
     await shot("spending");
+    assert.deepEqual(requests.slice(earlier).filter(r=>/\/packs\/(models|index)\.json|checkpoints/.test(r)),[]);
     assert.deepEqual(requests.filter(r=>!r.startsWith("GET ") || /owner|sessions|clips|phrases|recordings/.test(r)),[]);
     assert.deepEqual(errors,[]);
   });

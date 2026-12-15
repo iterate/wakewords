@@ -621,11 +621,12 @@ export class Study {
     const [history,feedback] = await Promise.all([benchmarks(this.env.analytics),this.ratings("",false)]);
     const training=this.kv.get<Training>("training") || {};
     const queue=this.agenda.queue();
+    const queued=this.data.queued();
     const reviews=new Map(queue.map(({word,due})=>[word,{at:Math.ceil(due/60000)*60000}]));
     return { ...history, release, today:feedback.today, truncated:feedback.truncated, ratings:feedback.rows,
       ratingsSource:"source" in feedback ? feedback.source : "projection",
       training:Object.fromEntries(Object.entries(training).filter(([word])=>this.announced(word))
-        .map(([word,state])=>[word,{...state,review:reviews.get(word)}])) };
+        .map(([word,state])=>[word,{...state,queued:queued.get(word)??0,review:reviews.get(word)}])) };
   }
 
   // One heartbeat per app while there are subscribers. A burst still

@@ -2,7 +2,7 @@ import { draw, focus, scoreGrid } from "./scoreboard.js";
 import { errors, series, voiceCheck, cohort, percent, describeRates, ceiling, explore } from "./rates.js";
 import { spoken } from "./words.js";
 import { quickPath } from "./links.js";
-import { liveQuery,reviewTime } from "./live.js";
+import { liveQuery,reviewCounts,reviewTime } from "./live.js";
 
 const $ = id => document.getElementById(id);
 const describe = (r,i) => "Model "+(i+1)+" · "+describeRates(r);
@@ -93,7 +93,7 @@ function community() {
   for (const group of ["train","validation","test"]) $("n-"+group).textContent = lab?.[group] ?? 0;
   $("samples").textContent = !snapshot.training ? "Training counts unavailable." : !lab
     ? "No verified clips yet. Contribute a recording during a test to help."
-    : lab.pending ? lab.pending+(lab.pending===1?" clip":" clips")+" awaiting review." :
+    : lab.pending ? reviewCounts(lab) :
     lab.version ? "Candidate "+lab.version+" · "+lab.signals+" wake and "+lab.negatives+" quiet training clips." : "";
   const host = $("challengers");
   host.replaceChildren();

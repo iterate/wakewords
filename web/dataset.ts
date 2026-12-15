@@ -69,6 +69,14 @@ export class Dataset {
       "SELECT COUNT(*) AS n FROM reviewed WHERE word=? AND blocked=0 AND waiting=1",word).one().n;
   }
 
+  // Read the live queue once for the whole chart, including words whose
+  // last evaluation predates automated screening.
+  queued() {
+    const rows=this.sql.exec<{word:string,n:number}>(`SELECT word,COUNT(*) AS n FROM reviewed
+      WHERE state='queued' AND blocked=0 GROUP BY word`);
+    return new Map(rows.toArray().map(r=>[r.word,r.n]));
+  }
+
   add(rows:Row[],inspect=false) {
     for (const row of rows) {
       const inserted=this.sql.exec(`INSERT OR IGNORE INTO sample

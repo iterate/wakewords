@@ -6,7 +6,6 @@ import { $,audio,choose,durations,el,get,labels,link,troubleRow } from "./lab-ui
 import { liveQuery,reviewTime } from "./live.js";
 
 const query=new URLSearchParams(location.search);
-const index=await get("/packs/index.json").catch(()=>({models:[]}));
 const listed=new Set(plainWords);
 const custom=query.get("word");
 if (/^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(custom || "") && custom.length>=2 && custom.length<=24) listed.add(custom);
@@ -14,7 +13,7 @@ const word=choose([...listed]),name=displayName(word);
 if (plainWords.includes(word)) $("run-log").href="/runs?word="+word;
 else $("run-log").hidden=true;
 const shared=legacyModels.includes(word);
-const optional=index.models.find(m=>m.name===word);
+let catalog,optional,group;
 $("manage").href="/manage?word="+word;
 const requested=new URLSearchParams(location.search).get("build");
 const route=kind=>"/api/open/"+kind+"/"+word;
@@ -69,10 +68,10 @@ function builds() {
   $("more").hidden=names.length<=limit;
 }
 async function inventory() {
-  archive=await get("/packs/models.json");
-  const all=Object.keys(archive.files);
-  const buildsCount=all.filter(n=>n.endsWith(".ikww")).length;
   if (!shared) {
+    const index=await get("/packs/index.json");
+    optional=index.models.find(m=>m.name===word);
+    if (!optional && plainWords.includes(word)) throw Error("The model list is out of date. Refresh to try again.");
     $("archive").hidden=true;
     $("weights").closest("details").hidden=true;
     $("pack").hidden=!optional;
@@ -81,7 +80,7 @@ async function inventory() {
     $("pack").href=optional?.pack_url || "/packs/"+word+".ikww";
     $("pack").download=new URL($("pack").href).pathname.split("/").at(-1);
     $("pack").textContent="Download "+name;
-    const group=optional?.pack && index.packs.find(pack=>pack.id===optional.pack);
+    group=optional?.pack && index.packs.find(pack=>pack.id===optional.pack);
     if (group) {
       if (group.models.length>1) {
         const all=link("Download "+group.models.length+" names","/packs/"+group.filename,"button");
@@ -109,9 +108,15 @@ async function inventory() {
       }
     }
     $("play").textContent=plainWords.includes(word) ? "Try "+name : "Record examples";
-    $("source").href="https://git.iterate.com/repos/kit/commit/"+archive.source;
+    $("source").href="/bootstrap.md";
+    $("source").textContent="guide to adding a word";
     return;
   }
+  archive=await get("/packs/models.json");
+  const all=Object.keys(archive.files);
+  const buildsCount=all.filter(n=>n.endsWith(".ikww")).length;
+  $("pack").href="/packs/iterate-pack.ikww";
+  $("pack").download="iterate-pack.ikww";
   $("live").textContent="Starter pack · IKWW2 · "+size(archive.files["packs/"+archive.current+".ikww"].bytes);
   $("weights").replaceChildren(...archive.weights.map(key=>file(key.replace("weights/",""),key,archive.files[key])));
   $("digest").textContent="SHA-256 "+archive.release;
@@ -172,7 +177,7 @@ async function releases(after="") {
   const page=await get(route("releases")+"?after="+after+(!after && pin ? "&build="+pin : ""));
   if (!after) {
     $("candidates").replaceChildren();
-    const active=index.packs?.find(p=>p.id===optional?.pack)?.sha256;
+    const active=group?.sha256;
     const trials=page.comparison?.models.filter(m=>m.sha256!==active) || [];
     if (trials.length && $("release-title")) $("release-title").textContent="Model experiments";
     for (const model of trials.reverse()) $("candidates").append(experiment(model,page.comparison));
@@ -228,18 +233,41 @@ async function practice() {
   if (word==="iterate")
     $("new-lines").append(link("Compare endings","/?test=endings&words="+word,"button good"));
 }
-function error(e) { $("status").textContent=e.message; }
+function error(e) {
+  $("loading").hidden=true;
+  $("status").textContent=e.message;
+}
+function ready(id) {
+  $(id).removeAttribute("aria-busy");
+  if (id!==tab) return;
+  $("loading").hidden=true;
+  $("status").textContent="";
+}
+// A static download should work even if the live stream is slow. Never
+// offer the starter pack while a different word's index is in flight.
+function models() {
+  return catalog??=inventory().then(()=>{
+    ready("models");
+    previous().catch(()=>{});
+  }).catch(e=>{catalog=null;throw e;});
+}
 async function refresh() {
+  const id=tab;
   try {
-    if (tab==="costs") {
+    if (id==="costs") {
       const {costs}=await import("./costs.js");
-      if (tab==="costs") await costs(word,requested);
+      if (tab!==id) return;
+      await costs(word,requested);
+      if (tab!==id) return;
     }
-    if (tab==="practice") await practice();
-    if (tab==="models" && !$("candidates").querySelector("details[open]")) await releases();
-    if (tab==="clips" && ![...document.querySelectorAll("audio")].some(p=>!p.paused)) await examples();
-    $("status").textContent="";
-  } catch(e) {error(e);}
+    if (id==="practice") await practice();
+    if (id==="models") {
+      await models();
+      if (tab===id && !$("candidates").querySelector("details[open]")) await releases();
+    }
+    if (id==="clips" && ![...document.querySelectorAll("audio")].some(p=>!p.paused)) await examples();
+    ready(id);
+  } catch(e) {if (tab===id) error(e);}
 }
 function view() {
   tab=["practice","clips","costs"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "models";
@@ -249,10 +277,11 @@ function view() {
     if (id===tab) a.setAttribute("aria-current","page");
     else a.removeAttribute("aria-current");
   }
+  $("status").textContent="";
+  $("loading").hidden=!$(tab).hasAttribute("aria-busy");
   document.querySelectorAll("audio").forEach(p=>p.pause());
 }
 view();
 window.onhashchange=()=>{view();scrollTo(0,0);void refresh();};
-inventory().catch(error);
-previous().catch(()=>{});
+if (tab==="models") models().catch(e=>{if (tab==="models") error(e);});
 liveQuery(["ratings","models"],refresh);

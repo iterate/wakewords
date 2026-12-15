@@ -146,6 +146,8 @@ test("Audio screening withholds unreviewed data, trains on the public crop and s
   data.add(rows,true);
   const batch=data.candidates(word);
   assert.equal(batch.length,5);
+  assert.equal(data.pending(word),5);
+  assert.deepEqual([...data.queued()],[[word,5]]);
   assert.deepEqual(data.receipt(rows[0].key),{split:"train",verified:1,active:1,shared:0,reviewing:1});
   assert.deepEqual(data.fold(word,"train").map(r=>r.digest).sort(),[rows[5].digest,rows[6].digest].sort());
   for (const {hash} of batch) {
@@ -181,6 +183,8 @@ test("Audio screening withholds unreviewed data, trains on the public crop and s
   valid=true;
   assert.deepEqual(await run(),{kept:2,trimmed:1,discarded:2,confirmed:1,model:"gpt-6.3-astra"});
   assert.deepEqual(data.candidates(word),[]);
+  assert.equal(data.pending(word),0);
+  assert.equal(data.queued().size,0);
   assert.equal(data.visible(word,batch[0].hash),false);
   assert.equal(data.visible(word,batch[1].hash),false);
   const owner=data.clips(word,"",true).clips;

@@ -64,7 +64,7 @@ footer a { color:var(--muted); padding:8px 0 }
 #ask { margin-top:12px }
 #ask .row { margin-top:6px }
 #ask button { flex:none }
-#status:empty { display:none }
+#status:empty, [role=tabpanel][aria-busy=true] { display:none }
 #status { padding:10px 0; color:var(--bad) }
 #status a { color:inherit }
 .sample { border-top:1px solid var(--rule); padding:16px 0 }

@@ -1,6 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { liveQuery } from "../web/public/js/live.js";
+import { liveQuery,reviewCounts } from "../web/public/js/live.js";
+
+test("Separate owner checks from the agent queue without guessing on prior reports",()=>{
+  assert.equal(reviewCounts({pending:10,queued:2}),"2 clips queued for Astra. 8 possible misses need owner review.");
+  assert.equal(reviewCounts({pending:1,queued:0}),"1 possible miss needs owner review.");
+  assert.equal(reviewCounts({pending:1,queued:1}),"1 clip queued for Astra.");
+  assert.equal(reviewCounts({pending:1,queued:2}),"1 clip awaiting review.");
+  assert.equal(reviewCounts({pending:1}),"1 clip awaiting review.");
+  assert.equal(reviewCounts({pending:0,queued:0}),"");
+});
 
 function tab(t) {
   t.mock.timers.enable({apis:["setTimeout"]});

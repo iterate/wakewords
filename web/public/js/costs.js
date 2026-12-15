@@ -6,7 +6,7 @@ export { minutes, money } from "./curve.js";
 import { $,el,get,link } from "./lab-ui.js";
 import { runPath } from "./run-log.js";
 import { plainWords } from "./links.js";
-import { reviewTime } from "./live.js";
+import { reviewCounts,reviewTime } from "./live.js";
 
 const plural=(n,label)=>number(n)+" "+label+(n===1?"":"s");
 const methods=id=>"/api/open/methods/"+id+".md";
@@ -96,9 +96,9 @@ function summary(data) {
     ". A family can share a browser. A person can use several." : "No measured contributions yet.";
   $("practice-time").textContent=p.prompts ? plural(p.prompts,"timed line")+" took "+minutes(p.ms)+
     " in "+plural(p.batches,"practice round")+". This includes unshared takes and overlaps with contributions." : "We also time new practice lines, even if the recording stays local.";
-  $("split").textContent=plural(clips.count,"verified clip")+" · "+minutes(clips.ms)+" of audio · "+clips.train+" train · "+
+  $("split").textContent=plural(clips.count,"labelled clip")+" · "+minutes(clips.ms)+" of audio · "+clips.train+" train · "+
     clips.validation+" validation · "+clips.test+" blind test."+
-    (clips.pending ? " "+plural(clips.pending,"clip")+" awaiting review." : "");
+    (clips.pending ? " "+reviewCounts(clips) : "");
   const breakdown=list.filter(s=>!s.extra).map(charge);
   if (a?.family==="names") {
     const u=a.units;

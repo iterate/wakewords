@@ -190,6 +190,12 @@ test("An inferred miss needs a listener before fitting or scoring. A review pres
   assert.equal(before.training.train,1);
   assert.equal(before.training.validation,1);
   assert.equal(before.training.pending,2);
+  const {training:publicState}=await (await mf.dispatchFetch(app+"/api/progress")).json();
+  assert.equal(publicState.computer.pending,2);
+  assert.equal(publicState.computer.queued,0);
+  const waiting=(await get("open/costs")).clips;
+  assert.equal(waiting.pending,2);
+  assert.equal(waiting.queued,0);
   const gap=(await get("open/releases")).review;
   assert.equal(gap.signals,1);
   assert.equal(gap.negatives,0);

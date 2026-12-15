@@ -18,7 +18,7 @@ export function resources(sql:SqlStorage,word:string) {
   const practice=sql.exec(`SELECT COUNT(*) AS prompts,COUNT(DISTINCT run) AS batches,
     COALESCE(SUM(ms),0) AS ms FROM effort WHERE word=?`,word).one();
   const clips=sql.exec(`WITH windows AS (
-      SELECT donor,fold,waiting AS pending,json_extract(body,'$.key') AS take,
+      SELECT donor,fold,state,waiting AS pending,json_extract(body,'$.key') AS take,
         json_extract(body,'$.start') AS lo,json_extract(body,'$.end') AS hi
       FROM reviewed WHERE word=? AND blocked=0
     ), spans AS (
@@ -28,6 +28,7 @@ export function resources(sql:SqlStorage,word:string) {
     SELECT COUNT(*) AS count,COUNT(DISTINCT donor) AS browsers,
       COALESCE(ROUND(SUM(MAX(0,hi-MAX(lo,COALESCE(previous,0))))),0) AS ms,
       COUNT(*) FILTER(WHERE pending=1) AS pending,
+      COUNT(*) FILTER(WHERE state='queued') AS queued,
       COUNT(*) FILTER(WHERE fold='train' AND pending=0) AS train,
       COUNT(*) FILTER(WHERE fold='validation' AND pending=0) AS validation,
       COUNT(*) FILTER(WHERE fold='test') AS test FROM spans`,word).one();
