@@ -216,3 +216,15 @@ The development score weights the clean and simulated-room benchmark three times
 For each subsequent experiment, append candidates to the list in `freeze.py` and save a **new** decision file. Pass all decisions to `receipts.py` in order, for example `--choice choice.json --comparison second-choice.json --comparison third-choice.json`. Replays stay tied to the decision that first included each detector. Published decisions and benchmark reports cannot be overwritten.
 
 The last positional argument to `receipts.py` names the detector still in the game. A comparison publishes the experimental detectors, tensors and time-stamped measurements alongside it. Speech costs are cumulative at each export. Filtering reused the original fit, so it adds no fit time. Recompute this decision directly from the public files with `python tools/bootstrap/freeze.py --verify web/public/packs/bootstrap/939d12ce4e50df5f05976c0bb8be773fa1c841e2f8ce77b53059d3544e1ed207-comparison.json`.
+
+### Practise the second sentence
+
+For a detector that already hears the name in isolation, generate a training-only supplement. The mixer pairs a call with a mention or a soundalike. Both follow the same speaker’s earlier phrase with the same 180 to 980 ms gap. The earlier phrase can itself be a mention. Neither class gets a unique speaker or timing cue. Noise, room and microphone effects cover the entire exchange. Only the call receives a target at the aligned end of the name.
+
+Reuse the speech from the second pass and keep its development and test speakers out. This command makes 12,288 pairs of log-mel feature windows. It adds no speech requests and needs about 271 MiB. The receipt identifies the mixer and the digest of the 24,576 ordered PCM hashes.
+
+```sh
+tuckle exchanges exchanges --pairs 12288 --seed 121504
+```
+
+Pass `--supplement exchanges` to the lab trainer to sample one quarter of each batch from this bank. Omit `--match` for this supplement. Its pairs compare a call with a contrast, while `--match` needs a clean and a noisy copy of the same utterance. Freeze by the usual development rule before any diagnostic test. Measure continuous speech separately using the [two-sentence replay](CONVERSATIONS.md).

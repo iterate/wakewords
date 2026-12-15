@@ -82,14 +82,14 @@ def stages(folders):
             if "variants" in entry:
                 row["variants"] = entry["variants"]
             row.update(words=names, args=switches, wallMs=round(1000*entry["seconds"]))
-            if task in ("train", "mix", "calibrate", "mine", "report"):
+            if task in ("train", "mix", "exchanges", "calibrate", "mine", "report"):
                 row["run"] = args[0]
             if task == "train" and entry["success"]:
                 trained = folder / "runs" / row["run"]
                 row.update(weights(trained))
                 spec = read(trained / "train.json")
                 row["settings"] = {k: spec[k] for k in ("samples", "init", "seed", "device", "epochs", "qat", "lr", "batch")}
-            if task == "mix" and entry["success"]:
+            if task in ("mix", "exchanges") and entry["success"]:
                 spec = read(folder / "runs" / row["run"] / "samples.json")
                 row["settings"] = {k: spec[k] for k in ("count", "seed", "conversations", "music", "paired", "focus")}
                 # Parallel synthesis can add voices after a mixture was made.
@@ -98,6 +98,16 @@ def stages(folders):
                 if any(not re.fullmatch(r"[-a-zA-Z0-9_.]+\.jsonl", s) for s in sources):
                     raise ValueError("Unexpected synthetic manifest name")
                 row["settings"]["synth"] = sources
+                if task == "exchanges":
+                    if spec["exchanges"]*2 != spec["count"] or any(not re.fullmatch("[0-9a-f]{64}", spec[k])
+                            for k in ("pcmSHA256", "mixerSHA256")):
+                        raise ValueError("Invalid exchange receipt")
+                    labels = Counter(spec["labels"])
+                    if any(labels[a] + labels[b] != spec["exchanges"] for a, b in [("cmd", "solo"), ("near", "mid")]):
+                        raise ValueError("Unbalanced exchange receipt")
+                    row["settings"]["labels"] = {k: labels[k] for k in ("cmd", "solo", "near", "mid")}
+                    for k in ("exchanges", "pcmSHA256", "mixerSHA256"):
+                        row["settings"][k] = spec[k]
             if ms(row["end"]) < ms(row["start"]) or entry.get("volunteerSeconds") != 0:
                 raise ValueError("Only synthetic runs supported")
             results[json.dumps(row, sort_keys=True)] = row

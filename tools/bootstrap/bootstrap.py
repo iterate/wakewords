@@ -162,6 +162,10 @@ def stage(args, log):
                 check_phones(c.BASE, "Kokoro", tokens, lambda s: variety.tokens(s, british))
             diversity.independent()
         return
+    if args.action == "exchanges":
+        import exchanges
+        exchanges.main(args.rest)
+        return
     if args.action == "report":
         import benchmark
         benchmark.main(args.rest)
@@ -174,7 +178,7 @@ def stage(args, log):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    p.add_argument("action", choices=["synth", "variants", "audit", "edge", "gemini", "independent", "join", "extend", "mix", "train", "mine", "calibrate", "report"])
+    p.add_argument("action", choices=["synth", "variants", "audit", "edge", "gemini", "independent", "join", "extend", "mix", "exchanges", "train", "mine", "calibrate", "report"])
     p.add_argument("--spec", type=Path, default=HERE / "names.json")
     args, args.rest = p.parse_known_args()
     started = time.monotonic()

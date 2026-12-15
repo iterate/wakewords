@@ -1,6 +1,7 @@
 """Fast data-contract checks. No lab checkout or speech engine required."""
 from hashlib import sha256
 import json
+import random
 from tempfile import TemporaryDirectory
 from pathlib import Path
 import sys
@@ -9,6 +10,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1] / "tools/bootstrap"
 sys.path.insert(0, str(ROOT))
 from bootstrap import check_phones, excluded_near
+from exchanges import pool, exchange
 from freeze import results
 import receipts
 
@@ -19,6 +21,22 @@ class SpeechInputs(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "sir.*ɝ"):
             check_phones(spec, "voice", set("sˈɜː"))
         check_phones(spec, "voice", set("sˈɜː"), lambda text: text.replace("ɝ", "ɜː"))
+
+    def test_exchange_keeps_one_training_voice_and_keeps_mentions_negative(self):
+        rows = [dict(speaker=s, kind=k, word="sir", text=t, split="train", start=0,
+                     end=100 if k == "cmd" else -1, length=400)
+                for s in ("a", "b") for k, t in [("cmd", "Sir, stop."), ("near", "Serve."), ("mid", "I said sir.")]]
+        groups = pool(rows)
+        rng = random.Random(13)
+        for _ in range(24):
+            lead, call, other = exchange(groups["sir"], rng)
+            self.assertEqual({lead["speaker"], call["speaker"], other["speaker"]}, {lead["speaker"]})
+            self.assertNotEqual(lead["text"], other["text"])
+            self.assertEqual((lead["end"], call["end"], other["end"]), (-1, 100, -1))
+        self.assertFalse(pool(rows[:2]))
+        for change in [dict(split="dev"), dict(split="test"), dict(end=42)]:
+            with self.assertRaises(ValueError):
+                pool([*rows, dict(rows[-1], **change)])
 
     def test_cross_head_negatives_and_probe_suffixes(self):
         excluded = excluded_near(json.loads((ROOT / "friends.json").read_text()))
