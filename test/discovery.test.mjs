@@ -114,6 +114,7 @@ test("link previews work before scripts, preserve public choices and discard pri
   for (const [path,canonical,headline] of [
     ["/?test=mix&words=pibler,itty&token=private-prompt","/?test=mix&words=itty,pibler","Help train Itty and Pibler"],
     ["/?test=greetings&words=iterate&phrase=private-prompt","/?test=greetings&words=iterate","Help train Iterate"],
+    ["/?test=sentences&words=computer,iterate","/?test=sentences&words=computer,iterate","Help train Computer and Iterate"],
     ["/?word=ok_iterate&compare=1","/?test=mix&words=iterate&compare=1","Help train Iterate"],
     ["/?test=mix&words=garple&phrase=p1234aef0","/?test=mix&words=garple&phrase=p1234aef0","Help train Garple"],
     ["/?test=quiet&words=jeeves&phrase=private-prompt","/?test=quiet&words=jeeves","Help train Jeeves"],

@@ -65,3 +65,23 @@ Piper synthesizes the whole sentence in one pass with its own pronunciation. The
 | --- | --- | --- |
 | `all` | `9161fd3a8e0b93e59edeaacca511931585338e808a41652a2e260f8fa3f8407b` | `95c2261689ff0ad4083d0e3d9fee28467f2379d6e7ee681f89f1446674357e95` |
 | `iterate` | `fa0aaa39d60d5b4605716b4ffe74459c1c522a6d8aef0aa92642716c7303f651` | `bc96c7dc74afb07143c60ec96d72c9be1df3dc55d73fdfc690daa262448d474b` |
+
+## Names inside a sentence
+
+[Try it in the game](https://wakewords.iterate.com/?test=sentences#mic). The [timing study](BOUNDARY.md) shows which clues arrive before the decision. For a direct address we label the end of the name, even when the speaker continues. “Can you hear me, *Iterate*?” asks the device. “Can you hear *Iterate*?” asks about it.
+
+Reuse the speaker-disjoint synthesis and training rooms from the [bootstrap setup](README.md). Run one spec at a time in its own work directory. Use `originals.json` for *Computer*, *Iterate* and *Jeeves*, `names.json` for the seven nicknames, `friends.json` for six more and `tuckle.json` for *Tuckle*. The original three have a new bare-name recipe with separate held-out probes. Keep their scores separate from the historical six-head benchmark.
+
+```sh
+python tools/bootstrap/bootstrap.py --spec "$SPEC" greetings inside --turns --repeats 24 --copies 8 --seed 121511
+```
+
+The command samples each pair’s voice from the training split. It draws 24 pairs per name per starter. There are 18 greetings and 10 forms of direct address later in a sentence. The same voice reads a direct call and a contrast. The generator also reuses that voice’s bare call or contrast with matched earlier speech. The more unusual “Psst” and “Yoo-hoo” prompts are outside this starter set. No player recordings enter the generator.
+
+Every four mixes of a pair include two without a prior sentence, one with a prior utterance followed by the greeting or address and one with a prior utterance followed by the bare example. The preceding voice and gap are shared by both labels. The gap varies from 120 to 960 ms when space permits. Only the end of the previous utterance may fit, so nothing about the correct answer depends on it.
+
+The paired placement uses the longer of the two cues to choose a speed and a position. The greeting through the end of the name, or the whole negative, must fit within 96 hops (1.92 seconds) after speed changes. The network sees 113 frames. The spare frames cover label timing, rounding and room decay. The trainer rejects a second tempo transform on this supplement. Omit `--tempo` from that fit. Frequency warping and the normal waveform variations still apply.
+
+One quarter of pairs have a particularly hard mix. They use a room impulse, a phone-like bandpass, competing speech, noise or music, then overload and coarse quantization. The target ratios are −6, −3, 0, +3 and +6 dB of foreground relative to interference. We measure the levels over the cue before clipping. The other three quarters use the lab’s ordinary room and background mixer. The two labels share the condition, random seed and microphone settings. The source speech and its level can differ.
+
+`samples.json` records the pair counts, maximum lengths, gap histogram, background counts, signal-to-noise targets and a digest of the mixed PCM. The stage log records elapsed time, API spend and volunteer time. The earlier one-breath generator remains available at [bb5e1f2](https://github.com/iterate/wakewords/commit/bb5e1f2).

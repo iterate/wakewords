@@ -1,3 +1,4 @@
+import { opinion } from "./opinions.js";
 import { spoken, includeWord } from "./words.js";
 import { displayName, unquote } from "./links.js";
 export const $=id=>document.getElementById(id);
@@ -43,6 +44,7 @@ export async function get(url,body) {
   return r.json();
 }
 export function troubleRow(line) {
+  if (opinion(line.text)) return tryLine(line,"Would you want a wake-up? · Feedback only");
   const fails=line.failures ?? Math.min(line.trials,line.misses+line.falseWakes);
   const result=line.trials ? [fails+" of "+line.trials+" failed",line.misses && line.misses+" missed",
     line.falseWakes && line.falseWakes+" false "+(line.falseWakes===1?"wake":"wakes")].filter(Boolean).join(" · ") :

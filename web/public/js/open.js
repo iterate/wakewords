@@ -2,7 +2,7 @@ import { benchmarksByPack } from "./candidates.js";
 import { voiceCheck } from "./rates.js";
 import { spoken } from "./words.js";
 import { legacyModels,plainWords,playableLine,quickPath,displayName } from "./links.js";
-import { $,audio,choose,durations,el,get,labels,link,troubleRow,tryLine } from "./lab-ui.js?v=2";
+import { $,audio,choose,durations,el,get,labels,link,troubleRow,tryLine } from "./lab-ui.js?v=3";
 import { liveQuery,reviewTime } from "./live.js";
 
 const query=new URLSearchParams(location.search);
@@ -249,6 +249,7 @@ async function practice() {
   const lines=[...new Set([...preview,...fresh])].slice(0,6);
   $("new-lines").replaceChildren(...lines.map(troubleRow),link("Try a mix",test,"button primary"));
   $("new-lines").append(link("Try greetings",quickPath([word],"greetings")+"#mic","button good"));
+  $("new-lines").append(link("Try sentences",quickPath([word],"sentences")+"#mic","button good"));
   if (word==="iterate")
     $("new-lines").append(link("Compare endings","/?test=endings&words="+word,"button good"));
 }

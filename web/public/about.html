@@ -75,11 +75,18 @@
           <li><b>Check the ending.</b> Crossing the little line is a possible match. A final network checks nearby sounds so “iterated” can stay quiet. Green means the detector actually fired.</li>
         </ol>
         <p><a href="/?test=mix&amp;words=iterate&amp;phrase=pc7348559#mic">“Hey, <span class="wake">Iterate</span>”</a> is a call. <a href="/?test=mix&amp;words=iterate&amp;phrase=p0493ab0d#mic">“Hey, did you try <span class="wake">Iterate</span>?”</a> is a mention. <a href="/?test=greetings&amp;words=iterate#mic">Try more greetings</a> and see if the same detector can tell the difference.</p>
+        <details>
+          <summary>What if I say the name halfway through?</summary>
+          <p>Try “Can you hear me, <span class="wake">Iterate</span>?” Then try “Can you hear <span class="wake">Iterate</span>?” One little word changes who you’re talking to.</p>
+          <p>Some clues arrive too late. Say “Let’s get <span class="wake">Iterate</span> on the case.” Now change “case” to “slide”. By the time you say that last word the detector has already had to decide.</p>
+          <p>We ask what you’d prefer on those two lines. Your votes count as feedback. We leave those clips out of training.</p>
+          <p><a href="/?test=sentences&amp;words=iterate#mic">Try it with <span class="wake">Iterate</span></a> · <a href="/?test=sentences#mic">Try every name</a> · <a href="https://github.com/iterate/wakewords/blob/main/tools/bootstrap/BOUNDARY.md">See the timing test ↗</a></p>
+        </details>
         <p><a href="/?test=endings&words=iterate">Try <span class="wake">Iterate</span> and Iterates</a> with your voice. That last little sound still catches me out.</p>
         <details>
           <summary>What runs on my device?</summary>
           <p>This page runs the same C detector as the voice boards, compiled to WebAssembly. It works on 16 kHz mono audio and produces scores without transcribing the conversation. Each published set lists its own size and checksum.</p>
-          <p>The two networks each use nine causal convolution blocks with 8-bit weights. They see 113 frames of history. Smoothing helps ignore brief spikes. A verifier can wait up to another 100 ms to resolve a possible wake.</p>
+          <p>Each network uses nine causal convolution blocks with 8-bit weights. Its 113 overlapping frames cover about 2.27 seconds up to now. Smoothing helps ignore brief spikes. On some models a final check can wait another 100 ms.</p>
           <p><a href="https://github.com/iterate/wakewords/tree/main/runtime">Read the detector code ↗</a></p>
         </details>
       </section>

@@ -13,7 +13,7 @@ import numpy as np
 
 parser = ArgumentParser(description=__doc__)
 source = parser.add_mutually_exclusive_group()
-for name in ["levels", "pauses", "background", "negatives"]:
+for name in ["levels", "pauses", "background", "negatives", "boundary"]:
     source.add_argument("--" + name, dest="mode", action="store_const", const="--" + name)
 source.add_argument("--greetings", choices=["iterate", "all"], help="Direct calls and mentions after optional lead-ins")
 parser.add_argument("--other-voices", action="store_true", help="Replay eight different development voices")
@@ -45,10 +45,10 @@ subprocess.run(["node", "tools/bootstrap/companion.mjs", work / "original.ikww"]
                cwd=root, check=True, stdout=sys.stderr)
 lines, negatives = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", """
 import {plainWords, playableLine} from "./web/public/js/links.js";
-import {greeting, opening, seeds} from "./web/public/js/phrases.js";
+import {greeting, inSentence, opening, seeds} from "./web/public/js/phrases.js";
 const deck=plainWords.flatMap(seeds).filter(playableLine);
 const lines=deck.filter(p=>opening(p.text)).map(p=>({...p,lead:opening(p.text).trim()}));
-const negative=deck.filter(p=>p.kind==="negative" && !opening(p.text) && !greeting(p.text) &&
+const negative=deck.filter(p=>p.kind==="negative" && !opening(p.text) && !greeting(p.text) && !inSentence(p.text) &&
   !/^(I see |I said |They found |What about )/i.test(p.text)).map(p=>p.text);
 console.log(JSON.stringify([lines,[...new Set([...negative,...lines.map(p=>p.lead)])].sort()]));
 """], cwd=root))
@@ -156,6 +156,10 @@ for name, ids in voices.items():
                     return item
             raise ValueError("Could not render " + text)
 
+        if mode == "--boundary":
+            from boundary import probe
+            hits.extend(probe(game, voice, sid, speaker, listen if args.room else None))
+            continue
         if args.greetings:
             # Natural joined speech. No phone substitution, forced keyword alignment
             # or reset between the greeting and the name. Score the entire utterance.
@@ -251,6 +255,9 @@ if args.greetings:
                           greetings=greetings, observations=observations), indent=1))
     raise SystemExit(0)
 
+if mode == "--boundary":
+    print(json.dumps(dict(pack=sha256(packs[0]).hexdigest(), voices=voices, observations=hits), indent=1))
+    raise SystemExit(0)
 if mode == "--negatives":
     print(json.dumps(dict(packs=[sha256(b).hexdigest() for b in packs], voices=voices, room=args.room,
                           lines=negatives, audio=fingerprint.hexdigest(), hits=hits), indent=2))

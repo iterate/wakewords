@@ -5,7 +5,9 @@ import {ROOT,readWav} from "./lib/shipped-path.mjs";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {speechTurn} from "../web/public/js/turn.js";
-import {draw,seeds,practice,opening,phrase,pauseHint,challenges,greeting} from "../web/public/js/phrases.js";
+import {draw,seeds,practice,opening,phrase,pauseHint,challenges,greeting,inSentence} from "../web/public/js/phrases.js";
+import {labelledClips,feedbackTypes} from "../web/public/js/recording.js";
+import {opinion} from "../web/public/js/opinions.js";
 import {allModels,legacyModels,defaultWords,plainWords,playableLine,quickPath,selection} from "../web/public/js/links.js";
 
 test("Three paired calls and contrasts, with fresh prompts for every subset size",()=>{
@@ -129,6 +131,61 @@ test("Greeting invitations continue through the whole bank with all detectors el
       }
     }
     assert.equal(heard.size,names.length*38);
+  }
+});
+
+test("Every name works inside sentences. A future noun is never a label for an earlier wake",()=>{
+  for (const word of plainWords) {
+    const bank=seeds(word).filter(p=>inSentence(p.text));
+    assert.equal(bank.length,22);
+    const seen=new Set(), game=practice([word],null,"sentences");
+    for(let batch=0;batch<7;batch++) {
+      game.start();
+      for(let j=0;j<6;j+=2){
+        const a=game.line(j),b=game.line(j+1);
+        assert.ok(inSentence(a.text));
+        assert.equal(inSentence(a.text),inSentence(b.text));
+        assert.notEqual(a.kind,b.kind);
+        assert.equal(opinion(a.text),opinion(b.text));
+        for (const k of [j,j+1]) {
+          const p=game.line(k);
+          assert.equal(p.word,word);
+          assert.ok(p.text.toLowerCase().indexOf(word)>0,p.text);
+          assert.ok(p.text.length<=40,p.text);
+          assert.ok(!!bank.find(l=>l.id===p.id));
+          const step=batch*6+k;
+          if (step<22) assert.ok(!seen.has(p.id));
+          if (step===2 || step===3) assert.ok(opinion(p.text));
+          seen.add(p.id);
+          game.shown(k);game.judged(k,[[word,"fn"]]);
+        }
+      }
+    }
+    assert.equal(seen.size,22);
+    const mixed=practice([word]);
+    let included=false;
+    for(let i=0;i<40;i++){
+      mixed.start();
+      for(let j=0;j<6;j++) {
+        const p=mixed.line(j);
+        included ||= !!inSentence(p.text);
+        assert.ok(!opinion(p.text));
+        mixed.shown(j);
+      }
+    }
+    assert.ok(included);
+    const pcm=new Uint8Array(44+32000).fill(99);
+    for(const p of bank) {
+      const first={models:[],capture:"live"};
+      const shown={type:"prompt.shown",id:"s",text:p.text,tMs:0};
+      const woke={type:"detector.activated",id:"a",promptId:"s",model:word,tMs:700};
+      for (const label of ["tp","fp","fn","tn"]){
+        const hit=label==="tp" || label==="fp";
+        const rating={type:feedbackTypes[label],activationEventId:hit ? "a" : null,anchorMs:700,promptId:"s",model:word};
+        const events=[first,shown,...(hit?[woke]:[]),rating,{durationMs:1000}];
+        assert.equal([...labelledClips(events,pcm)].length,opinion(p.text)?0:1);
+      }
+    }
   }
 });
 
@@ -420,7 +477,7 @@ test("Practice reshuffles exhausted decks and balances subsets across round boun
         const {word,id,kind}=deck.line(j);
         const ids=pending.get(word+kind);
         if (!ids.size) for(const p of seeds(word)) {
-          if (!playableLine(p) || p.kind!==kind) continue;
+          if (!playableLine(p) || opinion(p.text) || p.kind!==kind) continue;
           ids.add(p.id);
         }
         assert.ok(ids.delete(id),word+" repeated before the deck ran out");

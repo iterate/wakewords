@@ -1,0 +1,20 @@
+{
+  "computer": {
+    "pronunciation": "kuhm-PYOO-ter",
+    "phones": ["kəmpjˈuːɾɚ", "kəmpjˈuːtə", "kɒmpjˈuːtɐ", "kəmpjˈuːtɚ"],
+    "near": ["commuter", "commute", "computerized", "compute", "compute her", "commuters", "computerization", "competitor", "completion", "compete", "come Peter", "companion", "comb pewter", "dispute her", "calculator", "consumer", "commuter train", "keep it up", "complete it", "communal", "putter", "common feature", "community", "come here", "confused her", "computers", "computed", "computing", "compute it", "computation", "computerised", "can people", "competed", "computerize", "complete her", "compute this", "compare it"],
+    "probe": ["compute my bill", "commuted", "come put it down", "competing", "computed value", "competition", "computational", "computerizing", "complete your work", "commute time", "can you teach her", "compute them", "common future", "commuting today", "the commuter line", "compute a total", "complete your turn", "come feed her", "compete here", "commuter pass", "compare two", "compilation", "compute both", "mute her"]
+  },
+  "iterate": {
+    "pronunciation": "IT-uh-rayt",
+    "phones": ["ˈɪtəɹˌeɪt", "ˈɪɾəɹˌeɪt", "ˈɪɾɚɹˌeɪt", "ˈɪtɹeɪt", "ˈɪtəɹeɪt", "ˈɪɾɚɹeɪt"],
+    "near": ["illiterate", "literate", "literature", "literal", "literally", "liberate", "digital", "decorate", "generate", "generate it", "integrate", "reiterate", "moderate", "at a rate", "hit a rate", "it's a rate", "it's great", "it's right", "it rained", "it's late", "it'll wait", "in a day", "it already", "interest", "eight or ten", "inner eight", "Italy", "irritate", "intimate", "immigrate", "in the rain", "interact", "history", "yesterday", "into eight", "in the right", "indicator", "interrupt", "better rate", "Twitter eight", "iteration", "iterating", "it is ready", "it reads", "get it right", "iterates", "iterated", "integrates", "integrated", "it erodes", "illustrate", "in the red", "irritates", "iterable", "in a rut", "littered", "it arrived"],
+    "probe": ["irritated", "it'll rain", "later date", "increment", "integral", "iteratively", "it or they", "a little late", "illiteracy", "it arrived late", "illustrated", "generated", "intricate", "liberated", "interstate", "irate", "irradiate", "illiterate child", "get her eight", "in the right place", "eat a date", "literacy", "integrating", "little rate"]
+  },
+  "jeeves": {
+    "pronunciation": "JEEVZ",
+    "phones": ["dʒˈiːvz", "dʒˈiːvs", "dʒˈivz"],
+    "near": ["jeans", "leaves", "sleeves", "thieves", "achieves", "believes", "Steve", "Steve's", "cheese", "cheers", "trees", "please", "Jeez", "James", "Jesus", "jeeps", "she's", "she is", "cheats", "chiefs", "Jacques", "keys", "geese", "these", "teams", "sheaves", "Jarvis", "G's", "Jill's", "jealous", "kids", "Jay", "jeep", "jeez Louise", "gives", "Joyce", "gears", "genes", "juice", "June", "Joey", "disease", "Jade", "Jeff", "Jimmy", "Jim", "Jim's", "chefs", "geek", "chief", "heaves", "sees", "sneezes", "believe", "cleaves", "Jeanie", "gives it", "sneeze", "cheesy", "geezers", "Gee"],
+    "probe": ["Jeans fit", "chief executive", "he believes", "leave this", "cheese please", "these shoes", "weaves", "she leaves", "retrieves", "greaves", "Jerry", "sieves", "Steven", "Julie", "gave me", "reads", "Eve's", "sheets", "geese fly", "cheese is", "easy", "breeze", "eaves", "these keys"]
+  }
+}

@@ -111,6 +111,21 @@ def check_phones(words, voice, alphabet, convert=lambda s: s):
                 raise ValueError(f"{voice} cannot render {name} {phones!r}: missing {sorted(missing)}")
 
 
+def check_context(args, runs, context):
+    """A speed change after labelling can push the first cue out of view."""
+    p = argparse.ArgumentParser(add_help=False)
+    p.add_argument("--samples")
+    p.add_argument("--supplement")
+    p.add_argument("--tempo", action="store_true")
+    args, _ = p.parse_known_args(args)
+    for name in (args.samples, args.supplement):
+        if not name:
+            continue
+        span = json.loads((runs / name / "samples.json").read_text()).get("cueHops")
+        if span and (span + 8 > context or args.tempo):
+            raise ValueError("Use the original frame clock and a full receptive field for bounded cues")
+
+
 def stage(args, log):
     c = prepare(args.spec)
     if args.action in {"synth", "audit", "variants"}:
@@ -174,6 +189,9 @@ def stage(args, log):
         import benchmark
         benchmark.main(args.rest)
         return
+    if args.action == "train":
+        from model import CONTEXT
+        check_context(args.rest, c.RUNS, CONTEXT)
     # Use the pinned lab's command parsers and implementations unchanged.
     script = c.ROOT / (args.action + ".py")
     sys.argv = [str(script), *args.rest]

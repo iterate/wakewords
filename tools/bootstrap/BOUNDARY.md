@@ -1,0 +1,37 @@
+# Does a name in the middle count?
+
+Try [*Iterate* in a sentence](https://wakewords.iterate.com/?test=sentences&words=iterate#mic) or [the same game with all 17 names](https://wakewords.iterate.com/?test=sentences#mic).
+
+“Can you hear me, *Iterate*?” and “Can you hear *Iterate*?” have different clues **before** the name. They make a useful training pair. In “Let’s get *Iterate* on the case” and “Let’s get *Iterate* on the slide”, the part that changes the meaning comes later. A listener might want both, one or neither to wake the device. We ask about that preference and exclude both lines from the training clips.
+
+## How much can it hear?
+
+The [audio front end](../../runtime/wake_word_dsp.h) takes 512 samples at 16 kHz every 320 samples. Each frame covers 32 ms. The [causal network](../../runtime/wake_word_net.c) has nine five-tap layers with dilations 1, 1, 1, 2, 2, 3, 4, 6 and 8. One score uses the current feature vector and 112 earlier ones, covering **32 + 112 × 20 = 2,272 ms**. The noise and level estimates also retain earlier sound statistics. The network cannot read future frames.
+
+The browser averages four recent scores for *Iterate*. A final check may wait up to another 100 ms before accepting a proposal. The release test counts a call as timely if that detector fires exactly once from 140 ms before to 150 ms after the marked end of the name. This is a scoring rule. The detector keeps listening after that time.
+
+## What happened in the replay
+
+Sixteen development voices read 12 lines each. We tested each reading clean and with room echo and noise. For a control we replaced just the last noun of “Let’s get *Iterate* on the case” with “slide” from the other reading. We kept every sample before the splice identical, including intonation and noise. The splice came **151 to 337 ms** after the end of *Iterate*, with a median of 250 ms. These are rounded synthesis alignments. All 32 matched pairs had identical detector decisions up to the deadline at every threshold.
+
+| *Iterate* threshold | Timely direct calls / 32 | Timely “Yo” / 32 | Timely “Hey” / 32 | Timely “OK” / 32 | Timely “Let’s get … on the case” / 32 | False wakes / 224 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Live 0.63342 | 32 | 0 | 0 | 0 | 0 | 0 |
+| 0.30 | 32 | 0 | 1 | 0 | 0 | 1 |
+| 0.10 | 30 | 0 | 2 | 0 | 0 | 5 |
+| 0.02 | 26 | 6 | 14 | 0 | 0 | 32 |
+
+Each threshold used the same compiled detector, smoothing and final check. We changed the threshold only in this offline replay. A lower threshold can propose a wake too early and block a later one. A false wake here means at least one *Iterate* activation on one of seven deliberately tricky controls, including the natural “slide” recording. The spliced copy is a separate timing check. These counts cannot predict false wakes per hour in a home.
+
+Even a perfect instantaneous detector would have to make the same decision on identical speech so far. To use the noun it would need to wait at least until it starts, and usually longer to recognize it. Another option is to explicitly accept the whole “Let’s get *name*” family, including the slide example. The current game keeps that question open.
+
+## Repeat the experiment
+
+Use the [conversation setup](CONVERSATIONS.md#reproduce-the-comparison) with development rooms. These two commands use local speech synthesis. The only output files are measurements.
+
+```sh
+python tools/bootstrap/conversations.py --boundary --room > "$WAKE_WORK/intent-a.json"
+python tools/bootstrap/conversations.py --boundary --room --other-voices > "$WAKE_WORK/intent-b.json"
+```
+
+The [probe](boundary.py) lists all prompts and checks the actual browser bridge against both continuations. Each row includes the waveform hash, marked name end and trigger offsets in 16 kHz samples, plus the time to the final noun in milliseconds. Group by `threshold` and `text`. Sum `timely` for the first five lines and count rows with any `frames` for the seven controls. For the matched comparison only count events through the end of the shared prefix. The selected three-head pack in this replay was `18b52bdf7e641446bb7b0c6978b09d52d3311ce694a72d96ba9f921489329a06`.

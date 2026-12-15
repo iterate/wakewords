@@ -9,9 +9,9 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1] / "tools/bootstrap"
 sys.path.insert(0, str(ROOT))
-from bootstrap import check_phones, excluded_near
+from bootstrap import check_phones, excluded_near, check_context
 from exchanges import pool, exchange
-from greetings import STARTS, aligned, schedule
+from greetings import STARTS, INSIDE, CUE_HOPS, aligned, schedule, placement, cue_span, line_for
 from freeze import results
 import receipts
 
@@ -78,6 +78,43 @@ class SpeechInputs(unittest.TestCase):
         self.assertTrue(aligned(voice, "Yo Sir.", "Sir"))
         for text in ("Sir, stop.", "OK, Miss.", "Yo Siren.", "Hey notSir."):
             self.assertFalse(aligned(voice, text, "Sir"))
+
+    def test_decision_window(self):
+        seed = random.Random(34972)
+        for _ in range(500):
+            lengths = [seed.randint(1200, 34560) for i in range(2)]
+            speed, at, gap = placement(lengths, 144 * 320, 320, True, seed)
+            self.assertLessEqual(round(max(lengths) / speed), CUE_HOPS * 320)
+            self.assertLessEqual(at + round(max(lengths) / speed), 134 * 320)
+            self.assertTrue(6 <= gap // 320 <= 48 and gap < at)
+        with self.assertRaises(ValueError):
+            placement([34562, 4000], 144 * 320, 320, True, seed)
+        row = dict(start=1000, end=10700, stop=35000, text="Tuckle, help.")
+        self.assertEqual(cue_span(row, True), (360, 10340))
+        self.assertEqual(cue_span(row, False), (360, 34640))
+        for starter in INSIDE:
+            for call in [True, False]:
+                text = line_for(starter+", ", "tuckle", row, call)
+                self.assertTrue(text.index("Tuckle") > 0)
+                self.assertNotIn("on the case", text)
+        with TemporaryDirectory() as folder:
+            p = Path(folder)
+            (p / "test").mkdir()
+            (p / "test" / "samples.json").write_text(json.dumps(dict(cueHops=CUE_HOPS)))
+            check_context(["hi", "--supplement=test", "--delay", "2"], p, 113)
+            for args, width in [(["--samples", "test", "--tempo"], 113), (["--supplement=test"], 95)]:
+                with self.assertRaises(ValueError):
+                    check_context(args, p, width)
+
+    def test_hard_mix_receipt(self):
+        spec = dict(pairs=4, copies=4, cueHops=CUE_HOPS, longestMs=[1200, 1900],
+                    contexts=dict(greeting=8, greetingSecond=4, bareSecond=4),
+                    backgrounds=dict(noise=4), snrDb={"-3": 4}, gapHops={"22": 8})
+        self.assertEqual(receipts.contexts(spec, True)["longestMs"], [1200, 1900])
+        for bad in [dict(longestMs=[1950, 1000]), dict(snrDb={"unknown": 4}), dict(backgrounds={}),
+                    dict(contexts=dict(greeting=16)), dict(gapHops={"55": 8})]:
+            with self.assertRaises(ValueError):
+                receipts.contexts(dict(spec, **bad), True)
 
     def test_greeting_receipts_separate_readings_from_mixes(self):
         with TemporaryDirectory() as tmp:

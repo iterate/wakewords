@@ -113,7 +113,7 @@ export function pagePreview(html:string,url:URL) {
   if (path==="/") {
     if (!q.has("test") && (q.has("script") || q.has("prompts") || q.has("models"))) return html;
     const mode=q.get("test") || "mix";
-    if (!["mix","1","commands","quiet","free","endings","greetings"].includes(mode)) return html;
+    if (!["mix","1","commands","quiet","free","endings","greetings","sentences"].includes(mode)) return html;
     if (!label && !q.has("test")) return html;
     link=quickPath(models || plainWords,mode,q.get("compare")==="1");
     const phrase=q.get("phrase");

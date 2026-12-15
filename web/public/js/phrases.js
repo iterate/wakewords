@@ -1,5 +1,6 @@
 // Each line has a stable safe ID. Activity events contain that ID and a
 // judgement, never user-written prompt text. The seed deck works offline.
+import { opinion } from "./opinions.js";
 import { probes } from "./probes.js";
 import { lesson, shortlist } from "./lesson.js";
 import { plainWords, playableWords, playableLine, spokenName } from "./links.js";
@@ -153,7 +154,7 @@ function addresses(word) {
   ]);
 }
 // In the archive “OK” is part of the model itself.
-const frame=p=>opening(p.text) || (p.word.startsWith("ok_") ? undefined : greeting(p.text));
+const frame=p=>opening(p.text) || inSentence(p.text) || (p.word.startsWith("ok_") ? undefined : greeting(p.text));
 const mentionsOf=word=>mentions[word] || aboutName.map(text=>text.replace("#",spokenName(word)));
 const commands = [
   "what time is it?", "how cold is it?", "is the tea ready?", "what day is it?", "what comes next?",
@@ -199,6 +200,32 @@ function lineId(word,kind,text) {
   return {id:"p"+(hash>>>0).toString(16).padStart(8,"0"),word,kind,text};
 }
 
+// Each row shares a name. The invitation or mention comes before the
+// name. The last pair deliberately withholds the clue until afterwards.
+const sentences=[
+  ["Can you hear me, #?", "Can you hear #?"],
+  ["Over to you, #.", "I spoke to #."],
+  ["Your turn, #, pick a song.", "Your note says #."],
+  ["Are you there, #?", "Are you here for #?"],
+  ["I need you, #, to help.", "I wrote down #."],
+  ["Go ahead, #, read it.", "I heard from #."],
+  ["Good morning, #.", "Good news about #."],
+  ["Listen up, #, take a note.", "We talked about #."],
+  ["Wake up, #, it’s time!", "We woke up before #."],
+  ["One more thing, #, is it late?", "One more thing about #."],
+  ["Let’s get # on the case.", "Let’s get # on the slide."],
+];
+const inContext=new Map(), contexts=new Map();
+for (const word of plainWords) {
+  const rows=sentences.flatMap((pair,index)=>pair.map((line,i)=>{
+    const text=line.replace("#",spokenName(word));
+    inContext.set(text,"sentence"+index);
+    return lineId(word,i===0?"positive":"negative",text);
+  }));
+  contexts.set(word,rows);
+}
+export const inSentence=text=>inContext.get(text);
+
 // Controlled examples from Studio, including single words which are
 // deliberately unavailable to the free-form prompt generator.
 export const endings=[
@@ -236,7 +263,7 @@ export function phrase(word,kind,body) {
   if (greeting(line)) return;
   if (!/^[a-zA-Z][a-zA-Z ,’']+[.?!]?$/.test(line) || !words(line).every(w=>lexicon.has(w))) return;
   const text=lead+(kind==="positive" ? spokenName(word)+", "+line[0].toLowerCase()+line.slice(1) : start ? line : capital(line));
-  if (text.length>40 || words(line).length<2 || words(clean).length>8 ||
+  if (opinion(text) || text.length>40 || words(line).length<2 || words(clean).length>8 ||
       startsWithName(words(line))) return;
   return lineId(word,kind,text);
 }
@@ -251,7 +278,7 @@ export function seeds(word) {
   const {positive,quiet}=seedText(word);
   const bank=[...(parts(word)==="iterate" ? [] : [lineId(word,"positive",spokenName(word)+".")]),
     ...positive.map(s=>phrase(word,"positive",s)),...quiet.map(s=>phrase(word,"negative",s)),
-    ...exchanges(word),...addresses(word),
+    ...exchanges(word),...addresses(word),...(contexts.get(word)||[]),
     ...(word==="ok_iterate" ? archivedEndings : endings).filter(p=>p.word===word)].filter(Boolean);
   // Another detector can fire on this name’s contrast. Give the same
   // sentence a stable invitation for each detector it confused.
@@ -312,7 +339,8 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random,plans={},fo
   const spacing=words.length===1 ? 18 : 24;
   const recentScene=seen.slice(-spacing).some(id=>opening(byId.get(id)?.text));
   const recentGreeting=seen.slice(-6).some(id=>greeting(byId.get(id)?.text));
-  const pick=(word,kind,context=false,second=false,welcome=false)=>{
+  const recentAddress=seen.slice(-12).some(id=>inSentence(byId.get(id)?.text));
+  const pick=(word,kind,context=false,second=false,welcome=false,inside=false)=>{
     let {bank,candidates}=available(word,kind);
     if (!follow) {
       // The two decks can run out at different times. Pick an opening
@@ -330,7 +358,8 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random,plans={},fo
       const common=candidates.filter(matches);
       const paired=common.length ? common : bank.filter(matches);
       if (paired.length) candidates=paired;
-      const type=candidates.filter(p=>context ? opening(p.text) : welcome ? !opening(p.text) && frame(p) : !frame(p));
+      const type=candidates.filter(p=>context ? opening(p.text) :
+        welcome ? greeting(p.text) : inside ? inSentence(p.text) : !frame(p));
       if (type.length) candidates=type;
     }
     const fresh=candidates.filter(p=>!chosen.some(c=>c.text===p.text));
@@ -390,11 +419,12 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random,plans={},fo
     // Keep the first call bare. Single-name invitations introduce the
     // name and sound-alikes before asking for a greeting next round.
     const welcome=pair===(turn+1)%3 && !recentGreeting && (position.size>0 || words.length>1);
+    const inside=turn>0 && pair===turn%3 && !recentAddress;
     // Choose the contrast first, since its family determines which
     // openings are available. Vary the order the player actually sees.
     const first=context || !callFirst ? "negative" : "positive";
-    pick(word,first,context,false,welcome);
-    pick(word,first==="positive"?"negative":"positive",context,true,welcome);
+    pick(word,first,context,false,welcome,inside);
+    pick(word,first==="positive"?"negative":"positive",context,true,welcome,inside);
     if (context && callFirst) chosen.splice(-2,2,chosen.at(-1),chosen.at(-2));
   }
   return chosen;
@@ -404,18 +434,25 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random,plans={},fo
 // influence the next draw. A slow network never blocks microphone access.
 export function practice(names,focus,exercise) {
   const words=playableWords(names);
-  const paired=exercise==="endings", greetingsOnly=exercise==="greetings";
-  const lines=bank=>bank.filter(p=>words.includes(p.word) && playableLine(p) &&
-    (!greetingsOnly || greeting(p.text)));
+  const paired=exercise==="endings", greetingsOnly=exercise==="greetings", inside=exercise==="sentences";
+  // The two preference questions only appear on an explicit invitation.
+  const include=p=>inside ? inSentence(p.text) : greetingsOnly ? greeting(p.text) : !opinion(p.text) || p.id===focus;
+  const lines=bank=>bank.filter(p=>words.includes(p.word) && playableLine(p) && include(p));
   let pool=lines(words.flatMap(seeds)), recent=[], plans={}, retried=0, lastRetry=-1;
   const base=new Map(pool.map(p=>[p.id,{...p,priority:priority()}]));
   try { recent=JSON.parse(sessionStorage.getItem("recent-lines") || "[]"); } catch {}
   if (!Array.isArray(recent)) recent=[];
-  else recent=recent.filter(id=>typeof id==="string").slice(-3000);
+  else recent=recent.filter(id=>typeof id==="string").slice(-9000);
   const next=()=>{
     if (paired) return endings.filter(p=>words.includes(p.word));
     // Start a greeting invitation with three familiar contrasts. The same
     // player, ratings, agent priorities and rotation take over from there.
+    if (inside && words.length && !recent.some(id=>base.has(id))) {
+      return [0,sentences.length-1,2].flatMap((index,i)=>{
+        const rows=contexts.get(words[i%words.length]);
+        return rows.slice(2*index,2*index+2);
+      });
+    }
     if (greetingsOnly && words.length && !recent.some(id=>base.has(id))) {
       return ["Yo, ","Hey, ","OK, "].flatMap((lead,i)=>{
         const pair=addresses(words[i%words.length]).filter(p=>greeting(p.text)===lead);
@@ -446,7 +483,7 @@ export function practice(names,focus,exercise) {
     // Replace only an unseen line. An error in a follow-up cannot keep
     // someone in a retry loop. Other ratings stay local to this prompt.
     judged(step,ratings) {
-      if (paired || greetingsOnly || focus || step===lastRetry || retried>=2 || step+1>=script.length) return;
+      if (paired || greetingsOnly || inside || focus || step===lastRetry || retried>=2 || step+1>=script.length) return;
       // A follow-up must leave both halves of a conversation together.
       if (frame(script[step+1])) return;
       for (const [word,label] of ratings) {
@@ -476,7 +513,7 @@ export function practice(names,focus,exercise) {
       const {id,word,kind}=script[step];
       const used=new Set(recent);
       mark(used,pool.filter(p=>p.word===word && p.kind===kind),id);
-      recent=[...used].slice(-3000);
+      recent=[...used].slice(-9000);
       try { sessionStorage.setItem("recent-lines",JSON.stringify(recent)); } catch {}
     },
   };

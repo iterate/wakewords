@@ -14,7 +14,8 @@ import { loadPreviousDetector, loadSelection } from "./detector.js";
 import { EventBus } from "./events.js?studio=2";
 import { AudioCaptureProcessor, FeedbackStateMachine } from "./processors.js";
 import { SessionShelf } from "./sessions.js";
-import { practice, endingWords, opening, pauseHint, greeting } from "./phrases.js";
+import { opinion } from "./opinions.js";
+import { practice, endingWords, opening, pauseHint, greeting, inSentence } from "./phrases.js";
 import { signals, wakeRow } from "./signals.js";
 import { rounds } from "./rounds.js";
 import { recorder, contribution } from "./take.js";
@@ -44,7 +45,8 @@ document.body.classList.toggle("home",illustrated);
 // A focused test can replace the illustration with its own instructions.
 if (!illustrated) $("live").prepend($("play-intro"));
 const saying=$("saying");
-const paired=query==="endings", greetingsOnly=query==="greetings";
+const paired=query==="endings", greetingsOnly=query==="greetings", sentencesOnly=query==="sentences";
+const special=paired || greetingsOnly || sentencesOnly;
 // Invites focus the prompts only. Every game runs the same set of bare
 // detectors so a call to one name can expose a false wake on another.
 const listening = plainWords;
@@ -62,8 +64,8 @@ const requests = {
   jeeves: "Jeeves, turn on the lights.",
 };
 const commandFor=word=>requests[word] || spokenName(word)+", wake up.";
-let quiet = query === "quiet", commands = query === "commands", mixed = !query || query === "mix" || paired || greetingsOnly;
-const focusedLine=mixed && !paired && !greetingsOnly && args.get("phrase");
+let quiet = query === "quiet", commands = query === "commands", mixed = !query || query === "mix" || special;
+const focusedLine=mixed && !special && args.get("phrase");
 const deck=practice(words,focusedLine,query);
 const currentMode=()=>mixed ? "mix" : quiet ? "quiet" : commands ? "commands" : guide ? "words" : "free";
 const negative=()=>quiet || mixed && deck.line(step)?.kind==="negative";
@@ -182,9 +184,10 @@ function guideLabel() {
     intro.textContent = "This link doesn’t match an available word.";
   } else if (mixed && paired) {
     intro.append(spoken("Iterate or Iterates? Read "+n+" short lines."));
-  } else if (mixed && greetingsOnly) {
+  } else if (mixed && (greetingsOnly || sentencesOnly)) {
     if (words.length<=2) { names(); intro.append(document.createElement("br")); }
-    intro.append("Read each line. I should only wake up when you call me.");
+    intro.append(sentencesOnly ? "Read each line. Would you want me to wake up?" :
+      "Read each line. I should only wake up when you call me.");
   } else if (mixed) {
     if (words.length<=2) { names(); intro.append(document.createElement("br")); }
     intro.append(n===1 ? "Read one tricky line." : "Read aloud. Was I right to wake up?");
@@ -310,7 +313,7 @@ function advance(label, word, ratings=[]) {
 
   // Keep the finished scorecard on screen after stopping the mic. No IDs,
   // audio or time stamps belong in a result someone may choose to copy.
-  const heading = mixed ? (paired ? "Similar endings" : greetingsOnly ? "Greetings" : "Mixed practice") : quiet ? "False wake checks" : commands ? "Commands" : "Wake words";
+  const heading = mixed ? (paired ? "Similar endings" : greetingsOnly ? "Greetings" : sentencesOnly ? "Names in sentences" : "Mixed practice") : quiet ? "False wake checks" : commands ? "Commands" : "Wake words";
   const footer = "Pack " + mainEngine.sha256.slice(0, 10) +
     (previous ? " · Previous " + previous.sha256.slice(0, 10) : "");
   resultsText = [heading, ...responses.flatMap((r) => [r.prompt + " — " + r.outcome, ...r.comparison]), footer].join("\n");
@@ -550,10 +553,12 @@ function render() {
   if (batch) showRows(wakes);
   const teaching=playing && guide && !!target && !missed;
   const salutation=teaching && greeting(line(target));
+  const preference=teaching && opinion(line(target));
   $("rule").hidden=!teaching;
   if (teaching) {
     const tokens=line(target).toLowerCase().match(/[a-z]+/g) || [];
-    const rule=salutation ?
+    const rule=preference ? "You decide · feedback only" :
+      salutation || inSentence(line(target)) ?
       (!negative() ? "Calling by name → should wake up" :
         tokens.includes(target) ? "Just a mention → should stay asleep" : "Different word → should stay asleep") :
       feedback.twoSentences ?
@@ -568,12 +573,13 @@ function render() {
   if (single) {
     const text=first ? cards.get(first.model).title+" woke up" : "Stayed asleep";
     if ($("outcome").textContent!==text) $("outcome").replaceChildren(spoken(text));
-    $("judge").setAttribute("aria-label",text+". "+(first ? "Was that right?" : "Did you call it?"));
+    const ask=preference && !first;
+    $("judge").setAttribute("aria-label",text+". "+(ask ? "Should I wake up?" : first ? "Was that right?" : "Did you call it?"));
     // A bare “Correct” can sound like a question about how the player read
     // the line. Ask about their intent. Never infer a vote from the script.
     // A visitor may have loaded the previous markup before playing the film.
-    ($("match-label") || $("correct").lastChild).textContent=first ? "Correct" : "Just talking";
-    $("error-label").textContent=first ? "False alarm" : "It missed me";
+    ($("match-label") || $("correct").lastChild).textContent=first ? "Correct" : ask ? "Stay asleep" : "Just talking";
+    $("error-label").textContent=first ? "False alarm" : ask ? "Wake up" : "It missed me";
     for (const id of ["correct","incorrect"]) $(id).disabled=paused && !hit && !feedback.hasVoice();
   }
   $("answer").hidden=!single && !batch;
@@ -645,11 +651,13 @@ function promptPhase() {
       phase=ratingReady ? "low" : "read";
     }
   }
-  if (state.phase===phase && state.multi===String(feedback.pending.size>1)) return;
+  const ask=mixed && promptId && !feedback.pending.size && opinion(deck.line(step)?.text);
+  if (state.phase===phase && state.multi===String(feedback.pending.size>1) && state.ask===String(!!ask)) return;
+  state.ask=String(!!ask);
   state.phase=phase;
   state.multi=String(feedback.pending.size>1);
   $("question").textContent=feedback.pending.size>1 ? "Rate each wake-up" :
-    phase==="low" ? "Still asleep. Did you call it?" : phase==="quiet" ? "Did you call it?" : "Was that right?";
+    ask ? "Should I wake up?" : phase==="low" ? "Still asleep. Did you call it?" : phase==="quiet" ? "Did you call it?" : "Was that right?";
   $("turn-tip").textContent=phase==="muted" ? "Mic muted" : phase==="voice" ? "I hear you…" :
     !feedback.twoSentences ? "Listening…" :
     pauseHint(deck.line(step)?.text) ? "Pause a second between sentences" : "Read both sentences naturally";
@@ -789,7 +797,7 @@ $("pick-copy").onclick = $("pick-share").onclick = async e => {
   }
 };
 function invitation() {
-  const mode = mixed && (paired || greetingsOnly) ? query : currentMode()==="words" ? "1" : currentMode();
+  const mode = mixed && special ? query : currentMode()==="words" ? "1" : currentMode();
   const compare = guide && $("compare").checked;
   if (onHomepage && mode==="mix" && !compare) return {path:"/",title:document.title};
   return {

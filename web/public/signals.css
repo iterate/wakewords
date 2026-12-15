@@ -187,6 +187,7 @@ body.listening .stage { padding-top:clamp(4px,calc(23svh - 146px),106px); }
 #deck:is([data-phase=quiet],[data-phase=low]) #judge .btn { background:var(--soft); color:var(--ink); }
 #deck:is([data-phase=quiet],[data-phase=low]) #judge .btn:hover { background:var(--rule); }
 #judge .btn svg { width:19px; stroke-width:2.6; }
+#deck[data-ask=true] #judge svg { display:none; }
 #prompt-options { width:min(100%,298px); margin-top:clamp(10px,3.5svh,26px); }
 #responses { display:flex; flex-direction:column; gap:8px; margin:18px auto 0; width:min(100%,358px);
   max-height:clamp(112px,28svh,282px); overflow:auto; overscroll-behavior:contain; }

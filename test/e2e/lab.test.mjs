@@ -95,6 +95,8 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mixed practice, 
   assert.equal(new Set(sample).size,6);
   assert.match(sample[4],/\S+\. \S/);
   assert.equal(sample[4].split(". ")[0],sample[5].split(". ")[0]);
+  const inside=page.getByRole("link",{name:"Try sentences"});
+  assert.equal(await inside.getAttribute("href"),"/?test=sentences&words=tuckle#mic");
   const hello=page.getByRole("link",{name:"Try greetings"});
   assert.equal(await hello.getAttribute("href"),"/?test=greetings&words=tuckle#mic");
   const link=page.getByRole("link",{name:"Try Circle the answer."});
@@ -122,6 +124,29 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mixed practice, 
     assert.equal(data.mode,"mix");
     assert.equal(data.phrase,seeds("tuckle").find(p=>p.text===text).id);
     assert.equal(data.label,i===0 ? "fn" : "tn");
+  }
+  await page.tap("#mic-btn");
+  await page.goto(root+"/?test=sentences&words=iterate#mic");
+  await page.tap("#mic-btn:enabled");
+  await page.waitForSelector("#live.on");
+  for (const [i,text] of ["Can you hear me, Iterate?","Can you hear Iterate?","Let’s get Iterate on the case.","Let’s get Iterate on the slide."].entries()) {
+    assert.equal(await page.textContent("#cue"),"Say “"+text+"”");
+    await page.evaluate(()=>{window.speak(true);return window.finishedSpeaking;});
+    await page.waitForSelector("#judge");
+    if(i>=2) {
+      assert.equal(await page.textContent("#question"),"Should I wake up?");
+      assert.equal(await page.textContent("#match-label"),"Stay asleep");
+      assert.equal(await page.textContent("#error-label"),"Wake up");
+      assert.equal(await page.locator("#judge svg:visible").count(),0);
+      await shot(i===2 ? "case" : "slide");
+    }
+    const vote=page.waitForResponse(r=>r.url().includes("/api/events/"));
+    await page.tap(i%2===0 ? "#incorrect" : "#correct");
+    const ack=await vote;
+    assert.equal(ack.status(),200);
+    const data=ack.request().postDataJSON();
+    assert.equal(data.phrase,seeds("iterate").find(p=>p.text===text).id);
+    assert.equal(data.label,i%2===0?"fn":"tn");
   }
   await page.tap("#mic-btn");
   for (const [text,rule] of [["OK, Iterate.","Calling by name"],["Hey, did you try Iterate?","Just a mention"]]) {

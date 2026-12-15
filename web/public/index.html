@@ -5,7 +5,7 @@
   <meta name="color-scheme" content="only light">
   <meta name="theme-color" content="#faf9f5">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <link rel="stylesheet" href="/home.css?v=33" onerror="this.onerror=null; this.href+='&amp;retry'">
+  <link rel="stylesheet" href="/home.css?v=34" onerror="this.onerror=null; this.href+='&amp;retry'">
   <link rel="preload" as="image" imagesrcset="/film/hero-480.webp?v=19 1x, /film/hero-810.webp?v=19 2x, /film/hero-1200.webp?v=19 3x" fetchpriority="high">
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any">
@@ -420,7 +420,7 @@
         function game() {
           const suffix=attempt ? "&attempt="+attempt : "";
           ++attempt;
-          load("/js/wake.js?v=48"+suffix).catch(()=>film.trainingFailed(game));
+          load("/js/wake.js?v=49"+suffix).catch(()=>film.trainingFailed(game));
         }
         game();
       },()=>{});

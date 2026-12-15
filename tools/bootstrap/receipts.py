@@ -67,6 +67,26 @@ def weights(folder):
     return result
 
 
+def contexts(spec, turns):
+    from greetings import CUE_HOPS
+    total = spec["pairs"] * spec["copies"]
+    quarter = total // 4 if turns else 0
+    expected = Counter(greeting=total-2*quarter, greetingSecond=quarter, bareSecond=quarter)
+    if (spec["cueHops"] != CUE_HOPS or len(spec["longestMs"]) != 2 or
+            not all(0 < n <= CUE_HOPS * 20 for n in spec["longestMs"]) or
+            Counter(spec["contexts"]) != expected):
+        raise ValueError("Invalid temporal context")
+    for name, choices, count in [
+        ("backgrounds", ["speech", "noise", "music"], quarter),
+        ("snrDb", ["-6", "-3", "0", "3", "6"], quarter),
+        ("gapHops", [str(n) for n in range(6, 49)], 2 * quarter)
+    ]:
+        values = spec[name]
+        if sum(values.values()) != count or any(k not in choices or type(n) is not int or n < 0 for k, n in values.items()):
+            raise ValueError("Invalid difficulty counts")
+    return {key: spec[key] for key in ["cueHops", "longestMs", "contexts", "backgrounds", "snrDb", "gapHops"]}
+
+
 def stages(folders):
     """Allow-list event fields. Drop machine paths and keep failed attempts."""
     results = {}
@@ -119,6 +139,8 @@ def stages(folders):
                                 any(not re.fullmatch("[a-zA-Z ]{1,16}", s) for s in spec["starters"]) or
                                 len(set(spec["starters"]))*len(names)*spec["repeats"] != pairs):
                             raise ValueError("Invalid greeting receipt")
+                        if "cueHops" in spec or "--turns" in switches:
+                            settings.update(contexts(spec, "--turns" in switches))
                         for k in ("pairs", "copies", "speakers", "starters", "repeats"):
                             settings[k] = spec[k]
             if ms(row["end"]) < ms(row["start"]) or entry.get("volunteerSeconds") != 0:

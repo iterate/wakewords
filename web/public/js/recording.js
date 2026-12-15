@@ -1,5 +1,6 @@
 // Common session format for the recorder, review screen and upload validator.
 // Milliseconds always refer to 16 kHz PCM, never to the browser's wall clock.
+import { opinion } from "./opinions.js";
 import { EVENT_SCHEMA_VERSION, makeEventId } from "./events.js?studio=2";
 
 export const maxDurationMs = 5 * 60 * 1000;
@@ -14,6 +15,9 @@ export function* labelledClips(events, audio) {
   if (events[0].models.some(m => m.threshold !== m.originalThreshold)) return;
   const pcm = new Int16Array(new Uint8Array(audio).slice(44).buffer);
   for (const row of reviewRows(events).filter(r => r.label).slice(0,64)) {
+    // A later noun cannot supervise an earlier wake. Keep the player’s
+    // vote but never export these two preference questions as examples.
+    if (opinion(row.prompt?.text)) continue;
     const sound = pcm.subarray(row.windowStartMs * 16, row.windowEndMs * 16);
     if (sound.length >= 6400 && sound.some(n => Math.abs(n)>160)) yield {row, sound};
   }
