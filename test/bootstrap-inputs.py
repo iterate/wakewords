@@ -1,5 +1,7 @@
 """Fast data-contract checks. No lab checkout or speech engine required."""
+from hashlib import sha256
 import json
+from tempfile import TemporaryDirectory
 from pathlib import Path
 import sys
 import unittest
@@ -7,6 +9,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1] / "tools/bootstrap"
 sys.path.insert(0, str(ROOT))
 from bootstrap import check_phones, excluded_near
+from freeze import results
+import receipts
 
 
 class SpeechInputs(unittest.TestCase):
@@ -28,6 +32,89 @@ class SpeechInputs(unittest.TestCase):
         self.assertFalse(reject("mommy please.", "test"))
         self.assertFalse(reject("Mom.", kind="solo"))
         self.assertFalse(reject("Mom, stop!", kind="cmd"))
+
+
+class FrozenComparisons(unittest.TestCase):
+    """A later experiment can't move the deadline on the previous detector's test."""
+
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        old = receipts.PUBLIC
+        self.addCleanup(setattr, receipts, "PUBLIC", old)
+        receipts.PUBLIC = self.root / "public"
+        self.tasks, self.choices = [], []
+        models = []
+        for i, name in enumerate(("first", "second", "third"), 1):
+            key = sha256(name.encode()).hexdigest()
+            folder = self.root / name
+            folder.mkdir()
+            (folder / "candidate.ikww").write_bytes(name.encode())
+            report = dict(name=name, sha256=key, split="dev", cohort="same",
+                          tests={"sir": [3, 2, 1, 3, 2, 1]}, counts={"sir": [i, 2, 1, i, 2, 1]},
+                          streams={"dialogue": dict(events=0, hours=10)})
+            receipts.save(folder / "dev.json", report)
+            receipts.save(folder / "stress.json", dict(report, microphones={
+                "snr_6": {"sir": {"hit": i, "miss": 3-i, "reject": 3}}}))
+            models.append(results(folder))
+            self.choices.append(self.root / f"{name}.json")
+            receipts.save(self.choices[-1], dict(release=key, frozenAt=self.time(i), models=models))
+            receipts.save(folder / "test.json", dict(report, split="test"))
+            for flags in ([], ["--stress"]):
+                self.tasks.append(dict(action="report", run=name, args=[name, "--split", "dev", *flags],
+                                       end=self.time(i-1, 50), success=True))
+            self.tasks.append(dict(action="report", run=name, args=[name, "--split", "test", "--sha256", key],
+                                   start=self.time(i, 2), success=True))
+        self.publish(0)
+
+    @staticmethod
+    def time(hour, sec=0):
+        return f"2026-01-01T{hour:02d}:00:{sec:02d}+00:00"
+
+    def publish(self, index):
+        path = self.choices[index]
+        prior = receipts.read(self.choices[index-1]) if index else None
+        return receipts.publish_choice(path, self.root, receipts.read(path)["release"], self.tasks, prior)
+
+    def compare(self, *indexes):
+        def snapshot(model):
+            return dict(model=model, sha256=sha256(model.encode()).hexdigest())
+        return receipts.comparison([self.choices[i] for i in indexes], self.choices[0],
+                                   self.root, ["sir"], self.tasks, snapshot)
+
+    def test_replay_uses_first_decision_for_each_detector(self):
+        previous = self.compare(1)
+        combined = self.compare(1, 2)
+        self.assertEqual(combined["models"][1]["selection"], previous["selection"])
+        self.assertEqual(combined["selected"], self.tasks[-1]["args"][-1])
+        self.assertEqual(receipts.read(receipts.PUBLIC / previous["selection"]), receipts.read(self.choices[1]))
+        self.assertEqual(self.compare(1, 2), combined)
+        with self.assertRaisesRegex(ValueError, "pin the export"):
+            self.compare(2)
+        with self.assertRaisesRegex(ValueError, "extend"):
+            self.compare(1, 1)
+
+    def test_no_retroactive_decisions(self):
+        for i in (0, 1):
+            self.publish(i)
+            path = self.choices[i]
+            original = receipts.read(path)
+            receipts.save(path, dict(original, frozenAt=self.time(i+1, 1)))
+            with self.assertRaisesRegex(ValueError, "rewrite"):
+                self.publish(i)
+            receipts.save(path, original)
+        self.tasks[-2]["end"] = self.time(3, 1)
+        with self.assertRaisesRegex(ValueError, "before the decision"):
+            self.publish(2)
+        self.tasks[-2]["end"] = self.time(2, 59)
+        self.tasks[-1]["start"] = self.time(2, 40)
+        with self.assertRaisesRegex(ValueError, "pin the export"):
+            self.publish(2)
+        self.tasks[-1]["start"] = self.time(3, 10)
+        self.tasks[-1]["args"][-1] = self.tasks[5]["args"][-1]
+        with self.assertRaisesRegex(ValueError, "pin the export"):
+            self.publish(2)
 
 
 if __name__ == "__main__":

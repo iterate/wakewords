@@ -173,7 +173,7 @@ function experiment(model,comparison) {
   reports.append(el("summary","Benchmark reports"));
   for (const tag of Object.keys(scores[word]))
     reports.append(link(names[tag],file+(tag==="test"?"":"-"+tag)+".json"));
-  reports.append(link("Model selection",root+comparison.selection),el("code","SHA-256 "+id));
+  reports.append(link("Model selection",root+(model.selection||comparison.selection)),el("code","SHA-256 "+id));
   box.append(link("Release link",drill(id)),reports);
   return box;
 }

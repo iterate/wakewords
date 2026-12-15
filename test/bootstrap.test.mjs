@@ -170,7 +170,9 @@ for (const candidateHistory of benchmarksByPack) {
       const decision=next.models[i];
       assert.equal(sha256,decision.sha256);
       assert.equal(digest(readFileSync(dir+sha256+".ikww")),sha256);
-      assert.ok(row.at<=Date.parse((i?next:original).frozenAt));
+      const first=i ? (row.selection ? read(row.selection) : next) : original;
+      assert.deepEqual(first.models[i],decision);
+      assert.ok(row.at<=Date.parse(first.frozenAt));
       for (const [tag,stats] of Object.entries(scores.tuckle)) {
         const report=read(sha256+(tag==="test"?"":"-"+tag)+".json");
         assert.equal(report.name,model);
@@ -192,7 +194,7 @@ for (const candidateHistory of benchmarksByPack) {
           const log=history.events.find(e=>e.run===model && e.action==="report" && e.success &&
             e.args.includes(report.split) && e.args.includes("--game")===(tag==="game-test"));
           assert.ok(log.args.includes(sha256));
-          assert.ok(Date.parse(log.start)>=Date.parse((i?next:original).frozenAt));
+          assert.ok(Date.parse(log.start)>=Date.parse(first.frozenAt));
         }
       }
       for (const [group,{tag}] of Object.entries(checks)) {

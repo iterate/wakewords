@@ -103,7 +103,7 @@ for (const {release:names,history:candidateHistory} of groups) {
   const stages=JSON.parse(await local("packs/bootstrap/"+names.sha256+"-log.json"));
   if (stages.comparison) {
     const {models,selection}=stages.comparison;
-    const paths=[selection,...models.flatMap(m=>[m.sha256+".ikww",...Object.keys(Object.values(m.scores)[0])
+    const paths=[selection,...models.flatMap(m=>[m.selection||selection,m.sha256+".ikww",...Object.keys(Object.values(m.scores)[0])
       .map(k=>m.sha256+(k==="test"?"":"-"+k)+".json")])];
     for (const name of paths) assets.set("/packs/bootstrap/"+name,"packs/bootstrap/"+name);
   }

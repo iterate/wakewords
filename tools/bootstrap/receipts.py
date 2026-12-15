@@ -35,6 +35,13 @@ def save(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
 
 
+def archive(path, value):
+    if not path.exists():
+        save(path, value)
+    elif read(path) != value:
+        raise ValueError(f"Cannot rewrite published evidence in {path.name}")
+
+
 def artifact(data, ext):
     digest = sha256(data).hexdigest()
     PUBLIC.mkdir(parents=True, exist_ok=True)
@@ -169,31 +176,44 @@ def publish_choice(path, runs, release, tasks, previous=None):
                      or len({r["sha256"] for r in rows}) != len(rows)):
         raise ValueError("A comparison must extend the original frozen decision")
     new = {r["name"]: r["sha256"] for r in rows[len(prior):]}
+    missing = {(model, stress) for model in new for stress in (False, True)}
     for task in tasks:
         if task["action"] != "report" or task.get("run") not in new:
             continue
         if set(task["args"]) & {"test", "independent"}:
             if ms(task["start"]) < ms(choice["frozenAt"]) or new[task["run"]] not in task["args"]:
                 raise ValueError("Test evaluation must pin the export after its development decision")
-    for row in rows:
+        elif task["success"] and "--game" not in task["args"] and ms(task["end"]) <= ms(choice["frozenAt"]):
+            missing.discard((task["run"], "--stress" in task["args"]))
+    if missing:
+        raise ValueError("Each development and noise check must finish before the decision")
+    name = rows[-1]["sha256"] + "-comparison.json" if previous else release + "-selection.json"
+    for row in rows[len(prior):]:
         folder = runs / row["name"]
         key = artifact((folder / "candidate.ikww").read_bytes(), "ikww")
         for tag in ("dev", "stress"):
-            save(PUBLIC / f"{key}-{tag}.json", read(folder / f"{tag}.json"))
-    name = (rows[-1]["sha256"] + "-comparison.json") if previous else release + "-selection.json"
-    save(PUBLIC / name, choice)
+            archive(PUBLIC / f"{key}-{tag}.json", read(folder / f"{tag}.json"))
+    archive(PUBLIC / name, choice)
     return name
 
 
-def comparison(path, original, runs, words, tasks, snapshot):
+def comparison(paths, original, runs, words, tasks, snapshot):
     """Repeat the same benchmarks without changing the detector served to players."""
-    choice = read(path)
-    name = publish_choice(path, runs, choice["release"], tasks, previous=read(original))
+    # A replay must follow the decision that introduced its detector. Later
+    # freezes keep that deadline, even when they select a different winner.
+    choice, decisions = read(original), {}
+    for path in paths:
+        previous, choice = choice, read(path)
+        name = publish_choice(path, runs, choice["release"], tasks, previous)
+        for row in choice["models"][len(previous["models"]):]:
+            decisions[row["sha256"]] = name
     models, references = [], {}
     for row in choice["models"]:
         model, key = row["name"], row["sha256"]
         folder = runs / model
         point = snapshot(model)
+        if key in decisions and decisions[key] != name:
+            point["selection"] = decisions[key]
         if (folder / "net.pt").exists():
             point["weights"] = weights(folder)["weights"]
             if not any(t.get("weights") == point["weights"] for t in tasks):
@@ -216,11 +236,7 @@ def comparison(path, original, runs, words, tasks, snapshot):
                            for t in tasks):
                     raise ValueError("Missing benchmark receipt")
                 target = PUBLIC / (key + ("" if tag == "test" else "-" + tag) + ".json")
-                if target.exists():
-                    if read(target) != report:
-                        raise ValueError("Cannot rewrite previously released test results")
-                else:
-                    save(target, report)
+                archive(target, report)
             for word in words:
                 if tag == "stress":
                     mic = Counter(report["microphones"]["snr_6"][word])
@@ -243,7 +259,8 @@ def main():
     parser.add_argument("--manifests", type=Path, required=True, help="Contains synth/ and variety/ metadata")
     parser.add_argument("--runs", type=Path, required=True)
     parser.add_argument("--choice", type=Path, required=True, help="Decision saved before any test replay")
-    parser.add_argument("--comparison", type=Path, help="Later development decision including the original candidates")
+    parser.add_argument("--comparison", type=Path, action="append",
+                        help="Later development decision. Repeat in chronological order.")
     parser.add_argument("--log", type=Path, action="append", required=True, help="Work area. Repeat for distributed runs.")
     parser.add_argument("--pack", default="names", help="Identifier of the bootstrap specification and release")
     parser.add_argument("models", nargs="+")
@@ -292,6 +309,14 @@ def main():
                  settings=t.get("settings")) for t in tasks if t["action"] == "train"]
     ledger = ROOT / "web/bootstrap-usage.json"
     groups = read(ledger) if ledger.exists() else {}
+    existing = groups.get(args.pack, {})
+    if existing.get("release") == release and "comparison" in existing:
+        before = existing["comparison"]
+        after = extra.get("comparison", {})
+        def links(record):
+            return {m.get("selection", record.get("selection")) for m in record.get("models", [])}
+        if not links(before) <= links(after):
+            parser.error("Include all published decisions with --comparison, oldest first")
     groups[args.pack] = dict(release=release, banks=units, captures=snapshots, fits=fits, speakers=speakers, **extra)
     save(ledger, groups)
     save(PUBLIC / (release + "-log.json"), dict(release=release, selection=choice, captures=snapshots, events=tasks,
