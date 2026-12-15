@@ -262,4 +262,27 @@ trio report foundation --split dev --stress
 
 The baseline uses only `scenes`. The next fit draws a quarter of each batch from `inside`. The [mixture rules](GREETINGS.md#names-inside-a-sentence) keep the caller’s cue within 1.92 seconds even when the audio is slowed down. The [invitation experiment](BOUNDARY.md) separately asks whether to accept every “Let’s get *Iterate*” opening. The game leaves that choice to the player.
 
+Compare the two sets of weights both with and without attenuation after recent speech. *Foundation* and *Neutral* use the same weights. *Address* and *Pauses* share a second set. Each export gets its own thresholds and averaging widths. For a test that keeps those two settings fixed as well, run the [pause control](SITUATIONS.md).
+
+```sh
+recalibrate() {
+  mkdir "$WAKE_WORK/runs/$2" || return
+  for f in net.pt train.json; do
+    ln "$WAKE_WORK/runs/$1/$f" "$WAKE_WORK/runs/$2/$f" || return
+  done
+}
+score_trio() {
+  detector=$1
+  shift
+  trio calibrate "$detector" "$@" --denoise --dialogue --budget .20 --minimum .22 --penalty 1.12 &&
+  trio report "$detector" --split dev --streams dev-clean dev-other arguments &&
+  trio report "$detector" --split dev --stress
+}
+recalibrate foundation neutral && score_trio neutral
+trio train address --samples scenes --supplement inside --init foundation --warp \
+  --window-loss .26 --delay 1 --epochs 10 --qat 4 --lr .0011 --qat-lr .00024 --device mps --seed 1882
+score_trio address
+recalibrate address pauses && score_trio pauses --onset --adaptive
+```
+
 The public stage log records training time, the speech sources, the counts of hard mixes and the training slot for each new fit. Only the website’s own queue needs a reservation. Anyone reproducing the experiments locally can run these commands without signing in.

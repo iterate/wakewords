@@ -1,0 +1,70 @@
+{
+  "frozenAt": "2026-12-15T10:28:36+00:00",
+  "release": "f361c2c85ef520681ff0a4f444bdd6ee1bc35a5fa92679d2480ffc319a4c2890",
+  "models": [
+    {
+      "name": "foundation",
+      "sha256": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987",
+      "cohort": "866d01f06b3e45c19b050609dcba67bdd0f36d60828b4c3152c40fc4d9139340",
+      "stressCohort": "d78b4a930959de996117b0a6526dd930681d870575d48c8dc1353dfac4d3fb5a",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 5,
+      "backgroundPerHour": 0.22931350162226566,
+      "balanced": 0.8779761904761905,
+      "noisy": 0.6944444444444444,
+      "objective": 0.832093253968254
+    },
+    {
+      "name": "neutral",
+      "sha256": "3dfe522a600bf79b89e80a87fa3c470bfa6291f61e871ced951969a9251a3487",
+      "cohort": "866d01f06b3e45c19b050609dcba67bdd0f36d60828b4c3152c40fc4d9139340",
+      "stressCohort": "d78b4a930959de996117b0a6526dd930681d870575d48c8dc1353dfac4d3fb5a",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 3,
+      "backgroundPerHour": 0.13758810097335938,
+      "balanced": 0.7490079365079365,
+      "noisy": 0.6984126984126985,
+      "objective": 0.736359126984127
+    },
+    {
+      "name": "address",
+      "sha256": "a214750d095652af4894e1a6b93566d1bfdc07669a0b89975c1202545ad2d85e",
+      "cohort": "866d01f06b3e45c19b050609dcba67bdd0f36d60828b4c3152c40fc4d9139340",
+      "stressCohort": "d78b4a930959de996117b0a6526dd930681d870575d48c8dc1353dfac4d3fb5a",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 1,
+      "backgroundPerHour": 0.04586270032445313,
+      "balanced": 0.8506944444444444,
+      "noisy": 0.7083333333333334,
+      "objective": 0.8151041666666666
+    },
+    {
+      "name": "pauses",
+      "sha256": "f361c2c85ef520681ff0a4f444bdd6ee1bc35a5fa92679d2480ffc319a4c2890",
+      "cohort": "866d01f06b3e45c19b050609dcba67bdd0f36d60828b4c3152c40fc4d9139340",
+      "stressCohort": "d78b4a930959de996117b0a6526dd930681d870575d48c8dc1353dfac4d3fb5a",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 5,
+      "backgroundPerHour": 0.22931350162226566,
+      "balanced": 0.8883928571428572,
+      "noisy": 0.7103174603174603,
+      "objective": 0.843874007936508
+    }
+  ]
+}

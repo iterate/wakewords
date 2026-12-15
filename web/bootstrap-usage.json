@@ -1101,6 +1101,30 @@
           "lr": 0.003,
           "batch": 128
         }
+      },
+      {
+        "fit": "address",
+        "at": 1797330083000,
+        "wallMs": 317650,
+        "heads": 3,
+        "words": [
+          "computer",
+          "iterate",
+          "jeeves"
+        ],
+        "success": true,
+        "weights": "af68de34926b58edee7c85eb9717852cca925cf00852fbeb1e49cb7f0e92046d",
+        "pack": "a214750d095652af4894e1a6b93566d1bfdc07669a0b89975c1202545ad2d85e",
+        "settings": {
+          "samples": "scenes",
+          "init": "foundation",
+          "seed": 1882,
+          "device": "mps",
+          "epochs": 10,
+          "qat": 4,
+          "lr": 0.0011,
+          "batch": 128
+        }
       }
     ],
     "speakers": {
@@ -1110,8 +1134,8 @@
       "fixture": 1
     },
     "comparison": {
-      "selection": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987-selection.json",
-      "selected": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987",
+      "selection": "f361c2c85ef520681ff0a4f444bdd6ee1bc35a5fa92679d2480ffc319a4c2890-comparison.json",
+      "selected": "f361c2c85ef520681ff0a4f444bdd6ee1bc35a5fa92679d2480ffc319a4c2890",
       "models": [
         {
           "model": "foundation",
@@ -1122,6 +1146,7 @@
             "iterate": 0,
             "jeeves": 0
           },
+          "selection": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987-selection.json",
           "weights": "a8d3c9bb7d858fe1ec5affe63d8cda291c836a3eb03cb569fc9ea51c9435b83e",
           "scores": {
             "computer": {
@@ -1164,6 +1189,171 @@
                 "negatives": 84,
                 "correct": 0,
                 "quiet": 84
+              }
+            }
+          }
+        },
+        {
+          "model": "neutral",
+          "at": 1797329205000,
+          "sha256": "3dfe522a600bf79b89e80a87fa3c470bfa6291f61e871ced951969a9251a3487",
+          "paid": {
+            "computer": 0,
+            "iterate": 0,
+            "jeeves": 0
+          },
+          "weights": "a8d3c9bb7d858fe1ec5affe63d8cda291c836a3eb03cb569fc9ea51c9435b83e",
+          "scores": {
+            "computer": {
+              "dev": {
+                "signals": 672,
+                "negatives": 672,
+                "correct": 371,
+                "quiet": 672
+              },
+              "stress": {
+                "signals": 84,
+                "negatives": 84,
+                "correct": 42,
+                "quiet": 84
+              }
+            },
+            "iterate": {
+              "dev": {
+                "signals": 672,
+                "negatives": 672,
+                "correct": 447,
+                "quiet": 656
+              },
+              "stress": {
+                "signals": 84,
+                "negatives": 84,
+                "correct": 49,
+                "quiet": 83
+              }
+            },
+            "jeeves": {
+              "dev": {
+                "signals": 672,
+                "negatives": 672,
+                "correct": 203,
+                "quiet": 671
+              },
+              "stress": {
+                "signals": 84,
+                "negatives": 84,
+                "correct": 10,
+                "quiet": 84
+              }
+            }
+          }
+        },
+        {
+          "model": "address",
+          "at": 1797330186000,
+          "sha256": "a214750d095652af4894e1a6b93566d1bfdc07669a0b89975c1202545ad2d85e",
+          "paid": {
+            "computer": 0,
+            "iterate": 0,
+            "jeeves": 0
+          },
+          "weights": "af68de34926b58edee7c85eb9717852cca925cf00852fbeb1e49cb7f0e92046d",
+          "scores": {
+            "computer": {
+              "dev": {
+                "signals": 672,
+                "negatives": 672,
+                "correct": 504,
+                "quiet": 667
+              },
+              "stress": {
+                "signals": 84,
+                "negatives": 84,
+                "correct": 40,
+                "quiet": 84
+              }
+            },
+            "iterate": {
+              "dev": {
+                "signals": 672,
+                "negatives": 672,
+                "correct": 563,
+                "quiet": 645
+              },
+              "stress": {
+                "signals": 84,
+                "negatives": 84,
+                "correct": 56,
+                "quiet": 83
+              }
+            },
+            "jeeves": {
+              "dev": {
+                "signals": 672,
+                "negatives": 672,
+                "correct": 382,
+                "quiet": 669
+              },
+              "stress": {
+                "signals": 84,
+                "negatives": 84,
+                "correct": 10,
+                "quiet": 84
+              }
+            }
+          }
+        },
+        {
+          "model": "pauses",
+          "at": 1797330406000,
+          "sha256": "f361c2c85ef520681ff0a4f444bdd6ee1bc35a5fa92679d2480ffc319a4c2890",
+          "paid": {
+            "computer": 0,
+            "iterate": 0,
+            "jeeves": 0
+          },
+          "weights": "af68de34926b58edee7c85eb9717852cca925cf00852fbeb1e49cb7f0e92046d",
+          "scores": {
+            "computer": {
+              "dev": {
+                "signals": 672,
+                "negatives": 672,
+                "correct": 547,
+                "quiet": 664
+              },
+              "stress": {
+                "signals": 84,
+                "negatives": 84,
+                "correct": 41,
+                "quiet": 84
+              }
+            },
+            "iterate": {
+              "dev": {
+                "signals": 672,
+                "negatives": 672,
+                "correct": 624,
+                "quiet": 628
+              },
+              "stress": {
+                "signals": 84,
+                "negatives": 84,
+                "correct": 67,
+                "quiet": 83
+              }
+            },
+            "jeeves": {
+              "dev": {
+                "signals": 672,
+                "negatives": 672,
+                "correct": 482,
+                "quiet": 637
+              },
+              "stress": {
+                "signals": 84,
+                "negatives": 84,
+                "correct": 0,
+                "quiet": 83
               }
             }
           }

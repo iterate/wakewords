@@ -25,6 +25,22 @@ Each threshold used the same compiled detector, smoothing and final check. We ch
 
 Even a perfect instantaneous detector would have to make the same decision on identical speech so far. To use the noun it would need to wait at least until it starts, and usually longer to recognize it. Another option is to explicitly accept the whole “Let’s get *name*” family, including the slide example. The current game keeps that question open.
 
+## Does training on greetings help?
+
+Yes, but it introduces a trade-off. We replayed the **same 32 readings per line** with the original *Iterate* detector and [four experimental exports](https://wakewords.iterate.com/open?word=iterate#models). *Foundation* and *Neutral* share baseline weights. *Address* and *Pauses* share weights trained further with direct calls, hard mentions, earlier speech and degraded audio. Each export has its own threshold and smoothing. *Foundation* and *Pauses* also apply the recent-speech penalty. [Removing just that penalty](SITUATIONS.md) did little on its own.
+
+| Detector | Direct / 32 | Yo, Hey, OK / 96 | Case / 32 | Identical start, then “slide” / 32 | Other mentions and sound-alikes / 160 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Live | 32 | 0 | 0 | 0 | 0 |
+| Foundation | 15 | 0 | 0 | 0 | 0 |
+| Neutral | 15 | 0 | 0 | 0 | 0 |
+| Address | 21 | 31 | 0 | 0 | 4 |
+| Pauses | 29 | 41 | 3 | 3 | 5 |
+
+The first four columns of measurements count timely responses. The last counts **any** activation on “We should iterate on the design”, “Did you try *Iterate*?”, “Let’s get it right”, “Let’s get a better rate” and “Let’s get it ready”. In the two unedited readings “Let’s get *Iterate* on the slide” and “Let’s get *Iterate* spelled correctly”, *Pauses* woke twice on each. The matched edit controls for intonation. In that edit it woke on exactly the same three takes as “case”.
+
+*Pauses* ranked first on the [standard and noisy development tests](https://wakewords.iterate.com/runs?word=iterate). It still lost three easy calls here and made five false positives on our five other lines. These are small synthetic comparisons. The live detector has stayed in place.
+
 ## Repeat the experiment
 
 Use the [conversation setup](CONVERSATIONS.md#reproduce-the-comparison) with development rooms. These two commands use local speech synthesis. The only output files are measurements.
@@ -33,6 +49,8 @@ Use the [conversation setup](CONVERSATIONS.md#reproduce-the-comparison) with dev
 python tools/bootstrap/conversations.py --boundary --room > "$WAKE_WORK/intent-a.json"
 python tools/bootstrap/conversations.py --boundary --room --other-voices > "$WAKE_WORK/intent-b.json"
 ```
+
+To try a different model, append `--substitute originals=PATH` to both commands before redirecting their output. Use the three-name detector file from the [public experiments](https://wakewords.iterate.com/open?word=iterate#models). Check the audio digests and marked boundaries match across runs.
 
 The [probe](boundary.py) lists all prompts and checks the actual browser bridge against both continuations. Each row includes the waveform hash, marked name end and trigger offsets in 16 kHz samples, plus the time to the final noun in milliseconds. Group by `threshold` and `text`. Sum `timely` for the first five lines and count rows with any `frames` for the seven controls. For the matched comparison only count events through the end of the shared prefix. The selected three-head pack in this replay was `18b52bdf7e641446bb7b0c6978b09d52d3311ce694a72d96ba9f921489329a06`.
 

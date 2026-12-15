@@ -534,6 +534,473 @@
       ],
       "wallMs": 6820,
       "run": "foundation"
+    },
+    {
+      "start": "2026-12-15T10:05:19+00:00",
+      "end": "2026-12-15T10:06:45+00:00",
+      "action": "calibrate",
+      "seconds": 85.27,
+      "success": true,
+      "recipe": "87b5b10c203fdc749c91a534500cbf0812a121c088389237d2cefb620ba52d89",
+      "words": [
+        "computer",
+        "iterate",
+        "jeeves"
+      ],
+      "args": [
+        "neutral",
+        "--denoise",
+        "--dialogue",
+        "--budget",
+        ".20",
+        "--minimum",
+        ".22",
+        "--penalty",
+        "1.12"
+      ],
+      "wallMs": 85270,
+      "run": "neutral"
+    },
+    {
+      "start": "2026-12-15T10:06:45+00:00",
+      "end": "2026-12-15T10:08:19+00:00",
+      "action": "report",
+      "seconds": 94.25,
+      "success": true,
+      "recipe": "87b5b10c203fdc749c91a534500cbf0812a121c088389237d2cefb620ba52d89",
+      "words": [
+        "computer",
+        "iterate",
+        "jeeves"
+      ],
+      "args": [
+        "neutral",
+        "--split",
+        "dev",
+        "--streams",
+        "dev-clean",
+        "dev-other",
+        "arguments"
+      ],
+      "wallMs": 94250,
+      "run": "neutral"
+    },
+    {
+      "start": "2026-12-15T10:08:20+00:00",
+      "end": "2026-12-15T10:08:27+00:00",
+      "action": "report",
+      "seconds": 7.26,
+      "success": true,
+      "recipe": "87b5b10c203fdc749c91a534500cbf0812a121c088389237d2cefb620ba52d89",
+      "words": [
+        "computer",
+        "iterate",
+        "jeeves"
+      ],
+      "args": [
+        "neutral",
+        "--split",
+        "dev",
+        "--stress"
+      ],
+      "wallMs": 7260,
+      "run": "neutral"
+    },
+    {
+      "start": "2026-12-15T10:08:35+00:00",
+      "end": "2026-12-15T10:14:36+00:00",
+      "action": "greetings",
+      "seconds": 360.36,
+      "success": true,
+      "recipe": "87b5b10c203fdc749c91a534500cbf0812a121c088389237d2cefb620ba52d89",
+      "words": [
+        "computer",
+        "iterate",
+        "jeeves"
+      ],
+      "args": [
+        "indirect",
+        "--turns",
+        "--invitations",
+        "--repeats",
+        "128",
+        "--copies",
+        "8",
+        "--seed",
+        "121515"
+      ],
+      "wallMs": 360360,
+      "run": "indirect",
+      "settings": {
+        "count": 24576,
+        "seed": 121515,
+        "conversations": true,
+        "music": true,
+        "paired": false,
+        "focus": [],
+        "synth": [
+          "en_GB-alan-0000.jsonl",
+          "en_GB-alba-0000.jsonl",
+          "en_GB-aru-0000.jsonl",
+          "en_GB-cori-0000.jsonl",
+          "en_GB-jenny_dioco-0000.jsonl",
+          "en_GB-northern_english_male-0000.jsonl",
+          "en_GB-vctk-0000.jsonl",
+          "en_GB-vctk-0016.jsonl",
+          "en_GB-vctk-0032.jsonl",
+          "en_GB-vctk-0048.jsonl",
+          "en_GB-vctk-0064.jsonl",
+          "en_GB-vctk-0080.jsonl",
+          "en_GB-vctk-0096.jsonl",
+          "en_US-l2arctic-0000.jsonl",
+          "en_US-l2arctic-0016.jsonl",
+          "en_US-libritts_r-0000.jsonl",
+          "en_US-libritts_r-0016.jsonl",
+          "en_US-libritts_r-0032.jsonl",
+          "en_US-libritts_r-0048.jsonl",
+          "en_US-libritts_r-0064.jsonl",
+          "en_US-libritts_r-0080.jsonl",
+          "en_US-libritts_r-0096.jsonl",
+          "en_US-libritts_r-0112.jsonl",
+          "en_US-libritts_r-0128.jsonl",
+          "en_US-libritts_r-0144.jsonl",
+          "en_US-libritts_r-0160.jsonl",
+          "en_US-libritts_r-0176.jsonl",
+          "en_US-libritts_r-0192.jsonl",
+          "en_US-libritts_r-0208.jsonl",
+          "en_US-libritts_r-0224.jsonl",
+          "en_US-libritts_r-0240.jsonl",
+          "en_US-libritts_r-0256.jsonl",
+          "en_US-libritts_r-0272.jsonl",
+          "en_US-libritts_r-0288.jsonl",
+          "en_US-libritts_r-0304.jsonl",
+          "en_US-libritts_r-0320.jsonl",
+          "en_US-libritts_r-0336.jsonl",
+          "en_US-libritts_r-0352.jsonl",
+          "en_US-libritts_r-0368.jsonl",
+          "en_US-libritts_r-0384.jsonl",
+          "en_US-libritts_r-0400.jsonl",
+          "en_US-libritts_r-0416.jsonl",
+          "en_US-libritts_r-0432.jsonl",
+          "en_US-libritts_r-0448.jsonl",
+          "en_US-libritts_r-0464.jsonl",
+          "en_US-libritts_r-0480.jsonl",
+          "en_US-libritts_r-0496.jsonl",
+          "en_US-libritts_r-0512.jsonl",
+          "en_US-libritts_r-0528.jsonl",
+          "en_US-libritts_r-0544.jsonl",
+          "en_US-libritts_r-0560.jsonl",
+          "en_US-libritts_r-0576.jsonl",
+          "en_US-libritts_r-0592.jsonl",
+          "en_US-libritts_r-0608.jsonl",
+          "en_US-libritts_r-0624.jsonl",
+          "en_US-libritts_r-0640.jsonl",
+          "en_US-libritts_r-0656.jsonl",
+          "en_US-libritts_r-0672.jsonl",
+          "en_US-libritts_r-0688.jsonl",
+          "en_US-libritts_r-0704.jsonl",
+          "en_US-libritts_r-0720.jsonl",
+          "en_US-libritts_r-0736.jsonl",
+          "en_US-libritts_r-0752.jsonl",
+          "en_US-libritts_r-0768.jsonl",
+          "en_US-libritts_r-0784.jsonl",
+          "en_US-libritts_r-0800.jsonl",
+          "en_US-libritts_r-0816.jsonl",
+          "en_US-libritts_r-0832.jsonl",
+          "en_US-libritts_r-0848.jsonl",
+          "en_US-libritts_r-0864.jsonl",
+          "en_US-libritts_r-0880.jsonl",
+          "en_US-libritts_r-0896.jsonl"
+        ],
+        "labels": {
+          "cmd": 745,
+          "solo": 791,
+          "near": 772,
+          "mid": 764
+        },
+        "pcmSHA256": "14af8a35162fc1931d13d2935767a8fc360de9f1c769442fe7c1fd78447b773b",
+        "mixerSHA256": "831e6905d4fba1d5b36792138c67fac45fe03738b201f52156aeaf5dda08820e",
+        "cueHops": 96,
+        "longestMs": [
+          1911.312,
+          1920.0
+        ],
+        "contexts": {
+          "greeting": 6144,
+          "greetingSecond": 3072,
+          "bareSecond": 3072
+        },
+        "backgrounds": {
+          "music": 1008,
+          "noise": 1084,
+          "speech": 980
+        },
+        "snrDb": {
+          "-6": 665,
+          "-3": 585,
+          "0": 600,
+          "3": 583,
+          "6": 639
+        },
+        "gapHops": {
+          "6": 159,
+          "7": 154,
+          "8": 168,
+          "9": 152,
+          "10": 159,
+          "11": 152,
+          "12": 145,
+          "13": 148,
+          "14": 112,
+          "15": 143,
+          "16": 149,
+          "17": 149,
+          "18": 145,
+          "19": 135,
+          "20": 157,
+          "21": 143,
+          "22": 137,
+          "23": 152,
+          "24": 168,
+          "25": 146,
+          "26": 154,
+          "27": 131,
+          "28": 125,
+          "29": 148,
+          "30": 132,
+          "31": 151,
+          "32": 151,
+          "33": 129,
+          "34": 141,
+          "35": 147,
+          "36": 158,
+          "37": 134,
+          "38": 141,
+          "39": 134,
+          "40": 112,
+          "41": 134,
+          "42": 135,
+          "43": 152,
+          "44": 140,
+          "45": 140,
+          "46": 132,
+          "47": 141,
+          "48": 109
+        },
+        "pairs": 1536,
+        "copies": 8,
+        "speakers": 737,
+        "starters": [
+          "Let's get",
+          "Could we get",
+          "Let's ask",
+          "Can we ask"
+        ],
+        "repeats": 128
+      }
+    },
+    {
+      "start": "2026-12-15T10:16:05+00:00",
+      "end": "2026-12-15T10:21:23+00:00",
+      "action": "train",
+      "seconds": 317.65,
+      "success": true,
+      "recipe": "87b5b10c203fdc749c91a534500cbf0812a121c088389237d2cefb620ba52d89",
+      "words": [
+        "computer",
+        "iterate",
+        "jeeves"
+      ],
+      "args": [
+        "address",
+        "--samples",
+        "scenes",
+        "--supplement",
+        "inside",
+        "--init",
+        "foundation",
+        "--warp",
+        "--window-loss",
+        ".26",
+        "--delay",
+        "1",
+        "--epochs",
+        "10",
+        "--qat",
+        "4",
+        "--lr",
+        ".0011",
+        "--qat-lr",
+        ".00024",
+        "--device",
+        "mps",
+        "--seed",
+        "1882"
+      ],
+      "wallMs": 317650,
+      "run": "address",
+      "slot": {
+        "recipe": "a37ee6eafccb65cf6044fe24106985419e2847fb3ae6fb12736235eebbbe6990",
+        "after": 1797329764283,
+        "until": 1797329854283,
+        "next": 1797331654283
+      },
+      "weights": "af68de34926b58edee7c85eb9717852cca925cf00852fbeb1e49cb7f0e92046d",
+      "pack": "a214750d095652af4894e1a6b93566d1bfdc07669a0b89975c1202545ad2d85e",
+      "settings": {
+        "samples": "scenes",
+        "init": "foundation",
+        "seed": 1882,
+        "device": "mps",
+        "epochs": 10,
+        "qat": 4,
+        "lr": 0.0011,
+        "batch": 128
+      }
+    },
+    {
+      "start": "2026-12-15T10:21:40+00:00",
+      "end": "2026-12-15T10:23:06+00:00",
+      "action": "calibrate",
+      "seconds": 85.66,
+      "success": true,
+      "recipe": "87b5b10c203fdc749c91a534500cbf0812a121c088389237d2cefb620ba52d89",
+      "words": [
+        "computer",
+        "iterate",
+        "jeeves"
+      ],
+      "args": [
+        "address",
+        "--denoise",
+        "--dialogue",
+        "--budget",
+        ".20",
+        "--minimum",
+        ".22",
+        "--penalty",
+        "1.12"
+      ],
+      "wallMs": 85660,
+      "run": "address"
+    },
+    {
+      "start": "2026-12-15T10:23:07+00:00",
+      "end": "2026-12-15T10:24:39+00:00",
+      "action": "report",
+      "seconds": 91.88,
+      "success": true,
+      "recipe": "87b5b10c203fdc749c91a534500cbf0812a121c088389237d2cefb620ba52d89",
+      "words": [
+        "computer",
+        "iterate",
+        "jeeves"
+      ],
+      "args": [
+        "address",
+        "--split",
+        "dev",
+        "--streams",
+        "dev-clean",
+        "dev-other",
+        "arguments"
+      ],
+      "wallMs": 91880,
+      "run": "address"
+    },
+    {
+      "start": "2026-12-15T10:24:39+00:00",
+      "end": "2026-12-15T10:24:46+00:00",
+      "action": "report",
+      "seconds": 7.07,
+      "success": true,
+      "recipe": "87b5b10c203fdc749c91a534500cbf0812a121c088389237d2cefb620ba52d89",
+      "words": [
+        "computer",
+        "iterate",
+        "jeeves"
+      ],
+      "args": [
+        "address",
+        "--split",
+        "dev",
+        "--stress"
+      ],
+      "wallMs": 7070,
+      "run": "address"
+    },
+    {
+      "start": "2026-12-15T10:25:23+00:00",
+      "end": "2026-12-15T10:26:46+00:00",
+      "action": "calibrate",
+      "seconds": 82.97,
+      "success": true,
+      "recipe": "87b5b10c203fdc749c91a534500cbf0812a121c088389237d2cefb620ba52d89",
+      "words": [
+        "computer",
+        "iterate",
+        "jeeves"
+      ],
+      "args": [
+        "pauses",
+        "--onset",
+        "--adaptive",
+        "--denoise",
+        "--dialogue",
+        "--budget",
+        ".20",
+        "--minimum",
+        ".22",
+        "--penalty",
+        "1.12"
+      ],
+      "wallMs": 82970,
+      "run": "pauses"
+    },
+    {
+      "start": "2026-12-15T10:26:46+00:00",
+      "end": "2026-12-15T10:28:24+00:00",
+      "action": "report",
+      "seconds": 97.65,
+      "success": true,
+      "recipe": "87b5b10c203fdc749c91a534500cbf0812a121c088389237d2cefb620ba52d89",
+      "words": [
+        "computer",
+        "iterate",
+        "jeeves"
+      ],
+      "args": [
+        "pauses",
+        "--split",
+        "dev",
+        "--streams",
+        "dev-clean",
+        "dev-other",
+        "arguments"
+      ],
+      "wallMs": 97650,
+      "run": "pauses"
+    },
+    {
+      "start": "2026-12-15T10:28:24+00:00",
+      "end": "2026-12-15T10:28:32+00:00",
+      "action": "report",
+      "seconds": 7.27,
+      "success": true,
+      "recipe": "87b5b10c203fdc749c91a534500cbf0812a121c088389237d2cefb620ba52d89",
+      "words": [
+        "computer",
+        "iterate",
+        "jeeves"
+      ],
+      "args": [
+        "pauses",
+        "--split",
+        "dev",
+        "--stress"
+      ],
+      "wallMs": 7270,
+      "run": "pauses"
     }
   ],
   "speakers": {
@@ -594,8 +1061,8 @@
   "volunteerSeconds": 0,
   "electricityUsd": null,
   "comparison": {
-    "selection": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987-selection.json",
-    "selected": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987",
+    "selection": "f361c2c85ef520681ff0a4f444bdd6ee1bc35a5fa92679d2480ffc319a4c2890-comparison.json",
+    "selected": "f361c2c85ef520681ff0a4f444bdd6ee1bc35a5fa92679d2480ffc319a4c2890",
     "models": [
       {
         "model": "foundation",
@@ -606,6 +1073,7 @@
           "iterate": 0,
           "jeeves": 0
         },
+        "selection": "dc087f33b2bf51cdcb531c5bce6be08523d846fc446cfc2f1b4e59087d317987-selection.json",
         "weights": "a8d3c9bb7d858fe1ec5affe63d8cda291c836a3eb03cb569fc9ea51c9435b83e",
         "scores": {
           "computer": {
@@ -648,6 +1116,171 @@
               "negatives": 84,
               "correct": 0,
               "quiet": 84
+            }
+          }
+        }
+      },
+      {
+        "model": "neutral",
+        "at": 1797329205000,
+        "sha256": "3dfe522a600bf79b89e80a87fa3c470bfa6291f61e871ced951969a9251a3487",
+        "paid": {
+          "computer": 0,
+          "iterate": 0,
+          "jeeves": 0
+        },
+        "weights": "a8d3c9bb7d858fe1ec5affe63d8cda291c836a3eb03cb569fc9ea51c9435b83e",
+        "scores": {
+          "computer": {
+            "dev": {
+              "signals": 672,
+              "negatives": 672,
+              "correct": 371,
+              "quiet": 672
+            },
+            "stress": {
+              "signals": 84,
+              "negatives": 84,
+              "correct": 42,
+              "quiet": 84
+            }
+          },
+          "iterate": {
+            "dev": {
+              "signals": 672,
+              "negatives": 672,
+              "correct": 447,
+              "quiet": 656
+            },
+            "stress": {
+              "signals": 84,
+              "negatives": 84,
+              "correct": 49,
+              "quiet": 83
+            }
+          },
+          "jeeves": {
+            "dev": {
+              "signals": 672,
+              "negatives": 672,
+              "correct": 203,
+              "quiet": 671
+            },
+            "stress": {
+              "signals": 84,
+              "negatives": 84,
+              "correct": 10,
+              "quiet": 84
+            }
+          }
+        }
+      },
+      {
+        "model": "address",
+        "at": 1797330186000,
+        "sha256": "a214750d095652af4894e1a6b93566d1bfdc07669a0b89975c1202545ad2d85e",
+        "paid": {
+          "computer": 0,
+          "iterate": 0,
+          "jeeves": 0
+        },
+        "weights": "af68de34926b58edee7c85eb9717852cca925cf00852fbeb1e49cb7f0e92046d",
+        "scores": {
+          "computer": {
+            "dev": {
+              "signals": 672,
+              "negatives": 672,
+              "correct": 504,
+              "quiet": 667
+            },
+            "stress": {
+              "signals": 84,
+              "negatives": 84,
+              "correct": 40,
+              "quiet": 84
+            }
+          },
+          "iterate": {
+            "dev": {
+              "signals": 672,
+              "negatives": 672,
+              "correct": 563,
+              "quiet": 645
+            },
+            "stress": {
+              "signals": 84,
+              "negatives": 84,
+              "correct": 56,
+              "quiet": 83
+            }
+          },
+          "jeeves": {
+            "dev": {
+              "signals": 672,
+              "negatives": 672,
+              "correct": 382,
+              "quiet": 669
+            },
+            "stress": {
+              "signals": 84,
+              "negatives": 84,
+              "correct": 10,
+              "quiet": 84
+            }
+          }
+        }
+      },
+      {
+        "model": "pauses",
+        "at": 1797330406000,
+        "sha256": "f361c2c85ef520681ff0a4f444bdd6ee1bc35a5fa92679d2480ffc319a4c2890",
+        "paid": {
+          "computer": 0,
+          "iterate": 0,
+          "jeeves": 0
+        },
+        "weights": "af68de34926b58edee7c85eb9717852cca925cf00852fbeb1e49cb7f0e92046d",
+        "scores": {
+          "computer": {
+            "dev": {
+              "signals": 672,
+              "negatives": 672,
+              "correct": 547,
+              "quiet": 664
+            },
+            "stress": {
+              "signals": 84,
+              "negatives": 84,
+              "correct": 41,
+              "quiet": 84
+            }
+          },
+          "iterate": {
+            "dev": {
+              "signals": 672,
+              "negatives": 672,
+              "correct": 624,
+              "quiet": 628
+            },
+            "stress": {
+              "signals": 84,
+              "negatives": 84,
+              "correct": 67,
+              "quiet": 83
+            }
+          },
+          "jeeves": {
+            "dev": {
+              "signals": 672,
+              "negatives": 672,
+              "correct": 482,
+              "quiet": 637
+            },
+            "stress": {
+              "signals": 84,
+              "negatives": 84,
+              "correct": 0,
+              "quiet": 83
             }
           }
         }

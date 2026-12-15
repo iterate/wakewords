@@ -70,6 +70,14 @@ for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
     assert.equal(await page.getAttribute("#costs","href"),"/open?word=computer#costs");
     assert.ok(await page.evaluate(()=>document.querySelector("#chart").getBoundingClientRect().bottom<=innerHeight));
     await shot("standalone");
+    for (const key of ["Development","Noise"]) {
+      await page.selectOption("#comparison",key);
+      const trials=usage.originals.comparison.models;
+      assert.equal(await page.locator("#scores .line").count(),trials.length);
+      assert.match(await page.innerText("#first"),/Foundation/);
+      assert.doesNotMatch(await page.innerText("#last"),/Live/);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+    }
     await page.selectOption("#comparison","History");
     assert.match(await page.innerText("#metrics"),/65 → 31 of 1,270/);
     assert.match(await page.innerText("#metrics"),/91 → 130 of 1,654/);

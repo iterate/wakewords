@@ -229,7 +229,12 @@ export async function costs(current,requested) {
   const set=data.series ? new Map(Object.entries(data.series)) : cohorts(data,archive,replay);
   selected??=requested;
   group??=[...set].find(([,points])=>points.some(p=>p.id===selected))?.[0];
-  if (!set.has(group)) group=set.has(solo) ? solo : set.keys().next().value;
+  if (!set.has(group)) {
+    // The original six-name history still describes the live build.
+    // Three-name trials are a separate choice unless a link pins one.
+    const current=data.initial?.study && set.has(historyGroup) ? historyGroup : set.keys().next().value;
+    group=set.has(solo) ? solo : current;
+  }
   axis??=comparison(group) ? "usd" : "fit";
   const available=Boolean(group);
   for(const id of ["curve","range","result","results-table","axis","error-rates"]) $(id).hidden=!available;

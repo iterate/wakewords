@@ -52,12 +52,14 @@ for (const [engine,width,height] of [[webkit,375,670],[chromium,1200,820]]) {
         bill.models=[{id:row.network,...extra},{id:row.calibration,...extra}];
         const groups=cohorts(bill,history,trial);
         const summary=name=>groups.get(name).map(p=>[p.score.toFixed(2),p.time,p.usd]);
+        const series=groups=>[...groups.keys()].sort();
         return {pack:summary("Detectors"),clips:summary("Clips"),
-          wrongReference:cohorts(bill,history,{...trial,reference:"unknown"}).size,
-          untested:cohorts({...bill,models:[{id:"other",...extra}]},history,trial).size};
+          wrongReference:series(cohorts(bill,history,{...trial,reference:"unknown"})),
+          untested:series(cohorts({...bill,models:[{id:"other",...extra}]},history,trial))};
       });
+      const independent=["Development","History","Noise"];
       assert.deepEqual(replay,{pack:[["94.85",0,85592500],["34.93",9000,109592500]],
-        clips:[["95.56",0,85592500],["91.44",9000,109592500]],wrongReference:1,untested:1});
+        clips:[["95.56",0,85592500],["91.44",9000,109592500]],wrongReference:independent,untested:independent});
       assert.equal(await page.innerText("#cost-tab"),"Costs");
       assert.equal(await page.getAttribute("#cost-tab","aria-current"),"page");
       assert.match(await page.innerText("#totals"),/\$0\.086/);
