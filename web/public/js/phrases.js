@@ -117,6 +117,43 @@ export const opening=text=>text?.match(/^[^.!?]+[.!?] /)?.[0];
 // Use the same cue on both halves of a pair. Keep half the openings at
 // the player's natural pace so short gaps still reach the training set.
 export const pauseHint=text=>["It’s late.","It’s dark.","Listen."].includes(opening(text)?.trim());
+// The greeting stays the same. In one reading the speaker addresses
+// the device, in the other they are talking about it. Oi is itself a name.
+const greetings={
+  Hey:["","did you try #?"],
+  Yo:["","did you hear #?"],
+  OK:["","we can ask #."],
+  Hi:["how are you?","is # there?"],
+  Hello:["what time is it?","I’m looking for #."],
+  Um:["what day is it?","was that #?"],
+  Uh:["start a timer.","I meant #."],
+  Oh:["thank you.","that was #."],
+  Well:["what’s next?","I asked # first."],
+  So:["will it rain?","how was #?"],
+  Right:["play some music.","we still need #."],
+  Listen:["turn it down.","can you hear #?"],
+  Psst:["are you there?","can you see #?"],
+  "Excuse me":["what time is it?","where is #?"],
+  Alright:["lights out.","I’ll ask #."],
+  "Hey there":["good morning.","have you met #?"],
+  Erm:["where’s the bus?","did # say that?"],
+  Hiya:["tell me a joke.","I’ve got # here."],
+  "Yoo-hoo":["wake up!","is # still here?"],
+};
+export function greeting(text) {
+  const comma=text?.indexOf(", ");
+  if (comma>0 && Object.hasOwn(greetings,text.slice(0,comma))) return text.slice(0,comma+2);
+}
+function addresses(word) {
+  if (!plainWords.includes(word)) return [];
+  const name=spokenName(word);
+  return Object.entries(greetings).flatMap(([start,[call,mention]])=>[
+    lineId(word,"positive",start+", "+name+(call ? ", "+call : ".")),
+    lineId(word,"negative",start+", "+mention.replace("#",name)),
+  ]);
+}
+// In the archive “OK” is part of the model itself.
+const frame=p=>opening(p.text) || (p.word.startsWith("ok_") ? undefined : greeting(p.text));
 const mentionsOf=word=>mentions[word] || aboutName.map(text=>text.replace("#",spokenName(word)));
 const commands = [
   "what time is it?", "how cold is it?", "is the tea ready?", "what day is it?", "what comes next?",
@@ -143,6 +180,7 @@ const seedText=word=>{
 };
 const lexicon=new Set(words([
   ...plainWords.flatMap(w=>Object.values(seedText(w)).flat()),
+  "try tried use thank looking hear good met there early ask say",
   "we you yes no me us my mine i ours they he she it its his her theirs hello hi hey okay ok please thanks today tomorrow now then soon yesterday again",
   "where when why what who which how can could will would do did does is are was were has have had any some of for to at in on above with from near by into out off just a an the and or if as so",
   "big small slow fast old new quiet loud early bright blue red yellow green white light quiet warm hot cold clear high low long short nice great slow soft little quick there here",
@@ -183,11 +221,14 @@ export function phrase(word,kind,body) {
   const clean=body.trim().replace(/ +/g," ");
   // The planner can put one approved setup before the command. Validate
   // the second sentence independently so a lead cannot hide a wake.
-  const lead=opening(clean) || "";
-  if (lead && (!plainWords.includes(word) || !scenes.some(([s])=>s+" "===lead))) return;
+  const scene=opening(clean), start=greeting(clean);
+  if (scene && !scenes.some(([s])=>s+" "===scene)) return;
+  const lead=scene || start || "";
+  if (lead && !plainWords.includes(word)) return;
   const line=clean.slice(lead.length);
+  if (greeting(line)) return;
   if (!/^[a-zA-Z][a-zA-Z ,’']+[.?!]?$/.test(line) || !words(line).every(w=>lexicon.has(w))) return;
-  const text=lead+(kind==="positive" ? spokenName(word)+", "+line[0].toLowerCase()+line.slice(1) : capital(line));
+  const text=lead+(kind==="positive" ? spokenName(word)+", "+line[0].toLowerCase()+line.slice(1) : start ? line : capital(line));
   if (text.length>40 || words(line).length<2 || words(clean).length>8 ||
       plainWords.includes(words(line.replace(/^ok(?:ay)?[, ]+/i, ""))[0])) return;
   return lineId(word,kind,text);
@@ -203,7 +244,7 @@ export function seeds(word) {
   const {positive,quiet}=seedText(word);
   const bank=[...(parts(word)==="iterate" ? [] : [lineId(word,"positive",spokenName(word)+".")]),
     ...positive.map(s=>phrase(word,"positive",s)),...quiet.map(s=>phrase(word,"negative",s)),
-    ...exchanges(word),
+    ...exchanges(word),...addresses(word),
     ...(word==="ok_iterate" ? archivedEndings : endings).filter(p=>p.word===word)].filter(Boolean);
   // Another detector can fire on this name’s contrast. Give the same
   // sentence a stable invitation for each detector it confused.
@@ -261,26 +302,28 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random,plans={},fo
   };
   // A single name has far fewer two-sentence pairs than one-liners.
   // Spread the scenes through a long game before exhausting them.
-  const recentScene=seen.slice(-18).some(id=>opening(byId.get(id)?.text));
-  const pick=(word,kind,context=false,second=false)=>{
+  const spacing=words.length===1 ? 18 : 24;
+  const recentScene=seen.slice(-spacing).some(id=>opening(byId.get(id)?.text));
+  const recentGreeting=seen.slice(-6).some(id=>greeting(byId.get(id)?.text));
+  const pick=(word,kind,context=false,second=false,welcome=false)=>{
     let {bank,candidates}=available(word,kind);
     if (!follow) {
       // The two decks can run out at different times. Pick an opening
       // they still share, including plain lines (no opening). Only reuse
       // a mate when an unpaired suggestion has outlasted all its matches.
-      const leads=new Set(second ? [opening(chosen.at(-1).text)] :
-        available(word,kind==="positive"?"negative":"positive").candidates.map(p=>opening(p.text)));
+      const leads=new Set(second ? [frame(chosen.at(-1))] :
+        available(word,kind==="positive"?"negative":"positive").candidates.map(frame));
       // Two agent calls can share a single contrast. Save the second
       // call for another round instead of repeating the contrast now.
       if (!second) {
-        for (const p of chosen) if (p.word===word && opening(p.text)) leads.delete(opening(p.text));
+        for (const p of chosen) if (p.word===word && frame(p)) leads.delete(frame(p));
         if (!leads.size) leads.add(undefined);
       }
-      const matches=p=>leads.has(opening(p.text));
+      const matches=p=>leads.has(frame(p));
       const common=candidates.filter(matches);
       const paired=common.length ? common : bank.filter(matches);
       if (paired.length) candidates=paired;
-      const type=candidates.filter(p=>Boolean(opening(p.text))===context);
+      const type=candidates.filter(p=>context ? opening(p.text) : welcome ? !opening(p.text) && frame(p) : !frame(p));
       if (type.length) candidates=type;
     }
     const fresh=candidates.filter(p=>!chosen.some(c=>c.text===p.text));
@@ -335,12 +378,16 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random,plans={},fo
     const callFirst=(!position.size && pair===0) || random()<.5;
     // Start simply. Rotate the conversation slot so fixed word orders
     // (especially three-name links) also get both kinds of practice.
-    const context=pair===(Math.floor(seen.length/6)+2)%3 && (!scenesSeen.has(word) || !recentScene);
+    const turn=Math.floor(seen.length/6);
+    const context=pair===(turn+2)%3 && (!scenesSeen.has(word) || !recentScene);
+    // Keep the first call bare. Single-name invitations introduce the
+    // name and sound-alikes before asking for a greeting next round.
+    const welcome=pair===(turn+1)%3 && !recentGreeting && (position.size>0 || words.length>1);
     // Choose the contrast first, since its family determines which
     // openings are available. Vary the order the player actually sees.
     const first=context || !callFirst ? "negative" : "positive";
-    pick(word,first,context);
-    pick(word,first==="positive"?"negative":"positive",context,true);
+    pick(word,first,context,false,welcome);
+    pick(word,first==="positive"?"negative":"positive",context,true,welcome);
     if (context && callFirst) chosen.splice(-2,2,chosen.at(-1),chosen.at(-2));
   }
   return chosen;
@@ -382,7 +429,7 @@ export function practice(names,focus,paired=false) {
     judged(step,ratings) {
       if (paired || focus || step===lastRetry || retried>=2 || step+1>=script.length) return;
       // A follow-up must leave both halves of a conversation together.
-      if (opening(script[step+1].text)) return;
+      if (frame(script[step+1])) return;
       for (const [word,label] of ratings) {
         if (!words.includes(word) || !["fn","fp"].includes(label)) continue;
         const action=plans[word]?.[label==="fn"?"afterMiss":"afterFalseWake"];
@@ -390,10 +437,10 @@ export function practice(names,focus,paired=false) {
         const kind=action==="call" || action==="short" && label==="fn" ? "positive":"negative";
         // Bring forward the matching slot. Never replace a contrast with
         // a call or vice versa, even when the agent requests a retry.
-        const slot=script.findIndex((p,i)=>i>step && p.kind===kind && !opening(p.text));
+        const slot=script.findIndex((p,i)=>i>step && p.kind===kind && !frame(p));
         if (slot<0) continue;
         const follow={word,kind,mode:action==="short"?"short":"trouble"};
-        const available=pool.filter(p=>p.word===word && p.kind===kind && !opening(p.text) && !recent.includes(p.id) &&
+        const available=pool.filter(p=>p.word===word && p.kind===kind && !frame(p) && !recent.includes(p.id) &&
           !script.some((other,i)=>i!==slot && other.text===p.text));
         if (!available.length) continue;
         script[slot]=script[step+1];

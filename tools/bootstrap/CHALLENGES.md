@@ -49,6 +49,6 @@ node tools/bootstrap/probes.mjs "$WAKE_WORK/first.json" "$WAKE_WORK/second.json"
 cmp "$WAKE_WORK/probes.js" web/public/js/probes.js
 ```
 
-The input list contains the game’s built-in one-sentence negatives and the six short openings. We omit agent suggestions and the repeated noun templates beginning with “I see”, “I said”, “They found” or “What about”. We sort and deduplicate the text before rendering. Every utterance starts with 800 ms of silence and ends with 500 ms. The room replay uses the same acoustic procedure as the [pause study](CONVERSATIONS.md). Each reading starts with a fresh detector.
+The input list contains the game’s built-in one-sentence negatives and the six short openings. We omit [greeting pairs](GREETINGS.md), agent suggestions and the repeated noun templates beginning with “I see”, “I said”, “They found” or “What about”. We sort and deduplicate the text before rendering. Every utterance starts with 800 ms of silence and ends with 500 ms. The room replay uses the same acoustic procedure as the [pause study](CONVERSATIONS.md). Each reading starts with a fresh detector.
 
 Each report includes the exact list, participating voice IDs, detector digests, per-trial hits and a fingerprint of the audio. Our two fingerprints were `e2ed7fa3c19554dae8726e47a21039d3a6eaa196467cee829bc9b1acfd1e3abb` and `6fecc96aab268222f970e2f4d22269bdf0b7875ea674d3b241ec584f83c03e3d`. The two local runs took 346 and 327 seconds on a single CPU core. There were no paid requests or volunteer recordings in this measurement. Electricity was unmetered.

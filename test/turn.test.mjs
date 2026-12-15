@@ -5,7 +5,7 @@ import {ROOT,readWav} from "./lib/shipped-path.mjs";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {speechTurn} from "../web/public/js/turn.js";
-import {draw,seeds,practice,opening,phrase,pauseHint,challenges} from "../web/public/js/phrases.js";
+import {draw,seeds,practice,opening,phrase,pauseHint,challenges,greeting} from "../web/public/js/phrases.js";
 import {allModels,legacyModels,defaultWords,plainWords,playableLine,quickPath,selection} from "../web/public/js/links.js";
 
 test("Three paired calls and contrasts, with fresh prompts for every subset size",()=>{
@@ -63,6 +63,45 @@ test("Replicated false wakes are playable as challenges and never create player 
     assert.ok(hard.some(probe=>probe.id===trick.id));
   }
   assert.equal(count,23);
+});
+
+test("Optional greetings keep the same target, contrast and name-only links",()=>{
+  const starters=new Set();
+  for (const word of plainWords) {
+    const bank=seeds(word).filter(playableLine);
+    const pairs=bank.filter(p=>greeting(p.text));
+    assert.equal(pairs.length,38);
+    assert.equal(new Set(pairs.map(p=>p.id)).size,38);
+    for (const line of pairs) {
+      const prefix=greeting(line.text);
+      starters.add(prefix);
+      assert.ok(!plainWords.includes(prefix.slice(0,-2).toLowerCase()));
+      assert.equal(opening(line.text),undefined);
+      assert.ok(line.text.length<=40);
+      const addressed=line.text.slice(prefix.length).toLowerCase().match(/[a-z]+/)[0]===word;
+      assert.equal(addressed,line.kind==="positive",line.text);
+      assert.ok(pairs.some(q=>q.kind!==line.kind && greeting(q.text)===prefix));
+      assert.equal(draw([word],bank,[],line.id)[0].text,line.text);
+    }
+    const first=draw([word],bank);
+    const second=draw([word],bank,first.map(p=>p.id));
+    const next=second.filter(p=>greeting(p.text));
+    assert.equal(next.length,2);
+    assert.equal(greeting(next[0].text),greeting(next[1].text));
+    assert.notEqual(next[0].kind,next[1].kind);
+  }
+  for (const prefix of ["Hey, ","Yo, ","OK, "]) {
+    assert.ok(starters.has(prefix));
+    const line=phrase("iterate","positive",prefix+"play a song.");
+    assert.equal(line.text,prefix+"Iterate, play a song.");
+    assert.equal(line.word,"iterate");
+    const body=prefix+"did you try Iterate?";
+    assert.equal(phrase("iterate","negative",body).text,body);
+    assert.equal(phrase("iterate","negative",line.text),undefined);
+    assert.equal(phrase("iterate","positive",prefix+"Hey, play a song."),undefined);
+  }
+  assert.equal(greeting("Oi, Iterate."),undefined);
+  assert.equal(playableLine({word:"ok_iterate",text:"OK, Iterate."}),false);
 });
 
 test("A conversation contrasts an address and a mention or near sound in sentence two",()=>{
@@ -416,12 +455,13 @@ test("Old links select the bare names once and share only those names",()=>{
     const deck=practice(names);
     for(let i=0;i<6;i++) {
       assert.ok(want.includes(deck.line(i).word));
-      assert.doesNotMatch(deck.line(i).text,/\b(?:okay|ok|hey)\b/i);
+      assert.ok(playableLine(deck.line(i)));
+      assert.ok(!deck.line(i).word.startsWith("ok_"));
     }
   }
 });
 
-test("A previously saved phrase or a remote suggestion cannot add a prefix",async t=>{
+test("Old prefixed models and archived prompts cannot take over a greeting",async t=>{
   const word="computer";
   const old=seeds(word).find(p=>/^okay/i.test(p.text));
   const [normal]=seeds(word);

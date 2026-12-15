@@ -17,6 +17,8 @@ A miss means the named detector never fired after the second sentence began. A f
 
 With a 1.2 second gap, *Computer* missed 2 of 48 calls and the game falsely woke on 5 of 48 contrasts. *Tuckle* missed 8 and had one false wake. *Sir* missed 34 and had no false wakes. The game now suggests a one-second pause for three of the six openings. The others ask for natural speech. Either way, the player decides when to answer.
 
+A greeting can fit inside the same sentence. [See how often the 17 detectors respond after “Yo”, “Hey” or “OK”](GREETINGS.md), and try matched calls and mentions.
+
 ## What if someone’s talking in a noisy room?
 
 We repeated the 6,528 trials with reverberation and background noise. The original pattern held. With a short gap the game missed almost every call. With longer gaps, noise made false wakes much more common.

@@ -14,7 +14,7 @@ import { loadPreviousDetector, loadSelection } from "./detector.js";
 import { EventBus } from "./events.js?studio=2";
 import { AudioCaptureProcessor, FeedbackStateMachine } from "./processors.js";
 import { SessionShelf } from "./sessions.js";
-import { practice, endingWords, opening, pauseHint } from "./phrases.js";
+import { practice, endingWords, opening, pauseHint, greeting } from "./phrases.js";
 import { signals, wakeRow } from "./signals.js";
 import { rounds } from "./rounds.js";
 import { recorder, contribution } from "./take.js";
@@ -545,10 +545,13 @@ function render() {
   $("responses").hidden=!batch || missed;
   if (batch) showRows(wakes);
   const teaching=playing && guide && !!target && !missed;
+  const salutation=teaching && greeting(line(target));
   $("rule").hidden=!teaching;
   if (teaching) {
     const tokens=line(target).toLowerCase().match(/[a-z]+/g) || [];
-    const rule=feedback.twoSentences ?
+    const rule=salutation ?
+      (negative() ? "Just a mention → should stay asleep" : "Calling by name → should wake up") :
+      feedback.twoSentences ?
       (!negative() ? "Second sentence → should wake up" :
         tokens.includes(target) ? "Just a mention → should stay asleep" : "Similar sound → should stay asleep") :
       !negative() ? "Name first → should wake up" :
@@ -604,6 +607,11 @@ function render() {
   if ($("cue").textContent!==cue) {
     const lead=feedback.twoSentences && opening(cue);
     if (lead) $("cue").replaceChildren(spoken(lead),document.createElement("br"),spoken(cue.slice(lead.length)));
+    else if (salutation) {
+      // A greeting belongs to the sentence, even on archived “OK” links.
+      const from=cue.indexOf(salutation)+salutation.length;
+      $("cue").replaceChildren(cue.slice(0,from),spoken(cue.slice(from)));
+    }
     else $("cue").replaceChildren(spoken(cue));
     $("cue").dataset.long=String(cue.length>23);
     if (playing && !matchMedia("(prefers-reduced-motion:reduce)").matches)

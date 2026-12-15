@@ -17,7 +17,10 @@ export function playableWords(names) {
   const requested = new Set(names.map(bareName));
   return plainWords.filter(name => requested.has(name));
 }
-export const playableLine = p => plainWords.includes(p.word) && !/\b(?:ok(?:ay)?|hey)\b/i.test(p.text);
+// A greeting is speech before a name, never an extra model or an old
+// prefixed prompt from the archived six-word pack.
+export const playableLine = p => plainWords.includes(p.word) &&
+  !/\b(?:ok(?:ay)?|hey)\b/i.test(p.text.replace(/^(?:OK|Hey|Hey there), /,""));
 export const isDefaultSelection=names=>{
   const words=playableWords(names);
   return words.length===defaultWords.length && defaultWords.every(name=>words.includes(name));

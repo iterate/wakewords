@@ -105,6 +105,17 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mixed practice, 
   await page.waitForSelector("#live.on");
   assert.match(await page.innerText("#cue"),/Circle the answer/);
   await page.tap("#mic-btn");
+  for (const [text,rule] of [["OK, Iterate.","Calling by name"],["Hey, did you try Iterate?","Just a mention"]]) {
+    const {id}=seeds("iterate").find(p=>p.text===text);
+    await page.goto(root+"/?test=mix&words=iterate&phrase="+id+"#mic");
+    await page.tap("#mic-btn:enabled");
+    await page.waitForSelector("#live.on");
+    assert.equal(await page.textContent("#cue"),"Say “"+text+"”");
+    assert.deepEqual(await page.locator("#cue .wake").allTextContents(),["Iterate"]);
+    assert.ok((await page.innerText("#rule")).startsWith(rule));
+    await shot(text.startsWith("OK") ? "hello" : "mention");
+    await page.tap("#mic-btn");
+  }
   await page.goto(root+"/open?word=computer#practice");
   await page.waitForSelector("#trouble .line");
   await page.tap('nav a[href="#models"]');

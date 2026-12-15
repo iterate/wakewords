@@ -15,6 +15,7 @@ parser = ArgumentParser(description=__doc__)
 source = parser.add_mutually_exclusive_group()
 for name in ["levels", "pauses", "background", "negatives"]:
     source.add_argument("--" + name, dest="mode", action="store_const", const="--" + name)
+source.add_argument("--greetings", choices=["iterate", "all"], help="Direct calls and mentions after optional lead-ins")
 parser.add_argument("--other-voices", action="store_true", help="Replay eight different development voices")
 parser.add_argument("--room", action="store_true", help="Add the same development room and noise to all four gaps")
 parser.add_argument("--strict", action="store_true", help="Compare higher thresholds immediately after each reset")
@@ -44,10 +45,10 @@ subprocess.run(["node", "tools/bootstrap/companion.mjs", work / "original.ikww"]
                cwd=root, check=True, stdout=sys.stderr)
 lines, negatives = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", """
 import {plainWords, playableLine} from "./web/public/js/links.js";
-import {opening, seeds} from "./web/public/js/phrases.js";
+import {greeting, opening, seeds} from "./web/public/js/phrases.js";
 const deck=plainWords.flatMap(seeds).filter(playableLine);
 const lines=deck.filter(p=>opening(p.text)).map(p=>({...p,lead:opening(p.text).trim()}));
-const negative=deck.filter(p=>p.kind==="negative" && !opening(p.text) &&
+const negative=deck.filter(p=>p.kind==="negative" && !opening(p.text) && !greeting(p.text) &&
   !/^(I see |I said |They found |What about )/i.test(p.text)).map(p=>p.text);
 console.log(JSON.stringify([lines,[...new Set([...negative,...lines.map(p=>p.lead)])].sort()]));
 """], cwd=root))
@@ -131,6 +132,13 @@ summary = defaultdict(lambda: defaultdict(Counter))
 fingerprint = sha256()
 early = set()
 hits = []
+if args.greetings:
+    names = ["iterate"] if args.greetings == "iterate" else sorted(game.names)
+    greetings = ["", "Yo", "Hey", "OK", "Hi"]
+    if args.greetings == "iterate":
+        greetings.extend(["Hello", "Um", "Uh", "Oh", "Well", "So", "Right", "Listen", "Psst", "Excuse me",
+                          "Alright", "Oi", "Hey there", "Erm", "Hiya", "Yoo-hoo"])
+    observations = []
 for name, ids in voices.items():
     voice = load(name)
     for sid in ids:
@@ -148,6 +156,26 @@ for name, ids in voices.items():
                     return item
             raise ValueError("Could not render " + text)
 
+        if args.greetings:
+            # Natural joined speech. No phone substitution, forced keyword alignment
+            # or reset between the greeting and the name. Score the entire utterance.
+            for word in names:
+                for greeting in greetings:
+                    prefix = greeting + ", " if greeting else ""
+                    for call in (True, False):
+                        body = word.title() + ", what time is it?" if call else "did you try " + word.title() + "?"
+                        text = prefix + (body if prefix else body[0].upper()+body[1:])
+                        samples, _ = speak(text)
+                        audio = np.pad(samples, (40 * HOP, 25 * HOP))
+                        conditions = [("quiet", audio)]
+                        if args.room:
+                            _, wet, _, _ = next(listen([("alone", audio, 0, 0)], speaker + "/" + word + "/" + str(call)))
+                            conditions.append(("room", wet))
+                        for condition, clip in conditions:
+                            fingerprint.update(sha256(clip).digest())
+                            wakes = [w for _, w in game.events(clip)]
+                            observations.append([speaker, word, greeting, call, condition, wakes])
+            continue
         if mode == "--negatives":
             # One reading per unique line. Listen with every name loaded,
             # including names unrelated to the line's original invitation.
@@ -217,6 +245,11 @@ for name, ids in voices.items():
                     elif alone[suffix] != ok:
                         key = "lost" if alone[suffix] else "recovered"
                         r[key + ("Call" if call else "Quiet")] += 1
+
+if args.greetings:
+    print(json.dumps(dict(packs=[sha256(b).hexdigest() for b in packs], voices=voices, audio=fingerprint.hexdigest(),
+                          greetings=greetings, observations=observations), indent=1))
+    raise SystemExit(0)
 
 if mode == "--negatives":
     print(json.dumps(dict(packs=[sha256(b).hexdigest() for b in packs], voices=voices, room=args.room,
