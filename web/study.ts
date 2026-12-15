@@ -12,6 +12,7 @@ import { loadDetector } from "./engine.js";
 import { registered,shipped } from "./registry";
 import { examples,standalone } from "./features.js";
 import { Curriculum } from "./curriculum";
+import { challenges } from "./public/js/phrases.js";
 import { selectionOf } from "./public/js/panels.js";
 import { plainWords } from "./public/js/links.js";
 import { series } from "./public/js/rates.js";
@@ -479,6 +480,7 @@ export class Study {
         const bank=this.curriculum.bank(word);
         const evidence={training,deckSize:bank.length,practice:this.curriculum.policy(word),
           confusions:this.curriculum.confusions(word),
+          syntheticChallenges:owner ? undefined : challenges(word),
           generated:bank.filter(p=>p.suggested && p.trials).slice(0,12).map(({id,text,trials,failures})=>({id,text,trials,failures})),
           trouble:bank.filter(p=>p.trials).slice(0,20).map(({id,text,trials,failures,misses,falseWakes})=>({id,text,trials,failures,misses,falseWakes})),
           examples:bank.slice(0,14).map(p=>p.text)};

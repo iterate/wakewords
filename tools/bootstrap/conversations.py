@@ -13,7 +13,7 @@ import numpy as np
 
 parser = ArgumentParser(description=__doc__)
 source = parser.add_mutually_exclusive_group()
-for name in ["levels", "pauses", "background"]:
+for name in ["levels", "pauses", "background", "negatives"]:
     source.add_argument("--" + name, dest="mode", action="store_const", const="--" + name)
 parser.add_argument("--other-voices", action="store_true", help="Replay eight different development voices")
 parser.add_argument("--room", action="store_true", help="Add the same development room and noise to all four gaps")
@@ -42,11 +42,14 @@ from play import Game
 # lines, which change with the next agent run.
 subprocess.run(["node", "tools/bootstrap/companion.mjs", work / "original.ikww"],
                cwd=root, check=True, stdout=sys.stderr)
-lines = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", """
-import {plainWords} from "./web/public/js/links.js";
+lines, negatives = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", """
+import {plainWords, playableLine} from "./web/public/js/links.js";
 import {opening, seeds} from "./web/public/js/phrases.js";
-const lines=plainWords.flatMap(seeds).filter(p=>opening(p.text));
-console.log(JSON.stringify(lines.map(p=>({...p, lead:opening(p.text).trim()}))));
+const deck=plainWords.flatMap(seeds).filter(playableLine);
+const lines=deck.filter(p=>opening(p.text)).map(p=>({...p,lead:opening(p.text).trim()}));
+const negative=deck.filter(p=>p.kind==="negative" && !opening(p.text) &&
+  !/^(I see |I said |They found |What about )/i.test(p.text)).map(p=>p.text);
+console.log(JSON.stringify([lines,[...new Set([...negative,...lines.map(p=>p.lead)])].sort()]));
 """], cwd=root))
 packs = [(work / "original.ikww").read_bytes()]
 for group in ["names", "friends", "tuckle"]:
@@ -127,6 +130,7 @@ if args.other_voices:
 summary = defaultdict(lambda: defaultdict(Counter))
 fingerprint = sha256()
 early = set()
+hits = []
 for name, ids in voices.items():
     voice = load(name)
     for sid in ids:
@@ -144,6 +148,22 @@ for name, ids in voices.items():
                     return item
             raise ValueError("Could not render " + text)
 
+        if mode == "--negatives":
+            # One reading per unique line. Listen with every name loaded,
+            # including names unrelated to the line's original invitation.
+            for text in negatives:
+                samples, _ = speak(text)
+                audio = np.pad(samples, (40 * HOP, 25 * HOP))
+                conditions = [("quiet", audio)]
+                if args.room:
+                    _, wet, _, _ = next(listen([("alone", audio, 0, 0)], speaker + "/" + text))
+                    conditions.append(("room", wet))
+                for condition, audio in conditions:
+                    fingerprint.update(sha256(audio).digest())
+                    fired = sorted({w for _, w in game.events(audio)})
+                    if fired:
+                        hits.append([speaker, text, condition, fired])
+            continue
         leads = {text: speak(text) for text in dict.fromkeys(p["lead"] for p in lines)}
         for row in lines:
             word, lead = row["word"], row["lead"]
@@ -198,6 +218,10 @@ for name, ids in voices.items():
                         key = "lost" if alone[suffix] else "recovered"
                         r[key + ("Call" if call else "Quiet")] += 1
 
+if mode == "--negatives":
+    print(json.dumps(dict(packs=[sha256(b).hexdigest() for b in packs], voices=voices, room=args.room,
+                          lines=negatives, audio=fingerprint.hexdigest(), hits=hits), indent=2))
+    raise SystemExit(0)
 if mode == "--levels":
     print("Audio SHA-256:", fingerprint.hexdigest(), file=sys.stderr)
     raise SystemExit(0)

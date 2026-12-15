@@ -5,7 +5,7 @@ import {ROOT,readWav} from "./lib/shipped-path.mjs";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {speechTurn} from "../web/public/js/turn.js";
-import {draw,seeds,practice,opening,phrase,pauseHint} from "../web/public/js/phrases.js";
+import {draw,seeds,practice,opening,phrase,pauseHint,challenges} from "../web/public/js/phrases.js";
 import {allModels,legacyModels,defaultWords,plainWords,playableLine,quickPath,selection} from "../web/public/js/links.js";
 
 test("Three paired calls and contrasts, with fresh prompts for every subset size",()=>{
@@ -40,6 +40,29 @@ test("Introduce a name in two positions, then test a sound-alike",()=>{
     const middle=lines.slice(4,6).find(l=>l.kind==="negative");
     assert.ok(middle.text.toLowerCase().match(/[a-z]+/g).slice(1,-1).includes(word));
   }
+});
+
+test("Replicated false wakes are playable as challenges and never create player ratings",()=>{
+  let count=0;
+  for (const word of plainWords) {
+    const hard=challenges(word);
+    if (!hard.length) continue;
+    assert.ok(hard.length<=3);
+    count+=hard.length;
+    const bank=seeds(word).filter(playableLine);
+    for (const probe of hard) {
+      assert.equal(probe.kind,"negative");
+      assert.equal(bank.filter(p=>p.id===probe.id).length,1);
+      assert.equal(probe.voices.length,2);
+      assert.ok(probe.voices.every(n=>Number.isInteger(n)&&n>=2&&n<=8));
+      const [line]=draw([word],bank,[],probe.id);
+      assert.equal(line.text,probe.text);
+      assert.ok(!line.failures && !line.trials);
+    }
+    const trick=draw([word],bank).slice(2,4).find(p=>p.kind==="negative");
+    assert.ok(hard.some(probe=>probe.id===trick.id));
+  }
+  assert.equal(count,23);
 });
 
 test("A conversation contrasts an address and a mention or near sound in sentence two",()=>{

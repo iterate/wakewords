@@ -1,5 +1,6 @@
 // Each line has a stable safe ID. Activity events contain that ID and a
 // judgement, never user-written prompt text. The seed deck works offline.
+import { probes } from "./probes.js";
 import { lesson, shortlist } from "./lesson.js";
 import { plainWords, playableWords, playableLine, spokenName } from "./links.js";
 
@@ -192,12 +193,22 @@ export function phrase(word,kind,body) {
   return lineId(word,kind,text);
 }
 
+// Development replays identify prompts worth a human check. Never
+// count a synthetic trigger as a player's rating.
+export function challenges(word) {
+  return (probes[word] || []).map(([text,a,b])=>({...lineId(word,"negative",text),voices:[a,b]}));
+}
+
 export function seeds(word) {
   const {positive,quiet}=seedText(word);
-  return [...(parts(word)==="iterate" ? [] : [lineId(word,"positive",spokenName(word)+".")]),
+  const bank=[...(parts(word)==="iterate" ? [] : [lineId(word,"positive",spokenName(word)+".")]),
     ...positive.map(s=>phrase(word,"positive",s)),...quiet.map(s=>phrase(word,"negative",s)),
     ...exchanges(word),
     ...(word==="ok_iterate" ? archivedEndings : endings).filter(p=>p.word===word)].filter(Boolean);
+  // Another detector can fire on this name’s contrast. Give the same
+  // sentence a stable invitation for each detector it confused.
+  for (const p of challenges(word)) if (!bank.some(line=>line.id===p.id)) bank.push(p);
+  return bank;
 }
 
 // The browser already has the seed text. Keep the server's exact order
@@ -291,7 +302,10 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random,plans={},fo
         if (/^(I said|I see|They found|What about) /i.test(p.text)) return false;
         return family===0 ? (context ? tokens.includes(word) : tokens.at(-1)===word) : tokens.slice(1,-1).includes(word);
       });
-      if (challenge.length) candidates=challenge;
+      const replay=family===1 ? candidates.filter(p=>probes[word]?.some(([t])=>t===p.text) &&
+        !p.text.toLowerCase().match(/[a-z]+/g)?.includes(word)) : [];
+      if (replay.length) candidates=replay;
+      else if (challenge.length) candidates=challenge;
       contrastsPlayed.set(word,n+1);
     }
     const varied=candidates.filter(p=>!/^(I said|I see|They found|What about) /i.test(p.text));

@@ -291,6 +291,9 @@ test("The scheduled agent receives aggregate evidence and private answers stay i
   assert.equal(calls[0].store,false);
   assert.equal(calls[0].model,"gpt-6.3-astra");
   assert.match(calls[0].instructions,/scheduled run/);
+  const clues=JSON.parse(calls[0].input).evidence.syntheticChallenges;
+  const hard=seeds("computer").find(p=>p.text==="Compute it twice.");
+  assert.deepEqual(clues,[{...hard,voices:[7,8]}]);
   assert.doesNotMatch(calls[0].input,/speaker|do-not-echo|private-|\.iwr|receipt|\.wav|transcript/);
   assert.ok(!calls[0].input.includes(receipt.receipt));
   assert.equal(state.training.version,1,JSON.stringify(state.history).slice(-600));

@@ -1,6 +1,6 @@
 # What happens after another sentence?
 
-15 December 2026 · [Play](https://wakewords.iterate.com/) · [Replay script](conversations.py)
+15 December 2026 · [Play](https://wakewords.iterate.com/) · [Replay script](conversations.py) · [Try the false wakes](CHALLENGES.md)
 
 In the game, try “It’s late. *Computer*, lights out.” Then try “It’s late. My *computer* is on.” A useful detector should catch the first request and ignore the second. How much does the gap matter?
 
