@@ -166,6 +166,12 @@ Hover over the line or use the arrow keys for a model’s score. Open a card to 
 
 [The export](tools/benchmarks.mjs) checks the candidate hashes, equal trial counts and shipped results. Rows follow experiment order. They include unreleased experiments. Generate `web/public/packs/history.json` with `node tools/benchmarks.mjs "$RUNS" chosen pause duo2 reliable contextual aware steady wide clear wide-extra-52 twin`. Use the original frozen protocol and replace the candidate list when releasing a new pack.
 
+## Spot failures that happen on the phone
+
+A successful download can still leave a player with a broken film or detector. In the site’s edge logs, count `POST` requests returning 204 for each `/_fault/` path. The only codes are `intro` (startup script), `film` (playback), `game` (game script), `models` (detector setup), `audio` (audio setup) and `save` (local checkpoint). The browser sends an empty request once per affected step on the page. It omits credentials and strips the path from the referrer. Permission refusals, background tab switches and successful retries don’t send separate reports.
+
+Like any public HTTP count, this can include synthetic traffic and miss devices that are offline. The edge responds directly, even when the mind is unavailable. No context or game event is created.
+
 ## Read the public feedback
 
 The game is a [userspace app in the Iterate mind](mind/README.md). Visits and sessions create no contexts. A rating appends `wakewords/feedback-submitted` to `/wakewords`. Its [stream processor](mind/app.ts) updates the dashboard, practice statistics and review queue. A word that needs a review has its own reusable log under `/wakewords/words/`. All players contribute to those same words. [How one thousand viewers share the app](mind/README.md#viewers).

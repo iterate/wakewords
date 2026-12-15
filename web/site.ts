@@ -22,6 +22,16 @@ export async function site(request:Request,env:{ASSETS:Fetcher;WAKE_LIMIT?:RateL
         {status:503,headers:{"Cache-Control":"no-store","Retry-After":"30"}});
     }
     const url=new URL(request.url);
+    // The count of these requests in edge logs is the entire metric.
+    // No context, write, error text, clip or session identifier.
+    if (url.pathname.startsWith("/_fault/")) {
+      if (url.search || !/^\/_fault\/(intro|film|game|models|audio|save)$/.test(url.pathname)) return denied(404,"Not found");
+      if (request.method!=="POST") return denied(405,"POST only");
+      if (request.headers.get("Origin")!==url.origin) return denied(403,"Origin");
+      // The runtime may represent a zero-length POST as a stream.
+      if (request.body && request.headers.get("Content-Length")!=="0") return denied(400,"Empty request required");
+      return new Response(null,{status:204,headers:{"Cache-Control":"no-store"}});
+    }
     if (url.pathname.startsWith("/api/")) return api(request);
     if (url.pathname==="/" && url.searchParams.get("state")?.startsWith("ww-"))
       return api(new Request(new URL("/api/owner/callback"+url.search,url),request));

@@ -59,7 +59,9 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · constrained mobi
     }
     return route.continue();
   });
-  await page.goto(root+"/",{waitUntil:"domcontentloaded"});
+  await page.context().addCookies([{url:root,name:"private",value:"test"}]);
+  await page.goto(root+"/?ref=test",{waitUntil:"domcontentloaded"});
+  await page.evaluate(()=>document.dispatchEvent(new CustomEvent("wakewords.fault",{detail:location.href})));
   await page.tap("#play-intro");
   await page.waitForSelector("#film-wait");
   assert.ok(!requests.some(p=>p.endsWith(".mp4") || p.endsWith(".ikww")));
@@ -96,6 +98,8 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · constrained mobi
   assert.match(await ring.getAttribute("aria-label"),new RegExp(percent+"%"));
   assert.match(await page.innerText("#preflight p"),/Loading wake words/);
   assert.deepEqual(packs(),gameFiles,"Skip joins the active download");
+  assert.ok(!requests.some(p=>p.startsWith("/_fault/")),"No reports just for waiting");
+  const failure=page.waitForResponse(r=>r.url()===root+"/_fault/models");
   pack.open();
   await page.waitForSelector("#mic-btn.retry:enabled");
   assert.equal(await ring.count(),0);
@@ -103,6 +107,13 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · constrained mobi
   await page.tap("#mic-btn");
   await page.waitForSelector("#mic-btn.retry:enabled");
   assert.equal(attempts,2,"An incomplete file must fail validation");
+  const reply=await failure;
+  assert.equal(reply.status(),204);
+  const sent=reply.request(),headers=await sent.allHeaders();
+  assert.equal(sent.method(),"POST");
+  assert.ok(!sent.postData());
+  assert.ok(!headers.cookie);
+  assert.ok(!headers.referer || headers.referer===root+"/");
   await page.tap("#mic-btn");
   await page.waitForSelector("body.setup #mic-btn:enabled:not(.retry)");
   assert.equal(await page.evaluate(()=>!!window.testTrack),false,"Retry cannot grant mic access");
@@ -126,6 +137,8 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · constrained mobi
   assert.equal(await page.getAttribute("#mic-btn","aria-busy"),null);
   assert.equal(await page.getAttribute("#mic-btn","aria-label"),"Stop");
   const prompt=await page.innerText("#cue");
+  assert.deepEqual(requests.filter(p=>p.startsWith("/_fault/")),["/_fault/models"],
+    "Count the failed step once, even with retries");
   offline=true;
   await page.evaluate(()=>{window.speak();return window.finishedSpeaking;});
   await page.waitForSelector("#correct");

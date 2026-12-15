@@ -20,7 +20,7 @@ import { rounds } from "./rounds.js";
 import { recorder, contribution } from "./take.js";
 
 // Both entry points share the same player, including after a failed preload.
-const film = await import("./intro.js?v=36").catch(() => import("./intro.js?v=36&retry"));
+const film = await import("./intro.js?v=37").catch(() => import("./intro.js?v=37&retry"));
 const {playback, showFilm, stopFilm, illustrated, trainingReady, leaveSetup}=film;
 const $ = (id) => document.getElementById(id);
 const cards = new Map();
@@ -926,7 +926,7 @@ async function checkpoint() {
     series.offer(rec);
     $("cue").focus({preventScroll:true});
   } catch {
-    if (id===session) { stop(); note("Recording interrupted. Check History."); }
+    if (id===session) { stop(); note("Recording interrupted. Check History."); film.fault("save"); }
   } finally { ending=false; }
 }
 function resetAudio() {
@@ -945,6 +945,7 @@ function nextRound() {
   if (shelf.unsaved.size>=3) {
     stop();
     note("Storage unavailable. Save the local copies in History.");
+    film.fault("save");
     return;
   }
   lastTake=null;
@@ -1060,7 +1061,10 @@ function prepareWords() {
       preparing=null;
       progress=0;
       if ($("preflight").hidden || starting) return;
-      if (!mainEngine) return film.setupStatus("Download failed. Tap to retry.",{retry:prepareWords});
+      if (!mainEngine) {
+        film.fault("models");
+        return film.setupStatus("Download failed. Tap to retry.",{retry:prepareWords});
+      }
       film.setupStatus(invite());
       showScores();
     });
@@ -1112,13 +1116,14 @@ async function start(mode) {
         (/Android/i.test(navigator.userAgent)?"Chrome.":"Safari.");
     }
   },6500);
+  let failedPart="audio";
   try {
     if (!canCapture()) throw new Error("Microphone access unavailable.");
     const began=performance.now();
     const loadMain=mainEngine || loadSelection(listening.map(word=>cards.get(word).model),starter,value=>{
       // Timing estimates can miss a slowdown after permission was tapped.
       if (id===session && starting && performance.now()-began>750) loadingWords(value);
-    });
+    }).catch(err=>{failedPart="models";throw err;});
     const compare = guide && $("compare").checked;
     const reference = compare ? previousEngine || loadPreviousDetector(words).catch(() => null) : null;
     const ready = Promise.all([loadMain,reference]);
@@ -1169,6 +1174,7 @@ async function start(mode) {
     if (id !== session) return;
     stop();
     const denied=err.name==="NotAllowedError" || err.name==="SecurityError";
+    if (!denied && canCapture() && !document.hidden && err.name!=="AbortError") film.fault(failedPart);
     if (denied || !canCapture() || inApp || ["NotReadableError","NotFoundError","AbortError"].includes(err.name)) micHelp(denied);
     else note("Couldn’t start listening. "+err.message);
   } finally {

@@ -182,6 +182,11 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     cold.on("pageerror",e=>issues.push(e.message));
     await fakeInput(cold,{firstVisit:true});
     const lost=["/home.css","/film-hero.webp","/js/intro.js","/js/wake.js"];
+    const faults=[];
+    cold.on("request",r=>{
+      const path=new URL(r.url()).pathname;
+      if (path.startsWith("/_fault/")) faults.push(path);
+    });
     const recovered=new Set();
     let release;
     const delay=new Promise(resolve=>release=resolve);
@@ -215,6 +220,16 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · from cold start 
     });
     await cold.waitForSelector(".setup #preflight");
     assert.equal(await cold.isVisible("#startup-error"),false);
+    assert.deepEqual(faults,[],"Transparent script retries are not failures");
+    // Neither import can load. The link to the native video must stay usable.
+    await cold.route("**/js/intro.js*",route=>route.abort());
+    const failed=cold.waitForResponse(r=>r.url()===origin+"/_fault/intro");
+    await cold.goto(origin+"/",{waitUntil:"domcontentloaded"});
+    await cold.waitForSelector("#startup-error");
+    assert.equal((await failed).status(),204);
+    assert.deepEqual(faults,["/_fault/intro"]);
+    await cold.tap("#play-intro");
+    await cold.waitForURL(url=>url.pathname==="/watch");
     await cold.close();
     // With scripts disabled the same icon still opens the captioned
     // native player. No second link or inert button over the artwork.

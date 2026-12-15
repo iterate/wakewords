@@ -58,9 +58,11 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
           return count === 1 ? new Response("",{status:503}) : Response.json({ ok:true, receipt:"a".repeat(64) });
         };
       });
+      const incidents=[];
       await page.route("**/*", async (route) => {
         const r = route.request();
         const target = new URL(r.url()).pathname;
+        if (target.startsWith("/_fault/")) incidents.push(target);
         if (target==="/api/contribution-status") {
           if (r.postData()!=="a".repeat(64) || r.headers().referer || r.headers().cookie) errors.push("Unexpected receipt request");
           return route.fulfill({json:{state:"complete",split:"test",verified:1,active:1,shared:1}});
@@ -106,6 +108,7 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.match(await page.innerText("#notice"), /Allow microphone/);
       await tap("#copy-test");
       assert.equal(await page.evaluate(() => window.copied), origin + "/?test=1&words=computer,iterate,jeeves&compare=1");
+      assert.deepEqual(incidents,[],"A permission refusal is not a technical failure");
       await page.evaluate(() => { window.denied = false; });
       await tap("#mic-btn");
       await visible("#live.on");

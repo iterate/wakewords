@@ -55,9 +55,13 @@ export function setupStatus(message,{busy=false,retry,percent=0}={}) {
   const hint=$("preflight").querySelector("p");
   if (hint.textContent!==message) hint.textContent=message;
 }
+export function fault(step) {
+  document.dispatchEvent(new CustomEvent("wakewords.fault",{detail:step}));
+}
 export function trainingFailed(retry=()=>location.reload()) {
   retryApp=retry;
   if (!watched) return;
+  fault("game");
   screen.add("setup","watched");
   $("preflight").hidden=false;
   setupStatus("Game unavailable. Tap to retry.",{retry:()=>{
@@ -194,6 +198,7 @@ function problem(message) {
   pause.hidden=sound.hidden=true;
   error.querySelector("span").textContent=message;
   error.hidden=false;
+  fault("film");
 }
 function loading() {
   if (movie.hidden || !notes.hidden || !wait.hidden || !error.hidden) return;

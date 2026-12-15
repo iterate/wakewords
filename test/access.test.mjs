@@ -31,6 +31,16 @@ test("Anonymous calls reach a fixed public interface only, even before a mind is
   assert.equal((await mf.dispatchFetch(app+"/api/models/computer/clips",{method:"POST",body:"x".repeat(131073)})).status,413);
   for (const [endpoint,verb] of [["dashboard","GET"],["events","POST"],["ratings","POST"]])
     assert.equal((await send("/api/"+endpoint+"/"+hash,verb)).status,404);
+  for (const phase of ["intro","film","game","models","audio","save"]) {
+    const result=await send("/_fault/"+phase,"POST");
+    assert.equal(result.status,204);
+    assert.match(result.headers.get("Cache-Control"),/no-store/);
+  }
+  assert.equal((await send("/_fault/nope","POST")).status,404);
+  assert.equal((await send("/_fault/film?data=other","POST")).status,404);
+  assert.equal((await send("/_fault/film")).status,405);
+  assert.equal((await send("/_fault/film","POST",{Origin:"https://other.example"})).status,403);
+  assert.equal((await mf.dispatchFetch(app+"/_fault/film",{method:"POST",headers:{Origin:app},body:"test"})).status,400);
   assert.equal(calls,0);
   assert.equal((await send("/api/charts/runs")).status,200);
   assert.equal(calls,1);

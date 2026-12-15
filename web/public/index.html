@@ -45,7 +45,7 @@
       location.replace("/studio" + location.search + location.hash);
     }
   </script>
-  <link rel="modulepreload" href="/js/intro.js?v=36">
+  <link rel="modulepreload" href="/js/intro.js?v=37">
   <script type="module">
     // Optional read-only WebMCP surface. No permission or application state.
     if (document.modelContext?.registerTool) {
@@ -375,6 +375,16 @@
     // here can only start the introduction, never the microphone.
     {
       const play=document.getElementById("play-intro"), error=document.getElementById("startup-error");
+      // Count only visible failures. A retry never adds a second report.
+      const steps=new Set(["intro","film","game","models","audio","save"]);
+      async function failedStep(step) {
+        if (!steps.delete(step)) return;
+        try {
+          await fetch("/_fault/"+step,{method:"POST",credentials:"omit",mode:"same-origin",
+            referrerPolicy:"origin",redirect:"error",cache:"no-store"});
+        } catch { /* Leave retries to the player, even when offline. */ }
+      }
+      document.addEventListener("wakewords.fault",e=>failedStep(e.detail));
       let pending;
       function finish() {
         clearTimeout(pending);
@@ -385,6 +395,7 @@
       function failed() {
         finish();
         error.hidden=false;
+        failedStep("intro");
         play.onclick=null; // Leave the native watch page available if both imports failed.
       }
       play.onclick=event=>{
@@ -396,7 +407,7 @@
       // A failed import stays failed at that URL for this document.
       // Retry each file once, without reloading a playing film.
       const load=url=>import(url).catch(()=>import(url+"&retry"));
-      const intro=load("/js/intro.js?v=36");
+      const intro=load("/js/intro.js?v=37");
       intro.then(()=>{
         if (!pending) return;
         finish();
@@ -409,7 +420,7 @@
         function game() {
           const suffix=attempt ? "&attempt="+attempt : "";
           ++attempt;
-          load("/js/wake.js?v=44"+suffix).catch(()=>film.trainingFailed(game));
+          load("/js/wake.js?v=45"+suffix).catch(()=>film.trainingFailed(game));
         }
         game();
       },()=>{});
