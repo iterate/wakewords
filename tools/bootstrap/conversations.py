@@ -1,0 +1,126 @@
+"""Paired game replay on development voices. No contributed audio or fitting."""
+from collections import Counter, defaultdict
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import random
+import subprocess
+import sys
+
+import numpy as np
+
+here = Path(__file__).resolve().parent
+root = here.parents[1]
+work = Path(os.environ["WAKE_WORK"]).resolve() / "conversation"
+sys.path.insert(0, os.environ["WAKE_LAB"])
+import corpus
+import tables
+
+tables.RUNTIME = root / "runtime"
+corpus.RUNS = work
+work.mkdir(exist_ok=True, parents=True)
+from corpus import BASE, HOP, RATE, seed_for, split_for
+from synthesize import load, render
+from play import Game
+
+# Reuse the browser selection and its real paired prompts. Exclude suggested
+# lines, which change with the next agent run.
+subprocess.run(["node", "tools/bootstrap/companion.mjs", work / "original.ikww"],
+               cwd=root, check=True, stdout=sys.stderr)
+lines = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", """
+import {plainWords} from "./web/public/js/links.js";
+import {opening, seeds} from "./web/public/js/phrases.js";
+const lines=plainWords.flatMap(seeds).filter(p=>opening(p.text));
+console.log(JSON.stringify(lines.map(p=>({...p, lead:opening(p.text).trim()}))));
+"""], cwd=root))
+packs = [(work / "original.ikww").read_bytes()]
+for group in ["names", "friends", "tuckle"]:
+    for word, spec in json.loads((here / f"{group}.json").read_text()).items():
+        BASE[word] = dict(spec, text=word.title())
+    packs.append((root / f"packs/{group}.ikww").read_bytes())
+game = Game(packs)
+pairs = Counter((p["word"], p["lead"], p["kind"]) for p in lines)
+if set(game.names) != {p["word"] for p in lines} or any(
+        pairs[w, lead, k] != 1 for w, lead, _ in pairs for k in ["positive", "negative"]):
+    raise ValueError("Unpaired seed lines or inconsistent game packs")
+
+# Use the same speaker and the exact same second utterance, on the same
+# detector frame, with either silence or the corresponding first sentence.
+def trials(lead, follow):
+    x, first = lead
+    y, second = follow
+    # Align gaps to active speech, retaining 40 ms of soft consonants on
+    # each side. No DSP reset between sentences.
+    start = max(0, second["start"] - RATE // 25)
+    stop = min(len(x), first["stop"] + RATE // 25)
+    onset = ((first["stop"] + 2 * RATE) // HOP) * HOP
+    at = onset - second["start"]
+    clip = np.zeros(at + len(y) + RATE // 2, dtype="<i2")
+    clip[at + start:at + len(y)] = y[start:]
+    for condition, gap in [("alone", None), ("200ms", 200), ("600ms", 600), ("1200ms", 1200)]:
+        trial = clip.copy()
+        if gap is not None:
+            offset = onset - gap * (RATE // 1000) - first["stop"]
+            trial[offset:offset + stop] = x[:stop]
+        yield condition, trial, onset, at + second["end"]
+
+
+voices = {"en_GB-vctk": [5, 16], "en_GB-aru": [3], "en_GB-northern_english_male": [0],
+          "en_US-libritts_r": [16, 18, 22], "en_US-l2arctic": [7]}
+summary = defaultdict(lambda: defaultdict(Counter))
+fingerprint = sha256()
+early = set()
+for name, ids in voices.items():
+    voice = load(name)
+    for sid in ids:
+        speaker = f"piper/{name}/{sid}"
+        if split_for(speaker) != "dev":
+            raise ValueError("Only development speakers are eligible")
+        print(speaker, file=sys.stderr, flush=True)
+        def speak(text, word="computer", kind="near"):
+            rng = random.Random(seed_for(speaker + "/" + text))
+            # Very short names such as Oi can fail the lab's minimum of
+            # 120 ms of aligned speech. Retry before observing any score.
+            for _ in range(32):
+                item = render(voice, sid, rng, word, kind, rng.choice([True, False]), text=text)
+                if item is not None:
+                    return item
+            raise ValueError("Could not render " + text)
+
+        leads = {text: speak(text) for text in dict.fromkeys(p["lead"] for p in lines)}
+        for row in lines:
+            word, lead = row["word"], row["lead"]
+            call = row["kind"] == "positive"
+            tail = row["text"][len(lead):].strip()
+            negative = "near" if lead in {"Listen.", "Try again."} else "mid"
+            follow = speak(tail, word, "cmd" if call else negative)
+            for condition, audio, onset, end in trials(leads[lead], follow):
+                fingerprint.update(sha256(audio).digest())
+                events = [(round(t * RATE), w) for t, w in game.events(audio)]
+                r = summary[word][condition]
+                r["calls" if call else "contrasts"] += 1
+                r["early"] += int(any(t < onset for t, _ in events))
+                for t, w in events:
+                    if t < onset:
+                        early.add((speaker, lead, w, condition))
+                if call:
+                    calls = [t for t, w in events if t >= onset and w == word]
+                    r["miss"] += int(not calls)
+                    r["extra"] += int(len(events) > int(bool(calls)))
+                    # Same -140 to +150 ms timeliness interval as the release tests.
+                    ok = len(events) == 1 and bool(calls) and -2240 <= calls[0] - end <= 2400
+                    r["timingError"] += int(not ok)
+                else:
+                    ok = not events
+                    r["falseWake"] += int(not ok)
+                    r["named"] += int(any(w == word for _, w in events))
+                    r["otherWord"] += int(any(w != word for _, w in events))
+                if condition == "alone":
+                    baseline = ok
+                elif baseline != ok:
+                    key = "lost" if baseline else "recovered"
+                    r[key + ("Call" if call else "Quiet")] += 1
+
+print(json.dumps(dict(packs=[sha256(b).hexdigest() for b in packs], voices=voices,
+                      lines=len(lines), audio=fingerprint.hexdigest(), early=sorted(early), results=summary), indent=2))

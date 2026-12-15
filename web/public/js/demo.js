@@ -14,7 +14,7 @@ import { loadPreviousDetector, loadSelection } from "./detector.js";
 import { EventBus } from "./events.js?studio=2";
 import { AudioCaptureProcessor, FeedbackStateMachine } from "./processors.js";
 import { SessionShelf } from "./sessions.js";
-import { practice, endingWords } from "./phrases.js";
+import { practice, endingWords, opening, pauseHint } from "./phrases.js";
 import { signals, wakeRow } from "./signals.js";
 import { rounds } from "./rounds.js";
 import { recorder, contribution } from "./take.js";
@@ -602,7 +602,9 @@ function render() {
     wakes.map(e=>cards.get(e.model).title).join(", ")+" activated" : "";
   $("cue").classList.toggle("sr-only",!cue);
   if ($("cue").textContent!==cue) {
-    $("cue").replaceChildren(spoken(cue));
+    const lead=feedback.twoSentences && opening(cue);
+    if (lead) $("cue").replaceChildren(spoken(lead),document.createElement("br"),spoken(cue.slice(lead.length)));
+    else $("cue").replaceChildren(spoken(cue));
     $("cue").dataset.long=String(cue.length>23);
     if (playing && !matchMedia("(prefers-reduced-motion:reduce)").matches)
       $("cue").animate?.([{opacity:.45,transform:"translateY(4px)"},{opacity:1,transform:"none"}],{duration:200,easing:"ease-out"});
@@ -613,7 +615,7 @@ function render() {
 // This is a cue to answer, never a timeout or an automatic vote. The
 // detector can still replace silence with a wake until the player rates it.
 function promptPhase() {
-  const deck=$("deck");
+  const state=$("deck").dataset;
   let phase="answer";
   if (promptId && !feedback.pending.size && !between && !checking && !missed) {
     // Give pauses between words some room. Once the buttons appear, keep
@@ -631,12 +633,14 @@ function promptPhase() {
       phase=ratingReady ? "low" : "read";
     }
   }
-  if (deck.dataset.phase===phase && deck.dataset.multi===String(feedback.pending.size>1)) return;
-  deck.dataset.phase=phase;
-  deck.dataset.multi=String(feedback.pending.size>1);
+  if (state.phase===phase && state.multi===String(feedback.pending.size>1)) return;
+  state.phase=phase;
+  state.multi=String(feedback.pending.size>1);
   $("question").textContent=feedback.pending.size>1 ? "Rate each wake-up" :
     phase==="low" ? "Still asleep. Did you call it?" : phase==="quiet" ? "Did you call it?" : "Was that right?";
-  $("turn-tip").textContent=phase==="muted" ? "Mic muted" : phase==="voice" ? "I hear you…" : feedback.twoSentences ? "Read both sentences" : "Listening…";
+  $("turn-tip").textContent=phase==="muted" ? "Mic muted" : phase==="voice" ? "I hear you…" :
+    !feedback.twoSentences ? "Listening…" :
+    pauseHint(deck.line(step)?.text) ? "Pause a second between sentences" : "Read both sentences naturally";
 }
 
 function submit(decisions) {

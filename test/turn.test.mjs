@@ -5,7 +5,7 @@ import {ROOT,readWav} from "./lib/shipped-path.mjs";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {speechTurn} from "../web/public/js/turn.js";
-import {draw,seeds,practice,opening,phrase} from "../web/public/js/phrases.js";
+import {draw,seeds,practice,opening,phrase,pauseHint} from "../web/public/js/phrases.js";
 import {allModels,legacyModels,defaultWords,plainWords,playableLine,quickPath,selection} from "../web/public/js/links.js";
 
 test("Three paired calls and contrasts, with fresh prompts for every subset size",()=>{
@@ -47,6 +47,12 @@ test("A conversation contrasts an address and a mention or near sound in sentenc
     const pool=seeds(word).filter(playableLine);
     const pairs=pool.filter(p=>opening(p.text));
     assert.equal(pairs.length,12);
+    for (const kind of ["positive","negative"]) {
+      const paced=pairs.filter(p=>p.kind===kind && pauseHint(p.text));
+      assert.equal(paced.length,3);
+      for (const p of paced) assert.equal(pauseHint(opening(p.text)+"Any other sentence."),true);
+    }
+    assert.equal(pauseHint("Computer, lights on."),false);
     assert.equal(pairs.filter(p=>p.kind==="positive").length,6);
     const quiet=pairs.filter(p=>p.kind==="negative");
     assert.ok(quiet.some(p=>p.text.toLowerCase().match(/[a-z]+/g).includes(word)));
@@ -63,6 +69,26 @@ test("A conversation contrasts an address and a mention or near sound in sentenc
     assert.equal(first.filter(p=>opening(p.text)).length,2);
     assert.equal(opening(first[4].text),opening(first[5].text));
     assert.equal(opening(first[0].text),undefined);
+  }
+});
+
+test("An agent retry cannot displace either half of a conversation",async t=>{
+  const bank=seeds("computer");
+  const plan={first:"short",returning:"balanced",afterMiss:"call",afterFalseWake:"contrast",focus:[]};
+  t.mock.method(globalThis,"fetch",async()=>Response.json({release:"a",lines:bank,practice:{computer:plan}}));
+  let roll;
+  t.mock.method(Math,"random",()=>roll);
+  for (roll of [.1,.9]) for (const step of [2,3,4]) for (const label of ["fn","fp"]) {
+    const d=practice(["computer"]);
+    await d.refresh("a");
+    d.start();
+    const pair=[d.line(4),d.line(5)];
+    assert.ok(opening(pair[0].text));
+    assert.equal(opening(pair[0].text),opening(pair[1].text));
+    for (let i=0;i<=step;i++) d.shown(i);
+    d.judged(step,[["computer",label]]);
+    assert.deepEqual([d.line(4),d.line(5)],pair);
+    assert.equal(Array.from({length:d.size()},(_,i)=>d.line(i)).filter(p=>p.kind==="positive").length,3);
   }
 });
 

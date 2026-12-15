@@ -127,6 +127,8 @@ test("Only a bounded, declarative lesson reaches the game. Retries never trap a 
     request={url,opts};
     return Response.json({release,lines:bank,practice:{computer:plan}});
   });
+  // Keep the second retry in a free call slot before the paired conversation.
+  t.mock.method(Math,"random",()=>.8);
   const d=practice(["computer"]);
   await d.refresh(release);
   d.start();

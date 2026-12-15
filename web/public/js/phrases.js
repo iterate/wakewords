@@ -113,6 +113,9 @@ function exchanges(word) {
   });
 }
 export const opening=text=>text?.match(/^[^.!?]+[.!?] /)?.[0];
+// Use the same cue on both halves of a pair. Keep half the openings at
+// the player's natural pace so short gaps still reach the training set.
+export const pauseHint=text=>["It’s late.","It’s dark.","Listen."].includes(opening(text)?.trim());
 const mentionsOf=word=>mentions[word] || aboutName.map(text=>text.replace("#",spokenName(word)));
 const commands = [
   "what time is it?", "how cold is it?", "is the tea ready?", "what day is it?", "what comes next?",
@@ -345,6 +348,8 @@ export function practice(names,focus,paired=false) {
     // someone in a retry loop. Other ratings stay local to this prompt.
     judged(step,ratings) {
       if (paired || focus || step===lastRetry || retried>=2 || step+1>=script.length) return;
+      // A follow-up must leave both halves of a conversation together.
+      if (opening(script[step+1].text)) return;
       for (const [word,label] of ratings) {
         if (!words.includes(word) || !["fn","fp"].includes(label)) continue;
         const action=plans[word]?.[label==="fn"?"afterMiss":"afterFalseWake"];
@@ -352,10 +357,10 @@ export function practice(names,focus,paired=false) {
         const kind=action==="call" || action==="short" && label==="fn" ? "positive":"negative";
         // Bring forward the matching slot. Never replace a contrast with
         // a call or vice versa, even when the agent requests a retry.
-        const slot=script.findIndex((p,i)=>i>step && p.kind===kind);
+        const slot=script.findIndex((p,i)=>i>step && p.kind===kind && !opening(p.text));
         if (slot<0) continue;
         const follow={word,kind,mode:action==="short"?"short":"trouble"};
-        const available=pool.filter(p=>p.word===word && p.kind===kind && !recent.includes(p.id) &&
+        const available=pool.filter(p=>p.word===word && p.kind===kind && !opening(p.text) && !recent.includes(p.id) &&
           !script.some((other,i)=>i!==slot && other.text===p.text));
         if (!available.length) continue;
         script[slot]=script[step+1];

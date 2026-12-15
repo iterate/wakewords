@@ -117,11 +117,13 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
       assert.equal(await page.isVisible("#progress"),false);
       lines.push(await text("#cue"));
       if (initial && i===4) {
-        assert.match(lines.at(-1),/[.!?] /);
+        assert.match(lines.at(-1),/[.!?]\n/);
         assert.match(await text("#rule"),/Second sentence|Just a mention|Similar sound/);
+        assert.match(await text("#turn-tip"),/^(Pause a second between sentences|Read both sentences naturally)$/);
+        await shot("conversation-read","#cue","#rule","#turn-tip");
         await page.evaluate(()=>{
           window.feed(Int16Array.from({length:9600},(_,n)=>2100*Math.sin(n*2*Math.PI*245/16000)));
-          window.gap(900);
+          window.gap(1200);
         });
         assert.equal(await page.isVisible("#judge"),false,"A pause between sentences is not a miss");
       }
@@ -140,7 +142,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
       assert.equal(await text("#cue"),lines.at(-1));
       assert.equal(await text("#outcome"),"Stayed asleep");
       assert.equal(await page.isVisible("#judge"),true);
-      const expected=/(?:^Say “|[.!?] )Computer(?:,|\.)/.test(lines.at(-1));
+      const expected=/(?:^Say “|[.!?]\s)Computer(?:,|\.)/.test(lines.at(-1));
       assert.equal(await text("#question"),"Did you call it?");
       assert.equal(await text("#correct"),"Just talking");
       assert.equal(await text("#incorrect"),"It missed me");

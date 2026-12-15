@@ -311,6 +311,8 @@ For C99, compile the DSP, bundle parser, shared network and legacy TCN with `-ff
 
 ## Evidence
 
+The [conversation benchmark](tools/bootstrap/CONVERSATIONS.md) compares all 17 game detectors on the same requests, mentions and near sounds after different pauses. It includes a replay script and a comparison with the onset penalty removed.
+
 See [release measurements](BENCHMARK.md) and the [machine-readable results](packs/benchmark.json) for the exact tested SHA-256, positive trials, confusables, recording conditions, timing and streaming counts. Real recordings, generated voices and concatenated words answer different questions. Always try your own accent, microphone and distance.
 
 ## Rebuild and check
