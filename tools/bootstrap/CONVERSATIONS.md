@@ -23,6 +23,30 @@ The runtime lowers a score when speech immediately precedes it. In a separate lo
 
 Piper generated each sentence separately. We joined them with controlled silence and ran the stream without a reset between sentences. A speaker’s lead-in is reused across names. Two voices saying “I’m stuck.” woke *Bimpse* before the second sentence in the shortest condition. Those two lead-ins account for all 68 early triggers in that condition. The repeats are correlated. These are controlled diagnostics, and they cannot establish a human error rate or false wakes per hour. We used no volunteer recordings and did no fitting.
 
+## Should we start listening afresh after each pause?
+
+**Keep the detector running.** Resetting it after a short gap helped it hear the second sentence, but made it wake repeatedly during continuous speech. A game that told the detector when a sentence was coming would also give it a hint it won’t have at home.
+
+We tested a rule that only sees the sound level. After at least 12 voiced frames and seven quiet frames (140 ms), clear the detector’s history. Try it again, this time feeding 76 silent frames (1.52 seconds) into the empty detector before continuing. The extra silence is simulated and excluded from the clock. The same rule applies to a pause anywhere, including in the middle of a sentence. All 17 detectors run at once.
+
+| Pause | Live | Reset | Reset with silent warm-up |
+| --- | ---: | ---: | ---: |
+| 0.2 s | 814 misses · 35 false wakes | 138 · 71 | 119 · 72 |
+| 0.6 s | 324 · 28 | 113 · 54 | 81 · 73 |
+| 1.2 s | 201 · 21 | 124 · 33 | 81 · 56 |
+
+Each cell counts missed names in 816 calls and false wakes on 816 contrasts, in that order. These are the same development examples as above. Both reset variants also missed 81 isolated calls compared with 69 using the live detector.
+
+We then played **10.51 hours** of continuous LibriSpeech development audio, with no deliberate requests. We counted every activation across all names. There are no new segments at file or speaker changes within each stream.
+
+| Development speech | Live | Reset | Reset with silent warm-up |
+| --- | ---: | ---: | ---: |
+| dev-clean · 5.39 h | 3 | 92 | 188 |
+| dev-other · 5.12 h | 1 | 134 | 246 |
+| Activations per hour | 0.38 | 21.51 | 41.30 |
+
+A recorded speaker can still say a name. These are activation counts on the two streams, with no manual labels. The published game and device runtimes do not use this reset rule.
+
 ## Does a contributed clip keep the right words?
 
 We also replayed the 4,896 two-sentence readings through the game’s recording logic. We held each detector quiet on purpose, then submitted a miss for each call and a correct silence for each contrast. This isolates the timing of a player’s answer from the detector’s performance. No audio was uploaded.
@@ -47,4 +71,11 @@ To replay the clip timing, run the following from the same checkout. The first c
 ```sh
 python tools/bootstrap/conversations.py --levels > "$WAKE_WORK/levels.jsonl"
 node tools/bootstrap/crops.mjs < "$WAKE_WORK/levels.jsonl"
+```
+
+To compare the two reset variants on the paired readings, then check all three configurations on continuous speech, run the commands below. The second command requires `dev-clean.pcm` and `dev-other.pcm` from the lab’s development speech bank under `$WAKE_LAB/data/astra/speech/`. Both checks use the same weights. The scripts report the audio digests so a later run can check the inputs.
+
+```sh
+python tools/bootstrap/conversations.py --pauses > "$WAKE_WORK/pauses.json"
+python tools/bootstrap/conversations.py --background > "$WAKE_WORK/background.json"
 ```

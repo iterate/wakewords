@@ -10,9 +10,10 @@ import sys
 
 import numpy as np
 
-if sys.argv[1:] not in ([], ["--levels"]):
-    raise SystemExit("usage: conversations.py [--levels]")
-levels = "--levels" in sys.argv
+modes = ["--levels", "--pauses", "--background"]
+if len(sys.argv) > 2 or len(sys.argv) == 2 and sys.argv[1] not in modes:
+    raise SystemExit("usage: conversations.py [" + " | ".join(modes) + "]")
+mode = sys.argv[1] if len(sys.argv) == 2 else None
 here = Path(__file__).resolve().parent
 root = here.parents[1]
 work = Path(os.environ["WAKE_WORK"]).resolve() / "conversation"
@@ -43,6 +44,12 @@ for group in ["names", "friends", "tuckle"]:
         BASE[word] = dict(spec, text=word.title())
     packs.append((root / f"packs/{group}.ikww").read_bytes())
 game = Game(packs)
+if mode in ("--pauses", "--background"):
+    from restarts import compare, background
+    if mode == "--background":
+        print(json.dumps(dict(packs=[sha256(b).hexdigest() for b in packs],
+                              results=background(game, os.environ["WAKE_LAB"])), indent=2))
+        raise SystemExit(0)
 pairs = Counter((p["word"], p["lead"], p["kind"]) for p in lines)
 if set(game.names) != {p["word"] for p in lines} or any(
         pairs[w, lead, k] != 1 for w, lead, _ in pairs for k in ["positive", "negative"]):
@@ -98,9 +105,10 @@ for name, ids in voices.items():
             tail = row["text"][len(lead):].strip()
             negative = "near" if lead in {"Listen.", "Try again."} else "mid"
             follow = speak(tail, word, "cmd" if call else negative)
+            alone = {}
             for condition, audio, onset, end in trials(leads[lead], follow):
                 fingerprint.update(sha256(audio).digest())
-                if levels:
+                if mode == "--levels":
                     if condition != "alone":
                         # The browser's crop logic sees only 20 ms energy and
                         # sample time. Never send it a detector score or label.
@@ -111,32 +119,37 @@ for name, ids in voices.items():
                                               end=(end if call else finish) / 16,
                                               finish=finish / 16, rms=rms.tolist())))
                     continue
-                events = [(round(t * RATE), w) for t, w in game.events(audio)]
-                r = summary[word][condition]
-                r["calls" if call else "contrasts"] += 1
-                r["early"] += int(any(t < onset for t, _ in events))
-                for t, w in events:
-                    if t < onset:
-                        early.add((speaker, lead, w, condition))
-                if call:
-                    calls = [t for t, w in events if t >= onset and w == word]
-                    r["miss"] += int(not calls)
-                    r["extra"] += int(len(events) > int(bool(calls)))
-                    # Same -140 to +150 ms timeliness interval as the release tests.
-                    ok = len(events) == 1 and bool(calls) and -2240 <= calls[0] - end <= 2400
-                    r["timingError"] += int(not ok)
+                if mode == "--pauses":
+                    runs = compare(game, audio)
                 else:
-                    ok = not events
-                    r["falseWake"] += int(not ok)
-                    r["named"] += int(any(w == word for _, w in events))
-                    r["otherWord"] += int(any(w != word for _, w in events))
-                if condition == "alone":
-                    baseline = ok
-                elif baseline != ok:
-                    key = "lost" if baseline else "recovered"
-                    r[key + ("Call" if call else "Quiet")] += 1
+                    runs = [("", [(round(t * RATE), w) for t, w in game.events(audio)])]
+                for kind, events in runs:
+                    suffix = "/" + kind if kind else ""
+                    r = summary[word + suffix][condition]
+                    r["calls" if call else "contrasts"] += 1
+                    r["early"] += int(any(t < onset for t, _ in events))
+                    for t, w in events:
+                        if t < onset:
+                            early.add((speaker, lead, w, condition + suffix))
+                    if call:
+                        calls = [t for t, w in events if t >= onset and w == word]
+                        r["miss"] += int(not calls)
+                        r["extra"] += int(len(events) > int(bool(calls)))
+                        # Same -140 to +150 ms timeliness interval as the release tests.
+                        ok = len(events) == 1 and bool(calls) and -2240 <= calls[0] - end <= 2400
+                        r["timingError"] += int(not ok)
+                    else:
+                        ok = not events
+                        r["falseWake"] += int(not ok)
+                        r["named"] += int(any(w == word for _, w in events))
+                        r["otherWord"] += int(any(w != word for _, w in events))
+                    if condition == "alone":
+                        alone[suffix] = ok
+                    elif alone[suffix] != ok:
+                        key = "lost" if alone[suffix] else "recovered"
+                        r[key + ("Call" if call else "Quiet")] += 1
 
-if levels:
+if mode == "--levels":
     print("Audio SHA-256:", fingerprint.hexdigest(), file=sys.stderr)
     raise SystemExit(0)
 print(json.dumps(dict(packs=[sha256(b).hexdigest() for b in packs], voices=voices,
