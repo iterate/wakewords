@@ -623,8 +623,7 @@ function promptPhase() {
     const now=mic.durationMs();
     const beforeSecond=feedback.twoSentences && feedback.secondVoice===null;
     if (feedback.hasVoice()) {
-      ratingReady ||= mic.muted || quietSinceSpeech()>=(beforeSecond ? 1800 : 640) ||
-        now-(feedback.secondVoice ?? feedback.firstVoice)>=(beforeSecond ? 5200 : 3500);
+      ratingReady ||= mic.muted || feedback.readyToRate();
       phase=ratingReady ? "quiet" : "voice";
     } else if (mic.muted) phase="muted";
     else {

@@ -10,6 +10,9 @@ import sys
 
 import numpy as np
 
+if sys.argv[1:] not in ([], ["--levels"]):
+    raise SystemExit("usage: conversations.py [--levels]")
+levels = "--levels" in sys.argv
 here = Path(__file__).resolve().parent
 root = here.parents[1]
 work = Path(os.environ["WAKE_WORK"]).resolve() / "conversation"
@@ -97,6 +100,17 @@ for name, ids in voices.items():
             follow = speak(tail, word, "cmd" if call else negative)
             for condition, audio, onset, end in trials(leads[lead], follow):
                 fingerprint.update(sha256(audio).digest())
+                if levels:
+                    if condition != "alone":
+                        # The browser's crop logic sees only 20 ms energy and
+                        # sample time. Never send it a detector score or label.
+                        finish = onset + follow[1]["stop"] - follow[1]["start"]
+                        frames = audio[:len(audio) // HOP * HOP].astype(float).reshape(-1, HOP)
+                        rms = np.sqrt(np.mean((frames / 32768) ** 2, axis=1))
+                        print(json.dumps(dict(gap=condition, prompt=row, onset=onset / 16,
+                                              end=(end if call else finish) / 16,
+                                              finish=finish / 16, rms=rms.tolist())))
+                    continue
                 events = [(round(t * RATE), w) for t, w in game.events(audio)]
                 r = summary[word][condition]
                 r["calls" if call else "contrasts"] += 1
@@ -122,5 +136,8 @@ for name, ids in voices.items():
                     key = "lost" if baseline else "recovered"
                     r[key + ("Call" if call else "Quiet")] += 1
 
+if levels:
+    print("Audio SHA-256:", fingerprint.hexdigest(), file=sys.stderr)
+    raise SystemExit(0)
 print(json.dumps(dict(packs=[sha256(b).hexdigest() for b in packs], voices=voices,
                       lines=len(lines), audio=fingerprint.hexdigest(), early=sorted(early), results=summary), indent=2))

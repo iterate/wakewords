@@ -338,10 +338,11 @@ export class FeedbackStateMachine {
       }
       this.floor += (evt.rms - this.floor) * (evt.rms < this.floor ? .16 : .003);
       if (evt.rms > Math.max(.003, this.floor * 2.4)) {
-        // A conversational lead is followed by a pause, then a call or
-        // a contrast. Preserve the first clear restart, not every syllable.
+        // A 200 ms break can be shorter at the mic if a consonant rings
+        // out. Keep the first restart after a spoken lead. A later pause
+        // after the name must never move the crop past the name itself.
         if (this.twoSentences && this.secondVoice === null && this.lastVoice !== null &&
-            this.lastVoice-this.firstVoice >= 200 && evt.tMs-this.lastVoice >= 240)
+            this.lastVoice-this.firstVoice >= 300 && evt.tMs-this.lastVoice >= 180)
           this.secondVoice = evt.tMs;
         // Long silences start a new take, even if it repeats the line.
         if (this.lastVoice === null || evt.tMs - this.lastVoice > (guided ? pauseFrames * 20 : 800)) {
@@ -420,6 +421,17 @@ export class FeedbackStateMachine {
     return this.lastVoice !== null && (Boolean(this.getContext().promptId) || this.bus.nowMs()-this.lastVoice<=8000);
   }
 
+  // Only a visual cue. A pause never casts a vote. Allow a beat for a
+  // comma in the second sentence and longer between the two sentences.
+  readyToRate() {
+    if (!this.hasVoice()) return false;
+    const beforeSecond=this.twoSentences && this.secondVoice===null;
+    const now=this.bus.nowMs();
+    const quiet=now-Math.max(this.lastVoice,this.lastActivation ?? 0);
+    return quiet>=(beforeSecond ? 1800 : this.twoSentences ? 800 : 640) ||
+      now-(this.secondVoice ?? this.firstVoice)>=(beforeSecond ? 5200 : 3500);
+  }
+
   rate(model, label, perWord=false, activationId, method) {
     if (!["tp", "fp", "fn", "tn"].includes(label)) return false;
     const key = this.eachWake ? activationId : model;
@@ -440,9 +452,9 @@ export class FeedbackStateMachine {
       }
       // Include the beginning of longer commands instead of a tail such as "minutes".
       if (!this.hasVoice()) anchor = this.lastActivation;
-      // A miss or a correct silence can be in sentence two. Centre the
-      // crop on that restart, or bias it later for uninterrupted reading.
-      else if (this.twoSentences) anchor = Math.min(this.lastVoice, (this.secondVoice ?? this.firstVoice + 850) + 1500);
+      // The name can come last in a contrast. Allow up to 2.2 s after
+      // the restart and keep 300 ms of lead-in within the same 2.5 s cap.
+      else if (this.twoSentences) anchor = Math.min(this.lastVoice, (this.secondVoice ?? this.firstVoice + 850) + 1800);
       else if (method === "automatic") anchor = this.promptAnchor();
       else anchor = Math.min(this.lastVoice, this.firstVoice + 1550);
     }

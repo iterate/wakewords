@@ -23,6 +23,14 @@ The runtime lowers a score when speech immediately precedes it. In a separate lo
 
 Piper generated each sentence separately. We joined them with controlled silence and ran the stream without a reset between sentences. A speaker’s lead-in is reused across names. Two voices saying “I’m stuck.” woke *Bimpse* before the second sentence in the shortest condition. Those two lead-ins account for all 68 early triggers in that condition. The repeats are correlated. These are controlled diagnostics, and they cannot establish a human error rate or false wakes per hour. We used no volunteer recordings and did no fitting.
 
+## Does a contributed clip keep the right words?
+
+We also replayed the 4,896 two-sentence readings through the game’s recording logic. We held each detector quiet on purpose, then submitted a miss for each call and a correct silence for each contrast. This isolates the timing of a player’s answer from the detector’s performance. No audio was uploaded.
+
+The older 2.5 second window cut into one name and 12 contrasts by more than one 20 ms frame. A pause after a name could be mistaken for the start of sentence two, and sometimes the name came right at the end of a contrast. The new rule looks for a restart after a short spoken lead and keeps up to 2.2 seconds from that restart. The clip limit is unchanged. All 2,448 names and 2,448 contrasts fit on this development set. For calls we checked coverage of the name itself. For contrasts we checked the whole second sentence.
+
+In six trials the answer buttons could still appear over 120 ms before the end of the second sentence, down from 17. They stay in place while the player finishes. Only an explicit answer advances the game. The measurements describe these synthetic readings in isolation. Pausing the mic or playing a reply can shorten an actual clip.
+
 ## Reproduce the comparison
 
 Follow [Set up](README.md#set-up) through the environment and input checks. Only the Piper voices are needed. Skip the speech and music archives. From the repository root, run
@@ -33,3 +41,10 @@ python tools/bootstrap/conversations.py > "$WAKE_WORK/conversations.json"
 ```
 
 The report includes the four game bundle digests, speaker slots, counts for every name and the SHA-256 of the concatenated per-trial PCM hashes. Our audio fingerprint was `64c5b8015a05b47a63316af63b91ba39d30772bce91e2fd7c5ff8bef144b4a78` for both builds. The main run took 273 seconds on one Linux CPU core. We also replayed 288 trials for six target names with the shipped browser WASM. All 110 trigger names and timestamps agreed with the native replay. There was no paid speech or training call. Local electricity was unmetered.
+
+To replay the clip timing, run the following from the same checkout. The first command writes frame levels and speech boundaries for the synthetic prompts. The second calls the game’s feedback processor and checks its actual clip windows.
+
+```sh
+python tools/bootstrap/conversations.py --levels > "$WAKE_WORK/levels.jsonl"
+node tools/bootstrap/crops.mjs < "$WAKE_WORK/levels.jsonl"
+```

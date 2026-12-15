@@ -183,6 +183,38 @@ test("The public crop keeps sentence two when the call was missed or correctly i
   }
 });
 
+test("A short pause, the comma after a name, and a late mention keep their place in a conversation",()=>{
+  for (const label of ["fn","tn"]) {
+    let time=0;
+    const bus=new EventBus();
+    bus.startClock(()=>time);
+    const sm=new FeedbackStateMachine(bus,()=>({promptId:"one"}),{eachWake:true});
+    bus.emit("prompt.shown",{id:"one",phraseId:"p1234abcd",
+      text:label==="fn" ? "We’re here. Computer, open the door." : "It’s dark. I can’t see the pickles."});
+    const frames=(n,rms=0)=>{for(let i=0;i<n;i++){time+=20;bus.emit("audio.chunk",{rms});}};
+    frames(15); frames(38,.09); frames(9);
+    assert.equal(sm.readyToRate(),false);
+    const onset=time;
+    frames(36,.08);
+    if (label==="fn") {
+      frames(35);
+      assert.equal(sm.readyToRate(),false);
+      frames(48,.1);
+    } else frames(67,.1);
+    assert.equal(sm.secondVoice,onset+20);
+    const end=time;
+    frames(40);
+    assert.equal(sm.readyToRate(),true);
+    assert.equal(bus.getPersistedEvents().length,1);
+    assert.equal(sm.rate(label==="fn"?"computer":"pickles",label),true);
+    const {anchorMs}=bus.getPersistedEvents().at(-1);
+    const clip=windowsFor([],time)(anchorMs);
+    assert.ok(clip.windowStartMs<=onset-100);
+    assert.ok(clip.windowEndMs>=(label==="tn"?end:onset+720));
+    assert.ok(clip.windowEndMs-clip.windowStartMs<=2500);
+  }
+});
+
 test("Each wake can be rated independently, including repeats of one word",()=>{
   const bus=new EventBus();
   const feedback=new FeedbackStateMachine(bus,()=>({promptId:"test"}),{eachWake:true});

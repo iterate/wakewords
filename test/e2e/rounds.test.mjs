@@ -126,8 +126,15 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
           window.gap(1200);
         });
         assert.equal(await page.isVisible("#judge"),false,"A pause between sentences is not a miss");
-      }
-      await page.evaluate(i=>window.readLine(620,245+i*9),i);
+        await page.evaluate(()=>{
+          window.feed(Int16Array.from({length:9600},(_,n)=>2100*Math.sin(n*2*Math.PI*281/16000)));
+          window.gap(700);
+        });
+        assert.equal(await page.isVisible("#judge"),false,"Leave a beat for the speaker to continue");
+        await fill(160);
+        assert.equal(await page.isVisible("#judge"),true,"Offer a verdict within one second");
+        await fill(4000);
+      } else await page.evaluate(i=>window.readLine(620,245+i*9),i);
       if (initial && i===4) {
         const size=page.viewportSize();
         await shot("conversation","#cue","#rule","#judge");
