@@ -22,6 +22,17 @@ test("Public logs use measured actions and allowlisted counters only",()=>{
   assert.equal(logEntry({parts:[block("context",{planWait:1}),review]}).title,"Chose to wait");
 });
 
+test("A calibration and an audio check do not imply a neural release",()=>{
+  const parts=[block("context",{planTrain:1}),block("calibration",{},"done",id),
+    block("network",{bytesRead:84248})];
+  const row=logEntry({parts});
+  assert.equal(row.title,"Published a calibration");
+  assert.equal(row.steps.at(-1).name,"Neural network check");
+  parts[2]=block("network",{trainingClips:2},"done","a".repeat(64));
+  assert.equal(logEntry({parts}).title,"Published a neural detector");
+  assert.equal(logEntry({parts:parts.slice().reverse()}).title,"Published a neural detector");
+});
+
 test("A recommendation, attempt or failed write cannot stand in for published weights",()=>{
   const parts=[block("context",{planTrain:1}),block("planner")];
   assert.equal(logEntry({parts}).title,"Proposed training");

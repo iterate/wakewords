@@ -24,15 +24,29 @@ export function scoredClips(validation:Row[],results:unknown) {
   return rows.map(r=>({...r,fired:positive(r) ? triggers.get(r.digest)===1 : triggers.get(r.digest)!==0}));
 }
 
-// Match the sandbox's 200 ms and 0.002 RMS floor. Only use this to
-// skip an unusable batch. The sandbox still checks and counts every clip.
-function audible(bytes:Uint8Array) {
+// Only a screened training clip can receive gain. Look for sustained
+// speech over a quiet floor. Never amplify a click, steady hiss or DC.
+export function trainingAudio(bytes:Uint8Array,screened:boolean) {
   const pcm=new Int16Array(bytes.buffer,bytes.byteOffset,bytes.length/2);
-  if (pcm.length<3200) return false;
-  const minimum=pcm.length*(32768*.002)**2;
+  if (pcm.length<3200) return;
   let energy=0;
-  for (const value of pcm) if ((energy+=value*value)>=minimum) return true;
-  return false;
+  const minimum=pcm.length*(32768*.002)**2;
+  for (const v of pcm) if ((energy+=v*v)>=minimum) return bytes;
+  if (!screened || energy<minimum/4) return;
+  let loud=0, quiet=0;
+  for (let i=0;i+320<=pcm.length;i+=320) {
+    let power=0,lo=0,hi=0;
+    for (let j=i;j<i+320;j++) {
+      const x=pcm[j];
+      power+=x*x;
+      lo=Math.min(lo,x);
+      hi=Math.max(hi,x);
+    }
+    if (power>=320*(32768*.003)**2 && lo<0 && hi>0) loud++;
+    if (power<=320*(32768*.00025)**2) quiet++;
+  }
+  if (loud<3 || quiet<Math.floor(pcm.length/320)/10 || pcm.some(v=>Math.abs(v)>16383)) return;
+  return new Uint8Array(pcm.map(v=>v*2).buffer);
 }
 
 // This trainer is the single-head C99 network. It has a different file
@@ -47,14 +61,22 @@ export async function trainNetwork(data:Dataset,bucket:R2Bucket,word:string,ligh
   const source=await sha256(new TextEncoder().encode(JSON.stringify({recipe,inputs})));
   if (data.trained(word,source)) return "Already released";
   const classes=new Set<boolean>();
+  const adjustments:{id:string,gain:number,sha256:string}[]=[];
   const samples=async(rows:Row[])=>{
     const result=[];
     for (const row of rows) {
       const obj=await bucket.get(clipKey(row.digest));
       if (!obj) throw Error("Clip unavailable");
-      const sound=new Uint8Array(await obj.arrayBuffer()).subarray(44);
+      let sound:Uint8Array=new Uint8Array(await obj.arrayBuffer()).subarray(44);
       if (await sha256(sound)!==row.digest) throw Error("Corrupt clip");
-      if (row.split==="train" && audible(sound)) classes.add(positive(row));
+      if (row.split==="train") {
+        const prepared=trainingAudio(sound,Boolean(row.screened));
+        if (prepared) classes.add(positive(row));
+        if (prepared && prepared!==sound) {
+          adjustments.push({id:row.digest,gain:2,sha256:await sha256(prepared)});
+          sound=prepared;
+        }
+      }
       let raw="";
       for(let i=0;i<sound.length;i+=8192) raw+=String.fromCharCode(...sound.subarray(i,i+8192));
       result.push({id:row.digest,pcm16_b64:btoa(raw),is_pos:positive(row),
@@ -95,6 +117,7 @@ export async function trainNetwork(data:Dataset,bucket:R2Bucket,word:string,ligh
   const heldOut=examplesOf(checked);
   const cohort=await sha256(new TextEncoder().encode(JSON.stringify(heldOut)));
   return data.publish(bucket,word,"ikww1",bytes,{recipe,source,inputs,heldOut,cohort,sampleCounts,
+    ...(adjustments.length ? {adjustments} : {}),
     validationBrowsers:new Set(checked.map(r=>r.group)).size,validationOffered:validation.length,
     train:train.length,validation:checked.length,metrics});
 }

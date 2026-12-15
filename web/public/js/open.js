@@ -145,7 +145,10 @@ function release(r) {
     link("Scores and costs",drill(r.id)+"#costs"));
   if (network) {
     const manifest=el("details");
-    manifest.append(el("summary","Training inputs and settings"),el("code",JSON.stringify(r,null,2)));
+    manifest.append(el("summary","Training inputs and settings"));
+    if (r.adjustments?.length) manifest.append(el("p",
+      "We doubled the volume of quiet clips marked below for training. The original files are unchanged."));
+    manifest.append(el("code",JSON.stringify(r,null,2)));
     box.append(manifest);
   }
   return box;

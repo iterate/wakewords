@@ -8,6 +8,7 @@ export function logEntry(run) {
   const plan=context.planTrain ? "Proposed training" : context.planRefresh ? "Proposed new prompts" :
     context.planWait ? "Chose to wait" : "";
   const steps=[];
+  let network=false;
   for (const {stage,status,charge,units:u={},build} of run.parts) {
     const done=status==="done", failed=status==="failed";
     let name,info="";
@@ -32,7 +33,8 @@ export function logEntry(run) {
         info=join(count(u.trainingClips,"training clip"),count(u.epochs,"epoch"));
         break;
       case "network":
-        name="Neural network training";
+        if (artifact) network=true;
+        name=done && !artifact && u.trainingClips==null ? "Neural network check" : "Neural network training";
         info=join(count(u.trainingClips,"training clip"),count(u.positiveExamples,"positive example"),
           count(u.negativeExamples,"negative example"));
         break;
@@ -42,7 +44,8 @@ export function logEntry(run) {
   }
   const trained=steps.some(s=>s.artifact);
   const fit=run.parts.some(p=>p.stage==="network" || p.stage==="calibration");
-  const title=trained ? "Published new weights" : run.pending ? "Awaiting completion" :
+  const title=network ? "Published a neural detector" : trained ? "Published a calibration" :
+    run.pending ? "Awaiting completion" :
     run.failed ? "Run interrupted" : fit ? "No new weights" : plan ||
     (steps.some(s=>s.name==="Agent review") ? "Reviewed examples" : "Run complete");
   const note=join(run.pending && "Unfinished",run.failed && "Failed step",run.unpriced && "Partial cost");

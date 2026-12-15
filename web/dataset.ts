@@ -5,7 +5,7 @@ import { Meter } from "./meter.ts";
 import { release } from "./insights.ts";
 import type { Candidate, Decision } from "./screening.ts";
 
-export type Row = Sample & { key:string; start:number; end:number; digest:string; word:string; open?:boolean; direct?:boolean; method?:"automatic"|"voice"; recordedLabel?:string; confirmed?:boolean; verifiedBy?:"astra"; audio?:string };
+export type Row = Sample & { key:string; start:number; end:number; digest:string; word:string; open?:boolean; direct?:boolean; method?:"automatic"|"voice"; recordedLabel?:string; confirmed?:boolean; screened?:boolean; verifiedBy?:"astra"; audio?:string };
 type Model = { version:number; digest:string; weights:number[] };
 
 export const clipKey = (digest:string) => "open/rated/"+digest+".wav";
@@ -229,11 +229,12 @@ export class Dataset {
   // Bound one alarm and the influence of any one browser. Content order
   // makes the sample reproducible even when uploads race.
   fold(word:string, split:Partition):Row[] {
-    return this.sql.exec<{body:string,clip:string}>(`SELECT body,clip FROM (
-        SELECT body,hash,clip,row_number() OVER (PARTITION BY donor ORDER BY hash) AS n
+    return this.sql.exec<{body:string,clip:string,state:string|null}>(`SELECT body,clip,state FROM (
+        SELECT body,hash,clip,state,row_number() OVER (PARTITION BY donor ORDER BY hash) AS n
         FROM reviewed WHERE word=? AND fold=? AND blocked=0 AND waiting=0
-      ) WHERE n<=32 ORDER BY hash LIMIT 1024`,word,split).toArray().map(({body,clip})=>{
+      ) WHERE n<=32 ORDER BY hash LIMIT 1024`,word,split).toArray().map(({body,clip,state})=>{
         const row:Row=JSON.parse(body);
+        if (!row.recordedLabel && (state==="keep" || state==="trim")) row.screened=true;
         if (clip!==row.digest) row.audio=clip;
         return row;
       });

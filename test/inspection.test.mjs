@@ -200,13 +200,14 @@ test("Audio screening withholds unreviewed data, trains on the public crop and s
   assert.deepEqual(data.receipt(rows[1].key),{split:"train",verified:1,active:0,shared:0});
   assert.equal(data.visible(word,pub.id),true);
   assert.equal(await sha256(files.get(clipKey(pub.id)).subarray(44)),pub.id);
-  assert.ok(selectAudio(data.fold(word,"train"),24).some(r=>r.digest===pub.id));
+  assert.ok(selectAudio(data.fold(word,"train"),24).some(r=>r.digest===pub.id && r.screened));
   assert.ok(!data.fold(word,"train").some(r=>r.digest===batch[1].hash));
   data.add([{...rows[3],digest:pub.id}],true);
   assert.equal(data.fold(word,"test").length,1);
   assert.equal(data.edit(word,batch[1].hash,"restore"),true);
   assert.ok(data.fold(word,"train").some(r=>r.digest===batch[1].hash));
   assert.ok(data.edit(word,trim.id,"original"));
+  assert.ok(!data.fold(word,"train").find(r=>r.digest===trim.id).screened);
   assert.equal(data.visible(word,trim.id),true);
   assert.equal(data.visible(word,pub.id),true);
   assert.equal(data.edit(word,trim.id,"eject"),true);

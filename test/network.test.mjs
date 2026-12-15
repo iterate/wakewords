@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { trainNetwork,scoredClips } from "../web/network.ts";
+import { trainNetwork,trainingAudio,scoredClips } from "../web/network.ts";
 import { clipKey } from "../web/dataset.ts";
 import { sha256,clipWav } from "../web/public/js/recording.js";
 import { readWav } from "./lib/shipped-path.mjs";
@@ -95,6 +95,49 @@ test("The training container gets only open training rows with validation separa
   };
   await assert.rejects(trainNetwork(data,bucket,"computer",true,bad),/compatible standalone/);
   assert.equal(published.length,2);
+});
+
+test("Only independently reviewed, quiet speech gets one bounded gain in a training copy",async()=>{
+  // Three voiced frames and a quiet floor, near the level of a soft call.
+  const frames=(level,n=3)=>Int16Array.from({length:6400},
+    (_,i)=>i>=320*(20-n) ? (i%2 ? level : -level) : 0);
+  const bytes=pcm=>new Uint8Array(pcm.buffer);
+  const original=frames(130),double=frames(260);
+  assert.equal(trainingAudio(bytes(original),false),undefined);
+  for (const x of [frames(50),frames(280,1),frames(200,2),frames(44,20),frames(0),frames(130).map(Math.abs)])
+    assert.equal(trainingAudio(bytes(x),true),undefined);
+  const adjusted=trainingAudio(bytes(original),true);
+  assert.deepEqual(adjusted,bytes(double));
+  assert.equal(trainingAudio(adjusted,true),adjusted);
+  assert.deepEqual(original,frames(130));
+
+  const digest=await sha256(original);
+  const neg=frames(300);
+  const rows=[
+    {digest,label:"tp",open:true,screened:true,split:"train"},
+    {digest:await sha256(neg),label:"tn",open:true,split:"train"},
+    {digest:await sha256(frames(120)),label:"tp",open:true,screened:true,split:"validation"}
+  ];
+  const files=new Map(rows.map(({digest},i)=>[clipKey(digest),clipWav([original,neg,frames(120)][i])]));
+  const data={fold:(_,split)=>rows.filter(r=>r.split===split),trained:()=>false,
+    publish:(_,word,kind,weights,info)=>info};
+  const bucket={get:async key=>new Response(files.get(key))};
+  const info=await trainNetwork(data,bucket,"computer",true,async req=>{
+    const text=await req.text();
+    const {samples,eval_samples}=JSON.parse(text);
+    assert.equal(samples[0].id,digest);
+    assert.equal(samples[0].pcm16_b64,Buffer.from(bytes(double)).toString("base64"));
+    assert.equal(eval_samples[0].pcm16_b64,Buffer.from(bytes(frames(120))).toString("base64"));
+    if (process.env.TRAINER_TEST)
+      return new Response(execFileSync("python",[process.env.TRAINER_TEST],{input:text}));
+    const model=readFileSync("web/public/legacy/computer.ikww");
+    return Response.json({ikww_b64:model.toString("base64"),sha256:await sha256(model),
+      rejected_sanity:0,dropped_cap:0,train_pos:2,train_neg:2});
+  });
+  assert.equal(info.sampleCounts.acceptedClips,2);
+  assert.deepEqual(info.adjustments,[{id:digest,gain:2,sha256:await sha256(double)}]);
+  assert.deepEqual(info.inputs[0],{id:digest,label:"tp"});
+  assert.deepEqual(files.get(clipKey(digest)),clipWav(original));
 });
 
 test("Skip a missing audio class before the sandbox, and reject a one-sided fit after augmentation",async()=>{
