@@ -4,7 +4,7 @@
 
 15 December 2026 · [Training runs](https://wakewords.iterate.com/runs) · [Cost and volunteer time](https://wakewords.iterate.com/open?word=computer#costs)
 
-We replayed **16 experimental networks and eight live detectors** one at a time. Each row compares the live single-word download with the indicated experiment on exactly the same synthetic audio. Lower is better. The live detector made fewer errors of both kinds in all eight comparisons. The game still uses the live models.
+We replayed **17 experimental networks and nine live detectors** one at a time. Each row compares the live single-word download with the indicated experiment on exactly the same synthetic audio. Lower is better. In eight of nine comparisons the live detector made fewer errors of both kinds. The experimental *Pickles* detector avoided nine false positives at the cost of 973 more misses. The game still uses the live models.
 
 | Word and run | Training clips offered | Contributed minutes | Est. spend | False positives, live → run | False negatives, live → run |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -16,10 +16,13 @@ We replayed **16 experimental networks and eight live detectors** one at a time.
 | [*Garple* · 2](https://wakewords.iterate.com/runs?word=garple&run=2&pack=128363755a37) | 3 | 0.33 | $0.1114 | 4.58% → 29.14% | 11.66% → 61.19% |
 | [*Naptu* · 1](https://wakewords.iterate.com/runs?word=naptu&run=1&pack=128363755a37) | 3 | 0.11 | $0.0767 | 3.61% → 14.52% | 10.17% → 82.93% |
 | [*Nooles* · 2](https://wakewords.iterate.com/runs?word=nooles&run=2&pack=128363755a37) | 4 | 0.49 | $0.1111 | 2.24% → 26.51% | 10.91% → 84.24% |
+| [*Pickles* · 3](https://wakewords.iterate.com/runs?word=pickles&run=3&pack=128363755a37) | 2 | 0.20 | $0.1336 | 3.31% → 2.44% | 4.58% → 95.51% |
 
 For example, *Computer* run 7 cut false positives from 740 to 534 out of 1,270 tricky negatives compared with run 5. Misses rose from 833 to 923 out of 1,654 calls. The live detector had 29 false positives and 130 misses. A detector that rarely wakes can look good on one measure, so inspect both.
 
 The second *Nooles* fit used four training clips, up from three. It missed 16 fewer calls than the first fit but falsely woke 34 more times. The first *Garple* network trained on two calls and one negative. It missed 656 of 1,072 calls and falsely woke on 299 of 1,026 negatives. These fits need substantially more evidence before they could replace the models in the game.
+
+The first *Pickles* detector from contributed clips missed 1,022 of 1,070 calls and woke on 25 of 1,026 negatives. The live detector missed 49 and woke on 34. One quiet call passed the audio review but fell below the trainer’s volume threshold. Run 3 doubled its level in memory for training. The public recording and evaluation audio stayed unchanged.
 
 Each call must wake exactly once from 140 ms before to 150 ms after the name ends. The negatives include soundalikes and mentions in conversation. Each utterance plays clean and in a simulated room. The percentages describe those repeated trials. They cannot predict false wakes per hour in a home, and they do not measure performance on volunteers. The earlier six-detector test below also counts other words interrupting. Keep those scores separate.
 
@@ -34,6 +37,13 @@ python tools/standalone.py < web/public/packs/solo/starter.json > starter-check.
 cmp web/public/packs/solo/starter.json starter-check.json
 python tools/standalone.py --spec tools/bootstrap/names.json < web/public/packs/solo/names.json > names-check.json
 cmp web/public/packs/solo/names.json names-check.json
+```
+
+For *Pickles*, point `WAKE_WORK` at the matching [six-name workspace](tools/bootstrap/friends.json). Then run
+
+```sh
+python tools/standalone.py --spec tools/bootstrap/friends.json < web/public/packs/solo/friends.json > friends-check.json
+cmp web/public/packs/solo/friends.json friends-check.json
 ```
 
 ### Measure a new release

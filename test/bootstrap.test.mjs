@@ -250,7 +250,7 @@ assert.deepEqual(companionWords,gameWords);
 test("The single-detector replay pins the synthetic bank and every public release",()=>{
   const original=read("../replay.json");
   const index=read("../index.json");
-  const solo=["starter","names"].map(s=>read("../solo/"+s+".json"));
+  const solo=["starter","names","friends"].map(s=>read("../solo/"+s+".json"));
   const snapshot={...read("../history.json"),benchmarksByPack};
   for(const report of solo) {
     const group=index.packs.find(p=>p.sha256===report.reference);
