@@ -72,6 +72,33 @@ test("A conversation contrasts an address and a mention or near sound in sentenc
   }
 });
 
+test("Long games keep both halves together across uneven banks and agent additions",async t=>{
+  let seed=99629370;
+  t.mock.method(Math,"random",()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296));
+  const words=["tuckle","jeeves","bifbof"];
+  const extra=phrase("jeeves","positive","Listen. Read the clock.");
+  const lines=[...words.flatMap(seeds),extra];
+  t.mock.method(globalThis,"fetch",async()=>Response.json({release:"dev",lines}));
+  for(const names of [["jeeves"],words]) {
+    const d=practice(names);
+    await d.refresh("dev");
+    const used=new Set();
+    for (let pass=0;pass<120;pass++) {
+      d.start();
+      for (let i=0;i<6;i+=2) {
+        const a=d.line(i),b=d.line(i+1);
+        assert.equal(a.word,b.word);
+        assert.notEqual(a.kind,b.kind);
+        assert.equal(opening(a.text),opening(b.text),a.text+" / "+b.text);
+        used.add(a.id); used.add(b.id);
+        d.shown(i); d.shown(i+1);
+      }
+    }
+    assert.ok(used.has(extra.id));
+    assert.ok(used.size>=120*names.length);
+  }
+});
+
 test("An agent retry cannot displace either half of a conversation",async t=>{
   const bank=seeds("computer");
   const plan={first:"short",returning:"balanced",afterMiss:"call",afterFalseWake:"contrast",focus:[]};

@@ -236,7 +236,7 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random,plans={},fo
     recentText.add(line.text);
     if (line.kind==="negative") contrastsPlayed.set(line.word,(contrastsPlayed.get(line.word)||0)+1);
   }
-  const pick=(word,kind,context=false,lead="")=>{
+  const available=(word,kind)=>{
     let bank=pool.filter(p=>p.word===word && p.kind===kind);
     if (!bank.length) bank=seeds(word).filter(p=>p.kind===kind && playableLine(p));
     let candidates=bank.filter(p=>!recent.has(p.id));
@@ -245,18 +245,27 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random,plans={},fo
       const last=[...recent].reverse().find(id=>ids.has(id));
       candidates=bank.length>1 ? bank.filter(p=>p.id!==last) : bank;
     }
+    return {bank,candidates};
+  };
+  const pick=(word,kind,context=false,second=false)=>{
+    let {bank,candidates}=available(word,kind);
+    if (!follow) {
+      // The two decks can run out at different times. Pick an opening
+      // they still share, including plain lines (no opening). Only reuse
+      // a mate when an unpaired suggestion has outlasted all its matches.
+      const leads=new Set(second ? [opening(chosen.at(-1).text)] :
+        available(word,kind==="positive"?"negative":"positive").candidates.map(p=>opening(p.text)));
+      const matches=p=>leads.has(opening(p.text));
+      const common=candidates.filter(matches);
+      const paired=common.length ? common : bank.filter(matches);
+      if (paired.length) candidates=paired;
+      const type=candidates.filter(p=>Boolean(opening(p.text))===context);
+      if (type.length) candidates=type;
+    }
     const fresh=candidates.filter(p=>!chosen.some(c=>c.text===p.text));
     if (fresh.length) candidates=fresh;
     const unique=candidates.filter(p=>!recentText.has(p.text));
     if (unique.length) candidates=unique;
-    if (!follow) {
-      const type=candidates.filter(p=>Boolean(opening(p.text))===context);
-      if (type.length) candidates=type;
-      if (lead) {
-        const paired=candidates.filter(p=>opening(p.text)===lead);
-        if (paired.length) candidates=paired;
-      }
-    }
     if (!follow && kind==="positive" && !position.size && !chosen.length) {
       const calls=candidates.filter(p=>p.text.includes(",") && p.text.length<=29 && !p.text.includes(" in "));
       if (calls.length) candidates=calls;
@@ -307,7 +316,7 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random,plans={},fo
     // openings are available. Vary the order the player actually sees.
     const first=context || !callFirst ? "negative" : "positive";
     pick(word,first,context);
-    pick(word,first==="positive"?"negative":"positive",context,context ? opening(chosen.at(-1).text) : "");
+    pick(word,first==="positive"?"negative":"positive",context,true);
     if (context && callFirst) chosen.splice(-2,2,chosen.at(-1),chosen.at(-2));
   }
   return chosen;
