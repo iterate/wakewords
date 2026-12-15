@@ -234,5 +234,32 @@ class FrozenComparisons(unittest.TestCase):
             self.publish(2)
 
 
+class SituationTests(unittest.TestCase):
+    def test_balanced_direct_pairs_and_unlabelled_opinions(self):
+        from situations import CASES, prompts
+        words = [w for spec in ("originals", "friends", "names", "tuckle")
+                 for w in json.loads((ROOT / (spec+".json")).read_text())]
+        self.assertEqual(len(set(words)), 17)
+        for word in words:
+            deck = list(prompts(word))
+            self.assertEqual(len(set(text for _,text,_ in deck)), 2*len(CASES)+2)
+            self.assertTrue(all(text.count(word.title()) == 1 for _,text,_ in deck))
+            for key in CASES:
+                self.assertEqual([vote for k,_,vote in deck if k==key], [True,False])
+            self.assertEqual([vote for k,_,vote in deck if k=="opinion"], [None,None])
+
+    def test_timing_includes_boundary_but_never_double_wakes(self):
+        from situations import assess
+        word = "iterate"
+        for t in [-2240,0,2400]:
+            self.assertTrue(assess(word, 10000, [(10000+t,word)])["timely"])
+        for t in [-2241,2401]:
+            self.assertFalse(assess(word, 10000, [(10000+t,word)])["timely"])
+        result = assess(word,10000,[(10000,word),(10500,"computer")])
+        self.assertTrue(result["fired"] and result["any"] and result["other"])
+        self.assertFalse(result["timely"])
+        self.assertFalse(assess(word,10000,[])["any"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -29,8 +29,8 @@ class Timing:
         self.ids = ids
         return x, self.lengths
 
-    def marks(self, text):
-        if "iterate" not in text.lower():
+    def marks(self, text, word="iterate"):
+        if word not in text.lower():
             return None, None
         phones = "".join(self.phonemize(text)[0])
         if list(self.phonemes_to_ids(list(phones))) != list(self.ids):
@@ -39,9 +39,16 @@ class Timing:
         def strip(s):
             return re.sub("[ˌˈ.,?!]", "", s)
 
-        name = strip("".join(self.phonemize("Iterate.")[0]))
+        name = strip("".join(self.phonemize(word.title() + ".")[0]))
         parts = list(re.finditer(r"[^ ,.!?]+", phones))
-        positions = [p for p in parts if strip(p[0]) == name]
+        # Before a vowel Piper may append a linking r or a palatal glide.
+        # Include that phone in the measured boundary without changing the audio.
+        forms = {name}
+        if word in ("computer", "sir", "pibler"):
+            forms.add(name + "ɹ")
+        if word in ("itty", "clippy"):
+            forms.add(name + "ʲ")
+        positions = [p for p in parts if strip(p[0]) in forms]
         if len(positions) != 1:
             raise ValueError(f"Unaligned name in {phones!r}, expected {name}")
 

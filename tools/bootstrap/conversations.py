@@ -16,6 +16,10 @@ source = parser.add_mutually_exclusive_group()
 for name in ["levels", "pauses", "background", "negatives", "boundary"]:
     source.add_argument("--" + name, dest="mode", action="store_const", const="--" + name)
 source.add_argument("--greetings", choices=["iterate", "all"], help="Direct calls and mentions after optional lead-ins")
+source.add_argument("--situations", choices=["build","replay"], help="Freeze or replay the degraded address pairs")
+parser.add_argument("--voice-index", type=int, choices=range(8), help="Run one development voice")
+parser.add_argument("--substitute", action="append", default=[], metavar="GROUP=FILE",
+                    help="Replay with a different bundle for originals, names, friends or tuckle")
 parser.add_argument("--other-voices", action="store_true", help="Replay eight different development voices")
 parser.add_argument("--room", action="store_true", help="Add the same development room and noise to all four gaps")
 parser.add_argument("--strict", action="store_true", help="Compare higher thresholds immediately after each reset")
@@ -23,6 +27,10 @@ args = parser.parse_args()
 mode = args.mode
 if (args.room or args.other_voices) and mode == "--background":
     parser.error("--room and --other-voices are only for paired examples")
+if args.voice_index is not None and not args.situations:
+    parser.error("--voice-index requires --situations")
+if args.situations and args.room:
+    parser.error("--situations already includes all acoustic conditions")
 if args.strict and mode not in ("--pauses", "--background"):
     parser.error("--strict requires --pauses or --background")
 here = Path(__file__).resolve().parent
@@ -57,7 +65,18 @@ for group in ["names", "friends", "tuckle"]:
     for word, spec in json.loads((here / f"{group}.json").read_text()).items():
         BASE[word] = dict(spec, text=word.title())
     packs.append((root / f"packs/{group}.ikww").read_bytes())
+groups = ["originals", "names", "friends", "tuckle"]
+changed = set()
+for item in args.substitute:
+    group, _, path = item.partition("=")
+    if group not in groups or group in changed or not path or args.situations == "build":
+        parser.error("Use one GROUP=FILE per group during replay")
+    packs[groups.index(group)] = Path(path).read_bytes()
+    changed.add(group)
 game = Game(packs)
+for group, (_, models) in zip(groups, game.engines, strict=True):
+    if set(models) != set(json.loads((here / f"{group}.json").read_text())):
+        raise ValueError(f"Wrong names in {group} bundle")
 if mode in ("--pauses", "--background"):
     from restarts import compare, background
     if mode == "--background":
@@ -128,6 +147,12 @@ voices = {"en_GB-vctk": [5, 16], "en_GB-aru": [3], "en_GB-northern_english_male"
           "en_US-libritts_r": [16, 18, 22], "en_US-l2arctic": [7]}
 if args.other_voices:
     voices = {"en_GB-vctk": [27, 44, 48, 53], "en_US-libritts_r": [27, 40, 47, 50]}
+if args.situations:
+    from situations import exercise, CASES, OPINIONS
+    results = dict(exercise(game, work / "situations", voices, args.voice_index, args.situations))
+    print(json.dumps(dict(packs={g: sha256(b).hexdigest() for g, b in zip(groups, packs)},
+                          prompts={**CASES, "opinion": OPINIONS}, results=results)))
+    raise SystemExit(0)
 summary = defaultdict(lambda: defaultdict(Counter))
 fingerprint = sha256()
 early = set()
