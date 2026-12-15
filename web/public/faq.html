@@ -60,15 +60,15 @@
 
     <details class="item">
       <summary>How do I play?</summary>
-      <p>After the film, say “hello” to check your mic. Tap <b>Continue</b> and read the line in quotes. A name at the start should wake the computer. A name later in the line or a similar sound should let it sleep. Tap <b>Correct</b> if it got that right. If it woke up by mistake or heard the wrong name, tap <b>False alarm</b>. Rate each name that lights up.</p>
+      <p>After the film, say “hello” to check your mic. Tap <b>Continue</b> and read the line in quotes. Read both sentences if there are two. Calling a name at the start of either sentence should wake the computer. Just mentioning the name should let it sleep. Tap <b>Correct</b> if it got that right. If it woke up by mistake or heard the wrong name, tap <b>False alarm</b>. Rate each name that lights up.</p>
       <p>Stop ends the game and turns off the microphone. To pause while you talk to someone else, tap the microphone instead. Tap the speaker or press <kbd>S</kbd> to turn off tips and sounds.</p>
     </details>
 
     <details class="item">
       <summary>What if I say the name and nothing happens?</summary>
-      <p>If the name came first and the computer stayed asleep, tap <b>Missed it</b>. You can take as long as you like.</p>
+      <p>If you called the name and the computer stayed asleep, tap <b>Missed it</b>. You can take as long as you like.</p>
       <p>The game listens for speech and asks you to rate the result. Silence alone never becomes a training example.</p>
-      <p>Try “<span class="wake">Computer</span>, set a timer.” Then try “My <span class="wake">computer</span> froze.” The same word is in both. Only the first should wake it up.</p>
+      <p>Try “I’m stuck. <span class="wake">Computer</span>, help me.” Then try “I’m stuck. My <span class="wake">computer</span> froze.” The same word is in both. Only the first should wake it up.</p>
     </details>
 
     <details class="item">
@@ -105,6 +105,12 @@
     <details class="item">
       <summary>Can I use the models in my own project?</summary>
       <p>Yes. <a href="/open">Download the published model weights</a> and use the <a href="https://git.iterate.com/repos/wakewords">open-source code</a> to run a detector on your own device. Each release includes test results when evidence is available, so you can compare versions.</p>
+    </details>
+
+    <details class="item" id="esp32">
+      <summary>Can I run a wake word on an ESP32-S3?</summary>
+      <p>Yes. Start with <a href="/open">one model</a> and the <a href="https://github.com/iterate/wakewords#integrate">C99 integration guide</a>. Feed it 16 kHz mono audio in 20 ms chunks. Once the weights are on the board, it listens offline.</p>
+      <p>Check that your firmware reads the model format you picked. These weights use our detector and need a compatible runtime.</p>
     </details>
 
     <details class="item">

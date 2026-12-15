@@ -161,6 +161,28 @@ test("A pause after the name keeps the name in a missed command, even just befor
   }
 });
 
+test("The public crop keeps sentence two when the call was missed or correctly ignored",()=>{
+  for(const label of ["fn","tn"]) for(const gap of [0,12,40,70,100]) {
+    let t=0;
+    const bus=new EventBus();
+    bus.startClock(()=>t);
+    const sm=new FeedbackStateMachine(bus,()=>({promptId:"one"}),{eachWake:true});
+    bus.emit("prompt.shown",{phraseId:"p1234abcd",text:label==="fn" ? "It’s dark. Computer, lights on." : "It’s dark. I can’t see my computer."});
+    const frames=(n,rms=0)=>{for(let i=0;i<n;i++){t+=20;bus.emit("audio.chunk",{rms});}};
+    frames(20); frames(46,.06); frames(gap);
+    const second=t;
+    frames(80,.12); frames(100);
+    assert.equal(sm.rate("computer",label),true);
+    const {anchorMs}=bus.getPersistedEvents().at(-1);
+    const window=windowsFor([],t)(anchorMs);
+    assert.ok(window.windowStartMs<=second && window.windowEndMs>=second+1600,"Missing second sentence with "+gap*20+" ms gap");
+    assert.ok(window.windowEndMs-window.windowStartMs<=2500);
+    sm.nextPrompt();
+    assert.equal(sm.secondVoice,null);
+    assert.equal(sm.twoSentences,false);
+  }
+});
+
 test("Each wake can be rated independently, including repeats of one word",()=>{
   const bus=new EventBus();
   const feedback=new FeedbackStateMachine(bus,()=>({promptId:"test"}),{eachWake:true});

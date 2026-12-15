@@ -548,7 +548,10 @@ function render() {
   $("rule").hidden=!teaching;
   if (teaching) {
     const tokens=line(target).toLowerCase().match(/[a-z]+/g) || [];
-    const rule=!negative() ? "Name first → should wake up" :
+    const rule=feedback.twoSentences ?
+      (!negative() ? "Second sentence → should wake up" :
+        tokens.includes(target) ? "Just a mention → should stay asleep" : "Similar sound → should stay asleep") :
+      !negative() ? "Name first → should wake up" :
       tokens.at(-1)===target ? "Name last → should stay asleep" :
       tokens.includes(target) ? "Name in the middle → should stay asleep" :
       "Different word → should stay asleep";
@@ -614,13 +617,15 @@ function promptPhase() {
     // Give pauses between words some room. Once the buttons appear, keep
     // them in place for the rest of this prompt, even if speech resumes.
     const now=mic.durationMs();
+    const beforeSecond=feedback.twoSentences && feedback.secondVoice===null;
     if (feedback.hasVoice()) {
-      ratingReady ||= mic.muted || quietSinceSpeech()>=640 || now-feedback.firstVoice>=3500;
+      ratingReady ||= mic.muted || quietSinceSpeech()>=(beforeSecond ? 1800 : 640) ||
+        now-(feedback.secondVoice ?? feedback.firstVoice)>=(beforeSecond ? 5200 : 3500);
       phase=ratingReady ? "quiet" : "voice";
     } else if (mic.muted) phase="muted";
     else {
       // A player with a silent mic can still report a miss.
-      ratingReady ||= now-promptStart>=2800;
+      ratingReady ||= now-promptStart>=(beforeSecond ? 5200 : 2800);
       phase=ratingReady ? "low" : "read";
     }
   }
@@ -629,7 +634,7 @@ function promptPhase() {
   deck.dataset.multi=String(feedback.pending.size>1);
   $("question").textContent=feedback.pending.size>1 ? "Rate each wake-up" :
     phase==="low" ? "Already read it? I stayed asleep." : "Was that right?";
-  $("turn-tip").textContent=phase==="muted" ? "Mic muted" : phase==="voice" ? "I hear you…" : "Listening…";
+  $("turn-tip").textContent=phase==="muted" ? "Mic muted" : phase==="voice" ? "I hear you…" : feedback.twoSentences ? "Read both sentences" : "Listening…";
 }
 
 function submit(decisions) {

@@ -82,6 +82,33 @@ const near={
   garple:["Gargle some water.","That sounded garbled.","A green apple.","Get the carpool ready.",
     "Pass the purple pen.","Who took my marble?","The garden gate is open.","I heard a garbled word."],
 };
+
+// Each pair changes what the second sentence does. Keep the first one
+// short enough to say in one breath. Some names double as ordinary words.
+const scenes=[
+  ["It’s late.", "lights out.", "Is # still up?"],
+  ["I’m stuck.", "help me.", "Can # help?"],
+  ["We’re here.", "open the door.", "I see # now."],
+  ["It’s dark.", "lights on.", "I can’t see #."],
+  ["Listen.", "say that again."],
+  ["Try again.", "say it slowly."],
+];
+const conversation={
+  computer:["My computer is on.","My computer froze.","Is my computer here?","I can’t see my computer."],
+  iterate:["We can iterate tomorrow.","Let’s iterate again.","Can we iterate now?","Let’s iterate on that."],
+  sir:["Is Sir Paul up?","Can Sir Ben help?","I see Sir Ian.","Where is Sir Paul?"],
+  oi:["Who shouted oi?","Do I just shout oi?","They yelled oi.","I heard oi twice."],
+  pickles:["No more pickles.","How do I spell pickles?","I brought pickles too.","I can’t see the pickles."],
+};
+function exchanges(word) {
+  if (!plainWords.includes(word)) return [];
+  const name=spokenName(word);
+  return scenes.flatMap(([lead,command,mention],i)=>{
+    const contrast=mention ? (conversation[word]?.[i] || mention.replace("#",name)) : near[word]?.[i-4] || ["Did you hear that?", "Say it once more."][i-4];
+    return [lineId(word,"positive",lead+" "+name+", "+command),lineId(word,"negative",lead+" "+contrast)];
+  });
+}
+export const opening=text=>text?.match(/^[^.!?]+[.!?] /)?.[0];
 const mentionsOf=word=>mentions[word] || aboutName.map(text=>text.replace("#",spokenName(word)));
 const commands = [
   "what time is it?", "how cold is it?", "is the tea ready?", "what day is it?", "what comes next?",
@@ -120,7 +147,9 @@ const lexicon=new Set(words([
 
 function lineId(word,kind,text) {
   let hash=2166136261;
-  for (const c of [word,kind,...words(text)].join("/")) hash=Math.imul(hash^c.charCodeAt(0),16777619);
+  // Do not conflate “Listen. …” with a previous single-sentence prompt.
+  const key=opening(text) ? kind+"-scene" : kind;
+  for (const c of [word,key,...words(text)].join("/")) hash=Math.imul(hash^c.charCodeAt(0),16777619);
   return {id:"p"+(hash>>>0).toString(16).padStart(8,"0"),word,kind,text};
 }
 
@@ -143,10 +172,15 @@ export const endingWords=[...new Set(endings.map(p=>p.word))];
 
 export function phrase(word,kind,body) {
   if (!/^[a-z0-9_]{2,24}$/.test(word) || !["positive","negative"].includes(kind) || typeof body!=="string") return;
-  const line=body.trim().replace(/ +/g," ");
+  const clean=body.trim().replace(/ +/g," ");
+  // The planner can put one approved setup before the command. Validate
+  // the second sentence independently so a lead cannot hide a wake.
+  const lead=opening(clean) || "";
+  if (lead && (!plainWords.includes(word) || !scenes.some(([s])=>s+" "===lead))) return;
+  const line=clean.slice(lead.length);
   if (!/^[a-zA-Z][a-zA-Z ,’']+[.?!]?$/.test(line) || !words(line).every(w=>lexicon.has(w))) return;
-  const text=kind==="positive" ? spokenName(word)+", "+line[0].toLowerCase()+line.slice(1) : capital(line);
-  if (text.length>40 || words(line).length<2 || words(line).length>8 ||
+  const text=lead+(kind==="positive" ? spokenName(word)+", "+line[0].toLowerCase()+line.slice(1) : capital(line));
+  if (text.length>40 || words(line).length<2 || words(clean).length>8 ||
       plainWords.includes(words(line.replace(/^ok(?:ay)?[, ]+/i, ""))[0])) return;
   return lineId(word,kind,text);
 }
@@ -155,6 +189,7 @@ export function seeds(word) {
   const {positive,quiet}=seedText(word);
   return [...(parts(word)==="iterate" ? [] : [lineId(word,"positive",spokenName(word)+".")]),
     ...positive.map(s=>phrase(word,"positive",s)),...quiet.map(s=>phrase(word,"negative",s)),
+    ...exchanges(word),
     ...(word==="ok_iterate" ? archivedEndings : endings).filter(p=>p.word===word)].filter(Boolean);
 }
 
@@ -194,7 +229,7 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random,plans={},fo
     recentText.add(line.text);
     if (line.kind==="negative") contrastsPlayed.set(line.word,(contrastsPlayed.get(line.word)||0)+1);
   }
-  const pick=(word,kind)=>{
+  const pick=(word,kind,context=false,lead="")=>{
     let bank=pool.filter(p=>p.word===word && p.kind===kind);
     if (!bank.length) bank=seeds(word).filter(p=>p.kind===kind && playableLine(p));
     let candidates=bank.filter(p=>!recent.has(p.id));
@@ -207,6 +242,14 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random,plans={},fo
     if (fresh.length) candidates=fresh;
     const unique=candidates.filter(p=>!recentText.has(p.text));
     if (unique.length) candidates=unique;
+    if (!follow) {
+      const type=candidates.filter(p=>Boolean(opening(p.text))===context);
+      if (type.length) candidates=type;
+      if (lead) {
+        const paired=candidates.filter(p=>opening(p.text)===lead);
+        if (paired.length) candidates=paired;
+      }
+    }
     if (!follow && kind==="positive" && !position.size && !chosen.length) {
       const calls=candidates.filter(p=>p.text.includes(",") && p.text.length<=29 && !p.text.includes(" in "));
       if (calls.length) candidates=calls;
@@ -216,11 +259,11 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random,plans={},fo
       // Rotate exact mentions, near sounds, and agent-selected challenges.
       const family=n%4;
       const challenge=candidates.filter(p=>{
-        if (family===1) return near[word]?.includes(p.text);
+        if (family===1) return near[word]?.includes(p.text.slice(opening(p.text)?.length || 0));
         if (family===3) return p.suggested || p.failures>0 || near[word]?.includes(p.text);
         const tokens=p.text.toLowerCase().match(/[a-z]+/g) || [];
         if (/^(I said|I see|They found|What about) /i.test(p.text)) return false;
-        return family===0 ? tokens.at(-1)===word : tokens.slice(1,-1).includes(word);
+        return family===0 ? (context ? tokens.includes(word) : tokens.at(-1)===word) : tokens.slice(1,-1).includes(word);
       });
       if (challenge.length) candidates=challenge;
       contrastsPlayed.set(word,n+1);
@@ -250,8 +293,15 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random,plans={},fo
   for (let pair=0;pair<3;pair++) {
     const word=order[pair%order.length];
     const callFirst=(!position.size && pair===0) || random()<.5;
-    pick(word,callFirst ? "positive":"negative");
-    pick(word,callFirst ? "negative":"positive");
+    // Start simply. Rotate the conversation slot so fixed word orders
+    // (especially three-name links) also get both kinds of practice.
+    const context=pair===(Math.floor(seen.length/6)+2)%3;
+    // Choose the contrast first, since its family determines which
+    // openings are available. Vary the order the player actually sees.
+    const first=context || !callFirst ? "negative" : "positive";
+    pick(word,first,context);
+    pick(word,first==="positive"?"negative":"positive",context,context ? opening(chosen.at(-1).text) : "");
+    if (context && callFirst) chosen.splice(-2,2,chosen.at(-1),chosen.at(-2));
   }
   return chosen;
 }

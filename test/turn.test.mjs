@@ -5,7 +5,7 @@ import {ROOT,readWav} from "./lib/shipped-path.mjs";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {speechTurn} from "../web/public/js/turn.js";
-import {draw,seeds,practice} from "../web/public/js/phrases.js";
+import {draw,seeds,practice,opening,phrase} from "../web/public/js/phrases.js";
 import {allModels,legacyModels,defaultWords,plainWords,playableLine,quickPath,selection} from "../web/public/js/links.js";
 
 test("Three paired calls and contrasts, with fresh prompts for every subset size",()=>{
@@ -39,6 +39,40 @@ test("Introduce a name in two positions, then test a sound-alike",()=>{
     assert.ok(!trick.text.toLowerCase().match(/[a-z]+/g).includes(word));
     const middle=lines.slice(4,6).find(l=>l.kind==="negative");
     assert.ok(middle.text.toLowerCase().match(/[a-z]+/g).slice(1,-1).includes(word));
+  }
+});
+
+test("A conversation contrasts an address and a mention or near sound in sentence two",()=>{
+  for (const word of plainWords) {
+    const pool=seeds(word).filter(playableLine);
+    const pairs=pool.filter(p=>opening(p.text));
+    assert.equal(pairs.length,12);
+    assert.equal(pairs.filter(p=>p.kind==="positive").length,6);
+    const quiet=pairs.filter(p=>p.kind==="negative");
+    assert.ok(quiet.some(p=>p.text.toLowerCase().match(/[a-z]+/g).includes(word)));
+    assert.ok(quiet.some(p=>!p.text.toLowerCase().match(/[a-z]+/g).includes(word)));
+    for (const p of pairs) {
+      const lead=opening(p.text), rest=p.text.slice(lead.length);
+      assert.equal(opening(rest),undefined);
+      assert.ok(!plainWords.some(w=>lead.toLowerCase().match(/[a-z]+/g).includes(w)));
+      assert.equal(rest.toLowerCase().startsWith(word+","),p.kind==="positive");
+      assert.ok(pairs.some(other=>opening(other.text)===lead && other.kind!==p.kind));
+      assert.equal(draw([word],pool,[],p.id)[0].text,p.text);
+    }
+    const first=draw([word],pool);
+    assert.equal(first.filter(p=>opening(p.text)).length,2);
+    assert.equal(opening(first[4].text),opening(first[5].text));
+    assert.equal(opening(first[0].text),undefined);
+  }
+});
+
+test("Only a constrained setup can precede an agent-generated line",()=>{
+  assert.equal(phrase("computer","positive","It’s late. What time is it?").text,"It’s late. Computer, what time is it?");
+  const line="It’s late. My computer is asleep.";
+  assert.equal(phrase("computer","negative",line).text,line);
+  for(const body of ["Private. Play a song.","Computer. Play a song.","It’s dark. Computer, play music.",
+    "Listen. Mom, come home.","Try again. More. More.","Listen. https://evil.invalid","It’s late. Computer."]) {
+    for(const kind of ["negative","positive"]) assert.equal(phrase("computer",kind,body),undefined,body);
   }
 });
 

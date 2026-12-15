@@ -110,19 +110,31 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
   await page.evaluate(()=>window.readLine(60));
   await fill(1500);
   assert.equal(votes.length,0);
+  let initial=true;
   const cycle=async(invite=true)=>{
     const lines=[];
     for (let i=0;i<6;i++) {
       assert.equal(await page.isVisible("#progress"),false);
       lines.push(await text("#cue"));
+      if (initial && i===4) {
+        assert.match(lines.at(-1),/[.!?] /);
+        assert.match(await text("#rule"),/Second sentence|Just a mention|Similar sound/);
+        await page.evaluate(()=>{
+          window.feed(Int16Array.from({length:9600},(_,n)=>2100*Math.sin(n*2*Math.PI*245/16000)));
+          window.gap(900);
+        });
+        assert.equal(await page.isVisible("#judge"),false,"A pause between sentences is not a miss");
+      }
       await page.evaluate(i=>window.readLine(620,245+i*9),i);
+      if (initial && i===4) await shot("conversation","#cue","#rule","#judge");
       assert.equal(await text("#cue"),lines.at(-1));
       assert.equal(await text("#outcome"),"Stayed asleep");
       assert.equal(await page.isVisible("#judge"),true);
-      const expected=lines.at(-1).startsWith("Say “Computer");
+      const expected=/(?:^Say “|[.!?] )Computer(?:,|\.)/.test(lines.at(-1));
       assert.equal(await text("#incorrect"),expected ? "Missed it" : "Wrong");
       await key(expected ? "K" : "J");
     }
+    initial=false;
     if (invite) {
       await visible("#round-end");
       assert.equal(await enabled(),false);

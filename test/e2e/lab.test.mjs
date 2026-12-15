@@ -48,11 +48,12 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mixed practice, 
   for(let i=1;i<6;i++) {
     const cue=await page.innerText("#cue");
     assert.ok(cue.startsWith("Say "));
-    if (!cue.startsWith("Say “Computer")) await shot("quiet");
+    const expected=/(?:^Say “|[.!?] )Computer(?:,|\.)/.test(cue);
+    if (!expected) await shot("quiet");
     await page.evaluate(()=>{window.speak(true);return window.finishedSpeaking;});
     assert.equal(await page.innerText("#cue"),cue);
     assert.equal(await page.innerText("#outcome"),"Stayed asleep");
-    await page.tap(cue.startsWith("Say “Computer") ? "#incorrect" : "#correct");
+    await page.tap(expected ? "#incorrect" : "#correct");
     await page.waitForFunction(previous=>document.querySelector("#cue").textContent!==previous,cue);
   }
   await page.waitForSelector("#round-preview");

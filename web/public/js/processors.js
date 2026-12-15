@@ -1,4 +1,4 @@
-import { endingWords, endings } from "./phrases.js";
+import { endingWords, endings, opening } from "./phrases.js";
 import { plainWords, defaultWords, spokenName, selection } from "./links.js";
 import { connectMic, prepareMic, micConstraints, promptLeadSamples } from "./capture.js";
 
@@ -338,11 +338,16 @@ export class FeedbackStateMachine {
       }
       this.floor += (evt.rms - this.floor) * (evt.rms < this.floor ? .16 : .003);
       if (evt.rms > Math.max(.003, this.floor * 2.4)) {
-        // A pause after the name belongs to the same command until the
-        // guided turn ends. Free listening has no prompt or countdown.
+        // A conversational lead is followed by a pause, then a call or
+        // a contrast. Preserve the first clear restart, not every syllable.
+        if (this.twoSentences && this.secondVoice === null && this.lastVoice !== null &&
+            this.lastVoice-this.firstVoice >= 200 && evt.tMs-this.lastVoice >= 240)
+          this.secondVoice = evt.tMs;
+        // Long silences start a new take, even if it repeats the line.
         if (this.lastVoice === null || evt.tMs - this.lastVoice > (guided ? pauseFrames * 20 : 800)) {
           this.clearVoice();
           this.firstVoice = evt.tMs;
+          if (this.secondVoice !== null) this.secondVoice = evt.tMs;
         }
         this.lastVoice = evt.tMs;
       }
@@ -354,7 +359,7 @@ export class FeedbackStateMachine {
           this.highs.push({ t:evt.tMs, level:this.level });
       }
     });
-    bus.on("prompt.shown", () => this.nextPrompt());
+    bus.on("prompt.shown", evt => this.nextPrompt(evt));
   }
 
   reset() {
@@ -363,7 +368,9 @@ export class FeedbackStateMachine {
     this.stats = { tp: 0, fp: 0, fn: 0, tn: 0 };
   }
 
-  nextPrompt() {
+  nextPrompt(prompt) {
+    this.twoSentences = Boolean(prompt?.phraseId && opening(prompt.text));
+    this.secondVoice = null;
     for (const { timer } of this.pending.values()) clearTimeout(timer);
     this.pending.clear();
     this.clearVoice();
@@ -433,6 +440,9 @@ export class FeedbackStateMachine {
       }
       // Include the beginning of longer commands instead of a tail such as "minutes".
       if (!this.hasVoice()) anchor = this.lastActivation;
+      // A miss or a correct silence can be in sentence two. Centre the
+      // crop on that restart, or bias it later for uninterrupted reading.
+      else if (this.twoSentences) anchor = Math.min(this.lastVoice, (this.secondVoice ?? this.firstVoice + 850) + 1500);
       else if (method === "automatic") anchor = this.promptAnchor();
       else anchor = Math.min(this.lastVoice, this.firstVoice + 1550);
     }
