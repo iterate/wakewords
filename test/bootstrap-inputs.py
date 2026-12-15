@@ -292,6 +292,28 @@ class FrozenComparisons(unittest.TestCase):
 
 
 class SituationTests(unittest.TestCase):
+    def test_published_pause_control(self):
+        from paired import paired
+        first, second = (json.loads((ROOT / "replays" / (name+".json")).read_bytes())
+                         for name in ("shipped","ungated"))
+        self.assertEqual(len(first["audio"]), 16)
+        self.assertEqual(first["cohort"], sha256(json.dumps(first["audio"], sort_keys=True).encode()).hexdigest())
+        self.assertEqual(set(first["packs"]), {"originals","names","friends","tuckle"})
+        self.assertTrue(all(second["packs"][k] != v for k,v in first["packs"].items()))
+        for sample in (first, second):
+            self.assertEqual(set(sample["events"]), set(sample["audio"]))
+        pair = paired(first, second, keys=["yo","hey","ok","hesitation"], conditions=["clean","room"])
+        self.assertEqual((pair["calls"], pair["mentions"]), (2176,2176))
+        self.assertEqual((pair["first","calls"],pair["gain","calls"],pair["loss","calls"]), (4,0,0))
+        self.assertEqual((pair["first","mentions"],pair["second","mentions"]), (20,23))
+        streams = []
+        for sample, name, n in [(first,"shipped",4), (second,"ungated",13)]:
+            run = json.loads((ROOT / "replays" / ("stream-"+name+".json")).read_bytes())
+            self.assertEqual(run["packs"], [sample["packs"][k] for k in ("originals","names","friends","tuckle")])
+            self.assertEqual(n, sum(r["continuous"]["hits"] for r in run["results"].values()))
+            streams.append({k:(r["pcm"],r["hours"]) for k,r in run["results"].items()})
+        self.assertEqual(streams[0], streams[1])
+
     def test_pairing_keeps_silences_and_separates_same_prefix_probes(self):
         from paired import TURNS, paired, voice
         from situations import assess
@@ -319,6 +341,14 @@ class SituationTests(unittest.TestCase):
             self.assertEqual((counts[k],counts["second",k],counts["gain",k]), (2,1,1))
         self.assertEqual(counts["second","mentions","target"], 0)
         self.assertEqual(counts["second","mentions","other"], 1)
+        self.assertEqual(counts["second","slide","timely"], 1)
+        # A late wake on the right name cannot establish it woke on the name alone.
+        late = [[2401, word]]
+        turns[j] = dict(turns[j], events=late, **assess(word, 0, late))
+        second = dict(first, events={"a":voice(turns), "b":{}})
+        counts = paired(first, second, words=[word], keys=["opinion"], conditions=["clean"])
+        self.assertEqual((counts["second","slide"],counts["second","slide","timely"]), (1,0))
+        self.assertEqual(counts["second","case","timely"], 1)
         events = [[10, "mom"], [10, "computer"]]
         turns[j] = dict(turns[j], events=events, **assess(word, 0, events))
         self.assertEqual(voice(turns)[str(j)], events)

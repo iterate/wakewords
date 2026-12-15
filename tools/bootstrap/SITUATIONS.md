@@ -2,6 +2,33 @@
 
 [Try the game](https://wakewords.iterate.com/?test=sentences#mic) · [Timing study](BOUNDARY.md) · [Training mixtures](GREETINGS.md#names-inside-a-sentence)
 
+## Would it work if we removed the pause rule?
+
+For short greetings, **neither version caught more than 4 out of 2,176 calls on time**. Taking off the penalty for recent speech left the same four successes and added three false positives on the matching mentions. The weights themselves need to recognize calls in context.
+
+We played identical audio into the [17 detectors from December 15](replays/shipped.json) and [the same detectors without the pause penalty](replays/ungated.json). The first four rows combine clean sound and room noise. Each row has the same number of calls and mentions. The last two rows cover the same prompts with heavy degradation.
+
+| Speech | Calls / mentions | Timely calls, live → penalty off | False positives on mentions, live → penalty off |
+| --- | ---: | ---: | ---: |
+| Name first | 544 / 544 | 458 → 466 | 161 → 163 |
+| Yo, Hey, OK or Um | 2,176 / 2,176 | 4 → 4 | 20 → 23 |
+| Addressed by name later | 1,632 / 1,632 | 0 → 1 | 9 → 10 |
+| Second sentence | 1,088 / 1,088 | 2 → 11 | 30 → 39 |
+| All prompts with loud background noise | 2,720 / 2,720 | 6 → 14 | 31 → 53 |
+| All prompts with louder competing speech | 2,720 / 2,720 | 1 → 1 | 35 → 38 |
+
+The first row pairs “*Computer*, dim the lights” with “Did he say *Computer*?” across all 17 names. Repeating a name in a question fooled the game much more often than most other sentences did. These are deliberately difficult contrasts. Ordinary room traffic has a different mix of sounds.
+
+The [continuous speech control](CONVERSATIONS.md) also got worse. On the same 10.51 hours of read English, the [original](replays/stream-shipped.json) produced four wakes (0.38 per hour) and the [variant](replays/stream-ungated.json) produced 13 (1.24 per hour). *Tuckle* accounted for six of the nine extra wakes. *Iterate* produced none in either stream. This is too little speech to estimate a rare event rate precisely. We kept the live settings.
+
+Recount the decisions without downloading voices or models.
+
+```sh
+cd tools/bootstrap
+python paired.py replays/shipped.json replays/ungated.json --condition clean room
+python paired.py replays/shipped.json replays/ungated.json --condition noise speech --word iterate
+```
+
 ## Compare detectors on exactly the same sound
 
 This is a development benchmark for the 17-name game. It uses synthetic callers and separate development voices, rooms and competing speech. We use it to learn which kinds of call need work. It cannot establish reliable performance in a home. The release tests and the long background streams remain separate.
@@ -33,6 +60,8 @@ The event file lists a digest per speaker and a sparse map of activations. Its k
 Use `--voice-index` with one index from 0 to 7 to build or replay just one voice in a group. Repeat `--substitute` for additional groups. Supported groups are `originals`, `names`, `friends` and `tuckle`. A pack must contain exactly the expected names. Check each reported pack hash against the candidate before comparing. A run without substitutions uses the unprefixed heads from the public packs checked out alongside the code.
 
 ## What counts
+
+The “Case” and “Slide” columns count readings of “Let’s get *Iterate* on the …” and equivalent lines for the other names. Columns A and B count readings where the intended name fired at any time. The last four columns count only single, timely activations. A late response could already be using the next word. For a strict test of what the device can know by the deadline, use the [identical-prefix comparison](BOUNDARY.md).
 
 One useful control keeps every weight, threshold, averaging window and verifier unchanged. Add `--no-onset` to a replay to set the attenuation for recent speech to zero in memory. This tests the effect of the pause rule alone. The resulting bundle hashes differ from those in the game.
 

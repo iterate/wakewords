@@ -84,6 +84,7 @@ def paired(left, right, *, words=WORDS, keys=CASES, conditions=CONDITIONS):
             result[category] += 1
             for side, report in zip(("first", "second"), pair):
                 result[side, category] += int(report[counted])
+                result[side, category, "timely"] += int(report["timely"])
                 result[side, category, "target"] += int(report["fired"])
                 result[side, category, "other"] += int(report["other"])
             if pair[0][counted] != pair[1][counted]:
@@ -96,7 +97,9 @@ def show(label, row):
         return [row[key], row["first", key], row["second", key],
                 row["gain", key], row["loss", key]]
 
-    print(label, *values("calls"), *values("mentions"), *values("case")[:3], *values("slide")[:3], sep="\t")
+    prompt_times = [row[side, key, "timely"] for key in ("case", "slide") for side in ("first", "second")]
+    print(label, *values("calls"), *values("mentions"), *values("case")[:3], *values("slide")[:3],
+          *prompt_times, sep="\t")
 
 
 def main():
@@ -117,7 +120,7 @@ def main():
     left, right = [json.loads(f.read_text()) for f in args.files]
     words, conditions = args.word or WORDS, args.condition or CONDITIONS
     print("Group\tCalls\tTimely A\tTimely B\tGained\tLost\tMentions\tWoke A\tWoke B\tNew\tAvoided"
-          "\tCase\tA\tB\tSlide\tA\tB")
+          "\tCase\tA\tB\tSlide\tA\tB\tCase timely A\tCase timely B\tSlide timely A\tSlide timely B")
     keys = [*CASES, "opinion"]
     show("All", paired(left, right, words=words, keys=keys, conditions=conditions))
     for condition in conditions:
