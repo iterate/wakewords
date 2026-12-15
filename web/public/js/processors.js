@@ -356,8 +356,18 @@ export class FeedbackStateMachine {
       // increase bounds the list even if the mic is left open for minutes.
       if (guided && this.firstVoice !== null && !this.hadActivation) {
         this.level += .25 * (evt.rms - this.level);
-        if (this.level > (this.highs.at(-1)?.level || 0) * 1.01)
+        if (this.level > (this.highs.at(-1)?.level || 0) * 1.01) {
           this.highs.push({ t:evt.tMs, level:this.level });
+          if (this.twoSentences) {
+            // A fan can look like a whole first sentence before speech
+            // begins. Recheck that start when a louder syllable arrives.
+            const start=this.speechStart();
+            if (start-this.firstVoice>=300) {
+              this.firstVoice=start;
+              if (this.secondVoice!==null && this.secondVoice-start<300) this.secondVoice=null;
+            }
+          }
+        }
       }
     });
     bus.on("prompt.shown", evt => this.nextPrompt(evt));
@@ -407,14 +417,17 @@ export class FeedbackStateMachine {
     this.level = 0;
   }
 
+  speechStart() {
+    const target = Math.min(.03, this.highs.at(-1).level / 2);
+    return this.highs.find(point => point.level >= target).t;
+  }
+
   // Allow 200 ms before speech and 400 ms after it in the 2.5 s clip.
   // For longer lines start 800 ms before the first strong syllable. Cap
   // the level so a louder command is less likely to obscure the name.
   promptAnchor() {
     if (!this.highs.length || this.lastVoice - this.firstVoice <= 1900) return this.lastVoice;
-    const target = Math.min(.03, this.highs.at(-1).level / 2);
-    const first = this.highs.find(point => point.level >= target);
-    return Math.min(this.lastVoice, Math.max(this.firstVoice + 1550, first.t + 1300));
+    return Math.min(this.lastVoice, Math.max(this.firstVoice + 1550, this.speechStart() + 1300));
   }
 
   hasVoice() {

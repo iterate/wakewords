@@ -15,9 +15,13 @@ parser = ArgumentParser(description=__doc__)
 source = parser.add_mutually_exclusive_group()
 for name in ["levels", "pauses", "background"]:
     source.add_argument("--" + name, dest="mode", action="store_const", const="--" + name)
+parser.add_argument("--other-voices", action="store_true", help="Replay eight different development voices")
+parser.add_argument("--room", action="store_true", help="Add the same development room and noise to all four gaps")
 parser.add_argument("--strict", action="store_true", help="Compare higher thresholds immediately after each reset")
 args = parser.parse_args()
 mode = args.mode
+if (args.room or args.other_voices) and mode == "--background":
+    parser.error("--room and --other-voices are only for paired examples")
 if args.strict and mode not in ("--pauses", "--background"):
     parser.error("--strict requires --pauses or --background")
 here = Path(__file__).resolve().parent
@@ -82,8 +86,44 @@ def trials(lead, follow):
         yield condition, trial, onset, at + second["end"]
 
 
+if args.room:
+    from corpus import records, Reader, pcm
+    from mix import as_float, active_rms, rms, decibels
+    from scipy.signal import fftconvolve
+
+    read = Reader()
+    dev = list(records("acoustics", "dev"))
+    rooms = [r for r in dev if r["kind"] == "rir"]
+    noises = [r for r in dev if r["kind"] == "noise" and r["length"] >= 10 * RATE]
+    if not rooms or not noises:
+        raise ValueError("Need the development room and background bank")
+
+    def listen(examples, key):
+        # Fix room, gain and background before moving the first utterance.
+        # Only the tail of the first sentence can bleed into the second one.
+        rng = random.Random(seed_for(key))
+        h = as_float(read(rng.choice(rooms))).astype(float)
+        h /= np.linalg.norm(h)
+        track = as_float(read(rng.choice(noises)))
+        start = rng.randrange(len(track) - 10 * RATE + 1)
+        scale = None
+        for condition, audio, onset, end in examples:
+            x = as_float(audio).astype(float)
+            wet = fftconvolve(x, h)[:len(x)] + 0.25 * x
+            if scale is None:
+                assert condition == "alone" and len(x) <= 10 * RATE
+                scale = decibels(-23) / active_rms(wet[:len(wet) // HOP * HOP])
+                noise = track[start:start + len(x)]
+                if rms(noise) < 1e-5:
+                    raise ValueError("Silent noise window")
+                noise = noise * (decibels(-41) / rms(noise))
+            yield condition, pcm(wet * scale + noise), onset, end
+
+
 voices = {"en_GB-vctk": [5, 16], "en_GB-aru": [3], "en_GB-northern_english_male": [0],
           "en_US-libritts_r": [16, 18, 22], "en_US-l2arctic": [7]}
+if args.other_voices:
+    voices = {"en_GB-vctk": [27, 44, 48, 53], "en_US-libritts_r": [27, 40, 47, 50]}
 summary = defaultdict(lambda: defaultdict(Counter))
 fingerprint = sha256()
 early = set()
@@ -112,7 +152,10 @@ for name, ids in voices.items():
             negative = "near" if lead in {"Listen.", "Try again."} else "mid"
             follow = speak(tail, word, "cmd" if call else negative)
             alone = {}
-            for condition, audio, onset, end in trials(leads[lead], follow):
+            examples = trials(leads[lead], follow)
+            if args.room:
+                examples = listen(examples, speaker + "/" + word + "/" + lead)
+            for condition, audio, onset, end in examples:
                 fingerprint.update(sha256(audio).digest())
                 if mode == "--levels":
                     if condition != "alone":
@@ -120,10 +163,10 @@ for name, ids in voices.items():
                         # sample time. Never send it a detector score or label.
                         finish = onset + follow[1]["stop"] - follow[1]["start"]
                         frames = audio[:len(audio) // HOP * HOP].astype(float).reshape(-1, HOP)
-                        rms = np.sqrt(np.mean((frames / 32768) ** 2, axis=1))
+                        levels = np.sqrt(np.mean((frames / 32768) ** 2, axis=1))
                         print(json.dumps(dict(gap=condition, prompt=row, onset=onset / 16,
                                               end=(end if call else finish) / 16,
-                                              finish=finish / 16, rms=rms.tolist())))
+                                              finish=finish / 16, rms=levels.tolist())))
                     continue
                 if mode == "--pauses":
                     runs = compare(game, audio, strict=args.strict)
@@ -159,4 +202,5 @@ if mode == "--levels":
     print("Audio SHA-256:", fingerprint.hexdigest(), file=sys.stderr)
     raise SystemExit(0)
 print(json.dumps(dict(packs=[sha256(b).hexdigest() for b in packs], voices=voices,
+                      **({"acoustics": "dev-room-v1"} if args.room else {}),
                       lines=len(lines), audio=fingerprint.hexdigest(), early=sorted(early), results=summary), indent=2))

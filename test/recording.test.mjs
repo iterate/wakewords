@@ -161,6 +161,31 @@ test("A pause after the name keeps the name in a missed command, even just befor
   }
 });
 
+test("A room hum before the first sentence cannot take the place of the second",()=>{
+  let t=0;
+  const bus=new EventBus();
+  bus.startClock(()=>t);
+  const sm=new FeedbackStateMachine(bus,()=>({promptId:"one"}),{eachWake:true});
+  bus.emit("prompt.shown",{id:"one",phraseId:"p1234abcd",text:"It’s dark. I can’t see my computer."});
+  const frames=(n,rms)=>{for(let i=0;i<n;i++){t+=20;bus.emit("audio.chunk",{rms});}};
+  frames(45,.009); frames(10,.001); frames(35,.009);
+  const first=t;
+  frames(36,.075); frames(60,.007);
+  assert.ok(sm.firstVoice>=first && sm.firstVoice<=first+80);
+  assert.equal(sm.readyToRate(),false);
+  const second=t;
+  frames(83,.075);
+  const finish=t;
+  frames(50,.003);
+  assert.equal(sm.secondVoice,second+20);
+  assert.equal(sm.readyToRate(),true);
+  assert.equal(bus.getPersistedEvents().length,1);
+  assert.ok(sm.rate("computer","tn"));
+  const {anchorMs}=bus.getPersistedEvents().at(-1);
+  const {windowStartMs:start,windowEndMs:end}=windowsFor([],t)(anchorMs);
+  assert.ok(start<=second && end>=finish && end-start<=2500);
+});
+
 test("The public crop keeps sentence two when the call was missed or correctly ignored",()=>{
   for(const label of ["fn","tn"]) for(const gap of [0,12,40,70,100]) {
     let t=0;
