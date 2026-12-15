@@ -296,8 +296,7 @@ trio greetings indirect --turns --invitations --repeats 128 --copies 8 --seed 12
 compare_invitation() {
   trio train "$1" --samples scenes --supplement "$2" --init address --warp \
     --window-loss .26 --delay 1 --epochs 5 --qat 3 --lr .00054 --qat-lr .00018 --device mps --seed 1899 &&
-  score_trio "$1" --onset --adaptive &&
-  recalibrate "$1" "$1-off" && score_trio "$1-off"
+  score_trio "$1" --onset --adaptive
 }
 compare_invitation control inside
 compare_invitation invite indirect

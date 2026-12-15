@@ -47,6 +47,27 @@ The first four rows use the clean and room mixes. On [continuous speech](replays
 python paired.py replays/shipped.json replays/pauses.json --word computer iterate jeeves --condition clean room
 ```
 
+## Teaching a detector to accept invitations
+
+We [changed what a quarter of each training batch contained](BOUNDARY.md#what-if-every-lets-get-iterate-counts) and replayed both exports in the full game. Each prompt here uses one of the three retrained names. Each line has 16 development voices in two conditions, quiet and simulated room sound. The other 14 detectors kept listening.
+
+| Reading | Trials | Timely responses with Control | Timely responses with Invite |
+| --- | ---: | ---: | ---: |
+| “Let’s get *name* on the case” | 96 | 1 | 24 |
+| “Let’s get *name* on the slide” | 96 | 3 | 24 |
+| Name first | 96 | 76 | 75 |
+| Short greeting or hesitation | 384 | 156 | 37 |
+| Direct address later in a sentence | 288 | 40 | 12 |
+| Second sentence | 192 | 8 | 2 |
+
+These are independent readings with a different mix from the [matched *Iterate* recordings](BOUNDARY.md). We leave the two invitation lines unscored. On the other 960 calls, *Invite* got 126 timely responses to *Control*’s 280. Any activation counted as a false wake for the paired mentions, with 69 for *Invite* and 78 for *Control*. Severe noise and competing speech left just 0 and 4 timely responses respectively on a further 960 calls.
+
+The extra activations clustered around similar openings. On 10.51 hours of unrelated continuous speech, the live set woke four times, [Control](replays/stream-control.json) seven times and [Invite](replays/stream-invite.json) six times. That one-event difference is too small to call an improvement. *Invite* caught 119 fewer greetings than *Control*. Both caught fewer bare names than the live set, which caught 90 of 96. We kept the live detectors.
+
+```sh
+python paired.py replays/control.json replays/invite.json --condition clean room --word computer iterate jeeves
+```
+
 ## Compare detectors on exactly the same sound
 
 This is a development benchmark for the 17-name game. It uses synthetic callers and separate development voices, rooms and competing speech. We use it to learn which kinds of call need work. It cannot establish reliable performance in a home. The release tests and the long background streams remain separate.

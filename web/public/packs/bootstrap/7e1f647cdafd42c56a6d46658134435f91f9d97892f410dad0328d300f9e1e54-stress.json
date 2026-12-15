@@ -1,0 +1,48 @@
+{
+  "name": "invite",
+  "split": "dev",
+  "sha256": "7e1f647cdafd42c56a6d46658134435f91f9d97892f410dad0328d300f9e1e54",
+  "microphones": {
+    "gain_36": {
+      "computer": {
+        "reject": 84,
+        "hit": 76,
+        "late": 1,
+        "miss": 7
+      },
+      "iterate": {
+        "reject": 83,
+        "hit": 77,
+        "miss": 6,
+        "late": 1,
+        "false": 1
+      },
+      "jeeves": {
+        "reject": 83,
+        "hit": 66,
+        "miss": 17,
+        "early": 1,
+        "false": 1
+      }
+    },
+    "snr_6": {
+      "computer": {
+        "reject": 84,
+        "miss": 31,
+        "hit": 53
+      },
+      "iterate": {
+        "reject": 83,
+        "miss": 42,
+        "hit": 42,
+        "false": 1
+      },
+      "jeeves": {
+        "reject": 84,
+        "miss": 84
+      }
+    }
+  },
+  "cohort": "d78b4a930959de996117b0a6526dd930681d870575d48c8dc1353dfac4d3fb5a",
+  "examples": 504
+}

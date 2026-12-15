@@ -1,0 +1,160 @@
+{
+  "name": "invite",
+  "split": "dev",
+  "sha256": "7e1f647cdafd42c56a6d46658134435f91f9d97892f410dad0328d300f9e1e54",
+  "bytes": 110168,
+  "tests": {
+    "computer": [
+      336,
+      168,
+      168,
+      336,
+      168,
+      168
+    ],
+    "iterate": [
+      336,
+      168,
+      168,
+      336,
+      168,
+      168
+    ],
+    "jeeves": [
+      336,
+      168,
+      168,
+      336,
+      168,
+      168
+    ]
+  },
+  "counts": {
+    "computer": [
+      312,
+      167,
+      167,
+      265,
+      166,
+      165
+    ],
+    "iterate": [
+      308,
+      158,
+      163,
+      279,
+      161,
+      166
+    ],
+    "jeeves": [
+      276,
+      165,
+      167,
+      198,
+      164,
+      166
+    ]
+  },
+  "failures": {
+    "computer": {
+      "miss": 93,
+      "wrong": 0,
+      "early": 1,
+      "late": 1,
+      "multiple": 0
+    },
+    "iterate": {
+      "miss": 70,
+      "wrong": 0,
+      "early": 1,
+      "late": 14,
+      "multiple": 0
+    },
+    "jeeves": {
+      "miss": 180,
+      "wrong": 0,
+      "early": 4,
+      "late": 14,
+      "multiple": 0
+    }
+  },
+  "falseTriggers": {
+    "computer": {
+      "computer": 7
+    },
+    "iterate": {
+      "iterate": 24
+    },
+    "jeeves": {
+      "jeeves": 7,
+      "iterate": 3
+    }
+  },
+  "engines": {
+    "piper/iterate": {
+      "hit": 587,
+      "solo": 336,
+      "miss": 70,
+      "cmd": 336,
+      "reject": 648,
+      "mid": 336,
+      "false": 24,
+      "near": 336,
+      "late": 14,
+      "early": 1
+    },
+    "piper/jeeves": {
+      "hit": 474,
+      "cmd": 336,
+      "miss": 180,
+      "reject": 662,
+      "near": 336,
+      "mid": 336,
+      "solo": 336,
+      "false": 10,
+      "late": 14,
+      "early": 4
+    },
+    "piper/computer": {
+      "reject": 665,
+      "mid": 336,
+      "hit": 577,
+      "solo": 336,
+      "near": 336,
+      "cmd": 336,
+      "early": 1,
+      "late": 1,
+      "miss": 93,
+      "false": 7
+    }
+  },
+  "pronunciations": {},
+  "speakers": 84,
+  "cohort": "866d01f06b3e45c19b050609dcba67bdd0f36d60828b4c3152c40fc4d9139340",
+  "medianHitMs": {
+    "iterate": 30.2,
+    "jeeves": 39.3,
+    "computer": 36.3
+  },
+  "streams": {
+    "dev-clean": {
+      "hours": 5.387811111111111,
+      "events": 1,
+      "byWord": {
+        "iterate": 1
+      }
+    },
+    "dev-other": {
+      "hours": 5.121183333333333,
+      "events": 1,
+      "byWord": {
+        "computer": 1
+      }
+    },
+    "arguments": {
+      "hours": 11.295216666666667,
+      "events": 0,
+      "byWord": {}
+    }
+  }
+}

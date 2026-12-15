@@ -1125,6 +1125,54 @@
           "lr": 0.0011,
           "batch": 128
         }
+      },
+      {
+        "fit": "control",
+        "at": 1797333651000,
+        "wallMs": 194980,
+        "heads": 3,
+        "words": [
+          "computer",
+          "iterate",
+          "jeeves"
+        ],
+        "success": true,
+        "weights": "6f9d5bc112dd84292caddcccf0f2c9b51371421ab5991ee61dd9e2b0a0323469",
+        "pack": "17d54d76c8a3e93bec7d49596cd5adb2e97fc45f65c3c8cf20e5958da2aac223",
+        "settings": {
+          "samples": "scenes",
+          "init": "address",
+          "seed": 1899,
+          "device": "mps",
+          "epochs": 5,
+          "qat": 3,
+          "lr": 0.00054,
+          "batch": 128
+        }
+      },
+      {
+        "fit": "invite",
+        "at": 1797337347000,
+        "wallMs": 192980,
+        "heads": 3,
+        "words": [
+          "computer",
+          "iterate",
+          "jeeves"
+        ],
+        "success": true,
+        "weights": "1528ec6489fe6e45baf8e0bcde12ed9ee3d44c2f8fee7226d97d1c0956f5d63a",
+        "pack": "7e1f647cdafd42c56a6d46658134435f91f9d97892f410dad0328d300f9e1e54",
+        "settings": {
+          "samples": "scenes",
+          "init": "address",
+          "seed": 1899,
+          "device": "mps",
+          "epochs": 5,
+          "qat": 3,
+          "lr": 0.00054,
+          "batch": 128
+        }
       }
     ],
     "speakers": {
@@ -1134,7 +1182,7 @@
       "fixture": 1
     },
     "comparison": {
-      "selection": "f361c2c85ef520681ff0a4f444bdd6ee1bc35a5fa92679d2480ffc319a4c2890-comparison.json",
+      "selection": "7e1f647cdafd42c56a6d46658134435f91f9d97892f410dad0328d300f9e1e54-comparison.json",
       "selected": "f361c2c85ef520681ff0a4f444bdd6ee1bc35a5fa92679d2480ffc319a4c2890",
       "models": [
         {
@@ -1202,6 +1250,7 @@
             "iterate": 0,
             "jeeves": 0
           },
+          "selection": "f361c2c85ef520681ff0a4f444bdd6ee1bc35a5fa92679d2480ffc319a4c2890-comparison.json",
           "weights": "a8d3c9bb7d858fe1ec5affe63d8cda291c836a3eb03cb569fc9ea51c9435b83e",
           "scores": {
             "computer": {
@@ -1257,6 +1306,7 @@
             "iterate": 0,
             "jeeves": 0
           },
+          "selection": "f361c2c85ef520681ff0a4f444bdd6ee1bc35a5fa92679d2480ffc319a4c2890-comparison.json",
           "weights": "af68de34926b58edee7c85eb9717852cca925cf00852fbeb1e49cb7f0e92046d",
           "scores": {
             "computer": {
@@ -1312,6 +1362,7 @@
             "iterate": 0,
             "jeeves": 0
           },
+          "selection": "f361c2c85ef520681ff0a4f444bdd6ee1bc35a5fa92679d2480ffc319a4c2890-comparison.json",
           "weights": "af68de34926b58edee7c85eb9717852cca925cf00852fbeb1e49cb7f0e92046d",
           "scores": {
             "computer": {
@@ -1354,6 +1405,116 @@
                 "negatives": 84,
                 "correct": 0,
                 "quiet": 83
+              }
+            }
+          }
+        },
+        {
+          "model": "control",
+          "at": 1797335451000,
+          "sha256": "17d54d76c8a3e93bec7d49596cd5adb2e97fc45f65c3c8cf20e5958da2aac223",
+          "paid": {
+            "computer": 0,
+            "iterate": 0,
+            "jeeves": 0
+          },
+          "weights": "6f9d5bc112dd84292caddcccf0f2c9b51371421ab5991ee61dd9e2b0a0323469",
+          "scores": {
+            "computer": {
+              "dev": {
+                "signals": 672,
+                "negatives": 672,
+                "correct": 549,
+                "quiet": 663
+              },
+              "stress": {
+                "signals": 84,
+                "negatives": 84,
+                "correct": 37,
+                "quiet": 84
+              }
+            },
+            "iterate": {
+              "dev": {
+                "signals": 672,
+                "negatives": 672,
+                "correct": 623,
+                "quiet": 629
+              },
+              "stress": {
+                "signals": 84,
+                "negatives": 84,
+                "correct": 64,
+                "quiet": 82
+              }
+            },
+            "jeeves": {
+              "dev": {
+                "signals": 672,
+                "negatives": 672,
+                "correct": 475,
+                "quiet": 643
+              },
+              "stress": {
+                "signals": 84,
+                "negatives": 84,
+                "correct": 0,
+                "quiet": 83
+              }
+            }
+          }
+        },
+        {
+          "model": "invite",
+          "at": 1797337442000,
+          "sha256": "7e1f647cdafd42c56a6d46658134435f91f9d97892f410dad0328d300f9e1e54",
+          "paid": {
+            "computer": 0,
+            "iterate": 0,
+            "jeeves": 0
+          },
+          "weights": "1528ec6489fe6e45baf8e0bcde12ed9ee3d44c2f8fee7226d97d1c0956f5d63a",
+          "scores": {
+            "computer": {
+              "dev": {
+                "signals": 672,
+                "negatives": 672,
+                "correct": 577,
+                "quiet": 665
+              },
+              "stress": {
+                "signals": 84,
+                "negatives": 84,
+                "correct": 53,
+                "quiet": 84
+              }
+            },
+            "iterate": {
+              "dev": {
+                "signals": 672,
+                "negatives": 672,
+                "correct": 587,
+                "quiet": 648
+              },
+              "stress": {
+                "signals": 84,
+                "negatives": 84,
+                "correct": 42,
+                "quiet": 83
+              }
+            },
+            "jeeves": {
+              "dev": {
+                "signals": 672,
+                "negatives": 672,
+                "correct": 474,
+                "quiet": 662
+              },
+              "stress": {
+                "signals": 84,
+                "negatives": 84,
+                "correct": 0,
+                "quiet": 84
               }
             }
           }

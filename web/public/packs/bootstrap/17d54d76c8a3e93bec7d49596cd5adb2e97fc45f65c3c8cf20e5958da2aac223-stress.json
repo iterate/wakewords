@@ -1,0 +1,50 @@
+{
+  "name": "control",
+  "split": "dev",
+  "sha256": "17d54d76c8a3e93bec7d49596cd5adb2e97fc45f65c3c8cf20e5958da2aac223",
+  "microphones": {
+    "gain_36": {
+      "computer": {
+        "reject": 84,
+        "hit": 75,
+        "miss": 9
+      },
+      "iterate": {
+        "reject": 80,
+        "hit": 79,
+        "miss": 3,
+        "early": 1,
+        "late": 1,
+        "false": 4
+      },
+      "jeeves": {
+        "reject": 83,
+        "hit": 67,
+        "miss": 16,
+        "early": 1,
+        "false": 1
+      }
+    },
+    "snr_6": {
+      "computer": {
+        "reject": 84,
+        "miss": 47,
+        "hit": 37
+      },
+      "iterate": {
+        "reject": 82,
+        "miss": 19,
+        "hit": 64,
+        "early": 1,
+        "false": 2
+      },
+      "jeeves": {
+        "reject": 83,
+        "miss": 84,
+        "false": 1
+      }
+    }
+  },
+  "cohort": "d78b4a930959de996117b0a6526dd930681d870575d48c8dc1353dfac4d3fb5a",
+  "examples": 504
+}

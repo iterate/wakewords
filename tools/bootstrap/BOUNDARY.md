@@ -69,7 +69,25 @@ The [probe](boundary.py) lists all prompts and checks the actual browser bridge 
 
 ## What if every “Let’s get *Iterate*” counts?
 
-This is a separate policy experiment. The normal training mixture leaves these examples out. Generate a supplement in the [original three-name workspace](GREETINGS.md) after synthesizing the training voices.
+Teaching the detector to wake on the opening helped with “on the case” and hurt its ability to ignore similar requests. **Keep this opening out of the default rule.** A greeting or a clear call gives a stronger clue by the end of the name.
+
+We ran [two more fits](README.md#testing-lets-get-iterate) from the same *Address* checkpoint. They had the same seed, optimizer, update count and calibration procedure. A quarter of each batch used ordinary calls and mentions for *Control*, or invitations and their contrasts for *Invite*. We withheld the “case” and “slide” lines from both. The invitation bank is smaller, so individual examples repeat more often.
+
+| *Iterate* prompt | Control | Invite |
+| --- | ---: | ---: |
+| “Let’s get *Iterate* on the case” | 4 / 32 | 13 / 32 |
+| Identical start with the last noun replaced by “slide” | 4 / 32 | 13 / 32 |
+| “Let’s get *Iterate* on the slide” spoken independently | 2 / 32 | 12 / 32 |
+| “Let’s get *Iterate* spelled correctly” | 1 / 32 | 16 / 32 |
+| Five other mentions and sound-alikes | 6 / 160 | 2 / 160 |
+| Direct calls | 28 / 32 | 24 / 32 |
+| “Yo”, “Hey” or “OK” | 43 / 96 | 6 / 96 |
+
+The first two and last two rows count timely wakes. The middle three count any activation. The result depends on which openings people want accepted. If only “case” was intended as a call, the two natural same-opening contrasts drew **25 extra false wakes for 9 extra timely calls**. The five other lines drew four fewer. This targeted probe says little about how often someone would wake a device in daily use.
+
+The exported thresholds were 0.82350 for *Control* and 0.90260 for *Invite*. At a shared threshold of 0.30, “case” rose from 16 to 26 timely wakes, and its two natural contrasts rose from 25 to 52 activations. The same [event file](replays/boundary.json) includes all four thresholds. The matched pair always had identical decisions up to the deadline. A classifier that waited for a later noun would be doing a different job.
+
+Generate the invitation supplement in the [original three-name workspace](GREETINGS.md) after synthesizing the training voices.
 
 ```sh
 python tools/bootstrap/bootstrap.py --spec tools/bootstrap/originals.json greetings indirect \
@@ -78,4 +96,4 @@ python tools/bootstrap/bootstrap.py --spec tools/bootstrap/originals.json greeti
 
 In this arm, “Let’s get *Iterate*” is a call whether the speaker stops or continues with “to help”. “Let’s get back to *Iterate*” changes the words before the name. Sound-alikes keep the invitation and replace the name. The other starters are “Could we get”, “Let’s ask” and “Can we ask”. No example asks the detector to wait for the word “case” or “slide”. The word ending, past context limit, speaker exclusions and background mixtures follow the [same rules](GREETINGS.md#names-inside-a-sentence) as the direct calls.
 
-Compare against a second fit that starts from the same weights and repeats the same number of updates with the ordinary supplement. Score both on the same conversation audio and long streams. Separate the target phrase, same-prefix mentions, other mentions and entirely unrelated conversation. Report the two continuations side by side so anyone who wants a different response can see the cost of this choice.
+Check the [full game and long speech replays](SITUATIONS.md) separately. The ordinary training mixture and the game leave this ambiguous pair out.
