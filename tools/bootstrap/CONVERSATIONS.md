@@ -29,21 +29,25 @@ Piper generated each sentence separately. We joined them with controlled silence
 
 We tested a rule that only sees the sound level. After at least 12 voiced frames and seven quiet frames (140 ms), clear the detector’s history. Try it again, this time feeding 76 silent frames (1.52 seconds) into the empty detector before continuing. The extra silence is simulated and excluded from the clock. The same rule applies to a pause anywhere, including in the middle of a sentence. All 17 detectors run at once.
 
-| Pause | Live | Reset | Reset with silent warm-up |
-| --- | ---: | ---: | ---: |
-| 0.2 s | 814 misses · 35 false wakes | 138 · 71 | 119 · 72 |
-| 0.6 s | 324 · 28 | 113 · 54 | 81 · 73 |
-| 1.2 s | 201 · 21 | 124 · 33 | 81 · 56 |
+We tried one further change after seeing how often the reset fired during conversation. Could a higher threshold during startup prevent the extra wakes? For the first 76 **real** frames after each reset, replace a threshold `p` with `10p / (1 + 9p)`. For example, 0.60 becomes 0.9375. Then restore the original threshold without flushing the audio history. This version adds no simulated silence and leaves the first segment alone.
 
-Each cell counts missed names in 816 calls and false wakes on 816 contrasts, in that order. These are the same development examples as above. Both reset variants also missed 81 isolated calls compared with 69 using the live detector.
+| Pause | Live | Reset | Reset with silent warm-up | Reset with higher threshold |
+| --- | ---: | ---: | ---: | ---: |
+| 0.2 s | 814 misses · 35 false wakes | 138 · 71 | 119 · 72 | 468 · 38 |
+| 0.6 s | 324 · 28 | 113 · 54 | 81 · 73 | 412 · 22 |
+| 1.2 s | 201 · 21 | 124 · 33 | 81 · 56 | 241 · 18 |
+
+Each cell counts missed names in 816 calls and false wakes on 816 contrasts, in that order. These are the same development examples as above. All three reset variants also missed 81 isolated calls compared with 69 using the live detector.
 
 We then played **10.51 hours** of continuous LibriSpeech development audio, with no deliberate requests. We counted every activation across all names. There are no new segments at file or speaker changes within each stream.
 
-| Development speech | Live | Reset | Reset with silent warm-up |
-| --- | ---: | ---: | ---: |
-| dev-clean · 5.39 h | 3 | 92 | 188 |
-| dev-other · 5.12 h | 1 | 134 | 246 |
-| Activations per hour | 0.38 | 21.51 | 41.30 |
+| Development speech | Live | Reset | Reset with silent warm-up | Reset with higher threshold |
+| --- | ---: | ---: | ---: | ---: |
+| dev-clean · 5.39 h | 3 | 92 | 188 | 3 |
+| dev-other · 5.12 h | 1 | 134 | 246 | 16 |
+| Activations per hour | 0.38 | 21.51 | 41.30 | 1.81 |
+
+The higher threshold cut activations from 226 to 19. The live detectors fired four times. The change also missed 88 more calls at 0.6 seconds and 40 more at 1.2 seconds than the live detectors. Its short-gap improvement alone does not justify switching.
 
 A recorded speaker can still say a name. These are activation counts on the two streams, with no manual labels. The published game and device runtimes do not use this reset rule.
 
@@ -73,9 +77,11 @@ python tools/bootstrap/conversations.py --levels > "$WAKE_WORK/levels.jsonl"
 node tools/bootstrap/crops.mjs < "$WAKE_WORK/levels.jsonl"
 ```
 
-To compare the two reset variants on the paired readings, then check all three configurations on continuous speech, run the commands below. The second command requires `dev-clean.pcm` and `dev-other.pcm` from the lab’s development speech bank under `$WAKE_LAB/data/astra/speech/`. Both checks use the same weights. The scripts report the audio digests so a later run can check the inputs.
+To replay the reset experiment, use the commands below. The `--strict` runs isolate the higher threshold and reuse the same audio. Both `--background` runs require `dev-clean.pcm` and `dev-other.pcm` from the lab’s development speech bank under `$WAKE_LAB/data/astra/speech/`. All checks use the same weights. The scripts report the audio digests so a later run can check the inputs.
 
 ```sh
 python tools/bootstrap/conversations.py --pauses > "$WAKE_WORK/pauses.json"
 python tools/bootstrap/conversations.py --background > "$WAKE_WORK/background.json"
+python tools/bootstrap/conversations.py --pauses --strict > "$WAKE_WORK/strict-pauses.json"
+python tools/bootstrap/conversations.py --background --strict > "$WAKE_WORK/strict-background.json"
 ```

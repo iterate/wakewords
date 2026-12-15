@@ -1,4 +1,5 @@
 """Paired game replay on development voices. No contributed audio or fitting."""
+from argparse import ArgumentParser
 from collections import Counter, defaultdict
 from hashlib import sha256
 import json
@@ -10,10 +11,15 @@ import sys
 
 import numpy as np
 
-modes = ["--levels", "--pauses", "--background"]
-if len(sys.argv) > 2 or len(sys.argv) == 2 and sys.argv[1] not in modes:
-    raise SystemExit("usage: conversations.py [" + " | ".join(modes) + "]")
-mode = sys.argv[1] if len(sys.argv) == 2 else None
+parser = ArgumentParser(description=__doc__)
+source = parser.add_mutually_exclusive_group()
+for name in ["levels", "pauses", "background"]:
+    source.add_argument("--" + name, dest="mode", action="store_const", const="--" + name)
+parser.add_argument("--strict", action="store_true", help="Compare higher thresholds immediately after each reset")
+args = parser.parse_args()
+mode = args.mode
+if args.strict and mode not in ("--pauses", "--background"):
+    parser.error("--strict requires --pauses or --background")
 here = Path(__file__).resolve().parent
 root = here.parents[1]
 work = Path(os.environ["WAKE_WORK"]).resolve() / "conversation"
@@ -48,7 +54,7 @@ if mode in ("--pauses", "--background"):
     from restarts import compare, background
     if mode == "--background":
         print(json.dumps(dict(packs=[sha256(b).hexdigest() for b in packs],
-                              results=background(game, os.environ["WAKE_LAB"])), indent=2))
+                              results=background(game, os.environ["WAKE_LAB"], args.strict)), indent=2))
         raise SystemExit(0)
 pairs = Counter((p["word"], p["lead"], p["kind"]) for p in lines)
 if set(game.names) != {p["word"] for p in lines} or any(
@@ -120,7 +126,7 @@ for name, ids in voices.items():
                                               finish=finish / 16, rms=rms.tolist())))
                     continue
                 if mode == "--pauses":
-                    runs = compare(game, audio)
+                    runs = compare(game, audio, strict=args.strict)
                 else:
                     runs = [("", [(round(t * RATE), w) for t, w in game.events(audio)])]
                 for kind, events in runs:
