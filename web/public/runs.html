@@ -35,16 +35,16 @@
 <body>
   <header>
     <a href="/" id="play">← Play</a>
-    <a href="/charts">Charts</a>
+    <a id="costs">Time &amp; cost ↗</a>
     <button class="link" id="share"><span data-icon="share"></span><span id="share-label" role="status">Share</span></button>
   </header>
   <input id="copy" hidden readonly aria-label="Link to copy">
   <main>
     <div class="row heading">
-      <div><h1>Training runs</h1><p>Follow the wake words we train together.</p></div>
-      <div id="monitor" class="listener" data-pose="listen" aria-hidden="true"></div>
+      <div><h1>Training runs</h1><p></p></div>
+      <select id="word" class="wake" aria-label="Wake word"></select>
+      <div id="monitor" hidden class="listener" data-pose="listen" aria-hidden="true"></div>
     </div>
-    <nav id="words" aria-label="Wake word"></nav>
     <noscript><p>Enable JavaScript to explore the charts and logs. You can also read the <a href="/packs/history.json">benchmark data</a> and <a href="/training.md">training instructions</a>.</p></noscript>
     <p id="status" role="status"></p>
     <section id="progress" class="box" aria-label="Model progress" hidden>
@@ -86,7 +86,7 @@
       <p id="fit-note"></p>
       <div id="fits"></div>
     </details>
-    <footer><a id="costs">Costs &amp; volunteer time</a><a id="models">Weights</a><a href="/faq">FAQ</a><a href="https://git.iterate.com/repos/wakewords">Source</a></footer>
+    <footer><a href="/charts">Charts</a><a id="models">Weights</a><a href="/faq">FAQ</a><a href="https://git.iterate.com/repos/wakewords">Source</a></footer>
   </main>
 </body>
 </html>

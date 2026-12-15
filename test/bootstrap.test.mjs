@@ -243,3 +243,50 @@ for (const candidateHistory of benchmarksByPack) {
   });
 }
 assert.deepEqual(companionWords,gameWords);
+
+test("The single-detector replay pins the synthetic bank and every public release",()=>{
+  const original=read("../replay.json");
+  const index=read("../index.json");
+  const solo=["starter","names"].map(s=>read("../solo/"+s+".json"));
+  const snapshot={...read("../history.json"),benchmarksByPack};
+  for(const report of solo) {
+    const group=index.packs.find(p=>p.sha256===report.reference);
+    assert.ok(group);
+    assert.equal(report.protocol,"one-detector-v1");
+    const starter=group.id==="iterate-pack";
+    const test=starter?snapshot:read(report.reference+".json");
+    assert.equal(report.cohort,starter?original.pcm:test.cohort);
+    for(const [word,ids] of Object.entries(report.words)) {
+      const {live,tests,counts}=report.results[word];
+      const file=index.models.find(m=>m.name===word);
+      assert.equal(live,file.pack_sha256);
+      assert.equal(digest(readFileSync("web/public"+new URL(file.pack_url).pathname)),live);
+      assert.deepEqual(tests,test.tests[word]);
+      if (starter) assert.deepEqual(counts[ids[0]],original.words[word].alone);
+      assert.deepEqual(Object.keys(counts).sort(),[live,...ids].sort());
+      for(const row of Object.values(counts)) {
+        assert.equal(row.length,6);
+        assert.ok(row.every((n,i)=>Number.isInteger(n) && n>=0 && n<=tests[i]));
+      }
+      const models=ids.map((id,i)=>({id,kind:"ikww1",run:i+1,fitMs:100+i,created:10+i,
+        measuredNanoUSD:11+i,volunteers:{ms:1000+i}})).reverse();
+      const data={word,initial:initial(word),release:original.reference,models};
+      const compare=reports=>cohorts(data,snapshot,original,reports).get("Standalone");
+      const rows=compare(solo);
+      assert.deepEqual(rows.map(r=>r.id),[live,...ids]);
+      for(const [i,r] of rows.entries()) {
+        const stats=timed(tests,counts[r.id]);
+        assert.equal(r.fpr,stats.fpr);
+        assert.equal(r.fnr,stats.fnr);
+        if (i>0) {
+          assert.equal(r.usd,rows[0].usd+10+i);
+          assert.equal(r.fit,rows[0].fit+99+i);
+          assert.equal(r.time,999+i);
+        }
+      }
+      assert.equal(compare([{...report,reference:"wrong"}]),undefined);
+      models.unshift({...models[0],id:"f".repeat(64),run:1000});
+      assert.deepEqual(compare(solo),rows);
+    }
+  }
+});

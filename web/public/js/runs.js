@@ -1,15 +1,15 @@
-import { $,el,get,link } from "./lab-ui.js";
+import { $,choose,el,get,link } from "./lab-ui.js";
 import { plainWords,displayName,quickPath } from "./links.js";
 import { spoken } from "./words.js";
 import { listener } from "./character.js";
 import { liveQuery,reviewTime } from "./live.js";
-import { checks,cohorts } from "./cohorts.js";
+import { checks,cohorts,solo,soloHint } from "./cohorts.js";
 import { minutes,money } from "./costs.js";
 import { logEntry,runNumber,runPath,tokenUsage } from "./run-log.js";
 import { explore,ceiling,describeRates,markers,percent,showRates } from "./rates.js";
 
 const query=new URLSearchParams(location.search);
-const word=plainWords.includes(query.get("word")) ? query.get("word") : plainWords[0];
+const word=choose(plainWords);
 const base="/runs?word="+word, open="/open?word="+word;
 const build=(id,tab="models")=>open+"&build="+encodeURIComponent(id)+"#"+tab;
 const costs="/api/open/costs/"+word;
@@ -20,15 +20,9 @@ const url=costs+"?log=1"+(cursor ? "&runBefore="+cursor : "");
 let sharePath=base;
 $("share").disabled=pinned;
 document.title=displayName(word)+" · Training runs · Wake words";
-listener($("monitor"));
 $("play").href=quickPath([word],"mix");
 $("models").href=open;
 $("costs").href=open+"#costs";
-$("words").replaceChildren(...plainWords.map(name=>{
-  const item=link(displayName(name),"/runs?word="+encodeURIComponent(name));
-  if (name===word) item.setAttribute("aria-current","page");
-  return item;
-}));
 $("share").onclick=async()=>{
   const url=location.origin+sharePath;
   try {
@@ -45,11 +39,12 @@ $("share").onclick=async()=>{
   }
 };
 
-const comparisons={History:"Model history",Detectors:"Network vs live",Clips:"Calibration vs live",Calibration:"Calibrations"};
+const comparisons={History:"Model history",Standalone:"One detector",Detectors:"Six detectors",Clips:"Calibration vs live",Calibration:"Calibrations"};
 function compare(groups,ids) {
   const menu=$("comparison"), previous=menu.value;
   menu.replaceChildren(...[...groups.keys()].map(key=>new Option(comparisons[key] || (key.startsWith("Network · ") ? key.slice(0,17) : key),key)));
   if (groups.has(previous)) menu.value=previous;
+  else if (groups.has(solo)) menu.value=solo;
   menu.disabled=groups.size===1;
   $("progress").hidden=!groups.size;
   if (!groups.size) return;
@@ -58,7 +53,7 @@ function compare(groups,ids) {
     const chart=$("chart"),target=$("plot"),high=ceiling(rows),first=rows[0],last=rows.at(-1);
     const label=p=>history && p===last ? p.title+" · Live" : p.title;
     const protocol=history ? "Same synthetic tests" : key==="Detectors" ? "Synthetic speech with timing" :
-      key==="Clips" ? "Synthetic clips without timing" : checks[key]?.hint || "Same volunteer validation set";
+      key===solo ? soloHint : key==="Clips" ? "Synthetic clips without timing" : checks[key]?.hint || "Same volunteer validation set";
     $("protocol").textContent=protocol+" · Lower is better";
     $("first").textContent=first.title;
     $("last").textContent=rows.length>1 ? label(last) : "";
@@ -186,7 +181,7 @@ function entry(run,data,groups) {
         const [key,points]=match;
         const p=points.find(p=>p.id===artifact);
         body.append(link("Compare ↗",build(artifact,"costs")),el("small",
-          (key==="Detectors" ? "Synthetic speech" : key==="Clips" ? "Synthetic clips" : "Validation")+" · "+describeRates(p)));
+          (key===solo ? "Single detector · Synthetic speech" : key==="Detectors" ? "Synthetic speech" : key==="Clips" ? "Synthetic clips" : "Validation")+" · "+describeRates(p)));
       } else body.append(el("small","No comparable score available."));
     }
     const price=el("small",charge==null ? "—" : charge>0 && charge<1e6 ? "<$0.001" : money(charge));
@@ -217,7 +212,9 @@ function activity(data,groups) {
     document.title=displayName(word)+" · Run "+requested+" · Wake words";
     $("play").href=base;
     $("play").textContent="← All runs";
-    $("words").hidden=true;
+    $("word").hidden=true;
+    $("monitor").hidden=false;
+    listener($("monitor"));
     document.querySelector("h1").replaceChildren(spoken(displayName(word)));
     document.querySelector(".heading p").textContent="Training run "+requested;
     $("activity").firstElementChild.hidden=true;

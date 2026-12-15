@@ -3,6 +3,8 @@
 // still have exact, transactional records in the processor.
 import archive from "./public/packs/history.json" with {type:"json"};
 import trial from "./public/packs/replay.json" with {type:"json"};
+import starter from "./public/packs/solo/starter.json" with {type:"json"};
+import names from "./public/packs/solo/names.json" with {type:"json"};
 import { benchmarksByPack } from "./public/js/candidates.js";
 import { cohorts } from "./public/js/cohorts.js";
 import { balanced, errors, pooled } from "./public/js/rates.js";
@@ -70,7 +72,7 @@ export function observations(data:Receipt,logs:Log) {
     ...volunteers,train:clips.train,validation:clips.validation,test:clips.test,pending:clips.pending};
   const reviews=reviewRows(data.runs,logs);
   // Study and publication keep each protocol and validation cohort separate.
-  const results=[...cohorts(data,snapshot,trial)].flatMap(([group,points])=>
+  const results=[...cohorts(data,snapshot,trial,[starter,names])].flatMap(([group,points])=>
     points.map((p:any,i:number)=>({group,order:i,...p})));
   return {effort,reviews,results};
 }

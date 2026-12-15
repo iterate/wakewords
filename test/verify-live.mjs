@@ -68,7 +68,7 @@ for (const name of [
   "training.md","js/costs.js","js/cohorts.js","costs.css","js/open.js","js/phrases.js","js/lab-ui.js","js/manage.js","js/cohort.js","lab.css","packs/models.json",
   "runs.css","js/runs.js","js/run-log.js","runs-card.png","runs-card-iterate.png","runs-card-jeeves.png",
   "words.css","js/words.js","js/examples.js",
-  "progress.css","rates.css","js/live.js","js/plot.js","js/rates.js","js/progress.js","packs/history.json","packs/replay.json",
+  "progress.css","rates.css","js/live.js","js/plot.js","js/rates.js","js/progress.js","packs/history.json","packs/replay.json","packs/solo/starter.json","packs/solo/names.json",
   "about.css","js/about.js","film-card.png","film-hero.webp","film/hero-480.webp","film/hero-810.webp","film/hero-1200.webp","cinema.css","js/film-notes.js","js/film.js","inline.mp4","film/standalone.js","film/desk.webp","film/controls.css","film/player.js","film/draw.js","film/score.mp3","film/desk-compact.webp",...[0,1,2,3,4].map(i=>"film/line-"+i+".mp3"),"film.jpg","wakewords.vtt","wakewords.mp4",
   "js/coach.js","guide/guide.mp3","guide/judge.mp3","guide/multiple.mp3","guide/prompt.mp3",
   "shortcuts.css","js/shortcuts.js","js/turn.js","js/rounds.js","js/reaction.js","replies-v1.json","examples/iterate.wav","examples/neg_mid_sentence.wav",
@@ -341,10 +341,17 @@ for(const word of monitored) {
 console.log("Verified",monitored.length,"practice banks, clips and releases");
 const method=digest(await local("training.md"));
 assert.equal(digest(Buffer.from(await (await get("/api/open/methods/"+method+".md")).arrayBuffer())),method);
+const reports=await Promise.all(["starter","names"].map(name=>local("packs/solo/"+name+".json").then(JSON.parse)));
 for(const word of [...monitored,"shared"]) {
   const bill=await (await get("/api/open/costs/"+word+"?log=1")).json();
   assert.equal(bill.method,method);
   assert.equal(bill.word,word);
+  const replay=reports.find(r=>r.words[word]);
+  if (replay) {
+    const {live}=replay.results[word];
+    assert.deepEqual(bill.series.Standalone.map(p=>p.id),[live,...replay.words[word]],word);
+    assert.ok(bill.series.Standalone.every(p=>p.fpr!=null && p.fnr!=null));
+  }
   if (process.env.REQUIRE_ANALYTICS && gameWords.includes(word)) {
     assert.equal(bill.source,"analytics",word);
     const latest=bill.reviews[0];

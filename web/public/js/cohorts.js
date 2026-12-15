@@ -1,6 +1,7 @@
 import { cohort, errors, series, balanced, timed } from "./rates.js";
 
 export const historyGroup="History", pack="Detectors", clips="Clips";
+export const solo="Standalone", soloHint="Synthetic speech · One detector at a time";
 export const title=r=>r.kind==="ikww1" ? "Network "+r.id.slice(0,7) : "Calibration "+r.version;
 
 export const checks={
@@ -9,9 +10,14 @@ export const checks={
   Noise:{tag:"stress",hint:"Same development calls and decoys at +6 dB SNR"},
 };
 
+function cost(r,base) {
+  return {id:r.id,title:"Run "+r.run,at:r.created,fit:base.fit+r.fitMs,
+    usd:base.usd+r.measuredNanoUSD,time:r.volunteers.ms};
+}
+
 // The historical protocol and each validation cohort get their own series.
 // A change of baseline or withheld examples must never look like a gain.
-export function cohorts(data,benchmark,trial) {
+export function cohorts(data,benchmark,trial,standalone=[]) {
   const result=new Map(), a=data.initial;
   const models=a?.comparison?.models;
   if (models?.some(m=>m.sha256===a.release)) {
@@ -41,13 +47,28 @@ export function cohorts(data,benchmark,trial) {
     // Pin both sides. A newer network for this word has no result until
     // it has actually been replayed with the other five on these trials.
     const test=trial?.words?.[data.word], base=points.at(-1);
+    // A single active detector has a different false-alarm rate from a
+    // pack. Join only identical trial banks and exact, replayed releases.
+    const bank=standalone.find(b=>b.protocol==="one-detector-v1" && b.reference===(a.release||data.release));
+    const one=bank?.results[data.word];
+    if (one && one.tests.every((n,i)=>n===benchmark.tests[data.word][i])) {
+      const score=id=>{
+        const stats=timed(one.tests,one.counts[id]);
+        return {...stats,id,score:balanced(stats)};
+      };
+      const rows=data.models.filter(m=>m.kind==="ikww1" && one.counts[m.id]).reverse();
+      if (rows.length) result.set(solo,[
+        {...score(one.live),title:"Live",at:base.at,fit:base.fit,usd:base.usd,time:0,
+          href:"/open?word="+data.word+"#models"},
+        ...rows.map(m=>({...score(m.id),...cost(m,base)})),
+      ]);
+    }
     if (!a.family && test && trial.protocol===benchmark.protocol && trial.reference===data.release) {
       const live={...base,title:"Live",time:0};
       for (const [kind,id] of [[pack,test.network],[clips,test.calibration]]) {
         const r=data.models.find(row=>row.id===id);
         if (!r) continue;
-        const fit={id,title:"Run "+r.run,at:r.created,fit:base.fit+r.fitMs,
-          usd:base.usd+r.measuredNanoUSD,time:r.volunteers.ms};
+        const fit=cost(r,base);
         if (kind===pack) {
           const stats=timed(benchmark.tests[data.word],test.counts);
           result.set(pack,[live,{...stats,score:balanced(stats),...fit}]);

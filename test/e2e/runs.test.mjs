@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { chromium,webkit } from "playwright-core";
 import { findChromium } from "../lib/browser-e2e.mjs";
+import { gameWords } from "../lib/roster.mjs";
 import { testWorker } from "../lib/worker.mjs";
 import { charts } from "../../web/insights.ts";
 import trial from "../../web/public/packs/replay.json" with { type:"json" };
@@ -31,7 +32,7 @@ for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
     const first=trial.words.computer.network;
     const part=(stage,units={},build=null)=>({stage,units,charge:1000,build,status:"done"});
     const record=(run,parts)=>({run,day:20799,method:bill.method,parts,estimatedNanoUSD:1000*parts.length});
-    bill.models=[{id:first,kind:"ikww1",run:1,fitMs:100,measuredNanoUSD:5000,volunteers:{ms:1000}}];
+    bill.models=[{id:first,kind:"ikww1",run:1,created:Date.UTC(2026,11,14),fitMs:100,measuredNanoUSD:5000,volunteers:{ms:1000}}];
     const receipts=[
       record(3,[part("context",{planWait:1}),part("planner",{modelCalls:1})]),
       record(2,[part("context"),part("network",{trainingClips:15},"1".repeat(64))]),
@@ -59,6 +60,16 @@ for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
     await page.goto(root+"/runs");
     await page.waitForSelector("#plot svg path");
     assert.equal(await page.locator("#runs .run").count(),3);
+    assert.equal(await page.inputValue("#comparison"),"Standalone");
+    assert.match(await page.innerText("#protocol"),/One detector/);
+    assert.match(await page.innerText("#metrics"),/29 → 300 of 1,270/);
+    assert.match(await page.innerText("#metrics"),/130 → 1201 of 1,654/);
+    assert.equal(await page.locator("#scores .line").count(),2);
+    assert.deepEqual(await page.locator("#word option").evaluateAll(options=>options.map(o=>o.value)),gameWords);
+    assert.equal(await page.getAttribute("#costs","href"),"/open?word=computer#costs");
+    assert.ok(await page.evaluate(()=>document.querySelector("#chart").getBoundingClientRect().bottom<=innerHeight));
+    await shot("standalone");
+    await page.selectOption("#comparison","History");
     assert.match(await page.innerText("#metrics"),/65 → 31 of 1,270/);
     assert.match(await page.innerText("#metrics"),/91 → 130 of 1,654/);
     assert.equal(await page.locator("#scores .line").count(),11);
@@ -95,7 +106,7 @@ for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
     assert.equal(await page.getAttribute("#run-1 time","datetime"),"2026-12-14T05:12:03.456Z");
     assert.match(await page.innerText("#run-1 .journal"),/gpt-6.3-astra/);
     assert.match(await page.innerText("#run-1 .tokens"),/1,876 tokens · 1,796 in · 80 out · 512 cached · 10 reasoning/);
-    assert.equal(await page.inputValue("#comparison"),"Detectors");
+    assert.equal(await page.inputValue("#comparison"),"Standalone");
     assert.equal(await page.evaluate(()=>scrollY),0);
     await page.click("#share");
     assert.equal(await page.evaluate(()=>window.sharedURL),root+pin);
@@ -126,13 +137,13 @@ for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
     await page.waitForSelector("#run-2[open] ol");
     assert.equal(await page.isVisible("#progress"),false);
     await page.click("#play");
-    await page.click('#words a[href$="jeeves"]');
+    await page.selectOption("#word","jeeves");
     await page.waitForSelector("#empty");
-    assert.equal(await page.innerText("#words [aria-current]"),"Jeeves");
+    assert.equal(await page.inputValue("#word"),"jeeves");
     assert.match(await page.innerText("#empty"),/No scheduled agent runs/);
-    await page.click('#words a[href$="garple"]');
+    await page.selectOption("#word","garple");
     await page.waitForSelector("#original");
-    assert.equal(await page.innerText("#words [aria-current]"),"Garple");
+    assert.equal(await page.inputValue("#word"),"garple");
     await page.locator("#original summary").click();
     assert.match(await page.innerText("#fit-note"),/Gemini speech requests/);
     assert.match(await page.innerText("#fits"),/epochs.*quantized.*seed/);
@@ -144,7 +155,7 @@ for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
       assert.ok((await response.arrayBuffer()).byteLength>100000);
     }
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
-    await page.click('#words a[href$="tuckle"]');
+    await page.selectOption("#word","tuckle");
     await page.waitForSelector("#original");
     await page.selectOption("#comparison","Noise");
     assert.match(await page.innerText("#protocol"),/\+6 dB/);

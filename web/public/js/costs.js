@@ -1,4 +1,4 @@
-import { checks, cohorts, historyGroup, pack, clips, title } from "./cohorts.js";
+import { checks, cohorts, historyGroup, pack, clips, solo, soloHint, title } from "./cohorts.js";
 export { cohorts } from "./cohorts.js";
 import { percent, describeRates, showRates } from "./rates.js";
 import { coordinates, curve, minutes, money, number } from "./curve.js";
@@ -149,7 +149,7 @@ function summary(data) {
 
 let word,selected,axis,group,archive,replay;
 const paper="https://github.com/iterate/wakewords/blob/main/COMMUNITY.md";
-const comparison=key=>key===pack || key===clips;
+const comparison=key=>key===pack || key===clips || key===solo;
 const build=id=>"/open?word="+word+"&build="+id+"#models";
 
 function trace(points) {
@@ -180,7 +180,8 @@ function trace(points) {
     "Fit minutes split logged training time evenly across six words. Dates come from the original model files." :
     "Each point includes measured costs and contributions up to that release. Some charges are unknown.";
   if (comparison(group)) {
-    $("comparison-note").replaceChildren(group===pack ?
+    $("comparison-note").replaceChildren(group===solo ?
+      "Costs and volunteer time are cumulative. Each call needs exactly one timely wake. " : group===pack ?
       "A wake must be correct, on time and happen once. " : "Clip tests ignore timing. ",link("Full results",paper));
   }
   $("score-list").replaceChildren(...rows.map((p,i)=>{
@@ -221,7 +222,7 @@ export async function costs(current,requested) {
   const set=data.series ? new Map(Object.entries(data.series)) : cohorts(data,archive,replay);
   selected??=requested;
   group??=[...set].find(([,points])=>points.some(p=>p.id===selected))?.[0];
-  if (!set.has(group)) group=set.keys().next().value;
+  if (!set.has(group)) group=set.has(solo) ? solo : set.keys().next().value;
   axis??=comparison(group) ? "usd" : "fit";
   const available=Boolean(group);
   for(const id of ["curve","range","result","results-table","axis","error-rates"]) $(id).hidden=!available;
@@ -232,12 +233,12 @@ export async function costs(current,requested) {
       group===historyGroup ? set.get(group).length+" builds · Synthetic speech · Lower is better" :
       group===pack ? "Live vs "+set.get(group)[1].title+" · All six on synthetic speech" :
       group===clips ? "Live vs "+set.get(group)[1].title+" · Synthetic clips without timing" :
-      checks[group]?.hint || group.slice(0,20)+" · Same volunteer validation set";
+      group===solo ? soloHint : checks[group]?.hint || group.slice(0,20)+" · Same volunteer validation set";
     if (available) trace(set.get(group));
     for(const btn of controls.children) btn.setAttribute("aria-pressed",String(btn.dataset.key===group));
   };
   controls.replaceChildren(...[...set.keys()].map(key=>{
-    const b=el("button",key.slice(0,20));
+    const b=el("button",key===solo ? "One detector" : key.slice(0,20));
     b.dataset.key=key;
     b.onclick=()=>{
       if (group===key) return;

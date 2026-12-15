@@ -1,4 +1,39 @@
-# First community training results
+# Community training results
+
+## One detector at a time
+
+15 December 2026 · [Training runs](https://wakewords.iterate.com/runs) · [Cost and volunteer time](https://wakewords.iterate.com/open?word=computer#costs)
+
+We replayed **14 experimental networks and seven live detectors** one at a time. Each row compares the live single-word download with the indicated experiment on exactly the same synthetic audio. Lower is better. The live detector made fewer errors of both kinds in all seven comparisons. The game still uses the live models.
+
+| Word and run | Training clips offered | Contributed minutes | Est. spend | False positives, live → run | False negatives, live → run |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [*Computer* · 7](https://wakewords.iterate.com/runs?word=computer&run=7&pack=128363755a37) | 12 | 3.70 | $0.3161 | 2.28% → 42.05% | 7.86% → 55.80% |
+| [*Iterate* · 5](https://wakewords.iterate.com/runs?word=iterate&run=5&pack=128363755a37) | 10 | 2.75 | $0.2211 | 0.79% → 18.11% | 7.92% → 80.71% |
+| [*Jeeves* · 4](https://wakewords.iterate.com/runs?word=jeeves&run=4&pack=128363755a37) | 8 | 2.35 | $0.2026 | 3.94% → 26.85% | 9.92% → 51.09% |
+| [*Bifbof* · 2](https://wakewords.iterate.com/runs?word=bifbof&run=2&pack=128363755a37) | 4 | 0.19 | $0.1074 | 1.66% → 1.85% | 8.86% → 97.85% |
+| [*Bimpse* · 1](https://wakewords.iterate.com/runs?word=bimpse&run=1&pack=128363755a37) | 2 | 0.16 | $0.0686 | 2.34% → 11.50% | 9.63% → 85.14% |
+| [*Naptu* · 1](https://wakewords.iterate.com/runs?word=naptu&run=1&pack=128363755a37) | 3 | 0.11 | $0.0767 | 3.61% → 14.52% | 10.17% → 82.93% |
+| [*Nooles* · 1](https://wakewords.iterate.com/runs?word=nooles&run=1&pack=128363755a37) | 3 | 0.35 | $0.0744 | 2.24% → 23.20% | 10.91% → 85.73% |
+
+For example, *Computer* run 7 cut false positives from 740 to 534 out of 1,270 tricky negatives compared with run 5. Misses rose from 833 to 923 out of 1,654 calls. The live detector had 29 false positives and 130 misses. A detector that rarely wakes can look good on one measure, so inspect both.
+
+Each call must wake exactly once from 140 ms before to 150 ms after the name ends. The negatives include soundalikes and mentions in conversation. Each utterance plays clean and in a simulated room. The percentages describe those repeated trials. They cannot predict false wakes per hour in a home, and they do not measure performance on volunteers. The earlier six-detector test below also counts other words interrupting. Keep those scores separate.
+
+The time and cost columns are cumulative through the model export. Minutes cover contributed recordings for that word, including unused parts. The same session can help several words. Spend includes the original speech estimate and the charges captured by the run ledger up to export. Later work and unpriced compute are excluded. Select **One detector** in the charts to explore every measured run. New releases appear in this comparison only after replay.
+
+### Reproduce these counts
+
+Use the [evaluation script](tools/standalone.py) with a prepared [Kit lab](https://git.iterate.com/repos/kit/tree/main/wakeword-lab) at [revision 913c154](https://git.iterate.com/repos/kit/commit/913c1541216e1abc0d46f3c3e4105e506482518c) and the [seven-name bank](tools/bootstrap/README.md). Set `WAKE_LAB` to that lab and `WAKE_WORK` to the matching seven-name workspace. The script downloads the pinned detector files, checks their hashes and verifies the complete trial fingerprint. It reads no volunteer audio. The first three isolated experiments must also reproduce the original per-detector results below.
+
+```sh
+python tools/standalone.py < web/public/packs/solo/starter.json > starter-check.json
+cmp web/public/packs/solo/starter.json starter-check.json
+python tools/standalone.py --spec tools/bootstrap/names.json < web/public/packs/solo/names.json > names-check.json
+cmp web/public/packs/solo/names.json names-check.json
+```
+
+## First community training results
 
 13 December 2026 · [Download the live pack](https://wakewords.iterate.com/packs/iterate-pack.ikww) · [All experimental weights](https://wakewords.iterate.com/open#models) · [Frozen instructions](https://wakewords.iterate.com/api/open/methods/2aef8a23ca3e91ea1e9203ee13dd4dc4a08654e71d15db39511387f08d634bf4.md)
 

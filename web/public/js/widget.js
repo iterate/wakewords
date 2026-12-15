@@ -75,13 +75,13 @@ function training(body,{effort:e,series,partial},state,render) {
   body.append(totals);
   const sets=Object.keys(series).filter(key=>series[key].length);
   if(!sets.length) return body.append(el("p","No comparable tests yet."));
-  if (!sets.includes(state.group)) state.group=sets[0];
+  if (!sets.includes(state.group)) state.group=sets.includes("Standalone")?"Standalone":sets[0];
   const rows=series[state.group],opts=div("opts");
   const axes=[["usd","Est. cost"],["time","Volunteer time"],["fit","Fit time"],["at","Date (UTC)"]]
     .filter(([key])=>rows.every(r=>Number.isFinite(r[key])) && rows.some(r=>r[key]>0));
   if(!axes.length) return;
   if(!axes.some(([k])=>state.axis===k)) state.axis=axes.find(([k])=>rows.at(-1)[k]!==rows[0][k])?.[0]??axes[0][0];
-  const groups=sets.map(key=>[key,key==="History"?"Synthetic speech":key]);
+  const groups=sets.map(key=>[key,key==="History"?"Synthetic speech":key==="Standalone"?"One detector · Synthetic":key]);
   opts.append(choose("Test set",groups,state.group,k=>{ state.group=k; state.point=null; render(); }),
     choose("Horizontal axis",axes,state.axis,k=>{ state.axis=k; render(); }));
   body.append(opts);

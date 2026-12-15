@@ -115,9 +115,14 @@ async function inventory() {
   archive=await get("/packs/models.json");
   const all=Object.keys(archive.files);
   const buildsCount=all.filter(n=>n.endsWith(".ikww")).length;
-  $("pack").href="/packs/iterate-pack.ikww";
-  $("pack").download="iterate-pack.ikww";
-  $("live").textContent="Starter pack · IKWW2 · "+size(archive.files["packs/"+archive.current+".ikww"].bytes);
+  $("pack").href="/packs/"+word+".ikww";
+  $("pack").download=word+".ikww";
+  $("pack").textContent="Download "+name;
+  const bundle=link("All six · "+size(archive.files["packs/"+archive.current+".ikww"].bytes),
+    "/packs/iterate-pack.ikww","button");
+  bundle.download="iterate-pack.ikww";
+  $("pack").after(bundle);
+  $("live").textContent="IKWW2 · One detector or the full starter pack";
   $("weights").replaceChildren(...archive.weights.map(key=>file(key.replace("weights/",""),key,archive.files[key])));
   $("digest").textContent="SHA-256 "+archive.release;
   $("inventory").textContent=buildsCount+" detector builds and "+(all.length-buildsCount)+" sets of original weights. MIT license.";

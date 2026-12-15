@@ -85,6 +85,8 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mixed practice, 
   await shot("trouble");
   await page.tap('nav a[href="#models"]');
   await page.waitForSelector("#builds details");
+  assert.equal(await page.getAttribute("#pack","href"),"/packs/computer.ikww");
+  assert.equal(await page.getAttribute("#pack + a","href"),"/packs/iterate-pack.ikww");
   await shot("releases");
   await page.fill("#search","twin");
   await page.tap("#builds summary");
