@@ -623,10 +623,15 @@ export class Study {
     const queue=this.agenda.queue();
     const queued=this.data.queued();
     const reviews=new Map(queue.map(({word,due})=>[word,{at:Math.ceil(due/60000)*60000}]));
+    // A vote can queue a first review long before the first evaluation.
+    // Join it at read time without creating a checkpoint or billing a fit.
+    const words=new Set([...Object.keys(training),...reviews.keys()]);
+    const empty:Training[string]={train:0,signals:0,negatives:0,validation:0,test:0,pending:0,
+      needsFit:false,version:0,baseline:null,scores:[]};
     return { ...history, release, today:feedback.today, truncated:feedback.truncated, ratings:feedback.rows,
       ratingsSource:"source" in feedback ? feedback.source : "projection",
-      training:Object.fromEntries(Object.entries(training).filter(([word])=>this.announced(word))
-        .map(([word,state])=>[word,{...state,queued:queued.get(word)??0,review:reviews.get(word)}])) };
+      training:Object.fromEntries([...words].filter(word=>this.announced(word))
+        .map(word=>[word,{...(training[word]??empty),queued:queued.get(word)??0,review:reviews.get(word)}])) };
   }
 
   // One heartbeat per app while there are subscribers. A burst still

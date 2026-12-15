@@ -56,6 +56,22 @@ test("A provider outage leaves playable lines and one bounded retry without disc
   assert.equal(bill.runs[0].estimatedNanoUSD+feedback.estimatedNanoUSD,bill.measuredNanoUSD);
   assert.equal(bill.stages.find(s=>s.stage==="planner").units.modelCalls,1);
   assert.doesNotMatch(JSON.stringify(bill),/temporary_failure|private provider|local-only/);
+
+  // A new name can stay behind this retry for a full hour. A rating
+  // schedules the first review even when nobody has uploaded audio yet.
+  const read=async path=>(await mf.dispatchFetch(api+path)).json();
+  assert.equal((await read("progress")).training.tuckle,undefined);
+  const first=vote("tuckle",seeds("tuckle")[0]);
+  const accepted=await mf.dispatchFetch(api+"events/"+release,{method:"POST",headers,body:JSON.stringify(first)});
+  assert.equal(accepted.status,200);
+  const {review}=await read("open/releases/tuckle");
+  assert.ok(review.at>=releasePage.review.at+30*60000);
+  const state=(await read("progress")).training.tuckle;
+  assert.ok(state?.review,"Show the first queued review before an evaluation exists");
+  assert.deepEqual(state.review,{at:review.at});
+  assert.equal(state.train+state.validation+state.test+state.pending,0);
+  assert.deepEqual(state.scores,[]);
+  assert.equal(requests,1,"A new rating must wait for its turn");
 });
 test("Play reuses the local seed bank and preserves order, weight, corrections and targeted practice",async t=>{
   const mf=await testWorker();
