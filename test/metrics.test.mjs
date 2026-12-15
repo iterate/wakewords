@@ -76,6 +76,40 @@ test("Pinned and historical runs query a shared snapshot without publishing or d
   assert.equal(points.length,2);
 });
 
+test("A lost chart correction repairs just its missing row, once, after ingestion",async t=>{
+  const {points,sql,start}=fixtures();
+  let now=1700000000000;
+  t.mock.method(Date,"now",()=>now);
+  const day=r=>String(r.day);
+  const a={day:11,measuredNanoUSD:100,ms:200},b={day:12,measuredNanoUSD:122,ms:300};
+  const live=[a,{...b,measuredNanoUSD:170}];
+  const read=(table,rows=live,mode="full")=>table.read("days","iterate",rows,day,mode);
+  const initial=start();
+  await read(initial,[a,b]);
+  now+=100;
+  await read(initial);
+  const lost=points.pop();
+  assert.equal(points.length,2);
+  now+=55000;
+  assert.deepEqual(await read(start()),{source:"projection",rows:live});
+  now+=6000;
+  assert.equal((await read(start(),[live[1]],"page")).source,"projection");
+  assert.equal(points.length,2);
+  const repairing=start(),queries=sql.length;
+  const requests=Array.from({length:40},()=>read(repairing));
+  for(const report of await Promise.all(requests)) assert.deepEqual(report,{source:"projection",rows:live});
+  assert.equal(sql.length,queries+1);
+  assert.equal(points.length,3);
+  const [fix]=points.slice(-1);
+  assert.deepEqual(fix.blobs,lost.blobs);
+  assert.deepEqual(fix.doubles.slice(1),[170,300]);
+  assert.ok(fix.doubles[0]>lost.doubles[0]);
+  points.push(lost); // A later delivery of the same point must also be harmless.
+  now+=6000;
+  assert.deepEqual(await read(repairing),{source:"analytics",rows:live});
+  assert.equal(points.length,4);
+});
+
 test("A truncated, inflated, missing or unavailable result cannot introduce a false record or zero",async()=>{
   const {start,read}=fixtures(),rows=[{word:"mom",tp:3}];
   for(const fn of [async()=>({rows:[]}),async()=>{throw Error("offline")},async s=>{

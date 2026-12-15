@@ -35,6 +35,7 @@ const assets = new Map([
   ["/runs","runs.html"],["/propose","propose.html"],
   ["/?test=mix&words=itty,pibler","index.html"],["/open?word=garple","open.html"],
   ["/?test=mix&words=sir,mom,oi,clippy,pickles,alfred","index.html"],["/open?word=alfred","open.html"],
+  ["/?test=mix&words=tuckle","index.html"],["/open?word=tuckle","open.html"],
   ["/previews","previews.html"],
   ["/open","open.html"],["/manage","manage.html"],
   ["/about","about.html"],["/faq","faq.html"],["/watch","watch.html"],
@@ -351,7 +352,12 @@ for(const word of [...monitored,"shared"]) {
     if (extra) {
       assert.equal(bill.initial.release,extra.release.sha256);
       assert.ok(bill.initial.fits.some(f=>f.weights && f.pack));
-      assert.ok(bill.initial.units.geminiClips>0);
+      if (extra.release.id==="tuckle") {
+        assert.equal(bill.initial.units.train,6800);
+        assert.equal(bill.initial.units.geminiCalls,0);
+        assert.equal(bill.initial.estimatedNanoUSD,0);
+        assert.equal(bill.initial.speakers.test,119);
+      } else assert.ok(bill.initial.units.geminiClips>0);
     }
     assert.ok(bill.pack.volunteers.browsers>=bill.volunteers.browsers);
     assert.ok(bill.pack.volunteers.ms>=bill.volunteers.ms);

@@ -116,12 +116,23 @@ export class Analytics {
     // Obsolete buckets (an edited vote, or an expired day) are tombstoned.
     if (old) for(const key of Object.keys(old.rows)) if(!Object.hasOwn(rows,key))
       points.push({key,values:columns[chart].map(()=>-1)});
+    // A binding can acknowledge a write that never makes it into SQL.
+    // Give normal ingestion a minute, then repair only stale readings.
+    // Keep serving the ledger until a later query confirms the repair.
+    let observed:Map<string,number[]>|undefined;
+    if (!renew && !points.length && at-old.at>=60000 && Object.keys(rows).length) {
+      observed=await this.queryRows(chart,scope);
+      for(const [key,values] of Object.entries(rows)) {
+        const prior=observed.get(key);
+        if (values.some((n,i)=>prior?.[i]!==n)) points.push({key,values});
+      }
+    }
     if (points.length || renew) {
       for (let i=0;i<points.length;i+=width)
         await this.write({chart,scope,at,points:points.slice(i,i+width)});
       this.kv.put(id,{at,renew:renew?at+86400000:old.renew,rows});
     }
-    return Object.keys(rows).length ? this.queryRows(chart,scope) : new Map<string,number[]>();
+    return observed ?? (Object.keys(rows).length ? this.queryRows(chart,scope) : new Map<string,number[]>());
   }
   private async queryRows(chart:Chart,scope:string) {
     const result=new Map<string,number[]>();
