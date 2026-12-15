@@ -2,6 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
+import {pins} from "../tools/replay-pins.mjs";
 import {gameWords} from "./lib/roster.mjs";
 import {initial} from "../web/ledger.ts";
 import {plainWords} from "../web/public/js/links.js";
@@ -291,4 +292,22 @@ test("The single-detector replay pins the synthetic bank and every public releas
       assert.deepEqual(compare(solo),rows);
     }
   }
+});
+
+test("Replay inputs preserve history across pages and add only new neural weights",async()=>{
+  const old=read("../solo/starter.json"), fresh="b".repeat(64);
+  const ledger=async path=>{
+    const url=new URL(path), word=url.pathname.split("/").pop();
+    assert.ok(Object.hasOwn(old.words,word));
+    const past=old.words[word].map(id=>({kind:"ikww1",id})).reverse();
+    return Response.json(url.search==="?before=9"?{word,models:past,before:null}:
+      {word,models:[{kind:"calibration"},...(word==="computer"?[{id:fresh,kind:"ikww1"}]:[])],before:9});
+  };
+  const result=await pins("starter",ledger);
+  assert.deepEqual(result,{...old,words:{...old.words,computer:[...old.words.computer,fresh]}});
+  const empty=async path=>Response.json({word:new URL(path).pathname.split("/").pop(),models:[],before:null});
+  await assert.rejects(pins("starter",empty),/history changed/);
+  const stuck=async()=>Response.json({word:"computer",models:[],before:9});
+  await assert.rejects(pins("starter",stuck));
+  await assert.rejects(pins("computer",ledger),/game bank/);
 });

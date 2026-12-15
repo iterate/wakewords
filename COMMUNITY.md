@@ -36,6 +36,17 @@ python tools/standalone.py --spec tools/bootstrap/names.json < web/public/packs/
 cmp web/public/packs/solo/names.json names-check.json
 ```
 
+### Measure a new release
+
+Collect the weight IDs from the public ledger, then replay that list. These commands use the seven-name bank prepared above.
+
+```sh
+node tools/replay-pins.mjs names > names-pins.json
+python tools/standalone.py --spec tools/bootstrap/names.json < names-pins.json > names-next.json
+```
+
+Use `starter` and omit `--spec` for the original three names. For other banks, use their name and matching `tools/bootstrap/<bank>.json`. The first command ignores calibrations and checks that every previously measured network is still listed in order. The second verifies the weights and recomputes every previous count before printing the expanded report. Neither step publishes a result or changes the game.
+
 ## First community training results
 
 13 December 2026 · [Download the live pack](https://wakewords.iterate.com/packs/iterate-pack.ikww) · [All experimental weights](https://wakewords.iterate.com/open#models) · [Frozen instructions](https://wakewords.iterate.com/api/open/methods/2aef8a23ca3e91ea1e9203ee13dd4dc4a08654e71d15db39511387f08d634bf4.md)

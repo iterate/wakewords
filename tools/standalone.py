@@ -126,5 +126,11 @@ for word, r in results.items():
         # Its isolated results must match the earlier independent replay.
         first = original["words"][word]
         assert r["counts"][first["network"]] == first["alone"]
+# When extending a published comparison, old trials must be identical.
+for word, old in pins.get("results", {}).items():
+    fresh = results[word]
+    assert fresh["live"] == old["live"] and fresh["tests"] == old["tests"], word
+    for key, counts in old["counts"].items():
+        assert fresh["counts"][key] == counts, (word, key)
 print(json.dumps(dict(protocol="one-detector-v1", reference=reference, cohort=pins["cohort"],
                       words=pins["words"], results=results), sort_keys=True))
