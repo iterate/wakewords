@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1] / "tools/bootstrap"
 sys.path.insert(0, str(ROOT))
 from bootstrap import check_phones, excluded_near
 from exchanges import pool, exchange
+from greetings import STARTS, aligned, schedule
 from freeze import results
 import receipts
 
@@ -37,6 +38,67 @@ class SpeechInputs(unittest.TestCase):
         for change in [dict(split="dev"), dict(split="test"), dict(end=42)]:
             with self.assertRaises(ValueError):
                 pool([*rows, dict(rows[-1], **change)])
+
+    def test_one_speaker_per_greeting_pair(self):
+        def rows(speaker):
+            return [dict(speaker=speaker, engine="piper", kind=k, word="sir", text=t, split="train",
+                         start=0, end=100 if k == "cmd" else -1, length=400)
+                    for k, t in [("cmd", "Sir, stop."), ("near", "Serve."), ("mid", "I said sir.")]]
+
+        source = rows("piper/voice/1") + rows("piper/voice/2")
+        def plan(entries, split="train"):
+            return schedule(entries, ["sir"], 2, random.Random(14), lambda speaker: split)
+
+        jobs = plan(source)
+        self.assertEqual(jobs, plan(source))
+        self.assertEqual(len(jobs), 2*len(STARTS))
+        self.assertNotIn("Oi", STARTS)
+        for lead in STARTS:
+            subset = [j for j in jobs if j[2].rstrip(", ") == lead]
+            self.assertEqual({j[2] for j in subset}, {lead+" ", lead+", "})
+            self.assertEqual(len({j[0] for j in subset}), 2)
+        for speaker, word, prefix, calls, quiet in jobs:
+            self.assertEqual({r["speaker"] for r in calls+quiet}, {speaker})
+            self.assertTrue(all(r["end"] >= 0 for r in calls))
+            self.assertTrue(all(r["end"] == -1 for r in quiet))
+        for split in ("test", "dev"):
+            with self.assertRaises(ValueError):
+                plan(source, split)
+        with self.assertRaises(ValueError):
+            plan(rows("piper/en_GB-cori/0"))
+        with self.assertRaises(ValueError):
+            plan([dict(r, split="test") for r in source])
+
+    def test_greeting_does_not_inherit_the_name_label(self):
+        class Voice:
+            def phonemize(self, text):
+                return [list(text)]
+        voice = Voice()
+        self.assertTrue(aligned(voice, "Hey, Sir, stop.", "Sir"))
+        self.assertTrue(aligned(voice, "Yo Sir.", "Sir"))
+        for text in ("Sir, stop.", "OK, Miss.", "Yo Siren.", "Hey notSir."):
+            self.assertFalse(aligned(voice, text, "Sir"))
+
+    def test_greeting_receipts_separate_readings_from_mixes(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "spec.json").write_text('{"sir":{}}')
+            bank = root / "runs" / "calls"
+            bank.mkdir(parents=True)
+            entry = dict(start="2026-01-02T12:00:00Z", end="2026-01-02T12:00:03Z", action="greetings",
+                         args=["calls"], success=True, volunteerSeconds=0, seconds=3, recipe="a"*64)
+            (root / "stages.jsonl").write_text(json.dumps(entry)+"\n")
+            def read(**override):
+                spec = dict(count=32, words=["sir"], seed=3, conversations=True, music=True, paired=False,
+                            focus=[], starters=["Hi","Yo"], speakers=2, pairs=4, copies=4, repeats=2,
+                            labels=dict(cmd=4, mid=4), pcmSHA256="a"*64, mixerSHA256="b"*64)
+                (bank / "samples.json").write_text(json.dumps(dict(spec, **override)))
+                return receipts.stages([root])[0]["settings"]
+            self.assertEqual(read()["count"], 32)
+            self.assertEqual(read()["pairs"], 4)
+            for bad in (dict(copies=1), dict(speakers=5), dict(labels=dict(mid=8)), dict(starters=["Hi","Hi"])):
+                with self.assertRaises(ValueError):
+                    read(**bad)
 
     def test_cross_head_negatives_and_probe_suffixes(self):
         excluded = excluded_near(json.loads((ROOT / "friends.json").read_text()))

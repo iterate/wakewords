@@ -228,3 +228,17 @@ tuckle exchanges exchanges --pairs 12288 --seed 121504
 ```
 
 Pass `--supplement exchanges` to the lab trainer to sample one quarter of each batch from this bank. Omit `--match` for this supplement. Its pairs compare a call with a contrast, while `--match` needs a clean and a noisy copy of the same utterance. Freeze by the usual development rule before any diagnostic test. Measure continuous speech separately using the [two-sentence replay](CONVERSATIONS.md).
+
+### Calling a name after a greeting
+
+[These replays](GREETINGS.md) show why “Yo, *Iterate*” is a hard example. Teach one detector to accept a direct call beginning with a short greeting and stay quiet on an ordinary mention. Keep bare calls in the main mix. Avoid relabeling every mention as a call or resetting the detector when speech pauses.
+
+After `synth`, use the same spec and workspace. For example, to prepare *Tuckle* run
+
+```sh
+tuckle greetings hello --repeats 64 --copies 8 --seed 121505
+```
+
+For each of 18 starters the script chooses 64 training voices per name, reusing a voice only after that starter has cycled through the pool. Each voice makes two continuous Piper readings. A direct call gets a target at the end of the name. A mention or a similar sound gets no target. Half the pairs have a written comma. The renderer must find the exact name’s phonemes after the greeting before a positive can enter the mix. The same synthesizer speaks both parts in one pass. This keeps the rhythm of a real phrase. We leave “Psst” and “Yoo-hoo” out of this bank and reserve *Oi* for its own detector.
+
+Each name adds 1,152 pairs, 2,304 readings and 18,432 training windows with independent changes in speed, level, room response, filtering and background sound. Allow 203 MiB per name. The receipt separates source readings from augmented windows and includes the ordered audio digest and code hash. Pass `--supplement hello` to `train` without `--match`. Keep the baseline, check both calls and mentions with the same lead-in, and measure false wakes during continuous speech before considering a change to the game.
