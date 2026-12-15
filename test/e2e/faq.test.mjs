@@ -34,6 +34,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · FAQ is reachable
   await cost.focus();
   await page.keyboard.press("Enter");
   assert.match(await page.innerText("main"),/16 US cents/);
+  assert.equal(await page.locator("a[href='/about#pause']").count(),1);
   const destinations=await page.evaluate(()=>[...new Set([...document.links].filter(l=>l.origin===location.origin).map(l=>l.pathname))]);
   for (const path of destinations) assert.ok((await page.request.get(origin+path)).ok(),path);
   if (phone) await page.setViewportSize({width:320,height:500});

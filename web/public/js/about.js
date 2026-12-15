@@ -24,38 +24,72 @@ async function setup() {
 }
 
 function stop(message) {
-  if (!playing) return;
-  cancelAnimationFrame(playing.animation);
-  playing.source?.stop();
-  playing.button.setAttribute("aria-pressed","false");
-  playing=null;
+  if (playing) {
+    cancelAnimationFrame(playing.animation);
+    playing.source?.stop();
+    playing.button.setAttribute("aria-pressed","false");
+    playing=null;
+  }
   $("what").textContent=message;
+  delete $("joined").dataset.now;
   tile?.clear();
   wave.clear();
   face.pose("sleep");
+}
+
+function showExamples() {
+  const joined=location.hash==="#pause";
+  $("singles").hidden=joined;
+  $("joined").hidden=!joined;
+  for (const link of document.querySelectorAll(".demo-tabs a")) {
+    if (link.hash===(joined?"#pause":"#demo")) link.setAttribute("aria-current","true");
+    else link.removeAttribute("aria-current");
+  }
+  stop(instruction());
+  if (joined || location.hash==="#demo") $("demo").scrollIntoView({block:"center"});
+}
+const instruction=()=>$("joined").hidden ? "Play a clip to see the detector work." : "Same two sentences. Try both pauses.";
+window.addEventListener("hashchange",showExamples);
+showExamples();
+
+async function fixture(name) {
+  const response=await fetch("/examples/"+name+".wav");
+  if (!response.ok) throw Error("Audio unavailable");
+  return new Int16Array(await response.arrayBuffer(),44);
+}
+
+// Cut only the boundary silence, on 20 ms hops. Both buttons feed the exact
+// same speech through a continuous detector, with different amounts of quiet.
+const boundary=3360*16;
+async function recording({sample,gap}) {
+  if (sample) return fixture(sample);
+  const [lead,call]=await Promise.all([fixture("neg_mid_sentence"),fixture("iterate")]);
+  const tail=call.subarray(600*16);
+  const pcm=new Int16Array(boundary+16*gap+tail.length);
+  pcm.set(lead.subarray(0,boundary));
+  pcm.set(tail,boundary+16*gap);
+  return pcm;
 }
 
 // A replay through the real browser detector. No microphone or activity bus.
 // Both fixtures are canonical mono 16 kHz PCM16 with a 44-byte WAV header.
 async function play(button) {
   const same=button===playing?.button;
-  stop("Play a clip to see the detector work.");
+  stop(instruction());
   if (same) return;
   const run=playing={button};
   button.setAttribute("aria-pressed","true");
   $("what").textContent="Loading…";
   try {
     context ??= new (window.AudioContext || window.webkitAudioContext)();
-    const [{engine,i},bytes]=await Promise.all([
+    const [{engine,i},pcm]=await Promise.all([
       pending ??= setup().catch(e=>{ pending=null; throw e; }),
-      fetch("/examples/"+button.dataset.sample+".wav").then(r=>{
-        if (!r.ok) throw Error("Audio unavailable");
-        return r.arrayBuffer();
-      }),
+      recording(button.dataset),
       context.resume(),
     ]);
     if (run!==playing) return;
-    const pcm=new Int16Array(bytes,44);
+    const gap=Number(button.dataset.gap)*16;
+    if (gap) $("joined").dataset.now="lead";
     const buffer=context.createBuffer(1,pcm.length,16000);
     const samples=buffer.getChannelData(0);
     for (let i=0;i<pcm.length;i++) samples[i]=pcm[i]/32768;
@@ -63,8 +97,6 @@ async function play(button) {
     source.buffer=buffer;
     source.connect(context.destination);
     engine.reset();
-    tile.clear();
-    wave.clear();
     face.pose("listen");
     $("what").replaceChildren(spoken("Listening for Iterate…"));
     const start=context.currentTime+.02;
@@ -75,6 +107,14 @@ async function play(button) {
       const elapsed=(context.currentTime-start)*16000;
       const until=Math.min(elapsed,pcm.length);
       while (pos+320<=until) {
+        if (gap && pos===boundary) {
+          $("joined").dataset.now="pause";
+          $("what").textContent="Pause…";
+        }
+        if (gap && pos===boundary+gap) {
+          $("joined").dataset.now="call";
+          $("what").textContent="Listening for the call…";
+        }
         const chunk=pcm.subarray(pos,pos+320);
         let energy=0;
         for (const v of chunk) energy+=(v/32768)**2;
@@ -90,9 +130,10 @@ async function play(button) {
         pos+=320;
       }
       if (elapsed<pcm.length) { run.animation=requestAnimationFrame(frame); return; }
+      delete $("joined").dataset.now;
       if (!tile.count()) {
         face.pose("sleep");
-        $("what").textContent="I stayed quiet.";
+        $("what").textContent=gap ? "I missed the call." : "I stayed quiet.";
       }
       tile.showPeak();
       button.setAttribute("aria-pressed","false");
@@ -103,12 +144,12 @@ async function play(button) {
     if (playing===run) stop("Couldn’t play that clip. Tap to retry.");
   }
 }
-for (const button of document.querySelectorAll("[data-sample]")) button.onclick=()=>play(button);
+for (const button of document.querySelectorAll(".examples button")) button.onclick=()=>play(button);
 document.addEventListener("visibilitychange",()=>{
-  if (document.hidden) stop("Playback stopped.");
+  if (document.hidden && playing) stop("Playback stopped.");
 });
 window.addEventListener("pagehide",()=>{
-  stop("Playback stopped.");
+  if (playing) stop("Playback stopped.");
   context?.close().catch(()=>{});
   context=null;
 });

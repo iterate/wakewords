@@ -7,14 +7,21 @@
 .about .watch a { display:inline-flex; align-items:center; min-height:44px; font-weight:630; }
 #demo { display:grid; justify-items:center; text-align:center; background:var(--surface); border:1px solid var(--rule);
   border-radius:30px; padding:clamp(14px,3svh,26px) clamp(10px,3vw,24px) 14px; margin:clamp(16px,4svh,36px) auto 42px; }
+.demo-tabs { display:flex; gap:2px; background:var(--soft); padding:3px; border-radius:24px; margin-bottom:12px; }
+.demo-tabs a { display:grid; place-items:center; min-height:40px; padding:0 clamp(8px,3vw,16px);
+  font-size:14px; font-weight:620; color:var(--muted); text-decoration:none; border-radius:22px; }
+.demo-tabs [aria-current] { color:var(--ink); background:var(--surface); box-shadow:0 1px 4px #18281518; }
 #demo #face { width:clamp(135px,20svh,190px); height:auto; margin:0 auto; }
 #demo:has([data-hit]) #face { color:#31b576; }
 #demo #pickup { width:100%; color:var(--muted); margin:5px auto 9px; }
-#demo #pickup svg:last-child { width:min(57vw,192px); height:30px; stroke:var(--voice); }
+#demo #pickup svg:last-child { width:min(57vw,192px); height:30px; stroke:var(--rule); }
+#demo:has([aria-pressed=true]) #pickup svg:last-child { stroke:color-mix(in srgb,var(--green) 60%,var(--muted)); }
+#demo:has([data-hit]) #pickup svg:last-child { stroke:#2ab476; }
 #demo #response { width:min(100%,260px); min-height:53px; }
 #demo .word-tile { width:100%; background:var(--paper); cursor:default; color:var(--ink); padding:10px 14px; border-radius:15px; }
 #demo .word-tile[data-hit] { background:var(--good); color:var(--green); }
-#demo .tile-top { font-size:15px; }
+#demo .tile-top { font-size:15px; gap:7px; }
+#demo .tile-top strong { color:inherit; }
 #demo #what { margin:10px auto 16px; min-height:21px; font-size:14px; color:var(--muted); }
 #demo:has([data-hit]) #what { color:var(--green); }
 .examples { width:min(100%,414px); display:grid; gap:8px; }
@@ -24,6 +31,14 @@
 .examples b { font-weight:780; }
 .examples button[aria-pressed=true] { color:var(--green); background:var(--good); }
 .examples button[aria-pressed=true]::before { clip-path:inset(22% round 2px); background:var(--green); }
+#joined { width:min(100%,380px); }
+#joined p { margin:0 0 14px; font-size:16px; line-height:1.35; text-wrap:balance; }
+#joined #call { display:block; margin-top:4px; }
+#joined[data-now="lead"] #lead,#joined[data-now="call"] #call { color:var(--ink); }
+#joined[data-now] .wake { color:inherit; }
+#joined .examples { grid-template-columns:1fr 1fr; }
+#demo #joined button { font-size:clamp(13px,4vw,16px); padding:8px 2px; justify-content:center; gap:3px; }
+#demo #joined button::before { width:21px; height:21px; }
 #demo small { margin-top:12px; font-size:12px; }
 .story { margin:36px auto 46px; }
 .story h2,#propose h2 { font-size:clamp(23px,4vw,29px); text-wrap:balance; }

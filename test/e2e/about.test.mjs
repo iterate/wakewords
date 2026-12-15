@@ -7,7 +7,7 @@ import { findChromium } from "../lib/browser-e2e.mjs";
 import { testWorker } from "../lib/worker.mjs";
 import { access,app,auth } from "../lib/identity.mjs";
 
-for (const engine of [webkit,chromium]) test(engine.name()+" · About plays real positive and negative examples, proposals need no account", {timeout:40000},async t=>{
+for (const engine of [webkit,chromium]) test(engine.name()+" · About plays real positive and negative examples, proposals need no account", {timeout:57000},async t=>{
   const executablePath=engine===webkit ? process.env.WEBKIT_PATH || webkit.executablePath() : findChromium();
   if (!executablePath || !existsSync(executablePath)) return t.skip("Install "+engine.name());
   const mf=await testWorker({...access,bindings:{WAKEWORD_OWNERS:JSON.stringify({"*":["operator"]})}});
@@ -53,6 +53,33 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · About plays real
   await page.tap("[data-sample=neg_mid_sentence]");
   await page.waitForFunction(()=>document.querySelector("#what").textContent==="I stayed quiet.");
   assert.equal(await page.locator(".word-tile[data-hit]").count(),0);
+  await page.goto(root+"/about#pause");
+  const short=page.locator('[data-gap="200"]'), long=page.locator('[data-gap="1200"]');
+  await short.waitFor();
+  assert.equal(await play.isVisible(),false);
+  await shot("pause");
+  await short.tap();
+  await page.waitForFunction(()=>document.querySelector("#what").textContent==="I missed the call.");
+  assert.equal(await page.locator(".word-tile[data-hit]").count(),0);
+  await long.tap();
+  await page.waitForSelector("#joined[data-now='lead']");
+  await page.waitForFunction(()=>document.querySelector("#what").textContent==="Pause…");
+  await page.waitForSelector("#joined[data-now='call']");
+  await page.waitForSelector(".word-tile[data-hit]");
+  assert.match(await page.innerText("#what"),/woke up at 5\.1/);
+  await shot("long");
+  await page.waitForSelector("#joined[data-now]",{state:"detached"});
+  assert.match(await page.innerText("#what"),/woke up/);
+  await page.setViewportSize({width:320,height:550});
+  await shot("small");
+  await short.tap();
+  await page.waitForSelector("#joined[data-now='lead']");
+  await page.focus("a[href='#demo']");
+  await page.keyboard.press("Enter");
+  await play.waitFor();
+  assert.equal(await page.locator(".examples button[aria-pressed=true]").count(),0);
+  assert.equal(await page.locator(".word-tile[data-hit]").count(),0);
+  assert.equal(await page.locator("#joined[data-now]").count(),0);
   assert.deepEqual(posts,[]);
   await page.setViewportSize({width:320,height:390});
   await page.tap("#first-results summary");

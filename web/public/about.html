@@ -28,7 +28,7 @@
   <link rel="stylesheet" href="/signals.css">
   <link rel="stylesheet" href="/about.css">
   <script defer src="/wakeword.js?v=3"></script>
-  <script type="module" src="/js/about.js?v=3"></script>
+  <script type="module" src="/js/about.js?v=4"></script>
   <link rel="stylesheet" href="/words.css">
   <link rel="stylesheet" href="/shortcuts.css">
   <script type="module" src="/js/shortcuts.js"></script>
@@ -40,18 +40,30 @@
       <h1>What wakes me up?</h1>
       <p class="intro">We’re building open-source wake words together. Every name listens at once: can a tiny neural net wake for <span class="wake">Computer</span>, lights on and stay quiet for My <span class="wake">computer</span> froze?</p>
       <p class="watch"><a href="/watch" aria-keyshortcuts="W">Watch the 52-second film</a></p>
-      <section id="demo" aria-label="Try two example recordings">
+      <section id="demo" aria-label="Try the detector">
+        <div class="demo-tabs" role="group" aria-label="Examples">
+          <a href="#demo" aria-current="true">One sentence</a>
+          <a href="#pause" id="pause">Two sentences</a>
+        </div>
         <div id="face" class="listener" data-pose="sleep" aria-hidden="true"></div>
         <div id="pickup" aria-hidden="true"></div>
         <div id="response"></div>
         <div id="what" role="status">Play a clip to see the detector work.</div>
-        <div class="examples">
+        <div class="examples" id="singles">
           <button type="button" data-sample="iterate" aria-pressed="false">
             <span><b class="wake">Iterate</b>, stop.</span>
           </button>
           <button type="button" data-sample="neg_mid_sentence" aria-pressed="false">
             <span>We need to <b class="wake">iterate</b> on this design before Friday.</span>
           </button>
+        </div>
+        <div id="joined" hidden>
+          <p><span id="lead">We need to <b class="wake">iterate</b> on this design before Friday.</span>
+            <span id="call"><b class="wake">Iterate</b>, stop.</span></p>
+          <div class="examples">
+            <button type="button" data-gap="200" aria-pressed="false">0.2 s pause</button>
+            <button type="button" data-gap="1200" aria-pressed="false">1.2 s pause</button>
+          </div>
         </div>
         <small>Synthetic voice · Your mic stays off</small>
       </section>
