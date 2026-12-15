@@ -96,3 +96,31 @@ test("The training container gets only open training rows with validation separa
   await assert.rejects(trainNetwork(data,bucket,"computer",true,bad),/compatible standalone/);
   assert.equal(published.length,2);
 });
+
+test("Skip a missing audio class before the sandbox, and reject a one-sided fit after augmentation",async()=>{
+  const files=new Map();
+  const sample=async(label,count,volume)=>{
+    const audio=new Int16Array(count).fill(volume);
+    const digest=await sha256(audio);
+    files.set(clipKey(digest),clipWav(audio));
+    return {digest,label,split:"train",open:true};
+  };
+  const call=await sample("tp",3200,66);
+  const quiet=await sample("tn",3200,-66);
+  const pool=[call,quiet];
+  const bucket={get:async key=>new Response(files.get(key))};
+  const data={fold:(_word,split)=>split==="train" ? pool : [],trained:()=>false,
+    publish:()=>assert.fail("A one-sided batch cannot release weights")};
+  const skip="Audio check needs a wake call and ordinary speech";
+  const never=()=>assert.fail("No sandbox cost for a one-sided batch");
+  for (const weak of [await sample("tp",3199,2000),await sample("fn",3200,65),await sample("fp",40000,0)]) {
+    const slot=weak.label==="fp"?1:0, saved=pool[slot];
+    pool[slot]=weak;
+    assert.equal(await trainNetwork(data,bucket,"computer",true,never),skip);
+    pool[slot]=saved;
+  }
+  for (const [train_pos,train_neg] of [[1,0],[0,2]]) {
+    const invoke=()=>Response.json({train_pos,train_neg,rejected_sanity:1,dropped_cap:0});
+    assert.equal(await trainNetwork(data,bucket,"computer",false,invoke),skip);
+  }
+});

@@ -112,11 +112,14 @@ test("Legacy scheduled replies keep their exact time and number, without owner t
   begin("schedule",5);
   reply("sensitive"); // An untagged reply cannot belong to an explicitly tagged run.
   say("agent.replied",{run:5,model:"gpt-6.3-astra",message:"https://sensitive.example"});
+  say("trainer.finished",{run:5,message:"Audio check needs a wake call and ordinary speech"});
+  say("trainer.finished",{run:5,message:"sensitive"});
   say("run.finished",{run:5,action:"wait"});
   const receipts=[5,4,3,2,1].map(run=>({run,day:Math.floor(now/86400000),
     parts:[{stage:"context",units:{workerRequests:Number(run===1)}}]}));
   const page=publicLogs(s.sql,"computer",receipts,true);
   assert.doesNotMatch(JSON.stringify(page),/sensitive|owner|edits/);
+  assert.equal(page.runs[0].log.find(e=>e.kind==="trainer.finished").result,"Audio check needs a wake call and ordinary speech");
   assert.equal(page.earlier[0][1].message,"Early report.");
   assert.equal(page.runs[1].log,undefined);
   assert.equal(page.runs[2].log[1].kind,"agent.failed");

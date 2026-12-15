@@ -1,3 +1,4 @@
+import { audioCheck } from "./readout.ts";
 import { lesson } from "./public/js/lesson.js";
 // Public log of scheduled work. The journal also holds private conversations,
 // sample IDs, identities and errors. Do not serialize its rows or spread a body.
@@ -20,7 +21,7 @@ function event({at,kind,body}:Row):Event|undefined {
       return {at,kind,train:count(b.train),validation:count(b.validation),pending:count(b.pending)};
     case "trainer.finished": {
       const build=typeof b.message==="string" && /^[a-f0-9]{64}$/.test(b.message) ? b.message : undefined;
-      const result=["Already released","Needs public examples of both classes"].includes(b.message) ? b.message : undefined;
+      const result=["Already released","Needs public examples of both classes",audioCheck].includes(b.message) ? b.message : undefined;
       return {at,kind,build,result};
     }
     case "agent.requested": case "screening.started":

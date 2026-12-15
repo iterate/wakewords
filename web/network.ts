@@ -1,4 +1,4 @@
-import { limits,measure,neuralRecipe } from "./readout.ts";
+import { audioCheck,limits,measure,neuralRecipe } from "./readout.ts";
 import { Meter,sandbox } from "./meter.ts";
 import type { Units } from "./pricing.ts";
 import type { Dataset,Row } from "./dataset";
@@ -24,6 +24,17 @@ export function scoredClips(validation:Row[],results:unknown) {
   return rows.map(r=>({...r,fired:positive(r) ? triggers.get(r.digest)===1 : triggers.get(r.digest)!==0}));
 }
 
+// Match the sandbox's 200 ms and 0.002 RMS floor. Only use this to
+// skip an unusable batch. The sandbox still checks and counts every clip.
+function audible(bytes:Uint8Array) {
+  const pcm=new Int16Array(bytes.buffer,bytes.byteOffset,bytes.length/2);
+  if (pcm.length<3200) return false;
+  const minimum=pcm.length*(32768*.002)**2;
+  let energy=0;
+  for (const value of pcm) if ((energy+=value*value)>=minimum) return true;
+  return false;
+}
+
 // This trainer is the single-head C99 network. It has a different file
 // format from the serving detector. Do not feed it a multi-head pack.
 export async function trainNetwork(data:Dataset,bucket:R2Bucket,word:string,light:boolean,
@@ -35,6 +46,7 @@ export async function trainNetwork(data:Dataset,bucket:R2Bucket,word:string,ligh
   const inputs=examplesOf(train);
   const source=await sha256(new TextEncoder().encode(JSON.stringify({recipe,inputs})));
   if (data.trained(word,source)) return "Already released";
+  const classes=new Set<boolean>();
   const samples=async(rows:Row[])=>{
     const result=[];
     for (const row of rows) {
@@ -42,6 +54,7 @@ export async function trainNetwork(data:Dataset,bucket:R2Bucket,word:string,ligh
       if (!obj) throw Error("Clip unavailable");
       const sound=new Uint8Array(await obj.arrayBuffer()).subarray(44);
       if (await sha256(sound)!==row.digest) throw Error("Corrupt clip");
+      if (row.split==="train" && audible(sound)) classes.add(positive(row));
       let raw="";
       for(let i=0;i<sound.length;i+=8192) raw+=String.fromCharCode(...sound.subarray(i,i+8192));
       result.push({id:row.digest,pcm16_b64:btoa(raw),is_pos:positive(row),
@@ -49,7 +62,9 @@ export async function trainNetwork(data:Dataset,bucket:R2Bucket,word:string,ligh
     }
     return result;
   };
-  const body=JSON.stringify({...recipe,samples:await samples(train),eval_samples:await samples(validation)});
+  const offered=await samples(train);
+  if (classes.size<2) return audioCheck;
+  const body=JSON.stringify({...recipe,samples:offered,eval_samples:await samples(validation)});
   const stillCurrent=()=>JSON.stringify(examplesOf(selectAudio(data.fold(word,"train"),limits.trainPerClass)))===JSON.stringify(inputs) &&
     JSON.stringify(examplesOf(selectAudio(data.fold(word,"validation"),limits.validationPerClass)))===JSON.stringify(examplesOf(validation));
   if (!stillCurrent()) throw Error("Dataset changed");
@@ -69,9 +84,11 @@ export async function trainNetwork(data:Dataset,bucket:R2Bucket,word:string,ligh
   if (sampleCounts.droppedExamples===0 && sampleCounts.rejectedClips<=train.length)
     sampleCounts.acceptedClips=train.length-sampleCounts.rejectedClips;
   bill.add(sampleCounts);
+  if (sampleCounts.positiveExamples===0 || sampleCounts.negativeExamples===0) return audioCheck;
   const bytes=Uint8Array.from(atob(result.ikww_b64),c=>c.charCodeAt(0));
   if (bytes.length!==30484 || bytes[8]!==1 || await sha256(bytes)!==result.sha256) throw Error("Invalid detector");
   assemble([{name:word,bytes}]); // validates model name, version, length and CRC
+  if (!sampleCounts.positiveExamples || !sampleCounts.negativeExamples) throw Error("Missing training counts");
   if (!stillCurrent()) throw Error("Dataset changed");
   const checked=scoredClips(validation,result.metrics?.clip_results);
   const metrics=checked.length ? {protocol:"one-wake-v1",...measure(checked)} : null;

@@ -5,6 +5,7 @@ export { partition } from "./public/js/cohort.js";
 export type Partition = ReturnType<typeof partition>;
 export type Sample = { label:string; x:number[]; fired:boolean; split:Partition; group:string };
 
+export const audioCheck = "Audio check needs a wake call and ordinary speech";
 export const recipe = parameters.calibration;
 export const limits=parameters.network;
 export const neuralRecipe=(word:string,light:boolean)=>({word,rounds:light?limits.light:limits.standard,

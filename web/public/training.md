@@ -76,7 +76,7 @@ Start from the [“Iterate” IKWW1 weights](https://github.com/iterate/wakeword
 
 Use the published inputs in order. The selection limits each browser to 32 clips per word per split before applying the per-class limits. Use the public clip hash as both sample ID and weighting key. This gives every distinct clip its own weight and keeps browser identifiers private. Reset the output head, use four-frame windows and the published seed. Use the trainer’s room, noise, speed and level augmentation. Mark missing word endings as unknown (-1). The trainer estimates the end from the sound level. It can pick a trailing command word, so check command performance separately.
 
-Count submitted clips, rejections and augmented examples separately. The trainer rejects inputs shorter than 200 ms or below 0.002 RMS relative to full scale. Report accepted original clips only when the trainer reports the rejection count and no capacity drops. A capacity drop can affect an original or a generated copy.
+Count submitted clips, rejections and augmented examples separately. The trainer rejects inputs shorter than 200 ms or below 0.002 RMS relative to full scale. Skip the sandbox if that check leaves either class empty. Check the returned counts again before publishing. Background audio from the negative bank cannot stand in for all the contributed negative examples. Report accepted original clips only when the trainer reports the rejection count and no capacity drops. A capacity drop can affect an original or a generated copy.
 
 ## Reading the evidence
 
