@@ -271,11 +271,14 @@ function advance(label, word, ratings=[]) {
   const target = targetWord();
   if (!target) return;
   const prompt = unquote(line(target));
-  const outcome = { tp: "Correct", tn: "Stayed quiet", fn: "Missed", fp: "False wake" }[label];
+  const choice=opinion(prompt);
+  const outcome = choice ? "Feedback only" : { tp: "Correct", tn: "Stayed quiet", fn: "Missed", fp: "False wake" }[label];
   const pass = label === "tp" || label === "tn";
-  if (pass) ++right;
-  else if (label === "fn") ++misses;
-  else if (label === "fp") ++falseWakes;
+  if (!choice) {
+    if (pass) ++right;
+    else if (label === "fn") ++misses;
+    else if (label === "fp") ++falseWakes;
+  }
   const comparison = previous ? [
     "Current · " + describeWakes(currentWakes),
     "Previous · " + describeWakes(previousWakes),
@@ -284,10 +287,10 @@ function advance(label, word, ratings=[]) {
   if (ratings.length>1) for (const [name,verdict] of ratings) {
     comparison.push(cards.get(name).title+" · "+({tp:"Correct wake",fp:"False wake",tn:"Stayed quiet",fn:"Missed"})[verdict]);
   }
-  responses.push({ prompt, outcome, pass, comparison, label });
+  responses.push(choice ? {prompt,outcome,comparison:[],label:"vote"} : {prompt,outcome,pass,comparison,label});
   currentWakes = [];
   previousWakes = [];
-  if (mixed) deck.judged(step,ratings);
+  if (mixed && !choice) deck.judged(step,ratings);
   bus.emit("prompt.completed", { promptId, index:step-firstStep });
   promptId = null;
   ++step;
@@ -596,7 +599,7 @@ function render() {
     cue="Help train these words?";
   } else if (completed) {
     const rated=right+misses+falseWakes;
-    cue=looping() ? "Thanks for helping!" : rated>1 ? "I got "+right+" of "+rated+" right" :
+    cue=looping() || !rated ? "Thanks for helping!" : rated>1 ? "I got "+right+" of "+rated+" right" :
       right ? "I got it right!" : misses ? "I missed it" : "I woke up by mistake";
   } else if (checking) {
     cue=hit ? "Mic works!" : say("hello");
@@ -666,11 +669,11 @@ function promptPhase() {
 function submit(decisions) {
   if (!running || checking || between || !decisions.length) return;
   if (feedback.wakes().some(e=>!decisions.some(d=>d.id===e.id))) return;
-  const saved=[];
+  const saved=[], choice=mixed && promptId && opinion(deck.line(step)?.text);
   for (const {word,label,id,method,unheard} of decisions) {
     if (unheard) bus.emit(label==="fn" ? "ui.reported_miss" : "ui.reported_quiet",{model:word,promptId});
     else if (!feedback.rate(word,label,decisions.length>1,id,method)) continue;
-    tally[label]++;
+    if (!choice) tally[label]++;
     saved.push([word,label]);
   }
   if (!saved.length) {

@@ -286,3 +286,21 @@ recalibrate address pauses && score_trio pauses --onset --adaptive
 ```
 
 The public stage log records training time, the speech sources, the counts of hard mixes and the training slot for each new fit. Only the website’s own queue needs a reservation. Anyone reproducing the experiments locally can run these commands without signing in.
+
+### Testing “Let’s get *Iterate*”
+
+Hold the starting weights, seed, batches per epoch and optimizer settings fixed. *Control* keeps the ordinary sentence supplement. *Invite* substitutes the [invitation pairs](BOUNDARY.md), one quarter of each batch. They include indirect requests, other mentions of the name and sound-alikes. Neither the “case” nor the “slide” recording is a training example. The two supplements have different sizes, so examples in the smaller one repeat more often.
+
+```sh
+trio greetings indirect --turns --invitations --repeats 128 --copies 8 --seed 121515
+compare_invitation() {
+  trio train "$1" --samples scenes --supplement "$2" --init address --warp \
+    --window-loss .26 --delay 1 --epochs 5 --qat 3 --lr .00054 --qat-lr .00018 --device mps --seed 1899 &&
+  score_trio "$1" --onset --adaptive &&
+  recalibrate "$1" "$1-off" && score_trio "$1-off"
+}
+compare_invitation control inside
+compare_invitation invite indirect
+```
+
+Check [timing on matched speech](BOUNDARY.md), [responses to direct calls and mentions](SITUATIONS.md) and continuous background audio separately. A detector that responds to every invitation can pass the first test while waking on mentions someone wanted it to ignore.

@@ -225,6 +225,7 @@ for (const word of plainWords) {
   contexts.set(word,rows);
 }
 export const inSentence=text=>inContext.get(text);
+export const questions=new Map([...contexts.values()].flat().filter(p=>opinion(p.text)).map(p=>[p.id,p]));
 
 // Controlled examples from Studio, including single words which are
 // deliberately unavailable to the free-form prompt generator.

@@ -1,12 +1,16 @@
 # Does a name in the middle count?
 
-Try [*Iterate* in a sentence](https://wakewords.iterate.com/?test=sentences&words=iterate#mic) or [the same game with all 17 names](https://wakewords.iterate.com/?test=sentences#mic).
+[Move the timing slider](https://wakewords.iterate.com/about#timing) · [Try *Iterate* in a sentence](https://wakewords.iterate.com/?test=sentences&words=iterate#mic) · [Try all 17 names](https://wakewords.iterate.com/?test=sentences#mic)
 
 “Can you hear me, *Iterate*?” and “Can you hear *Iterate*?” have different clues **before** the name. They make a useful training pair. In “Let’s get *Iterate* on the case” and “Let’s get *Iterate* on the slide”, the part that changes the meaning comes later. A listener might want both, one or neither to wake the device. We ask about that preference and exclude both lines from the training clips.
+
+The [practice page](https://wakewords.iterate.com/open?word=iterate#preferences) counts how many sessions wanted a wake on each line over 30 days. Each session contributes at most one answer per line. We use the latest revision of each rating, leave out conflicting answers and ignore other names firing. These preferences count toward volunteer time. They do not score the model, count as training examples or queue a review. An opted-in recording of the full session can contain the spoken lines.
 
 ## How much can it hear?
 
 The [audio front end](../../runtime/wake_word_dsp.h) takes 512 samples at 16 kHz every 320 samples. Each frame covers 32 ms. The [causal network](../../runtime/wake_word_net.c) has nine five-tap layers with dilations 1, 1, 1, 2, 2, 3, 4, 6 and 8. One score uses the current feature vector and 112 earlier ones, covering **32 + 112 × 20 = 2,272 ms**. The noise and level estimates also retain earlier sound statistics. The network cannot read future frames.
+
+The start of “Let’s get” through the end of *Iterate* took **499 to 1,075 ms** in our 16 readings of the “case” line (median 634 ms). The entire cue fits in one score’s history, even for the slowest of these voices. That gives the detector a chance to recognize the invitation. It still cannot use a noun the speaker hasn’t said yet.
 
 The browser averages four recent scores for *Iterate*. A final check may wait up to another 100 ms before accepting a proposal. The release test counts a call as timely if that detector fires exactly once from 140 ms before to 150 ms after the marked end of the name. This is a scoring rule. The detector keeps listening after that time.
 
@@ -43,12 +47,23 @@ The first four columns of measurements count timely responses. The last counts *
 
 ## Repeat the experiment
 
+The [event file](replays/boundary.json) lets you recount every operating point without downloading speech or running a model. Each entry records detector events in 16 kHz samples. A missing entry means the detector stayed silent. The rows follow the voice list in order. For each voice they follow the prompt list once in quiet and again in the room. The final four columns count activations at any time. “All controls” sums the seven naturally spoken controls and excludes the matched edit.
+
+```sh
+cd tools/bootstrap
+python deadline.py replays/boundary.json --sweep
+```
+
+To generate a fresh comparison, return to the repository root.
+
 Use the [conversation setup](CONVERSATIONS.md#reproduce-the-comparison) with development rooms. These two commands use local speech synthesis. The only output files are measurements.
 
 ```sh
 python tools/bootstrap/conversations.py --boundary --room > "$WAKE_WORK/intent-a.json"
 python tools/bootstrap/conversations.py --boundary --room --other-voices > "$WAKE_WORK/intent-b.json"
 ```
+
+To save the events, use `python tools/bootstrap/deadline.py result.json --add shipped "$WAKE_WORK/intent-a.json" "$WAKE_WORK/intent-b.json"`. Repeat `--add LABEL FIRST_FILE SECOND_FILE` on the same command for each additional model. The tool checks the audio digests and cue positions, recomputes the timing decisions and compares events up to the splice.
 
 To try a different model, append `--substitute originals=PATH` to both commands before redirecting their output. Use the three-name detector file from the [public experiments](https://wakewords.iterate.com/open?word=iterate#models). Check the audio digests and marked boundaries match across runs.
 

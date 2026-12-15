@@ -149,6 +149,22 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · mixed practice, 
     assert.equal(data.label,i%2===0?"fn":"tn");
   }
   await page.tap("#mic-btn");
+  await page.goto(root+"/open?word=iterate#preferences");
+  await page.waitForSelector("#opinions .line");
+  assert.match(await page.innerText("#opinions"),/case\.[\s\S]*Wake up 1 · Stay asleep 0[\s\S]*slide\.[\s\S]*Wake up 0 · Stay asleep 1/);
+  assert.ok(await page.locator("#opinions").evaluate(node=>node.getBoundingClientRect().bottom<=innerHeight));
+  assert.doesNotMatch(await page.innerText("#trouble"),/on the case|on the slide/);
+  await shot("preferences");
+  await page.locator("#opinions .line a").first().tap();
+  await page.tap("#mic-btn:enabled");
+  await page.waitForSelector("#live.on");
+  assert.match(await page.innerText("#cue"),/on the case/);
+  await page.evaluate(()=>{window.speak(true);return window.finishedSpeaking;});
+  await page.waitForSelector("#judge");
+  await page.tap("#incorrect");
+  await page.waitForSelector("body.finished");
+  assert.equal(await page.textContent("#cue"),"Thanks for helping!");
+  assert.match(await page.textContent("#results-list"),/Feedback only/);
   for (const [text,rule] of [["OK, Iterate.","Calling by name"],["Hey, did you try Iterate?","Just a mention"]]) {
     const {id}=seeds("iterate").find(p=>p.text===text);
     await page.goto(root+"/?test=mix&words=iterate&phrase="+id+"#mic");

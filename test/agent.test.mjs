@@ -195,6 +195,42 @@ test("Anonymous sessions share the release lab and count as independent votes",a
   assert.deepEqual(outbound,[]);
 });
 
+test("Same-prefix choices keep revisions and effort, outside scores and agent work",async t=>{
+  const requests=[];
+  const mf=await testWorker({...access,bindings:{...access.bindings,OPENAI_API_KEY:"local-only"},outboundService:r=>{
+    if (new URL(r.url).hostname!=="api.openai.com") return access.outboundService(r);
+    requests.push("agent");
+    return Response.json({},{status:503});
+  }});
+  t.after(()=>mf.dispose());
+  const get=async path=>(await mf.dispatchFetch(api+path)).json();
+  const post=async event=>assert.equal((await mf.dispatchFetch(api+"events/"+release,
+    {method:"POST",headers,body:JSON.stringify(event)})).status,200);
+  const line=seeds("iterate").find(p=>p.text.endsWith(" on the case."));
+  const answer={...vote("iterate",line),position:0,workMs:2100};
+  await post(answer);
+  await post({...answer,id:randomUUID(),label:"tp"});
+  await post({...answer,id:randomUUID(),word:"computer",label:"fp"});
+  await post({...vote("iterate",line),label:"fp"});
+  const deck=()=>get("phrases?words=iterate");
+  const result=await deck();
+  assert.deepEqual(result.preferences,[{word:"iterate",ending:"case",wake:1,quiet:1}]);
+  assert.deepEqual((await get("phrases?words=computer")).preferences,[]);
+  assert.equal((await get("phrases?words=iterate&play=1")).preferences,undefined);
+  assert.equal(result.lines.find(p=>p.id===line.id).trials,0);
+  const board=await get("dashboard/"+release);
+  assert.deepEqual(board.rows,[]);
+  assert.deepEqual(board.sessions,[]);
+  assert.deepEqual((await get("progress")).ratings,[]);
+  await post({...answer,revision:1,label:"tn"});
+  assert.deepEqual((await deck()).preferences,[{word:"iterate",ending:"case",wake:0,quiet:1}]);
+  await post({...answer,revision:2,label:"removed",workMs:undefined,position:undefined});
+  assert.deepEqual((await deck()).preferences,result.preferences);
+  assert.equal((await get("open/releases/iterate")).review.at,null);
+  assert.deepEqual((await get("open/costs/iterate")).practice,{prompts:1,batches:1,ms:2100});
+  assert.deepEqual(requests,[]);
+});
+
 test("Revisions replace phrase failures, with no recording or phrase text in the log",async t=>{
   const mf=await testWorker();
   t.after(()=>mf.dispose());

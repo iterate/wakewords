@@ -1,6 +1,7 @@
 import { benchmarksByPack } from "./candidates.js";
 import { voiceCheck } from "./rates.js";
 import { spoken } from "./words.js";
+import { opinion } from "./opinions.js";
 import { legacyModels,plainWords,playableLine,quickPath,displayName } from "./links.js";
 import { $,audio,choose,durations,el,get,labels,link,troubleRow,tryLine } from "./lab-ui.js?v=3";
 import { liveQuery,reviewTime } from "./live.js";
@@ -24,7 +25,7 @@ const test=plainWords.includes(word) ? quickPath([word],"mix") : "/c/"+word+"/jo
 $("play").href=test;
 $("dataset").href=route("clips");
 document.title=name+" · Open lab";
-let tab,archive,limit=8;
+let tab,archive,showQuestions,limit=8;
 
 function file(label,path,data) {
   const a=link(label+" · "+size(data.bytes),asset(path,data));
@@ -244,8 +245,14 @@ async function practice() {
     $("lines").parentElement.hidden=true;
     return;
   }
-  const [data,{challenges,draw}]=await Promise.all([get("/api/phrases?words="+word),import("./phrases.js")]);
-  data.lines=data.lines.filter(playableLine);
+  const [data,{challenges,draw,seeds}]=await Promise.all([get("/api/phrases?words="+word),import("./phrases.js")]);
+  const questions=seeds(word).filter(p=>p && opinion(p.text));
+  $("preferences").hidden=!questions.length;
+  $("opinions").replaceChildren(...questions.map(p=>{
+    const votes=data.preferences?.find(c=>c.word===word && p.text.endsWith(" "+c.ending+"."));
+    return tryLine(p,votes ? "Wake up "+votes.wake+" · Stay asleep "+votes.quiet : "No votes yet");
+  }));
+  data.lines=data.lines.filter(p=>playableLine(p) && !opinion(p.text));
   const rated=data.lines.filter(p=>p.trials);
   const difficult=rated.filter(p=>p.failures ?? p.misses+p.falseWakes).slice(0,12);
   // A player report takes precedence over a lab example on the same line.
@@ -306,10 +313,16 @@ async function refresh() {
     }
     if (id==="clips" && ![...document.querySelectorAll("audio")].some(p=>!p.paused)) await examples();
     ready(id);
+    if (showQuestions && id==="practice" && !$("preferences").hidden) {
+      showQuestions=false;
+      $("preferences").scrollIntoView({block:"center"});
+    }
   } catch(e) {if (tab===id) error(e);}
 }
 function view() {
+  showQuestions=location.hash==="#preferences";
   tab=["practice","clips","costs"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "models";
+  if (showQuestions) tab="practice";
   for (const a of document.querySelectorAll("nav a")) {
     const id=a.hash.slice(1);
     $(id).hidden=id!==tab;
