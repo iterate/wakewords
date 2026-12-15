@@ -154,6 +154,10 @@ def stage(args, log):
                            if row.split()[1].endswith("tokenizer.json"))
             digest, path, url = archive.split()
             tokens = json.loads(variety.archive(path, url, digest).read_text())["model"]["vocab"]
+            # Kokoro has one English L. Map a dark L explicitly instead of
+            # silently dropping the final consonant or changing Piper phones.
+            for entry in c.BASE.values():
+                entry["phones"] = [ipa.replace("ɫ", "l") for ipa in entry["phones"]]
             for british in (False, True):
                 check_phones(c.BASE, "Kokoro", tokens, lambda s: variety.tokens(s, british))
             diversity.independent()

@@ -141,7 +141,17 @@ export function signals(bus,root,meter,track) {
       tiles.clear();
       last=models.at(-1).name;
       for (const model of models) tiles.set(model.name,wordTile(model));
-      root.replaceChildren(...[...tiles.values()].map(t=>t.node));
+      // Distribute spare words over the last rows instead of leaving
+      // one meter by itself. Only compute layout when the roster changes.
+      const columns=(i,limit)=>{
+        const rows=Math.ceil(tiles.size/limit), base=Math.floor(tiles.size/rows);
+        return base+Number(i>=base*(rows-tiles.size%rows));
+      };
+      root.replaceChildren(...[...tiles.values()].map(({node},i)=>{
+        node.style.setProperty("--phone",columns(i,5));
+        node.style.setProperty("--wide",columns(i,9));
+        return node;
+      }));
       root.dataset.count=String(tiles.size);
       root.classList.toggle("many",tiles.size>6);
       root.classList.toggle("large",tiles.size>12);

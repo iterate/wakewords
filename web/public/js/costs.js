@@ -105,13 +105,15 @@ function summary(data) {
     const speech=bill("Gemini speech",a.estimatedNanoUSD,
       number(u.geminiCalls)+" requests · "+number(u.inputTokens)+" text and "+number(u.audioTokens)+" audio tokens. "+
       number(u.geminiClips)+" clips passed screening. Includes the cost of rejected takes.");
-    const compute=bill("Local training",null,minutes(a.history.at(-1).allocatedMs)+" allocated across "+a.fits.length+
-      " attempts. Each shares its time equally among its names. Machine power is unpriced.");
-    const samples=bill("Synthetic examples",null,number(u.piperClips)+" Piper · "+number(u.edgeClips)+" Edge · "+
+    const compute=bill("Local training",null,minutes(a.history.at(-1).allocatedMs)+
+      (a.heads===1 ? " for this name." : " across "+a.fits.length+" attempts. Each shares its time equally among its names.")+
+      " Machine power is unpriced.");
+    const samples=bill("Synthetic examples",u.geminiCalls ? null : 0,number(u.piperClips)+" Piper · "+
+      (u.edgeClips ? number(u.edgeClips)+" Edge · " : "")+
       number(u.kokoroClips)+" Kokoro. All Kokoro voices are reserved for a separate check.");
     speech.append(link("Speech receipts","/packs/bootstrap/"+a.release+"-speech.json"));
     compute.append(link("Training log","/packs/bootstrap/"+a.release+"-log.json"));
-    breakdown.unshift(speech,compute,samples);
+    breakdown.unshift(...(u.geminiCalls?[speech]:[]),compute,samples);
   } else if (a) {
     const u=a.units;
     const speech=bill("Original speech",a.estimatedNanoUSD,

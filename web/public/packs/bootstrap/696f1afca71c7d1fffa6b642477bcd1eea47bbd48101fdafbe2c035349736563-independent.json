@@ -1,0 +1,58 @@
+{
+  "name": "tuck",
+  "split": "independent",
+  "sha256": "696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563",
+  "bytes": 109768,
+  "tests": {
+    "tuckle": [
+      119,
+      119,
+      68,
+      0,
+      0,
+      0
+    ]
+  },
+  "counts": {
+    "tuckle": [
+      23,
+      111,
+      68,
+      0,
+      0,
+      0
+    ]
+  },
+  "failures": {
+    "tuckle": {
+      "miss": 96,
+      "wrong": 0,
+      "early": 0,
+      "late": 0,
+      "multiple": 0
+    }
+  },
+  "falseTriggers": {
+    "tuckle": {
+      "tuckle": 8
+    }
+  },
+  "engines": {
+    "kokoro/tuckle": {
+      "hit": 23,
+      "solo": 119,
+      "miss": 96,
+      "reject": 179,
+      "near": 119,
+      "false": 8,
+      "mid": 68
+    }
+  },
+  "pronunciations": {},
+  "speakers": 17,
+  "cohort": "a46ac6ad2c778e29bde7729cce5c5874c16e329429ca5bdca86c448d426f07c8",
+  "medianHitMs": {
+    "tuckle": -30
+  },
+  "streams": {}
+}

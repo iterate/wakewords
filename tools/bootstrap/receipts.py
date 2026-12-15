@@ -201,6 +201,12 @@ def main():
         u["audioTokens"] += r["audioTokens"] or 0
         u["missing"] += int(r["inputTokens"] is None or r["audioTokens"] is None)
         u["estimatedNanoUSD"] += r["nanoUsd"]
+    # A fully local build has no cloud calls. Record measured zeroes,
+    # distinct from unknown machine costs, even on its first checkpoint.
+    for unit in units.values():
+        for key in ("edgeClips", "geminiClips", "geminiCalls", "inputTokens",
+                    "audioTokens", "missing", "estimatedNanoUSD"):
+            unit.setdefault(key, 0)
     snapshots = []
     for model in args.models:
         digest = sha256((args.runs / model / "candidate.ikww").read_bytes()).hexdigest()

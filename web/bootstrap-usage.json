@@ -810,5 +810,69 @@
       "fixture": 1,
       "independent": 17
     }
+  },
+  "tuckle": {
+    "release": "696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563",
+    "banks": {
+      "tuckle": {
+        "piperClips": 8432,
+        "piperSamples": 120275417,
+        "train": 6800,
+        "dev": 672,
+        "test": 952,
+        "fixture": 8,
+        "kokoroClips": 306,
+        "kokoroSamples": 7428400,
+        "independent": 306,
+        "edgeClips": 0,
+        "geminiClips": 0,
+        "geminiCalls": 0,
+        "inputTokens": 0,
+        "audioTokens": 0,
+        "missing": 0,
+        "estimatedNanoUSD": 0
+      }
+    },
+    "captures": [
+      {
+        "model": "tuck",
+        "at": 1797294435000,
+        "sha256": "696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563",
+        "paid": {
+          "tuckle": 0
+        }
+      }
+    ],
+    "fits": [
+      {
+        "fit": "tuck",
+        "at": 1797294297000,
+        "wallMs": 116870,
+        "heads": 1,
+        "words": [
+          "tuckle"
+        ],
+        "success": true,
+        "weights": "c8552758f1b005793b142ae8117d4c594ba56261cb20c5e7816d7b377e838a4e",
+        "pack": "696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563",
+        "settings": {
+          "samples": "rooms",
+          "init": null,
+          "seed": 1717,
+          "device": "mps",
+          "epochs": 15,
+          "qat": 4,
+          "lr": 0.003,
+          "batch": 128
+        }
+      }
+    ],
+    "speakers": {
+      "train": 850,
+      "dev": 84,
+      "test": 119,
+      "fixture": 1,
+      "independent": 17
+    }
   }
 }

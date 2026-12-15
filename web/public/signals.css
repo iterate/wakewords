@@ -287,23 +287,27 @@ body.listening .stage { padding-top:clamp(4px,calc(23svh - 146px),106px); }
   .word-tile { min-height:29px; padding-block:3px; gap:4px; }
 }
 
-/* The larger roster uses four columns on phones and two rows on wide screens. */
-#word-tiles.large { grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
-#word-tiles.large .word-tile { min-height:35px; padding:6px 5px; gap:5px; border-radius:10px; }
+/* Keep even rows on small phones as new detectors join the game. */
+#word-tiles.large { display:flex; flex-wrap:wrap; --space:5px; gap:var(--space); }
+#word-tiles.large .word-tile {
+  --columns:var(--phone);
+  flex:1 0 calc(100% / var(--columns) - var(--space));
+  min-width:0; min-height:35px; padding:6px 3px; gap:5px; border-radius:10px;
+}
 #word-tiles.large .tile-top i:not(:empty) {
   min-width:13px; line-height:13px; font-size:10px; right:-3px; top:-8px; padding:0 2px;
 }
 @media(min-width:650px), (min-width:550px) and (max-height:580px) {
   #signals:has(.large) { width:min(100%,680px); }
-  #word-tiles.large { grid-template-columns:1.28fr repeat(7,1fr); }
+  #word-tiles.large .word-tile { --columns:var(--wide); }
   #word-tiles.large .tile-top { font-size:13px; }
 }
 @media(max-width:649px) and (max-height:700px) {
-  #word-tiles.large { gap:4px; }
+  #word-tiles.large { --space:4px; }
   #word-tiles.large .word-tile { min-height:30px; padding-block:4px; gap:4px; }
 }
-@media(max-height:490px) {
-  #word-tiles.large { gap:3px; }
+@media(max-height:565px) {
+  #word-tiles.large { --space:3px; }
   #word-tiles.large .word-tile { min-height:24px; padding-block:2px; gap:3px; border-radius:6px; }
   #word-tiles.large .tile-top { font-size:11px; }
   #word-tiles.large .tile-top i:not(:empty) { min-width:11px; line-height:11px; font-size:9px; }
@@ -327,9 +331,6 @@ body.listening .stage { padding-top:clamp(4px,calc(23svh - 146px),106px); }
   .listening.batch:has(#signals[open] .large) #responses { margin-top:2px; max-height:100px; }
   .listening.batch:has(#signals[open] .large) .wake-row { min-height:48px; padding-block:2px; }
   #signals:has(.large) summary { min-height:27px; }
-}
-@media(max-width:345px) {
-  #word-tiles.large { grid-template-columns:1.17fr repeat(3,1fr); }
 }
 @media(max-height:365px) {
   .listening:has(#signals[open] .large) #cue { max-width:100%; text-wrap:initial; }

@@ -468,6 +468,20 @@
         "alfred"
       ],
       "format": "IKWW2"
+    },
+    {
+      "id": "tuckle",
+      "filename": "tuckle.ikww",
+      "title": "Tuckle",
+      "description": "Say Tuckle (TUCK-uhl) alone or at the start of a command.",
+      "url": "https://wakewords.iterate.com/packs/tuckle.ikww",
+      "bytes": 109768,
+      "crc32": "0x55ee0ed2",
+      "sha256": "696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563",
+      "models": [
+        "tuckle"
+      ],
+      "format": "IKWW2"
     }
   ],
   "models": [
@@ -1202,6 +1216,33 @@
         "synthetic_room": {
           "timely": 505,
           "n": 536
+        }
+      }
+    },
+    {
+      "name": "tuckle",
+      "title": "Tuckle",
+      "description": "Say Tuckle (TUCK-uhl) alone or at the start of a command.",
+      "route_context": "/agents/tuckle",
+      "threshold": 0.9699859619140625,
+      "window_frames": 3,
+      "onset_profile": 5,
+      "noise_filter": 0,
+      "verification_group": 0,
+      "network_count": 1,
+      "format": "IKWW2",
+      "pack": "tuckle",
+      "pack_url": "https://wakewords.iterate.com/packs/tuckle.ikww",
+      "pack_sha256": "696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563",
+      "pack_bytes": 109768,
+      "metrics": {
+        "synthetic_clean": {
+          "timely": 390,
+          "n": 476
+        },
+        "synthetic_room": {
+          "timely": 319,
+          "n": 476
         }
       }
     }

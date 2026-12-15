@@ -4,6 +4,7 @@ import { lesson, shortlist } from "./lesson.js";
 import { plainWords, playableWords, playableLine, spokenName } from "./links.js";
 
 const contrasts = {
+  tuckle:["a belt buckle","a tackle box","a tickle","a toggle switch","the tunnel","a turtle","a tangle","a couple","my uncle","a double bed"],
   sir: ["the syrup","a server","the circus","the circle","the surf","a surgeon","a sermon","a survey","a surface","a service dog"],
   mom: ["the mall","the mop","a moth","the moss","a model","a monster","a marble","a muffin","my mum","a map"],
   oi: ["the oil","a toy","the boy","Roy","a coin","some foil","an oyster","an oar","a voice","a noisy fan"],
@@ -22,6 +23,7 @@ const contrasts = {
   jeeves: ["the leaves","the keys","green sleeves","the cheese","the eaves","the breeze","the bees","some trees","the jeans","the peaches"],
 };
 const stems = {
+  tuckle:["We called Tuckle.","We think Tuckle is funny.","Can you tuck me in?","My uncle laughed.","A buckle broke.","Try the toggle."],
   sir:["Are you sure?","The service was quick.","A circle is round.","Did he say sir?","Where is Sir Paul?","We saw the circus."],
   mom:["I called Mom.","Her mom is here.","Where is the mop?","In a moment.","My mum is funny.","What a morning."],
   oi:["I saw Roy.","The oil is hot.","Too much noise.","I heard someone shout oi.","We need a coin.","The boy smiled."],
@@ -55,6 +57,8 @@ const mentions={
 const aboutName=["Have you seen #?","I saved a seat for #.","That belongs to #.","What happened to #?",
   "Is # coming too?","I think # is asleep.","Did # call back?","I can hear # laughing."];
 const near={
+  tuckle:["Tuck it in.","Toggle the switch.","Try not to chuckle.","Did you hear Tucker?",
+    "Can we tackle this?","That tickles.","Tie a double knot.","Watch the turtle."],
   sir:["Serve it hot.","Certainly.","Search for a song.","Circle the answer.","Service starts at ten.","Surf the web.","Syrup on top.","Is the server down?"],
   mom:["Moment of truth.","Money well spent.","Mop the floor.","Marble cake, please.","Monster trucks are loud.","More milk, please.","Monday morning.","My arm hurts."],
   oi:["Oil the door.","Oysters for two.","Boy, was I tired.","Roy, come here.","Avoid the puddle.","Toy cars are fun.","Boil the kettle.","What a noise!"],

@@ -14,7 +14,7 @@ export function focus(node,rows,i) {
   } else {
     tip.textContent="Model "+(i+1)+"\n"+percent(p.score);
   }
-  node.style.setProperty("--at",i/Math.max(1,rows.length-1));
+  node.style.setProperty("--at",rows.length===1 ? .5 : i/(rows.length-1));
   const high=Number(node.dataset.high);
   if (node.id==="trace") markers(node,p,high);
   else node.style.setProperty("--score-y",(high-p.score)/(high-Number(node.dataset.low)));
@@ -28,7 +28,7 @@ export function draw(node,points,high,large=false,low=0) {
   void graphic.then(charts=>{
     if (!charts || !target.isConnected) return;
     target.host?.destroy();
-    target.host = charts.plot(target,points,{large,high,low,summary:!large});
+    target.host = charts.plot(target,points,{large,high,low,summary:!large,domain:points.length===1?[-1,1]:undefined});
   }).catch(()=>{ target.hidden=true; });
 }
 

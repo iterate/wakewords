@@ -252,12 +252,15 @@ function activity(data,groups) {
     $("fit-note").textContent="Each run trained "+a.heads+" words together. Times cover the whole run. A tested model can combine weights from several runs.";
     if (a.family==="names") {
       const path="/packs/bootstrap/"+a.release;
-      $("original").querySelector("summary").textContent="Synthetic training · "+a.fits.length+" attempts";
+      $("original").querySelector("summary").textContent="Synthetic training · "+a.fits.length+(a.fits.length===1?" attempt":" attempts");
       const u=a.units;
-      $("fit-note").replaceChildren("Times cover all names in a run. "+u.geminiCalls+
-        " Gemini speech requests used "+u.inputTokens.toLocaleString("en")+" input and "+
-        u.audioTokens.toLocaleString("en")+" audio tokens for this name. ",link("Stage log",path+"-log.json"),
-        " · ",link("Speech receipts",path+"-speech.json")," · ",link("Model selection",path+"-selection.json"));
+      const note=$("fit-note");
+      note.replaceChildren(...(u.geminiCalls ? [
+        "Times cover all names in a run. "+u.geminiCalls+" Gemini speech requests used "+
+        u.inputTokens.toLocaleString("en")+" input and "+u.audioTokens.toLocaleString("en")+
+        " audio tokens for this name. ",link("Speech receipts",path+"-speech.json")," · "
+      ] : ["Trained locally with synthetic speech. No paid speech requests. "]),
+        link("Stage log",path+"-log.json")," · ",link("Model selection",path+"-selection.json"));
     }
     $("fits").replaceChildren(...a.fits.slice().reverse().map(f=>{
       const row=el("div",null,"line");

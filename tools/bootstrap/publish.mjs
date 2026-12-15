@@ -100,7 +100,11 @@ function pack(id,bytes,title,description,models) {
   catalog.packs.push(item);
   return item;
 }
-pack(id,master,id==="names"?"Nicknames":id[0].toUpperCase()+id.slice(1),words.length+" bare names sharing a detector.",words);
+// A single-name experiment already exports its entire network below.
+if (words.length>1) {
+  assert.ok(!words.includes(id),"A shared pack needs its own identifier");
+  pack(id,master,id==="names"?"Nicknames":id[0].toUpperCase()+id.slice(1),words.length+" bare names sharing a detector.",words);
+} else assert.equal(id,words[0],"Use the name itself for a single-word pack");
 for (const {name,bytes:raw} of unpackSelection(master,words,words)) {
   const bytes=Buffer.from(raw);
   const networks=bytes.length>200000?2:1;

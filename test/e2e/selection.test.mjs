@@ -174,6 +174,24 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       assert.match(await page.innerText("#results-list"), /Stayed quiet/);
       assert.equal(events.length,ratings+1);
       assert.equal(events.at(-1).label,"tn");
+      // A community invite can focus a single-head model and still hear
+      // every other pack. Never put a lone detector on an extra row.
+      await page.goto(origin+"/?test=mix&words=tuckle#mic");
+      await page.waitForSelector("#mic-btn:enabled");
+      await tap("#mic-btn");
+      await ready();
+      assert.match(await page.innerText("#cue"),/^Say “Tuckle,/);
+      assert.deepEqual(await page.locator("#word-tiles .word-tile").evaluateAll(nodes=>nodes.map(n=>n.dataset.word)),gameWords);
+      assert.ok(await page.locator("#word-tiles .word-tile").evaluateAll(nodes=>{
+        const rows=new Map();
+        for (const node of nodes) {
+          const box=node.getBoundingClientRect();
+          if (box.right>innerWidth+1 || box.left<0 || box.bottom>innerHeight+1) return false;
+          rows.set(box.top,(rows.get(box.top)||0)+1);
+        }
+        return Math.min(...rows.values())>=2;
+      }),"Keep all the meters visible in the in-app browser");
+      await tap("#mic-btn");
       await page.goto(origin+"/?test=1&word=OK%20Computer&compare=1");
       await page.waitForSelector("#mic-btn:enabled");
       await tap("#more-open");

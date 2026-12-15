@@ -34,7 +34,7 @@ The code on both Git hosts has the same source tree. The Iterate mirror begins w
 
 Pause for about a second, then say a phrase on its own or start a request with it. Try “Computer, set a timer for five minutes.” Say “We need to iterate on this” in conversation to check that the detector stays quiet. The page detects wake words locally. It does not execute commands.
 
-The [game](https://wakewords.iterate.com/) runs all sixteen detectors together. A link can focus the prompts on one name without hiding false activations by another. The original pack keeps its earlier prefixed detectors for archived comparisons. The [Nicknames pack](packs/names.ikww) adds seven names. The [Friends pack](packs/friends.ikww) adds *Sir*, *Mom*, *Oi*, *Clippy*, *Pickles* and *Alfred*. The [bootstrap guide](tools/bootstrap/README.md) and [agent skill](web/public/skills/bootstrap-wake-word/SKILL.md) explain how to make a new one.
+The [game](https://wakewords.iterate.com/) runs all active detectors together. A link can focus the prompts on one name without hiding false activations by another. The original pack keeps its earlier prefixed detectors for archived comparisons. The [Nicknames pack](packs/names.ikww) adds seven names. The [Friends pack](packs/friends.ikww) adds *Sir*, *Mom*, *Oi*, *Clippy*, *Pickles* and *Alfred*. Try [*Tuckle*](https://wakewords.iterate.com/?test=mix&words=tuckle), a standalone model trained from a community suggestion. The [bootstrap guide](tools/bootstrap/README.md) and [agent skill](web/public/skills/bootstrap-wake-word/SKILL.md) explain how to make a new one.
 
 | Say | Game ID | Default route |
 | --- | --- | --- |
@@ -48,6 +48,13 @@ The [game](https://wakewords.iterate.com/) runs all sixteen detectors together. 
 | Naptu | `naptu` | `/agents/naptu` |
 | Nooles | `nooles` | `/agents/nooles` |
 | Garple | `garple` | `/agents/garple` |
+| Sir | `sir` | `/agents/sir` |
+| Mom | `mom` | `/agents/mom` |
+| Oi | `oi` | `/agents/oi` |
+| Clippy | `clippy` | `/agents/clippy` |
+| Pickles | `pickles` | `/agents/pickles` |
+| Alfred | `alfred` | `/agents/alfred` |
+| Tuckle | `tuckle` | `/agents/tuckle` |
 
 ## The headline and film
 

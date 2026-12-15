@@ -1,0 +1,92 @@
+{
+  "name": "tuck",
+  "split": "test",
+  "sha256": "696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563",
+  "bytes": 109768,
+  "tests": {
+    "tuckle": [
+      476,
+      238,
+      238,
+      476,
+      238,
+      238
+    ]
+  },
+  "counts": {
+    "tuckle": [
+      360,
+      166,
+      236,
+      288,
+      175,
+      237
+    ]
+  },
+  "failures": {
+    "tuckle": {
+      "miss": 211,
+      "wrong": 40,
+      "early": 0,
+      "late": 6,
+      "multiple": 47
+    }
+  },
+  "falseTriggers": {
+    "tuckle": {
+      "garple": 9,
+      "tuckle": 121,
+      "pickles": 6,
+      "oi": 3,
+      "pibler": 2,
+      "sir": 1,
+      "nooles": 1
+    }
+  },
+  "engines": {
+    "piper/tuckle": {
+      "reject": 814,
+      "mid": 476,
+      "near": 476,
+      "false": 138,
+      "hit": 648,
+      "solo": 476,
+      "late": 6,
+      "cmd": 476,
+      "miss": 211,
+      "wrong": 40,
+      "multiple": 47
+    }
+  },
+  "pronunciations": {},
+  "speakers": 119,
+  "cohort": "4c6b368469d04de3ecfdd4917a0b2769b0073d288c319124bc76479e054d9074",
+  "medianHitMs": {
+    "tuckle": 37
+  },
+  "streams": {},
+  "companions": [
+    "18b52bdf7e641446bb7b0c6978b09d52d3311ce694a72d96ba9f921489329a06",
+    "69e7f919a11a900bb01d81418e202fc32ddc1dd92494adc435f7249eb182c06c",
+    "b8680dc07e98adbadce1481f2ff73e7ac93e10b9af1abbb07fdf6985265e0971"
+  ],
+  "listening": [
+    "computer",
+    "iterate",
+    "jeeves",
+    "itty",
+    "bifbof",
+    "pibler",
+    "bimpse",
+    "naptu",
+    "nooles",
+    "garple",
+    "sir",
+    "mom",
+    "oi",
+    "clippy",
+    "pickles",
+    "alfred",
+    "tuckle"
+  ]
+}

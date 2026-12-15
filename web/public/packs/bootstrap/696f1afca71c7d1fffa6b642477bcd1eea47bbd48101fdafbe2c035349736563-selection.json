@@ -1,0 +1,22 @@
+{
+  "frozenAt": "2026-12-15T00:28:40+00:00",
+  "release": "696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563",
+  "models": [
+    {
+      "name": "tuck",
+      "sha256": "696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563",
+      "cohort": "558dfbe8c4fe3e1019fd8d855ee7b9933ea53a30358932157a429e79193d01df",
+      "stressCohort": "336bd0122a12454cca7c31d4b40f08b70d17e98886ce65d82bd19e4173875472",
+      "streams": {
+        "dev-clean": 5.387811111111111,
+        "dev-other": 5.121183333333333,
+        "arguments": 11.295216666666667
+      },
+      "falseWakes": 4,
+      "backgroundPerHour": 0.18345080129781252,
+      "balanced": 0.8638392857142858,
+      "noisy": 0.5,
+      "objective": 0.7728794642857144
+    }
+  ]
+}

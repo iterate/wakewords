@@ -46,6 +46,16 @@ The homepage score gives equal weight to the share of wake requests handled corr
 
 Each line is tested clean and in a simulated room. Each point on one chart uses the same audio and labels. Each pack has its own test set. A separate replay through the browser’s C detector checks what else could fire with every name listening. Each report lists the detectors that were available at the time. The Kokoro check uses a voice family kept out of fitting and selection. Synthetic scores alone cannot tell us how well a detector will work in your kitchen.
 
+## Can you wake up *Tuckle*?
+
+[Play with *Tuckle*](https://wakewords.iterate.com/?test=mix&words=tuckle#mic). We say *TUCK-uhl*, like *buckle*. This first model learned from 6,800 Piper clips by 850 synthetic voices. We kept 84 more voices for tuning and [froze the detector](https://wakewords.iterate.com/packs/bootstrap/696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563-selection.json) before testing it.
+
+On [119 unseen Piper voices](https://wakewords.iterate.com/packs/bootstrap/696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563.json), it caught 390 of 476 clean calls and 319 of 476 calls in simulated rooms. It stayed quiet on all 476 mid-sentence mentions but woke on 121 of 476 similar sounds. Across both kinds of quiet line that makes **12.7% false positives**. Across all calls it had **25.5% false negatives**. In 20.6 hours of separate background speech it woke four times.
+
+Changing the voice generator made a big difference. With [17 Kokoro voices](https://wakewords.iterate.com/packs/bootstrap/696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563-independent.json) it caught just 23 of 119 calls and woke on 8 of 187 quiet lines. This is an early prototype. We need people to try it in their own voices.
+
+With [all 17 detectors listening](https://wakewords.iterate.com/packs/bootstrap/696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563-game-test.json), 648 of the 952 Piper calls produced only the right wake at the right time. A trigger from another detector can spoil a correct call in the game. [Download the weights](https://wakewords.iterate.com/packs/bootstrap/696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563.ikww) or [reproduce this run](https://git.iterate.com/repos/wakewords/tree/main/tools/bootstrap#tuckle-as-a-single-detector).
+
 ## How well do the six new names work?
 
 On the [133 test voices](https://wakewords.iterate.com/packs/bootstrap/b8680dc07e98adbadce1481f2ff73e7ac93e10b9af1abbb07fdf6985265e0971.json), the six names averaged **91.5%**. When we switched to [17 voices from another speech generator](https://wakewords.iterate.com/packs/bootstrap/b8680dc07e98adbadce1481f2ff73e7ac93e10b9af1abbb07fdf6985265e0971-independent.json), that fell to **75.2%**. *Oi* caught just 28 of 119 calls on time. [Try it with your voice](https://wakewords.iterate.com/?test=mix&words=oi).

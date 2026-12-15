@@ -24,6 +24,7 @@ function details(model,initial,stream) {
   $("contribute-endings").href = quickPath([word],"endings");
   const lowest=key=>points.filter(p=>p[key]!=null).reduce((a,b)=>!a || b[key]<=a[key] ? b : a,null);
   const jumps=[[current,"In use"],[lowest("fpr"),"Fewest false positives"],[lowest("fnr"),"Fewest false negatives"]];
+  $("comparison").hidden=points.length===1;
   $("comparison").innerHTML=jumps.filter(([p])=>p).map(([p,title])=>
     `<button type="button" data-jump="${p.index}">${title}</button>`).join("");
   const high=ceiling(points);
@@ -37,7 +38,7 @@ function details(model,initial,stream) {
     graph.setAttribute("aria-valuetext",describe(p,i));
     $("before").disabled = !i;
     $("next").disabled = i===current.index;
-    $("which").textContent = "Model "+(i+1)+" of "+points.length+(p===current?" · In use":"");
+    $("which").textContent = points.length===1 ? "First model · In use" : "Model "+(i+1)+" of "+points.length+(p===current?" · In use":"");
     for(const button of $("comparison").children) button.setAttribute("aria-pressed",String(Number(button.dataset.jump)===i));
     $("metrics").innerHTML = `<p>False positives <strong>${p.fp} / ${p.negatives}</strong></p>
       <p>False negatives <strong>${p.fn} / ${p.signals}</strong></p>`;
@@ -51,7 +52,7 @@ function details(model,initial,stream) {
       form+" · "+clean.hits+"/"+clean.calls+" clean · "+room.hits+"/"+room.calls+" with noise");
     $("method").replaceChildren(...[
       "The score is "+percent(p.score)+". It gives equal weight to waking on a command and staying quiet otherwise. Lower error rates are better.",
-      "Each version of this word heard the same "+(p.signals+p.negatives).toLocaleString("en")+" synthetic examples in clean and simulated rooms.",
+      (points.length===1 ? "We tested this first model on " : "Each version of this word heard the same ")+(p.signals+p.negatives).toLocaleString("en")+" synthetic examples in clean and simulated rooms.",
       "A false positive means a detector in this pack triggered on a similar sound or a mid-sentence mention. We divide by the number of lines meant to stay quiet.",
       "A false negative means a command didn’t get exactly one correct wake from 140 ms before to 150 ms after the word ended. We divide by all commands."+
         (breakdown ? " This model’s misses were "+breakdown+"." : ""),

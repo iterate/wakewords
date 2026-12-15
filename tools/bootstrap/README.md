@@ -145,3 +145,31 @@ python tools/bootstrap/receipts.py --pack friends --runs "$WAKE_WORK/runs" --man
 ```
 
 Use the chronological checkpoint names as positional arguments, ending with the selected model. For distributed runs, give `receipts.py` one `--log` per work area. Keep the original packs’ benchmarks and receipts in the checkout when packaging a new group.
+
+### Tuckle as a single detector
+
+[Train *Tuckle*](https://wakewords.iterate.com/?test=mix&words=tuckle#mic) or replay the bootstrap with a fresh `WAKE_WORK`. We used local Piper voices, 40,960 mixes and a single MPS fit. The machine cost is unknown. No paid speech calls or volunteer clips went into this model. A CPU fit can replace `--device mps` with `--device cpu` and may produce different weights. Keep any extra experiments off the test sets.
+
+```sh
+tuckle() { boot --spec tools/bootstrap/tuckle.json "$@"; }
+tuckle synth
+tuckle audit
+tuckle mix rooms --count 40960 --seed 121501 --music --conversations
+tuckle train tuck --samples rooms --warp --tempo --window-loss .40 --delay 1 --epochs 15 --qat 4 --device mps --seed 1717
+tuckle calibrate tuck --onset --adaptive --budget .20 --minimum .22 --penalty 1.12 --dialogue
+tuckle report tuck --split dev --streams dev-clean dev-other arguments
+tuckle report tuck --split dev --stress
+python tools/bootstrap/freeze.py --runs "$WAKE_WORK/runs" --out "$WAKE_WORK/choice.json" tuck
+digest=$(python -c 'import json,os; print(json.load(open(os.environ["WAKE_WORK"]+"/choice.json"))["release"])')
+tuckle report tuck --split test --sha256 "$digest" --streams test-clean test-other linuxmatters
+node tools/bootstrap/companion.mjs "$WAKE_WORK/trio.ikww"
+tuckle report tuck --split test --sha256 "$digest" --game "$WAKE_WORK/trio.ikww" --game packs/names.ikww --game packs/friends.ikww --streams
+tuckle independent
+tuckle report tuck --split independent --sha256 "$digest"
+node tools/bootstrap/publish.mjs "$WAKE_WORK/runs" --pack tuckle tuck
+python tools/bootstrap/receipts.py --pack tuckle --choice "$WAKE_WORK/choice.json" --log "$WAKE_WORK" --runs "$WAKE_WORK/runs" --manifests "$WAKE_WORK/data" tuck
+npm run build
+node tools/runs-card.mjs tuckle
+```
+
+The empty `--streams` on the second replay keeps the multi-detector check on the matched clips. Background hours belong to the first replay only. One pack identifier serves as the file name and the name of its sole detector. For a distributed fit, pass one `--log` per work area and keep its matching run metadata.

@@ -14,7 +14,8 @@ try {
   await page.goto("http://127.0.0.1:"+server.address().port+"/runs");
   await page.waitForSelector("#monitor .crt-shell image:not([visibility])",{state:"attached"});
   await page.addStyleTag({content:`
-    body { width:1200px; height:630px; max-width:none; padding:65px 76px; position:relative; }
+    html { overflow:hidden; }
+    body { overflow:hidden; box-sizing:border-box; margin:0; width:1200px; height:630px; max-width:none; padding:65px 76px; position:relative; }
     h1 { font-size:86px; line-height:1.04; letter-spacing:-.047em; }
     em { color:var(--green); }
     #monitor { position:absolute; right:-55px; top:85px; width:710px; }
@@ -24,8 +25,9 @@ try {
     .rate-key::before { width:13px; height:13px; }
   `});
   for (const word of plainWords) {
+    if (process.argv[2] && process.argv[2]!==word) continue;
     await page.evaluate(async({word,name})=>{
-      const {series,ceiling}=await import("/js/rates.js");
+      const {series,ceiling,percent}=await import("/js/rates.js");
       const {plot}=await import("/js/plot.js");
       const history=await (await fetch("/packs/history.json")).json();
       const {benchmarksByPack}=await import("/js/candidates.js");
@@ -36,9 +38,19 @@ try {
         <span class="rate-key fpr">False positives</span><span class="rate-key fnr">False negatives</span></div>`;
       main.append(document.getElementById("monitor"));
       document.body.replaceChildren(main);
-      plot(document.getElementById("spark"),rows,{large:true,domain:[0,rows.length-1],high:ceiling(rows)});
+      if (rows.length===1) {
+        const [row]=rows;
+        main.querySelector("h1").innerHTML=`How well<br>does <em>${name}</em><br>listen?`;
+        main.querySelector(".legend").remove();
+        document.getElementById("spark").innerHTML=`<div class="legend"><span class="rate-key fpr">False positives</span><b>${percent(row.fpr)}</b></div>
+          <div class="legend"><span class="rate-key fnr">False negatives</span><b>${percent(row.fnr)}</b></div>
+          <div class="legend">First model · Synthetic speech</div>`;
+      } else {
+        plot(document.getElementById("spark"),rows,{large:true,domain:[0,rows.length-1],high:ceiling(rows)});
+      }
     },{word,name:displayName(word)});
-    await page.waitForSelector("#spark svg path");
+    await page.waitForSelector("#spark svg path, #spark .legend");
+    await page.evaluate(async()=>{ await document.fonts.ready; await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))); });
     const suffix=word==="computer" ? "" : "-"+word;
     await page.screenshot({path:dest+"/runs-card"+suffix+".png"});
   }

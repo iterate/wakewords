@@ -1,0 +1,8 @@
+{
+  "tuckle": {
+    "pronunciation": "TUCK-uhl",
+    "phones": ["tˈʌkəl", "tˈʌkɫ", "tˈʌkl", "tˈɐkəl", "tˈʊkəl"],
+    "near": ["tuck", "tucked in", "tucking", "tuck a", "tuck it", "tackle", "tackled", "tickle", "tickling", "taco", "tucker", "truckle", "truck", "trouble", "tumble", "total", "toggle", "talk to", "to call", "turtle", "buckle", "chuckle", "knuckle", "duckling", "subtle", "uncle", "little", "tunnel", "couple", "double", "muddle", "tell me"],
+    "probe": ["tickled", "tackling", "tuck the", "tuck away", "took a", "tuck her in", "to call you", "talk all", "tuck shop", "tacos", "tumbler", "tickle me", "buckle up", "knuckles", "pickle", "toggle it", "take a look", "took all"]
+  }
+}

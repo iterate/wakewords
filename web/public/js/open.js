@@ -80,12 +80,14 @@ async function inventory() {
     $("live").replaceChildren(spoken(optional ? "Single word · "+(optional.format || "IKWW")+" · "+size(optional.pack_bytes) : name));
     $("pack").href=optional?.pack_url || "/packs/"+word+".ikww";
     $("pack").download=new URL($("pack").href).pathname.split("/").at(-1);
-    $("pack").textContent="Download just "+name;
+    $("pack").textContent="Download "+name;
     const group=optional?.pack && index.packs.find(pack=>pack.id===optional.pack);
     if (group) {
-      const all=link("Download "+group.models.length+" names","/packs/"+group.filename,"button");
-      all.download=group.filename;
-      $("pack").after(all);
+      if (group.models.length>1) {
+        const all=link("Download "+group.models.length+" names","/packs/"+group.filename,"button");
+        all.download=group.filename;
+        $("pack").after(all);
+      }
       const notes=el("p","Want to reproduce this experiment? ");
       notes.append(link("Read the bootstrap notes","/bootstrap.md"));
       const box=$("pack").closest(".box");

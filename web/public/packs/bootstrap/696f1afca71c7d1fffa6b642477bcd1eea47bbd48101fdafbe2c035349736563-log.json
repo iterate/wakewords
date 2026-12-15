@@ -1,0 +1,405 @@
+{
+  "release": "696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563",
+  "selection": "696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563-selection.json",
+  "captures": [
+    {
+      "model": "tuck",
+      "at": 1797294435000,
+      "sha256": "696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563",
+      "paid": {
+        "tuckle": 0
+      }
+    }
+  ],
+  "events": [
+    {
+      "start": "2026-12-15T00:13:17+00:00",
+      "end": "2026-12-15T00:19:54+00:00",
+      "action": "synth",
+      "seconds": 397.6,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [],
+      "wallMs": 397600
+    },
+    {
+      "start": "2026-12-15T00:19:54+00:00",
+      "end": "2026-12-15T00:19:56+00:00",
+      "action": "audit",
+      "seconds": 2.03,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [],
+      "wallMs": 2030
+    },
+    {
+      "start": "2026-12-15T00:19:59+00:00",
+      "end": "2026-12-15T00:20:00+00:00",
+      "action": "mix",
+      "seconds": 0.66,
+      "success": false,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "rooms",
+        "--count",
+        "40960",
+        "--seed",
+        "121501",
+        "--music",
+        "--conversations"
+      ],
+      "wallMs": 660,
+      "run": "rooms"
+    },
+    {
+      "start": "2026-12-15T00:20:55+00:00",
+      "end": "2026-12-15T00:20:59+00:00",
+      "action": "audit",
+      "seconds": 3.48,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [],
+      "wallMs": 3480
+    },
+    {
+      "start": "2026-12-15T00:20:59+00:00",
+      "end": "2026-12-15T00:22:33+00:00",
+      "action": "mix",
+      "seconds": 94.23,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "rooms",
+        "--count",
+        "40960",
+        "--seed",
+        "121501",
+        "--music",
+        "--conversations"
+      ],
+      "wallMs": 94230,
+      "run": "rooms",
+      "settings": {
+        "count": 40960,
+        "seed": 121501,
+        "conversations": true,
+        "music": true,
+        "paired": false,
+        "focus": [],
+        "synth": [
+          "en_GB-alan-0000.jsonl",
+          "en_GB-alba-0000.jsonl",
+          "en_GB-aru-0000.jsonl",
+          "en_GB-cori-0000.jsonl",
+          "en_GB-jenny_dioco-0000.jsonl",
+          "en_GB-northern_english_male-0000.jsonl",
+          "en_GB-vctk-0000.jsonl",
+          "en_GB-vctk-0016.jsonl",
+          "en_GB-vctk-0032.jsonl",
+          "en_GB-vctk-0048.jsonl",
+          "en_GB-vctk-0064.jsonl",
+          "en_GB-vctk-0080.jsonl",
+          "en_GB-vctk-0096.jsonl",
+          "en_US-l2arctic-0000.jsonl",
+          "en_US-l2arctic-0016.jsonl",
+          "en_US-libritts_r-0000.jsonl",
+          "en_US-libritts_r-0016.jsonl",
+          "en_US-libritts_r-0032.jsonl",
+          "en_US-libritts_r-0048.jsonl",
+          "en_US-libritts_r-0064.jsonl",
+          "en_US-libritts_r-0080.jsonl",
+          "en_US-libritts_r-0096.jsonl",
+          "en_US-libritts_r-0112.jsonl",
+          "en_US-libritts_r-0128.jsonl",
+          "en_US-libritts_r-0144.jsonl",
+          "en_US-libritts_r-0160.jsonl",
+          "en_US-libritts_r-0176.jsonl",
+          "en_US-libritts_r-0192.jsonl",
+          "en_US-libritts_r-0208.jsonl",
+          "en_US-libritts_r-0224.jsonl",
+          "en_US-libritts_r-0240.jsonl",
+          "en_US-libritts_r-0256.jsonl",
+          "en_US-libritts_r-0272.jsonl",
+          "en_US-libritts_r-0288.jsonl",
+          "en_US-libritts_r-0304.jsonl",
+          "en_US-libritts_r-0320.jsonl",
+          "en_US-libritts_r-0336.jsonl",
+          "en_US-libritts_r-0352.jsonl",
+          "en_US-libritts_r-0368.jsonl",
+          "en_US-libritts_r-0384.jsonl",
+          "en_US-libritts_r-0400.jsonl",
+          "en_US-libritts_r-0416.jsonl",
+          "en_US-libritts_r-0432.jsonl",
+          "en_US-libritts_r-0448.jsonl",
+          "en_US-libritts_r-0464.jsonl",
+          "en_US-libritts_r-0480.jsonl",
+          "en_US-libritts_r-0496.jsonl",
+          "en_US-libritts_r-0512.jsonl",
+          "en_US-libritts_r-0528.jsonl",
+          "en_US-libritts_r-0544.jsonl",
+          "en_US-libritts_r-0560.jsonl",
+          "en_US-libritts_r-0576.jsonl",
+          "en_US-libritts_r-0592.jsonl",
+          "en_US-libritts_r-0608.jsonl",
+          "en_US-libritts_r-0624.jsonl",
+          "en_US-libritts_r-0640.jsonl",
+          "en_US-libritts_r-0656.jsonl",
+          "en_US-libritts_r-0672.jsonl",
+          "en_US-libritts_r-0688.jsonl",
+          "en_US-libritts_r-0704.jsonl",
+          "en_US-libritts_r-0720.jsonl",
+          "en_US-libritts_r-0736.jsonl",
+          "en_US-libritts_r-0752.jsonl",
+          "en_US-libritts_r-0768.jsonl",
+          "en_US-libritts_r-0784.jsonl",
+          "en_US-libritts_r-0800.jsonl",
+          "en_US-libritts_r-0816.jsonl",
+          "en_US-libritts_r-0832.jsonl",
+          "en_US-libritts_r-0848.jsonl",
+          "en_US-libritts_r-0864.jsonl",
+          "en_US-libritts_r-0880.jsonl",
+          "en_US-libritts_r-0896.jsonl"
+        ]
+      }
+    },
+    {
+      "start": "2026-12-15T00:23:00+00:00",
+      "end": "2026-12-15T00:24:57+00:00",
+      "action": "train",
+      "seconds": 116.87,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "tuck",
+        "--samples",
+        "rooms",
+        "--warp",
+        "--tempo",
+        "--window-loss",
+        ".40",
+        "--delay",
+        "1",
+        "--epochs",
+        "15",
+        "--qat",
+        "4",
+        "--device",
+        "mps",
+        "--seed",
+        "1717"
+      ],
+      "wallMs": 116870,
+      "run": "tuck",
+      "weights": "c8552758f1b005793b142ae8117d4c594ba56261cb20c5e7816d7b377e838a4e",
+      "pack": "696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563",
+      "settings": {
+        "samples": "rooms",
+        "init": null,
+        "seed": 1717,
+        "device": "mps",
+        "epochs": 15,
+        "qat": 4,
+        "lr": 0.003,
+        "batch": 128
+      }
+    },
+    {
+      "start": "2026-12-15T00:26:05+00:00",
+      "end": "2026-12-15T00:27:15+00:00",
+      "action": "calibrate",
+      "seconds": 70.45,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "tuck",
+        "--onset",
+        "--adaptive",
+        "--budget",
+        ".20",
+        "--minimum",
+        ".22",
+        "--penalty",
+        "1.12",
+        "--dialogue"
+      ],
+      "wallMs": 70450,
+      "run": "tuck"
+    },
+    {
+      "start": "2026-12-15T00:27:16+00:00",
+      "end": "2026-12-15T00:28:32+00:00",
+      "action": "report",
+      "seconds": 76.23,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "tuck",
+        "--split",
+        "dev",
+        "--streams",
+        "dev-clean",
+        "dev-other",
+        "arguments"
+      ],
+      "wallMs": 76230,
+      "run": "tuck"
+    },
+    {
+      "start": "2026-12-15T00:28:32+00:00",
+      "end": "2026-12-15T00:28:37+00:00",
+      "action": "report",
+      "seconds": 4.22,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "tuck",
+        "--split",
+        "dev",
+        "--stress"
+      ],
+      "wallMs": 4220,
+      "run": "tuck"
+    },
+    {
+      "start": "2026-12-15T00:28:42+00:00",
+      "end": "2026-12-15T00:29:57+00:00",
+      "action": "report",
+      "seconds": 74.66,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "tuck",
+        "--split",
+        "test",
+        "--sha256",
+        "696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563",
+        "--streams",
+        "test-clean",
+        "test-other",
+        "linuxmatters"
+      ],
+      "wallMs": 74660,
+      "run": "tuck"
+    },
+    {
+      "start": "2026-12-15T00:29:58+00:00",
+      "end": "2026-12-15T00:30:35+00:00",
+      "action": "report",
+      "seconds": 37.16,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "tuck",
+        "--split",
+        "test",
+        "--sha256",
+        "696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563",
+        "--game",
+        "trio.ikww",
+        "--game",
+        "names.ikww",
+        "--game",
+        "friends.ikww",
+        "--streams"
+      ],
+      "wallMs": 37160,
+      "run": "tuck"
+    },
+    {
+      "start": "2026-12-15T00:30:54+00:00",
+      "end": "2026-12-15T00:32:52+00:00",
+      "action": "independent",
+      "seconds": 118.16,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [],
+      "wallMs": 118160
+    },
+    {
+      "start": "2026-12-15T00:32:52+00:00",
+      "end": "2026-12-15T00:32:54+00:00",
+      "action": "report",
+      "seconds": 2.24,
+      "success": true,
+      "recipe": "f19d6596339e96ff1ea1ee30476cb32a5fe32d55bd11c8cf2495aacb32caabb1",
+      "words": [
+        "tuckle"
+      ],
+      "args": [
+        "tuck",
+        "--split",
+        "independent",
+        "--sha256",
+        "696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563"
+      ],
+      "wallMs": 2240,
+      "run": "tuck"
+    }
+  ],
+  "speakers": {
+    "train": 850,
+    "dev": 84,
+    "test": 119,
+    "fixture": 1,
+    "independent": 17
+  },
+  "units": {
+    "tuckle": {
+      "piperClips": 8432,
+      "piperSamples": 120275417,
+      "train": 6800,
+      "dev": 672,
+      "test": 952,
+      "fixture": 8,
+      "kokoroClips": 306,
+      "kokoroSamples": 7428400,
+      "independent": 306,
+      "edgeClips": 0,
+      "geminiClips": 0,
+      "geminiCalls": 0,
+      "inputTokens": 0,
+      "audioTokens": 0,
+      "missing": 0,
+      "estimatedNanoUSD": 0
+    }
+  },
+  "speech": "696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563-speech.json",
+  "volunteerSeconds": 0,
+  "electricityUsd": null
+}

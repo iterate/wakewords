@@ -33,7 +33,11 @@ for (const candidateHistory of benchmarksByPack) {
     assert.equal(history.electricityUsd,null);
     assert.equal(history.volunteerSeconds,0);
     if (id==="names") assert.equal(speech.length,1051);
-    assert.ok(speech.length>0);
+    if (id==="tuckle") {
+      assert.deepEqual(speech,[]);
+      assert.deepEqual(candidateWords,["tuckle"]);
+      assert.ok(history.speakers.train>=850 && history.speakers.test>=119);
+    } else assert.ok(speech.length>0);
     assert.doesNotMatch(JSON.stringify([speech,history]),/\/Users\/|\/tmp\/|\/home\/|api[_-]?key|"key"|"text"|"style"|"donor"|"transcript"|"audio":|@beelink/i);
     for (const entry of history.events) {
       assert.ok(Date.parse(entry.start)<=Date.parse(entry.end));
@@ -55,7 +59,12 @@ for (const candidateHistory of benchmarksByPack) {
       assert.deepEqual(a.units,history.units[word]);
       assert.equal(a.units.geminiCalls,calls.length);
       assert.equal(a.units.geminiClips,calls.filter(c=>c.accepted).length);
-      assert.ok(a.units.geminiClips>0 && a.units.piperClips>0 && a.units.edgeClips>0);
+      assert.ok(a.units.piperClips>0);
+      if (id==="tuckle") {
+        assert.equal(a.units.edgeClips,0);
+        assert.equal(a.units.geminiClips,0);
+        assert.equal(a.units.train,6800);
+      } else assert.ok(a.units.geminiClips>0 && a.units.edgeClips>0);
       assert.ok(a.units.independent>0 && a.units.fixture>0);
       const total=calls.reduce((n,c)=>n+c.nanoUsd,0);
       assert.equal(a.units.inputTokens*500+a.units.audioTokens*9000,total);
@@ -133,7 +142,7 @@ for (const candidateHistory of benchmarksByPack) {
 
   test(id+" · Held-out trials share one corpus and keep pronunciation coverage",()=>{
     const {runs}=candidateHistory;
-    assert.ok(runs.length>=3);
+    assert.ok(runs.length>=(id==="tuckle" ? 1 : 3));
     assert.deepEqual(runs.map(r=>r.sha256),initial(candidateWords[0]).history.map(r=>r.sha256));
     assert.equal(runs.at(-1).sha256,release);
     for (const run of runs) {
@@ -163,7 +172,7 @@ for (const candidateHistory of benchmarksByPack) {
     for (const word of candidateWords) {
       assert.ok(voiceCheck(current,word).includes(other.counts[word][0]+" of "+other.tests[word][0]+" calls"));
     }
-    assert.equal(voiceCheck(runs[0],candidateWords[0]),"");
+    if (runs.length>1) assert.equal(voiceCheck(runs[0],candidateWords[0]),"");
   });
 }
 assert.deepEqual(companionWords,gameWords);
