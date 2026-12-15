@@ -29,6 +29,24 @@ python paired.py replays/shipped.json replays/ungated.json --condition clean roo
 python paired.py replays/shipped.json replays/ungated.json --condition noise speech --word iterate
 ```
 
+## After training on continuous phrases
+
+We replaced the *Computer*, *Iterate* and *Jeeves* pack with the experimental [Pauses export](BOUNDARY.md). The same 14 other detectors were listening. The table includes prompts for the three retrained names and counts a false positive if **any** detector fired on a mention.
+
+| Speech | Calls / mentions | Timely calls, live → Pauses | False positives, live → Pauses |
+| --- | ---: | ---: | ---: |
+| Name first | 96 / 96 | 90 → 74 | 34 → 34 |
+| Short greeting or hesitation | 384 / 384 | 3 → 148 | 5 → 6 |
+| Direct address inside a sentence | 288 / 288 | 0 → 39 | 0 → 29 |
+| Second sentence | 192 / 192 | 1 → 8 | 7 → 7 |
+| Severe noise and competing speech combined | 960 / 960 | 4 → 3 | 13 → 13 |
+
+The first four rows use the clean and room mixes. On [continuous speech](replays/stream-pauses.json) there were seven wakes in 10.51 hours, up from four. *Iterate* accounted for all three additional wakes. Gains on greetings came with losses on bare names and new false positives. Severe degradation remains difficult.
+
+```sh
+python paired.py replays/shipped.json replays/pauses.json --word computer iterate jeeves --condition clean room
+```
+
 ## Compare detectors on exactly the same sound
 
 This is a development benchmark for the 17-name game. It uses synthetic callers and separate development voices, rooms and competing speech. We use it to learn which kinds of call need work. It cannot establish reliable performance in a home. The release tests and the long background streams remain separate.

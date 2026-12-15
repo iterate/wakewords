@@ -126,8 +126,8 @@ export function loadPreviousDetector(selection) {
   return createDetector(previous, selected);
 }
 
-export function loadDetector(url, expectedNames, expectedHash) {
-  return createDetector(download(url), expectedNames, expectedHash);
+export function loadDetector(url, expectedNames, expectedHash, independent=false) {
+  return createDetector(download(url), expectedNames, expectedHash, independent);
 }
 
 /** Own one WASM instance and reuse its input buffer for a complete stream. */

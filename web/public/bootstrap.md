@@ -1,6 +1,6 @@
 # How we train a new wake word
 
-The aim is to recognize a name at the start of a request and stay quiet when it turns up in conversation. “Computer, turn on the lights” should wake the computer. “My computer is broken” should leave it asleep.
+The aim is to recognize when someone calls the device by name. “Yo, *Computer*, turn on the lights” should wake it up. “My computer is broken” should leave it asleep.
 
 You can [play](https://wakewords.iterate.com/), [propose a name](https://wakewords.iterate.com/propose) or [make a detector of your own](https://git.iterate.com/repos/wakewords/tree/main/tools/bootstrap). The [bootstrap skill](https://wakewords.iterate.com/skills/bootstrap-wake-word/SKILL.md) gives an agent the same job.
 
@@ -11,6 +11,16 @@ Write down how you would pronounce the name, a few alternatives and words that c
 ## Turn words into examples
 
 Synthesize isolated names, requests, similar sounds and sentences that mention the name. A wake needs a precise ending. Discard unusable audio or uncertain boundaries. Make whole voices belong to just one split, even across names. A speaker used to tune thresholds must never appear on the test.
+
+### What if the name comes later?
+
+[Try these pairs](https://wakewords.iterate.com/?test=sentences&words=iterate#mic). “Can you hear me, *Iterate*?” addresses the computer. “Can you hear *Iterate*?” mentions it. The clue arrives in time for a detector that listens to roughly the last 2.27 seconds. Our synthetic training examples allow 1.92 seconds from the start of the clue through the name, leaving room for timing uncertainty. The earlier sentence can be longer because we use the same one for both outcomes.
+
+In “Let’s get *Iterate* on the case”, the final noun comes too late for an immediate wake. We [tried swapping in “slide”](https://github.com/iterate/wakewords/blob/main/tools/bootstrap/BOUNDARY.md) while keeping the preceding sound identical. Both recordings must give the same early result. The game asks what you would prefer and leaves these two prompts out of training.
+
+We [test the same readings](https://github.com/iterate/wakewords/blob/main/tools/bootstrap/SITUATIONS.md) in clean audio, with room echo, with noise as loud as the caller and with a louder speaker talking over them. The [experimental detectors](https://wakewords.iterate.com/open?word=iterate#models) are available separately from the ones running in the game.
+
+Open an experiment and choose **Compare on my clips**. Your browser replays up to 16 rated clips from your recent sessions on this device through both detectors. It uses your ratings, skips unconfirmed automatic misses and leaves your recordings, ratings and public scores unchanged. It checks whether the name fired anywhere in each clip. The game also cares about timing and what happened before the clip began.
 
 Our seven-name experiment uses *Itty*, *Bifbof*, *Pibler*, *Bimpse*, *Naptu*, *Nooles* and *Garple*. We started with Piper and added regional Edge voices and Gemini speech. We requested 15 accents. Those requests describe a delivery style. We did not verify the generated accents. All speech inputs in the paid request log are synthetic. Volunteers spent zero minutes on the initial synthetic fits.
 

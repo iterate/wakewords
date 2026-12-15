@@ -1,0 +1,33 @@
+{
+  "packs": [
+    "f361c2c85ef520681ff0a4f444bdd6ee1bc35a5fa92679d2480ffc319a4c2890",
+    "69e7f919a11a900bb01d81418e202fc32ddc1dd92494adc435f7249eb182c06c",
+    "b8680dc07e98adbadce1481f2ff73e7ac93e10b9af1abbb07fdf6985265e0971",
+    "696f1afca71c7d1fffa6b642477bcd1eea47bbd48101fdafbe2c035349736563"
+  ],
+  "results": {
+    "dev-clean": {
+      "hours": 5.387811111111111,
+      "pcm": "55dcdd75088f99acfad535e6e6c2c04b47af4b60d1935a0109d30edea0e4e5fe",
+      "continuous": {
+        "hits": 5,
+        "byName": {
+          "tuckle": 2,
+          "iterate": 2,
+          "oi": 1
+        }
+      }
+    },
+    "dev-other": {
+      "hours": 5.121183333333333,
+      "pcm": "4458686bfe7633a4c521f3f5735e0816ba9b1816557829745fbe1673bfab874d",
+      "continuous": {
+        "hits": 2,
+        "byName": {
+          "itty": 1,
+          "iterate": 1
+        }
+      }
+    }
+  }
+}

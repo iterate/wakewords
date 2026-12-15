@@ -89,7 +89,7 @@ for (const script of ["free", "words", "commands", "full-suite", "british-t", "c
   const name = "invite/studio-" + script + ".png";
   assets.set("/" + name, name);
 }
-for (const path of ["bootstrap.md","skills/bootstrap-wake-word/SKILL.md","js/lesson.js","js/candidates.js",
+for (const path of ["bootstrap.md","skills/bootstrap-wake-word/SKILL.md","js/lesson.js","js/candidates.js","js/local-replay.js",
     "js/propose.js","propose.css",...gameWords.slice(1).map(w=>"runs-card-"+w+".png")]) assets.set("/"+path,path);
 for (const [id,lab] of Object.entries(labs)) {
   const names={sha256:lab.release};

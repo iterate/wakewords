@@ -5,6 +5,7 @@ import { chromium,webkit } from "playwright-core";
 import { findChromium } from "../lib/browser-e2e.mjs";
 import { gameWords } from "../lib/roster.mjs";
 import { testWorker } from "../lib/worker.mjs";
+import { take } from "../lib/contribution.mjs";
 import { charts } from "../../web/insights.ts";
 import trial from "../../web/public/packs/replay.json" with { type:"json" };
 import usage from "../../web/bootstrap-usage.json" with { type:"json" };
@@ -210,6 +211,42 @@ for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
       assert.ok((await response.arrayBuffer()).byteLength>100000);
     }
     await shot("downloads");
+    const id=usage.originals.comparison.models.find(m=>m.model==="pauses").sha256;
+    await page.goto(root+"/open?word=computer&build="+id+"#models");
+    const panel=page.locator("#candidates > details[open]");
+    const compare=panel.getByRole("button",{name:"Compare on my clips"});
+    await compare.waitFor();
+    const before=requests.length;
+    await compare.click();
+    await panel.locator(".clip-check a").waitFor();
+    assert.match(await panel.locator(".clip-check").innerText(),/No recent rated clips/);
+    assert.ok(!requests.slice(before).some(path=>path.endsWith(".ikww")));
+    // Real WASM detectors on fixture audio. The second take also has one
+    // unconfirmed automatic miss, which must not count as a player rating.
+    for(const automatic of [false,true]) {
+      const encoded=Buffer.from(await take("train",1,undefined,automatic)).toString("base64");
+      assert.equal(await page.evaluate(async encoded=>{
+        const {SessionShelf}=await import("/js/sessions.js");
+        const raw=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)), start=raw.indexOf(10);
+        const {events}=JSON.parse(new TextDecoder().decode(raw.subarray(0,start)));
+        return new SessionShelf().save({id:events[0].sessionId,events,audio:raw.slice(start+1).buffer});
+      },encoded),true);
+    }
+    const startReplay=requests.length;
+    await compare.focus();
+    await page.keyboard.press("Enter");
+    const table=panel.locator(".clip-check table");
+    await table.waitFor();
+    assert.deepEqual(await table.locator("tr").nth(1).locator("td").allTextContents(),["0 / 2","0 / 1"]);
+    assert.match(await table.locator("tr").nth(2).innerText(),/Pauses\s+\d \/ 2\s+\d \/ 1/);
+    assert.deepEqual(requests.slice(startReplay).filter(path=>path.endsWith(".ikww")),
+      ["GET /packs/computer.ikww","GET /packs/bootstrap/"+id+".ikww"]);
+    assert.equal(await page.evaluate(async()=>{
+      const {SessionShelf}=await import("/js/sessions.js");
+      const {rows}=await new SessionShelf().list();
+      return rows.length===2 && rows.every(r=>r.revision===1 && !r.receipt && !r.pending);
+    }),true);
+    await shot("local-replay");
     const earlier=requests.length;
     await page.goto(root+"/open?word=tuckle#costs");
     await page.click('#cohorts [data-key="Development"]');
@@ -220,7 +257,8 @@ for (const [engine,width,height] of [[webkit,320,640],[chromium,1200,820]]) {
     assert.equal(await page.isVisible("#six"),false);
     await shot("spending");
     assert.deepEqual(requests.slice(earlier).filter(r=>/\/packs\/(models|index)\.json|checkpoints/.test(r)),[]);
-    assert.deepEqual(requests.filter(r=>!r.startsWith("GET ") || /owner|sessions|clips|phrases|recordings/.test(r)),[]);
+    assert.deepEqual(requests.filter(r=>r!=="GET /js/sessions.js" &&
+      (!r.startsWith("GET ") || /owner|sessions|clips|phrases|recordings/.test(r))),[]);
     assert.deepEqual(errors,[]);
   });
 }

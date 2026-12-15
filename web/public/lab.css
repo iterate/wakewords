@@ -44,6 +44,11 @@ section { margin:20px 0 30px }
 summary { cursor:pointer; padding:10px 0; min-height:44px; font-weight:620 }
 details.item { padding:0 }
 details.item summary { padding:16px 0 }
+.clip-check { color:var(--muted); font-size:14px; margin:6px 0 }
+.clip-check table { border-collapse:collapse; width:100%; margin:12px 0 6px; color:var(--ink);
+  font-variant-numeric:tabular-nums; text-align:right }
+.clip-check :is(th,td) { padding:6px 0 6px 6px; border-bottom:1px solid var(--rule) }
+.clip-check th:first-child { text-align:left; padding-left:0; overflow-wrap:anywhere }
 details.item[open] { padding-bottom:18px }
 details summary small { float:right; margin:2px 0 2px 6px; font-weight:480 }
 details p { margin-bottom:8px }

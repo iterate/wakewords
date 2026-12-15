@@ -169,6 +169,25 @@ function experiment(model,comparison) {
   const title=model.model[0].toUpperCase()+model.model.slice(1);
   const box=item(title+" · "+id.slice(0,8),status,id);
   box.append(el("p","Synthetic speech · "+new Date(model.at).toISOString().slice(0,10)));
+  const compare=el("button","Compare on my clips"), result=el("div",null,"clip-check");
+  compare.type="button";
+  compare.title="Replay saved clips on this device without uploading audio";
+  result.setAttribute("role","status");
+  compare.onclick=async()=>{
+    compare.disabled=true;
+    result.setAttribute("aria-busy","true");
+    result.textContent="Checking this device…";
+    try {
+      const {compareClips}=await import("./local-replay.js");
+      await compareClips(result,word,id,title);
+    } catch {
+      result.textContent="Couldn’t compare these clips. Try again.";
+    } finally {
+      result.removeAttribute("aria-busy");
+      compare.disabled=false;
+    }
+  };
+  box.append(compare,result);
   box.append(link("Download detector",file+".ikww"));
   if (weights) box.append(link("Weights",root+weights+".npz"));
   const names={dev:"Development",stress:"Noise",test:"Repeated test","game-test":"Game replay",independent:"Other voices"};
