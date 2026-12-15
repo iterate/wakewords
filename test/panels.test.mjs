@@ -44,6 +44,7 @@ test("Canvas panels expose only the public catalog, never raw sessions or a quer
 test("Canvas installation respects existing views, manually closed widgets and layout",async()=>{
   const {board}=await import("../tools/board.mjs");
   const history=[],processors=[],widgets={},shapes=[];
+  let revision="";
   const page={
     processors:{
       list:async()=>processors,
@@ -61,7 +62,7 @@ test("Canvas installation respects existing views, manually closed widgets and l
     facets:{get:()=>({
       shapes:async()=>shapes,liveSnapshot:async()=>({state:{widgets}}),
       widget:async name=>({type:"events.iterate.com/agent-ui/widget-shown",
-        payload:{key:name,place:"center",html:"<main>"+name+"</main>"}}),
+        payload:{key:name,place:"center",html:"<main>"+name+(name==="scores"||name==="feedback"?revision:"")+"</main>"}}),
     })},
   };
   const frame={name:"frame",consumes:["widget"],personAppends:["widget"],hostedFacet:{
@@ -77,12 +78,19 @@ test("Canvas installation respects existing views, manually closed widgets and l
   widgets.feedback.open=false;
   assert.deepEqual(await board(root),{changed:[]});
   assert.equal(history.length,5);
-  history[1].payload.html="old";
+  revision=" v2";
   assert.deepEqual(await board(root),{changed:["scores"]});
   assert.ok(!Object.hasOwn(history.at(-1).payload,"place"));
+  revision="";
+  assert.deepEqual(await board(root),{changed:["scores"]});
+  assert.equal(history.at(-1).payload.html,history[1].payload.html);
+  assert.notEqual(history.at(-1).idempotencyKey,history[1].idempotencyKey);
+  assert.ok(!Object.hasOwn(history.at(-1).payload,"place"));
+  assert.deepEqual((await board(root)).changed,[]);
+  assert.equal(widgets.feedback.open,false);
   await page.append({type:"events.iterate.com/view/cleared",payload:{}});
   assert.deepEqual(await board(root),{preserved:true});
-  assert.equal(history.length,7);
+  assert.equal(history.length,8);
 });
 
 test("A calibration and a skipped fit are not a new set of network weights",()=>{

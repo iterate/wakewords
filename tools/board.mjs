@@ -45,7 +45,8 @@ export async function board(root) {
       delete event.payload.place;
     }
     const version=createHash("sha256").update(html).digest("hex").slice(0,20);
-    await app.append({...event,idempotencyKey:"wakewords/"+key+"/"+version});
+    // Restoring an earlier template is a new change from the current widget.
+    await app.append({...event,idempotencyKey:"wakewords/"+key+"/"+(existing[key]?.shown??0)+"/"+version});
     changed.push(key);
   }
   return {changed};
