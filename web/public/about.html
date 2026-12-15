@@ -26,9 +26,9 @@
   <link rel="stylesheet" href="/character.css">
   <link rel="stylesheet" href="/lab.css">
   <link rel="stylesheet" href="/signals.css">
-  <link rel="stylesheet" href="/about.css?v=5">
+  <link rel="stylesheet" href="/about.css">
   <script defer src="/wakeword.js?v=3"></script>
-  <script type="module" src="/js/about.js?v=5"></script>
+  <script type="module" src="/js/about.js?v=6"></script>
   <link rel="stylesheet" href="/words.css">
   <link rel="stylesheet" href="/shortcuts.css">
   <script type="module" src="/js/shortcuts.js"></script>
@@ -74,23 +74,7 @@
           <li><b>Look for the pattern.</b> Two neural nets compare the last couple of seconds with patterns they learned from speech. Each wake word gets its own moving score. Watch the bar as you play a clip.</li>
           <li><b>Check the ending.</b> Crossing the little line is a possible match. A final network checks nearby sounds so “iterated” can stay quiet. Green means the detector actually fired.</li>
         </ol>
-        <p><a href="/?test=mix&amp;words=iterate&amp;phrase=pc7348559#mic">“Hey, <span class="wake">Iterate</span>”</a> is a call. <a href="/?test=mix&amp;words=iterate&amp;phrase=p0493ab0d#mic">“Hey, did you try <span class="wake">Iterate</span>?”</a> is a mention. <a href="/?test=greetings&amp;words=iterate#mic">Try more greetings</a> and see if the same detector can tell the difference.</p>
-        <details id="timing">
-          <summary>What if I say the name halfway through?</summary>
-          <p>Try “Can you hear me, <span class="wake">Iterate</span>?” Then try “Can you hear <span class="wake">Iterate</span>?” One little word changes who you’re talking to.</p>
-          <p>What if the clue comes later? We made two clips for each of 16 synthetic voices. Each pair sounds identical until the last word.</p>
-          <div id="timing-demo">
-            <div class="endings">Let’s get <span class="wake">Iterate</span> on the<br><b>case</b> or <b>slide</b></div>
-            <label for="delay">Wait after <span class="wake">Iterate</span><span id="wait" aria-hidden="true">150 ms</span></label>
-            <input type="range" min="0" max="400" step="10" value="150" id="delay" aria-describedby="reach">
-            <div id="voices" aria-hidden="true"></div>
-            <div id="reach">The last word has started in <b id="heard">0 of 16</b> pairs.</div>
-          </div>
-          <p>We count a wake as timely up to 150 ms after the name. By then, every pair still sounds the same. Even at 250 ms, only half the voices have started the last word. Recognizing it takes longer.</p>
-          <p>Should both wake the computer? <a href="/open?word=iterate#preferences">Vote and see the results</a>. We leave these two lines out of training.</p>
-          <p><a href="/?test=sentences&amp;words=iterate#mic">Try it with <span class="wake">Iterate</span></a> · <a href="/?test=sentences#mic">Try every name</a> · <a href="https://github.com/iterate/wakewords/blob/main/tools/bootstrap/BOUNDARY.md">See the timing test ↗</a></p>
-        </details>
-        <p><a href="/?test=endings&words=iterate">Try <span class="wake">Iterate</span> and Iterates</a> with your voice. That last little sound still catches me out.</p>
+        <p>Try saying “Can you hear me, <span class="wake">Iterate</span>?” Then try “Can you hear <span class="wake">Iterate</span>?” One word changes who you’re talking to.</p>
         <details>
           <summary>What runs on my device?</summary>
           <p>This page runs the same C detector as the voice boards, compiled to WebAssembly. It works on 16 kHz mono audio and produces scores without transcribing the conversation. Each published set lists its own size and checksum.</p>

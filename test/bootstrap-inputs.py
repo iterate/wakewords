@@ -292,17 +292,6 @@ class FrozenComparisons(unittest.TestCase):
 
 
 class SituationTests(unittest.TestCase):
-    def test_about_uses_measured_voice_timing(self):
-        import re
-        data = json.loads((ROOT / "replays/boundary.json").read_text())
-        cues = data["inputs"]["cues"]
-        self.assertEqual(cues[4::13], cues[12::13])
-        self.assertEqual(cues[4::26], cues[17::26])
-        samples = sorted(gap * 16 for _,gap in cues[4::26])
-        script = (ROOT.parents[1] / "web/public/js/about.js").read_text()
-        self.assertEqual(json.loads(re.search(r"const endings=(\[.*?\]);", script)[1]), samples)
-        self.assertEqual([sum(t < ms*16 for t in samples) for ms in (150,250,350)], [0,8,16])
-
     def test_deadline_controls(self):
         from deadline import summarize, timely
         self.assertTrue(timely(16000, [13760]))

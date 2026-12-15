@@ -137,7 +137,7 @@ test("Greeting invitations continue through the whole bank with all detectors el
 test("Every name works inside sentences. A future noun is never a label for an earlier wake",()=>{
   for (const word of plainWords) {
     const bank=seeds(word).filter(p=>inSentence(p.text));
-    assert.equal(bank.length,22);
+    assert.equal(bank.length,20);
     const seen=new Set(), game=practice([word],null,"sentences");
     for(let batch=0;batch<7;batch++) {
       game.start();
@@ -146,7 +146,7 @@ test("Every name works inside sentences. A future noun is never a label for an e
         assert.ok(inSentence(a.text));
         assert.equal(inSentence(a.text),inSentence(b.text));
         assert.notEqual(a.kind,b.kind);
-        assert.equal(opinion(a.text),opinion(b.text));
+        assert.ok(!opinion(a.text) && !opinion(b.text));
         for (const k of [j,j+1]) {
           const p=game.line(k);
           assert.equal(p.word,word);
@@ -154,14 +154,13 @@ test("Every name works inside sentences. A future noun is never a label for an e
           assert.ok(p.text.length<=40,p.text);
           assert.ok(!!bank.find(l=>l.id===p.id));
           const step=batch*6+k;
-          if (step<22) assert.ok(!seen.has(p.id));
-          if (step===2 || step===3) assert.ok(opinion(p.text));
+          if (step<bank.length) assert.ok(!seen.has(p.id));
           seen.add(p.id);
           game.shown(k);game.judged(k,[[word,"fn"]]);
         }
       }
     }
-    assert.equal(seen.size,22);
+    assert.equal(seen.size,20);
     const mixed=practice([word]);
     let included=false;
     for(let i=0;i<40;i++){
@@ -175,7 +174,9 @@ test("Every name works inside sentences. A future noun is never a label for an e
     }
     assert.ok(included);
     const pcm=new Uint8Array(44+32000).fill(99);
-    for(const p of bank) {
+    // Replaying a recording from an old client still ignores the two retired probes.
+    const retired=["case","slide"].map(end=>({text:"Let’s get "+word+" on the "+end+"."}));
+    for(const p of [...bank,...retired]) {
       const first={models:[],capture:"live"};
       const shown={type:"prompt.shown",id:"s",text:p.text,tMs:0};
       const woke={type:"detector.activated",id:"a",promptId:"s",model:word,tMs:700};

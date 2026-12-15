@@ -14,7 +14,6 @@ import { loadPreviousDetector, loadSelection } from "./detector.js";
 import { EventBus } from "./events.js?studio=2";
 import { AudioCaptureProcessor, FeedbackStateMachine } from "./processors.js";
 import { SessionShelf } from "./sessions.js";
-import { opinion } from "./opinions.js";
 import { practice, endingWords, opening, pauseHint, greeting, inSentence } from "./phrases.js";
 import { signals, wakeRow } from "./signals.js";
 import { rounds } from "./rounds.js";
@@ -271,14 +270,11 @@ function advance(label, word, ratings=[]) {
   const target = targetWord();
   if (!target) return;
   const prompt = unquote(line(target));
-  const choice=opinion(prompt);
-  const outcome = choice ? "Feedback only" : { tp: "Correct", tn: "Stayed quiet", fn: "Missed", fp: "False wake" }[label];
+  const outcome = { tp: "Correct", tn: "Stayed quiet", fn: "Missed", fp: "False wake" }[label];
   const pass = label === "tp" || label === "tn";
-  if (!choice) {
-    if (pass) ++right;
-    else if (label === "fn") ++misses;
-    else if (label === "fp") ++falseWakes;
-  }
+  if (pass) ++right;
+  else if (label === "fn") ++misses;
+  else if (label === "fp") ++falseWakes;
   const comparison = previous ? [
     "Current · " + describeWakes(currentWakes),
     "Previous · " + describeWakes(previousWakes),
@@ -287,10 +283,10 @@ function advance(label, word, ratings=[]) {
   if (ratings.length>1) for (const [name,verdict] of ratings) {
     comparison.push(cards.get(name).title+" · "+({tp:"Correct wake",fp:"False wake",tn:"Stayed quiet",fn:"Missed"})[verdict]);
   }
-  responses.push(choice ? {prompt,outcome,comparison:[],label:"vote"} : {prompt,outcome,pass,comparison,label});
+  responses.push({ prompt, outcome, pass, comparison, label });
   currentWakes = [];
   previousWakes = [];
-  if (mixed && !choice) deck.judged(step,ratings);
+  if (mixed) deck.judged(step,ratings);
   bus.emit("prompt.completed", { promptId, index:step-firstStep });
   promptId = null;
   ++step;
@@ -556,12 +552,10 @@ function render() {
   if (batch) showRows(wakes);
   const teaching=playing && guide && !!target && !missed;
   const salutation=teaching && greeting(line(target));
-  const preference=teaching && opinion(line(target));
   $("rule").hidden=!teaching;
   if (teaching) {
     const tokens=line(target).toLowerCase().match(/[a-z]+/g) || [];
-    const rule=preference ? "You decide · feedback only" :
-      salutation || inSentence(line(target)) ?
+    const rule=salutation || inSentence(line(target)) ?
       (!negative() ? "Calling by name → should wake up" :
         tokens.includes(target) ? "Just a mention → should stay asleep" : "Different word → should stay asleep") :
       feedback.twoSentences ?
@@ -576,13 +570,12 @@ function render() {
   if (single) {
     const text=first ? cards.get(first.model).title+" woke up" : "Stayed asleep";
     if ($("outcome").textContent!==text) $("outcome").replaceChildren(spoken(text));
-    const ask=preference && !first;
-    $("judge").setAttribute("aria-label",text+". "+(ask ? "Should I wake up?" : first ? "Was that right?" : "Did you call it?"));
+    $("judge").setAttribute("aria-label",text+". "+(first ? "Was that right?" : "Did you call it?"));
     // A bare “Correct” can sound like a question about how the player read
     // the line. Ask about their intent. Never infer a vote from the script.
     // A visitor may have loaded the previous markup before playing the film.
-    ($("match-label") || $("correct").lastChild).textContent=first ? "Correct" : ask ? "Stay asleep" : "Just talking";
-    $("error-label").textContent=first ? "False alarm" : ask ? "Wake up" : "It missed me";
+    ($("match-label") || $("correct").lastChild).textContent=first ? "Correct" : "Just talking";
+    $("error-label").textContent=first ? "False alarm" : "It missed me";
     for (const id of ["correct","incorrect"]) $(id).disabled=paused && !hit && !feedback.hasVoice();
   }
   $("answer").hidden=!single && !batch;
@@ -599,7 +592,7 @@ function render() {
     cue="Help train these words?";
   } else if (completed) {
     const rated=right+misses+falseWakes;
-    cue=looping() || !rated ? "Thanks for helping!" : rated>1 ? "I got "+right+" of "+rated+" right" :
+    cue=looping() ? "Thanks for helping!" : rated>1 ? "I got "+right+" of "+rated+" right" :
       right ? "I got it right!" : misses ? "I missed it" : "I woke up by mistake";
   } else if (checking) {
     cue=hit ? "Mic works!" : say("hello");
@@ -654,13 +647,11 @@ function promptPhase() {
       phase=ratingReady ? "low" : "read";
     }
   }
-  const ask=mixed && promptId && !feedback.pending.size && opinion(deck.line(step)?.text);
-  if (state.phase===phase && state.multi===String(feedback.pending.size>1) && state.ask===String(!!ask)) return;
-  state.ask=String(!!ask);
+  if (state.phase===phase && state.multi===String(feedback.pending.size>1)) return;
   state.phase=phase;
   state.multi=String(feedback.pending.size>1);
   $("question").textContent=feedback.pending.size>1 ? "Rate each wake-up" :
-    ask ? "Should I wake up?" : phase==="low" ? "Still asleep. Did you call it?" : phase==="quiet" ? "Did you call it?" : "Was that right?";
+    phase==="low" ? "Still asleep. Did you call it?" : phase==="quiet" ? "Did you call it?" : "Was that right?";
   $("turn-tip").textContent=phase==="muted" ? "Mic muted" : phase==="voice" ? "I hear you…" :
     !feedback.twoSentences ? "Listening…" :
     pauseHint(deck.line(step)?.text) ? "Pause a second between sentences" : "Read both sentences naturally";
@@ -669,11 +660,11 @@ function promptPhase() {
 function submit(decisions) {
   if (!running || checking || between || !decisions.length) return;
   if (feedback.wakes().some(e=>!decisions.some(d=>d.id===e.id))) return;
-  const saved=[], choice=mixed && promptId && opinion(deck.line(step)?.text);
+  const saved=[];
   for (const {word,label,id,method,unheard} of decisions) {
     if (unheard) bus.emit(label==="fn" ? "ui.reported_miss" : "ui.reported_quiet",{model:word,promptId});
     else if (!feedback.rate(word,label,decisions.length>1,id,method)) continue;
-    if (!choice) tally[label]++;
+    tally[label]++;
     saved.push([word,label]);
   }
   if (!saved.length) {

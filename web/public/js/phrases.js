@@ -200,8 +200,7 @@ function lineId(word,kind,text) {
   return {id:"p"+(hash>>>0).toString(16).padStart(8,"0"),word,kind,text};
 }
 
-// Each row shares a name. The invitation or mention comes before the
-// name. The last pair deliberately withholds the clue until afterwards.
+// The call and the mention must differ by the time the name ends.
 const sentences=[
   ["Can you hear me, #?", "Can you hear #?"],
   ["Over to you, #.", "I spoke to #."],
@@ -213,7 +212,6 @@ const sentences=[
   ["Listen up, #, take a note.", "We talked about #."],
   ["Wake up, #, it’s time!", "We woke up before #."],
   ["One more thing, #, is it late?", "One more thing about #."],
-  ["Let’s get # on the case.", "Let’s get # on the slide."],
 ];
 const inContext=new Map(), contexts=new Map();
 for (const word of plainWords) {
@@ -225,7 +223,6 @@ for (const word of plainWords) {
   contexts.set(word,rows);
 }
 export const inSentence=text=>inContext.get(text);
-export const questions=new Map([...contexts.values()].flat().filter(p=>opinion(p.text)).map(p=>[p.id,p]));
 
 // Controlled examples from Studio, including single words which are
 // deliberately unavailable to the free-form prompt generator.
@@ -436,8 +433,7 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random,plans={},fo
 export function practice(names,focus,exercise) {
   const words=playableWords(names);
   const paired=exercise==="endings", greetingsOnly=exercise==="greetings", inside=exercise==="sentences";
-  // The two preference questions only appear on an explicit invitation.
-  const include=p=>inside ? inSentence(p.text) : greetingsOnly ? greeting(p.text) : !opinion(p.text) || p.id===focus;
+  const include=p=>!opinion(p.text) && (inside ? inSentence(p.text) : !greetingsOnly || greeting(p.text));
   const lines=bank=>bank.filter(p=>words.includes(p.word) && playableLine(p) && include(p));
   let pool=lines(words.flatMap(seeds)), recent=[], plans={}, retried=0, lastRetry=-1;
   const base=new Map(pool.map(p=>[p.id,{...p,priority:priority()}]));
@@ -449,7 +445,7 @@ export function practice(names,focus,exercise) {
     // Start a greeting invitation with three familiar contrasts. The same
     // player, ratings, agent priorities and rotation take over from there.
     if (inside && words.length && !recent.some(id=>base.has(id))) {
-      return [0,sentences.length-1,2].flatMap((index,i)=>{
+      return [0,1,2].flatMap((index,i)=>{
         const rows=contexts.get(words[i%words.length]);
         return rows.slice(2*index,2*index+2);
       });

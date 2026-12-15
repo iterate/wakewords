@@ -51,20 +51,6 @@
 .story li b { color:var(--ink); }
 .story details { border-block:1px solid var(--rule); padding:4px 0; }
 .story details p { font-size:15px; }
-#timing { scroll-margin-top:14px }
-#timing-demo { background:var(--good); border-radius:22px; padding:clamp(16px,5vw,26px); margin:18px 0; font-size:15px }
-.endings { font-size:clamp(20px,5vw,25px); text-align:center; letter-spacing:-.035em; margin-bottom:22px; font-weight:660 }
-.endings b { display:inline-block; background:var(--paper); padding:0 12px 2px; margin:6px 3px 0; border-radius:12px }
-#wait { float:right; color:var(--green); font-weight:730; font-variant-numeric:tabular-nums }
-#delay { width:100%; height:44px; cursor:pointer; margin:0; display:block }
-#voices { display:flex; gap:4px; margin:8px 0 }
-#voices span { flex:1; height:15px; border-radius:4px; background:color-mix(in srgb,var(--green) 15%,transparent) }
-#voices span[data-started] { background:var(--green) }
-#reach { font-size:14px; color:var(--muted); text-align:center; text-wrap:balance }
-#heard { white-space:nowrap; color:var(--green); font-variant-numeric:tabular-nums }
-@media (prefers-reduced-motion:no-preference) {
-  #voices span { transition:background-color .15s }
-}
 .story .button { margin-top:20px; min-height:50px; padding:8px 24px; }
 #propose { scroll-margin-top:24px; background:var(--good); border-radius:24px; padding:clamp(18px,5vw,32px); }
 #propose h2,#propose p { color:var(--green); }

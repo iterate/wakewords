@@ -37,22 +37,8 @@ function stop(message) {
   face.pose("sleep");
 }
 
-// First possible difference, in samples after the name (16 kHz). These
-// are the 16 matched pairs from tools/bootstrap/replays/boundary.json.
-const endings=[2415,3158,3158,3344,3529,3530,3715,3901,4087,4273,4458,4644,4644,4830,5202,5387];
-const bars=endings.map(()=>$("voices").appendChild(document.createElement("span")));
-function waitForClue() {
-  const ms=$("delay").valueAsNumber;
-  const count=endings.filter(t=>t<ms*16).length;
-  bars.forEach((bar,i)=>bar.toggleAttribute("data-started",i<count));
-  $("heard").textContent=count+" of "+bars.length;
-  $("wait").textContent=ms+" ms";
-  $("delay").setAttribute("aria-valuetext",ms+" milliseconds, "+count+" of "+bars.length+" pairs");
-}
-$("delay").oninput=waitForClue;
-waitForClue();
-
 function showExamples() {
+  if (location.hash==="#timing") return location.replace("/?test=sentences&words=iterate#mic");
   const joined=location.hash==="#pause";
   $("singles").hidden=joined;
   $("joined").hidden=!joined;
@@ -61,10 +47,6 @@ function showExamples() {
     else link.removeAttribute("aria-current");
   }
   stop(instruction());
-  if (location.hash==="#timing") {
-    $("timing").open=true;
-    $("timing").scrollIntoView();
-  }
   if (joined || location.hash==="#demo") $("demo").scrollIntoView({block:"center"});
 }
 const instruction=()=>$("joined").hidden ? "Play a clip to see the detector work." : "Same two sentences. Try both pauses.";

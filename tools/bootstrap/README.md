@@ -260,7 +260,7 @@ trio report foundation --split dev --streams dev-clean dev-other arguments
 trio report foundation --split dev --stress
 ```
 
-The baseline uses only `scenes`. The next fit draws a quarter of each batch from `inside`. The [mixture rules](GREETINGS.md#names-inside-a-sentence) keep the caller’s cue within 1.92 seconds even when the audio is slowed down. The [invitation experiment](BOUNDARY.md) separately asks whether to accept every “Let’s get *Iterate*” opening. The game leaves that choice to the player.
+The baseline uses only `scenes`. The next fit draws a quarter of each batch from `inside`. The [mixture rules](GREETINGS.md#names-inside-a-sentence) keep the caller’s cue within 1.92 seconds even when the audio is slowed down. The [invitation experiment](BOUNDARY.md) separately asks whether to accept every “Let’s get *Iterate*” opening. Those two probes stay in the lab.
 
 Compare the two sets of weights both with and without attenuation after recent speech. *Foundation* and *Neutral* use the same weights. *Address* and *Pauses* share a second set. Each export gets its own thresholds and averaging widths. For a test that keeps those two settings fixed as well, run the [pause control](SITUATIONS.md).
 

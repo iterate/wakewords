@@ -16,7 +16,7 @@ Synthesize isolated names, requests, similar sounds and sentences that mention t
 
 [Try these pairs](https://wakewords.iterate.com/?test=sentences&words=iterate#mic). “Can you hear me, *Iterate*?” addresses the computer. “Can you hear *Iterate*?” mentions it. The clue arrives in time for a detector that listens to roughly the last 2.27 seconds. Our synthetic training examples allow 1.92 seconds from the start of the clue through the name, leaving room for timing uncertainty. The earlier sentence can be longer because we use the same one for both outcomes.
 
-In “Let’s get *Iterate* on the case”, the final noun comes too late for an immediate wake. We [tried swapping in “slide”](https://github.com/iterate/wakewords/blob/main/tools/bootstrap/BOUNDARY.md) while keeping the preceding sound identical. Both recordings must give the same early result. The game asks what you would prefer and leaves these two prompts out of training.
+In “Let’s get *Iterate* on the case”, the final noun comes too late for an immediate wake. We [tried swapping in “slide”](https://github.com/iterate/wakewords/blob/main/tools/bootstrap/BOUNDARY.md) while keeping the preceding sound identical. Both recordings must give the same early result. We keep those examples in the offline timing check.
 
 We [test the same readings](https://github.com/iterate/wakewords/blob/main/tools/bootstrap/SITUATIONS.md) in clean audio, with room echo, with noise as loud as the caller and with a louder speaker talking over them. The [experimental detectors](https://wakewords.iterate.com/open?word=iterate#models) are available separately from the ones running in the game.
 

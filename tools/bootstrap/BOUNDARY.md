@@ -1,10 +1,8 @@
 # Does a name in the middle count?
 
-[Move the timing slider](https://wakewords.iterate.com/about#timing) · [Try *Iterate* in a sentence](https://wakewords.iterate.com/?test=sentences&words=iterate#mic) · [Try all 17 names](https://wakewords.iterate.com/?test=sentences#mic)
+[Try *Iterate* in a sentence](https://wakewords.iterate.com/?test=sentences&words=iterate#mic) · [Try all 17 names](https://wakewords.iterate.com/?test=sentences#mic)
 
-“Can you hear me, *Iterate*?” and “Can you hear *Iterate*?” have different clues **before** the name. They make a useful training pair. In “Let’s get *Iterate* on the case” and “Let’s get *Iterate* on the slide”, the part that changes the meaning comes later. A listener might want both, one or neither to wake the device. We ask about that preference and exclude both lines from the training clips.
-
-The [practice page](https://wakewords.iterate.com/open?word=iterate#preferences) counts how many sessions wanted a wake on each line over 30 days. Each session contributes at most one answer per line. We use the latest revision of each rating, leave out conflicting answers and ignore other names firing. These preferences count toward volunteer time. They do not score the model, count as training examples or queue a review. An opted-in recording of the full session can contain the spoken lines.
+“Can you hear me, *Iterate*?” and “Can you hear *Iterate*?” have different clues **before** the name. They make a useful training pair. In “Let’s get *Iterate* on the case” and “Let’s get *Iterate* on the slide”, the part that changes the meaning comes later. We use that pair only as an offline check and leave it out of player prompts and training clips.
 
 ## How much can it hear?
 
@@ -27,7 +25,7 @@ Sixteen development voices read 12 lines each. We tested each reading clean and 
 
 Each threshold used the same compiled detector, smoothing and final check. We changed the threshold only in this offline replay. A lower threshold can propose a wake too early and block a later one. A false wake here means at least one *Iterate* activation on one of seven deliberately tricky controls, including the natural “slide” recording. The spliced copy is a separate timing check. These counts cannot predict false wakes per hour in a home.
 
-Even a perfect instantaneous detector would have to make the same decision on identical speech so far. To use the noun it would need to wait at least until it starts, and usually longer to recognize it. Another option is to explicitly accept the whole “Let’s get *name*” family, including the slide example. The current game keeps that question open.
+Even a perfect instantaneous detector would have to make the same decision on identical speech so far. To use the noun it would need to wait at least until it starts, and usually longer to recognize it. Another option is to explicitly accept the whole “Let’s get *name*” family, including the slide example.
 
 ## Does training on greetings help?
 

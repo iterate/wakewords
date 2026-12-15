@@ -5,7 +5,6 @@ import { fnv1a32 } from "../web/public/js/cohort.js";
 export const columns={
   trials:["hit","near","mid","room","roomNear","roomMid"],
   feedback:["tp","tn","fp","fn","wake"],
-  preferences:["wake","quiet"],
   results:["correct","signals","quiet","negatives","at","fit","usd","time"],
   days:["measuredNanoUSD","ms"],
   runs:["day","estimatedNanoUSD","pending","failed","unpriced","inputTokens","outputTokens","started","finished","phrases"],

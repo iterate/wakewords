@@ -12,7 +12,7 @@ import { loadDetector } from "./engine.js";
 import { registered,shipped } from "./registry";
 import { examples,standalone } from "./features.js";
 import { Curriculum } from "./curriculum";
-import { challenges,questions } from "./public/js/phrases.js";
+import { challenges } from "./public/js/phrases.js";
 import { selectionOf } from "./public/js/panels.js";
 import { plainWords } from "./public/js/links.js";
 import { series } from "./public/js/rates.js";
@@ -140,7 +140,7 @@ export class Study {
           if(!activity.add({key,vote,updated:at})) break;
           if(current) {
             const {target,word,phrase,label}=vote;
-            if(this.env.OPENAI_API_KEY && target && phrase && !questions.has(phrase) && label!=="wake") {
+            if(this.env.OPENAI_API_KEY && target && phrase && label!=="wake") {
               this.agenda.schedule(target);
               if(word!==target && label==="fp") this.agenda.schedule(word);
             }
@@ -210,10 +210,7 @@ export class Study {
     const read=async()=>{
       const deck=this.curriculum.deck(words,focus);
       if (play) return JSON.stringify({...deck,lines:deck.lines.map(p=>p.suggested || p.trials ? p : p.id)});
-      const choices=this.activity.preferences();
-      const data=await this.env.analytics?.read("preferences",release,choices,c=>c.word+"|"+c.ending);
-      return JSON.stringify({...deck,preferences:(data?.rows??choices).filter(c=>words.includes(c.word)),
-        preferencesSource:data?.source??"projection",runs:Object.fromEntries(words.map(w=>[w,this.agenda.summary(w)]))});
+      return JSON.stringify({...deck,runs:Object.fromEntries(words.map(w=>[w,this.agenda.summary(w)]))});
     };
     const standard=words.length===plainWords.length && plainWords.every(w=>words.includes(w));
     return standard && !focus ? this.shared.read(play?"play":"deck",read) : read();

@@ -1,11 +1,5 @@
 import { SHARED_WORDS } from "./recordings.ts";
 import { sha256 } from "./public/js/recording.js";
-import { questions } from "./public/js/phrases.js";
-
-// Keep the original rating events, revisions and effort. A policy choice
-// is neither a correct answer nor a detector error, even in older sessions.
-export const questionIds=JSON.stringify([...questions.keys()]);
-export const graded="(phrase IS NULL OR phrase NOT IN (SELECT value FROM json_each(?)))";
 
 const DAY = 86400000;
 const SOURCES = ["studio", "quick", "hold"];
@@ -160,27 +154,13 @@ export class Activity {
     return false;
   }
 
-  preferences() {
-    const today=day();
-    // Count a session once per question. An unrelated trigger says nothing
-    // about the target. Leave out conflicting answers within one session.
-    return this.store.sql.exec<{word:string,phrase:string,wake:number,quiet:number}>(`
-      SELECT word,phrase,sum(want) AS wake,count(*)-sum(want) AS quiet FROM (
-        SELECT word,phrase,min(label IN ('tp','fn')) AS want FROM verdict
-        WHERE archive='' AND day BETWEEN ? AND ? AND target=word AND label IN ('tp','fp','fn','tn')
-          AND phrase IN (SELECT value FROM json_each(?))
-        GROUP BY run,word,phrase HAVING want=max(label IN ('tp','fn'))
-      ) GROUP BY word,phrase ORDER BY word,phrase`,today-29,today,questionIds).toArray()
-      .map(({word,phrase,wake,quiet})=>({word,ending:questions.get(phrase).text.endsWith("case.")?"case":"slide",wake,quiet}));
-  }
-
   private totals(today:number,exclude:string) {
     const rows = this.store.sql.exec<Group>(`SELECT day,source,mode,variant,word,target,
       json_group_object(label,n) AS counts FROM (
         SELECT day,source,mode,variant,word,target,label,count(*) AS n FROM verdict
-        WHERE day BETWEEN ? AND ? AND run!=? AND archive=? AND label!='removed' AND ${graded}
+        WHERE day BETWEEN ? AND ? AND run!=? AND archive=? AND label!='removed'
         GROUP BY day,source,mode,variant,word,target,label)
-      GROUP BY day,source,mode,variant,word,target ORDER BY day DESC,word`,today-29,today,exclude,this.archive,questionIds)
+      GROUP BY day,source,mode,variant,word,target ORDER BY day DESC,word`,today-29,today,exclude,this.archive)
       .toArray().map(({counts,...tags})=>({...tags,...JSON.parse(counts)}));
     return {today,rows};
   }
@@ -192,11 +172,11 @@ export class Activity {
     const query = this.store.sql.exec<Group & {run:string}>(`SELECT day,run,source,mode,variant,word,
       json_group_object(label,n) AS counts FROM (
         SELECT day,run,source,mode,variant,word,label,count(*) AS n,max(updated) AS stamp
-        FROM verdict WHERE day BETWEEN ? AND ? AND run!=? AND archive=? AND label NOT IN ('removed','wake') AND ${graded}
+        FROM verdict WHERE day BETWEEN ? AND ? AND run!=? AND archive=? AND label NOT IN ('removed','wake')
         GROUP BY day,run,source,mode,variant,word,label)
       GROUP BY day,run,source,mode,variant,word
       ORDER BY day DESC,max(max(stamp)) OVER (PARTITION BY day,run,source,mode,variant) DESC,
-        run,source,mode,variant,word`,today-29,today,exclude,this.archive,questionIds);
+        run,source,mode,variant,word`,today-29,today,exclude,this.archive);
     for (const {day,run,word,source,mode,variant,counts} of query) {
       const id = [day,run,source,mode,variant].join("/");
       if (!groups.has(id) && groups.size>=5000) return {sessions:[...groups.values()],truncated:true};
