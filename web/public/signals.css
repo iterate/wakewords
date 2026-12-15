@@ -184,6 +184,8 @@ body.listening .stage { padding-top:clamp(4px,calc(23svh - 146px),106px); }
   @keyframes listenHint { to { opacity:.68; } }
 }
 #judge .btn { min-height:54px; }
+#deck:is([data-phase=quiet],[data-phase=low]) #judge .btn { background:var(--soft); color:var(--ink); }
+#deck:is([data-phase=quiet],[data-phase=low]) #judge .btn:hover { background:var(--rule); }
 #judge .btn svg { width:19px; stroke-width:2.6; }
 #prompt-options { width:min(100%,298px); margin-top:clamp(10px,3.5svh,26px); }
 #responses { display:flex; flex-direction:column; gap:8px; margin:18px auto 0; width:min(100%,358px);

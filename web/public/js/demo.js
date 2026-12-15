@@ -560,10 +560,12 @@ function render() {
   if (single) {
     const text=first ? cards.get(first.model).title+" woke up" : "Stayed asleep";
     if ($("outcome").textContent!==text) $("outcome").replaceChildren(spoken(text));
-    $("judge").setAttribute("aria-label",text+". Was that right?");
-    // A sleeping detector can only have missed an expected call. Any
-    // activation, even for a different name, is judged as a possible false alarm.
-    $("error-label").textContent=first ? "False alarm" : negative() ? "Wrong" : "Missed it";
+    $("judge").setAttribute("aria-label",text+". "+(first ? "Was that right?" : "Did you call it?"));
+    // A bare “Correct” can sound like a question about how the player read
+    // the line. Ask about their intent. Never infer a vote from the script.
+    // A visitor may have loaded the previous markup before playing the film.
+    ($("match-label") || $("correct").lastChild).textContent=first ? "Correct" : "Just talking";
+    $("error-label").textContent=first ? "False alarm" : "It missed me";
     for (const id of ["correct","incorrect"]) $(id).disabled=paused && !hit && !feedback.hasVoice();
   }
   $("answer").hidden=!single && !batch;
@@ -633,7 +635,7 @@ function promptPhase() {
   deck.dataset.phase=phase;
   deck.dataset.multi=String(feedback.pending.size>1);
   $("question").textContent=feedback.pending.size>1 ? "Rate each wake-up" :
-    phase==="low" ? "Already read it? I stayed asleep." : "Was that right?";
+    phase==="low" ? "Still asleep. Did you call it?" : phase==="quiet" ? "Did you call it?" : "Was that right?";
   $("turn-tip").textContent=phase==="muted" ? "Mic muted" : phase==="voice" ? "I hear you…" : feedback.twoSentences ? "Read both sentences" : "Listening…";
 }
 

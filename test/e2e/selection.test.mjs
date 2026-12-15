@@ -133,7 +133,8 @@ for (const [engine, width, height, colorScheme] of [[webkit, 375, 812, "light"],
       await tap("#mic-btn:enabled");
       await ready();
       await page.evaluate(()=>window.readLine());
-      assert.equal(await page.innerText("#incorrect"),"Wrong");
+      assert.equal(await page.innerText("#incorrect"),"It missed me");
+      assert.equal(await page.innerText("#correct"),"Just talking");
       await play("iterate");
       await page.waitForSelector("body.woke #incorrect");
       assert.equal(await page.innerText("#incorrect"),"False alarm");

@@ -126,12 +126,24 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · rounds, keyboard
         assert.equal(await page.isVisible("#judge"),false,"A pause between sentences is not a miss");
       }
       await page.evaluate(i=>window.readLine(620,245+i*9),i);
-      if (initial && i===4) await shot("conversation","#cue","#rule","#judge");
+      if (initial && i===4) {
+        const size=page.viewportSize();
+        await shot("conversation","#cue","#rule","#judge");
+        await page.setViewportSize({width:320,height:520});
+        await shot("small-answer","#question","#correct","#incorrect");
+        for (const id of ["#match-label","#error-label"]) {
+          assert.ok(await page.locator(id).evaluate(n=>n.clientHeight<=parseFloat(getComputedStyle(n).lineHeight)+1),
+            "Keep each answer on one line");
+        }
+        await page.setViewportSize(size);
+      }
       assert.equal(await text("#cue"),lines.at(-1));
       assert.equal(await text("#outcome"),"Stayed asleep");
       assert.equal(await page.isVisible("#judge"),true);
       const expected=/(?:^Say “|[.!?] )Computer(?:,|\.)/.test(lines.at(-1));
-      assert.equal(await text("#incorrect"),expected ? "Missed it" : "Wrong");
+      assert.equal(await text("#question"),"Did you call it?");
+      assert.equal(await text("#correct"),"Just talking");
+      assert.equal(await text("#incorrect"),"It missed me");
       await key(expected ? "K" : "J");
     }
     initial=false;

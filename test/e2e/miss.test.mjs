@@ -123,7 +123,7 @@ for (const engine of [webkit,chromium]) test(engine.name()+" · only an explicit
   await page.waitForFunction(()=>!!window.feed);
   await fill(4000);
   await button.waitFor();
-  assert.equal(await button.innerText(),"Missed it");
+  assert.equal(await button.innerText(),"It missed me");
   const before=votes.length, line=await target();
   await shot("silent",button);
   if (phone) await button.tap();
