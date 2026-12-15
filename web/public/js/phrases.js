@@ -227,13 +227,14 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random,plans={},fo
   if (exact) return [exact];
   const recent=new Set(seen), chosen=[];
   const byId=new Map(pool.map(p=>[p.id,p]));
-  const position=new Map(), recentText=new Set(), contrastsPlayed=new Map();
+  const position=new Map(), recentText=new Set(), contrastsPlayed=new Map(), scenesSeen=new Set();
   let index=0;
   for (const id of recent) {
     const line=byId.get(id);
     if (!line) continue;
     position.set(line.word,index++);
     recentText.add(line.text);
+    if (opening(line.text)) scenesSeen.add(line.word);
     if (line.kind==="negative") contrastsPlayed.set(line.word,(contrastsPlayed.get(line.word)||0)+1);
   }
   const available=(word,kind)=>{
@@ -247,6 +248,9 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random,plans={},fo
     }
     return {bank,candidates};
   };
+  // A single name has far fewer two-sentence pairs than one-liners.
+  // Spread the scenes through a long game before exhausting them.
+  const recentScene=seen.slice(-18).some(id=>opening(byId.get(id)?.text));
   const pick=(word,kind,context=false,second=false)=>{
     let {bank,candidates}=available(word,kind);
     if (!follow) {
@@ -255,6 +259,12 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random,plans={},fo
       // a mate when an unpaired suggestion has outlasted all its matches.
       const leads=new Set(second ? [opening(chosen.at(-1).text)] :
         available(word,kind==="positive"?"negative":"positive").candidates.map(p=>opening(p.text)));
+      // Two agent calls can share a single contrast. Save the second
+      // call for another round instead of repeating the contrast now.
+      if (!second) {
+        for (const p of chosen) if (p.word===word && opening(p.text)) leads.delete(opening(p.text));
+        if (!leads.size) leads.add(undefined);
+      }
       const matches=p=>leads.has(opening(p.text));
       const common=candidates.filter(matches);
       const paired=common.length ? common : bank.filter(matches);
@@ -311,7 +321,7 @@ export function draw(words,pool,seen=[],prefer="",random=Math.random,plans={},fo
     const callFirst=(!position.size && pair===0) || random()<.5;
     // Start simply. Rotate the conversation slot so fixed word orders
     // (especially three-name links) also get both kinds of practice.
-    const context=pair===(Math.floor(seen.length/6)+2)%3;
+    const context=pair===(Math.floor(seen.length/6)+2)%3 && (!scenesSeen.has(word) || !recentScene);
     // Choose the contrast first, since its family determines which
     // openings are available. Vary the order the player actually sees.
     const first=context || !callFirst ? "negative" : "positive";

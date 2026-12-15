@@ -72,6 +72,32 @@ test("A conversation contrasts an address and a mention or near sound in sentenc
   }
 });
 
+test("One-name links spread the six scenes across the first 120 lines",()=>{
+  for (const word of plainWords) {
+    const d=practice([word]), heard=new Set();
+    let since=0;
+    for (let i=0;i<20;i++) {
+      d.start();
+      let scene;
+      for (let j=0;j<6;j++) {
+        const p=d.line(j);
+        if (opening(p.text)) {
+          if (!scene) {
+            scene=opening(p.text);
+            assert.ok(!heard.has(scene));
+            heard.add(scene);
+          } else assert.equal(opening(p.text),scene);
+        }
+        d.shown(j);
+      }
+      if (!i) assert.ok(scene);
+      since=scene?0:since+1;
+      assert.ok(since<=3,word+" went too long without a conversation");
+    }
+    assert.ok(heard.size>=5);
+  }
+});
+
 test("Long games keep both halves together across uneven banks and agent additions",async t=>{
   let seed=99629370;
   t.mock.method(Math,"random",()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296));
@@ -97,6 +123,15 @@ test("Long games keep both halves together across uneven banks and agent additio
     assert.ok(used.has(extra.id));
     assert.ok(used.size>=120*names.length);
   }
+});
+
+test("Two agent calls sharing a setup never repeat their only contrast in one round",()=>{
+  const pool=[...seeds("sir").filter(playableLine),phrase("sir","positive","Try again. Count to ten.")];
+  const seen=pool.filter(p=>p.kind!=="positive" || opening(p.text)!=="Try again. ").map(p=>p.id);
+  const deck=draw(["sir"],pool,seen,"",()=>.9);
+  assert.equal(new Set(deck.map(p=>p.text)).size,6);
+  assert.equal(deck.filter(p=>opening(p.text)==="Try again. ").length,2);
+  for (let j=0;j<6;j+=2) assert.equal(opening(deck[j].text),opening(deck[j+1].text));
 });
 
 test("An agent retry cannot displace either half of a conversation",async t=>{
